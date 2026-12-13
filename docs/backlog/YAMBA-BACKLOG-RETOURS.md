@@ -3474,6 +3474,72 @@ réservation).
   sont cohérents avec la distance et le marché GP, et que le **plafond express (PRC-10)** est
   respecté — **tableau d'exemples** et anomalies signalées.
 
+- **R41.10** 🟡 **GAR-06 — le plafond d'indemnisation n'existe nulle part (validé le 13/12/2026).**
+
+> **Demande de l'utilisateur, 13/12/2026** : « traite GAR-06 avant R41.1 ». Issu de l'audit **R41.9 ①**,
+> que la demande d'origine laissait en rapport « tant que je n'ai pas validé » — **validé, et passé
+> devant R41.1** parce que l'audit a trouvé plus lourd que le bagage trop lourd.
+>
+> **LA RÈGLE, CITÉE.** *« **GAR-06 — Indemnisation plafonnée au minimum entre** : la valeur déclarée,
+> le plafond du niveau souscrit, et la valeur justifiée en médiation […]. Versée uniquement à l'issue
+> d'un litige tranché en faveur de l'Expéditeur. »*
+>
+> ### QUATRE TROUS, ET LE TROISIÈME EST STRUCTUREL
+>
+> **① Le plafond n'a que des consommateurs d'AFFICHAGE.** `protectionExtendedCapCents` (**500 €**) est
+> lu à exactement deux endroits — `StepParcel.tsx:228` et `mobile/booking/protection.tsx:107` — pour
+> **formater un nombre dans l'argumentaire de vente**. **Aucun service ne le lit.**
+>
+> **② Il n'y a aucune notion d'INDEMNITÉ, et c'est plus grave que « le plafond n'est pas appliqué ».**
+> `computeResolutionMoney` (`deal-mediation.service.ts:52`) borne toute décision de litige par
+> **`totalShipperCents`** — ce que l'Expéditeur a payé pour le TRANSPORT. `FULL_REFUND` rend le total,
+> point. Donc, pour un colis **déclaré à 400 €** dont le transport a coûté **32 €**, un litige tranché
+> en faveur de l'Expéditeur rend **32 €**. *La garantie qu'il a payée 6 € ne verse rien, jamais, quel
+> que soit le verdict.* Un litige **rembourse un prix**, il n'**indemnise** pas une valeur — et les
+> deux sont des flux différents.
+>
+> **③ ET IL N'EXISTE AUCUN RAIL D'ARGENT VERS UN EXPÉDITEUR.** Vérifié dans l'interface
+> `PaymentProvider` : deux sorties seulement. `refund(intentId, amountCents)` — **plafonné par la
+> charge d'origine**, Stripe refuse au-delà — et `transfer({ destinationAccountId })`, dont le
+> commentaire du contrat dit *« compte Connect du **Voyageur** — `CarrierPage.stripeAccountId` »*.
+> **Un Expéditeur n'a pas de compte Connect** : il n'en ouvre jamais, le parcours d'enrôlement est
+> celui du Voyageur (D31). **Une indemnité de 400 € sur une charge de 32 € est donc structurellement
+> impossible aujourd'hui**, et aucun code ne peut la rendre possible : il y faut soit un rail de
+> versement côté Expéditeur (enrôlement, KYC de versement, conformité), soit un **paiement hors
+> bande** par l'équipe finance — ce que GAR-01 autorise d'ailleurs en toutes lettres (« la Garantie
+> Yamba : un **engagement commercial** de remboursement plafonné, financé par la commission »).
+>
+> **④ Le niveau BASIC n'a AUCUN plafond défini — et BASIC est le DÉFAUT.** Le catalogue ne porte que
+> `protection.extendedPremiumCents` et `protection.extendedCapCents` ; la table §13 des règles métier
+> écrit `PROTECTION_BASIC_CAP` **« à fixer »**, et `PRICING_PARAMS` ne le porte pas. Or
+> `deal-request.service.ts:142` pose `protection: input.protection ?? "BASIC"`. **Pour l'immense
+> majorité des réservations, le « plafond du niveau souscrit » de GAR-06 n'a pas de valeur à lire.**
+>
+> ### CE QUE CE LOT FAIT, ET CE QU'IL NE FAIT PAS
+>
+> **Il ne verse rien, et il n'invente aucun montant.** Un lot qui se serait donné un rail de versement
+> ou qui aurait choisi un plafond BASIC aurait décidé à la place du propriétaire du produit sur deux
+> sujets — de l'argent sortant et un engagement contractuel figurant aux CGU. *Ne jamais modifier une
+> règle métier (prix, capacité, commission, annulation, paiement) sans le signaler.*
+>
+> **Il fait exister la règle et rend le trou impossible à manquer** : ① une règle **pure** qui calcule
+> le minimum de GAR-06, exclusions comprises (GAR-05, la saisie douanière d'un colis non conforme) ;
+> ② ce plafond **servi au médiateur** dans la fiche de litige, avec **ce qui l'a déterminé** — et un
+> motif explicite quand rien n'est configurable (BASIC) ou qu'aucun rail n'existe ; ③ **affiché** dans
+> le back-office, parce qu'une valeur servie et jamais lue est exactement le défaut que cet audit
+> dénonce (D102).
+>
+> ### ⚠️ DEUX DÉCISIONS QUI RESTENT AU PROPRIÉTAIRE — à valider
+>
+> | | la question | pourquoi elle n'est pas tranchée ici |
+> |---|---|---|
+> | **A** | **Comment une indemnité est-elle PAYÉE ?** rail Expéditeur (Connect + KYC) ou paiement hors bande enregistré dans le produit | de l'argent sortant et un périmètre de conformité ; GAR-01 penche pour le hors bande |
+> | **B** | **Quel plafond pour BASIC ?** un montant, ou « BASIC ne couvre rien et l'UI doit cesser de le laisser croire » | figure aux CGU (`contractual: true`), donc un engagement, pas un réglage |
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | 🟡 | — | — | le versement (décision **A**) et le plafond BASIC (décision **B**) |
+
 ### ▶︎ L'AUDIT (étape 1) — rendu le 13/12/2026, mesuré et non relu
 
 > **Les deux référentiels sont périmés, et ce n'est pas le code qui a tort.** Précédence
