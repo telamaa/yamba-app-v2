@@ -6,9 +6,66 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (48)** — **tout est fusionné jusqu'à #670** (`0ba396fa`,
-D248 → **D315** + **A228**). **UNE PR attend ta fusion** : **#671** (R40.5, **D316** — la cible d'un
-doigt, et douze corrections d'instrument).
+**Dernière mise à jour : 13/12/2026 (49)** — **tout est fusionné jusqu'à #671** (`27021607`,
+D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
+
+> ## ⏳ R40.6 EST EN COURS, SUR LA BRANCHE `fix/r40-6-les-82-boutons` (`ac2e8dcb`, poussée)
+>
+> **Le code est posé, mesuré et vert. Il manque les contre-essais, les trois documents cumulatifs,
+> l'entrée de backlog et la PR.** Commité exprès pour ne rien perdre : *un travail qui n'est pas
+> versionné n'est pas un travail.*
+>
+> **CE QUE TU AS TRANCHÉ** (question posée avec trois options chiffrées) : **deux hauteurs de bouton,
+> nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de filtre,
+> bouton à icône). Les deux autres options étaient : une seule hauteur (44 partout, **+141 px** de
+> hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px, mais la même question serait
+> revenue).
+>
+> **CE QUE LE RELEVÉ AVAIT TROUVÉ, ET QUI CHANGE LE DIAGNOSTIC DE D316.** La dette était nommée
+> « 82 boutons sous 44 px qui **déclarent** une hauteur, donc un choix ». Faux : `min-h-[Npx]` était
+> porté par **69 `<button>` sur NEUF valeurs** (32 · 36 · 38 · 40 ×9 · 42 ×12 · 44 ×26 · 46 ×9 ·
+> 48 ×8 · 50), et **69 boutons CARRÉS sur neuf tailles** (20 ×6 · 24 · 28 · 32 ×13 · 36 ×18 · 40 ×9 ·
+> 44 ×17 · 48 · 64). *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de
+> règle* — **D105 à l'échelle de tous les boutons.**
+>
+> **FAIT, ET MESURÉ** (aller-retour de la rustine, 13 écrans à 390 px) :
+>
+> | | avant | après |
+> |---|---|---|
+> | boutons sous **24 px** | 0 | **0** |
+> | boutons sous **36 px** | **37** | **0** ← le plancher de la charte est tenu |
+> | boutons sous 44 px | 82 | 72 *(ce sont des commandes compactes : c'est la règle)* |
+> | valeurs de `min-h` sur un bouton | **9** | **2** |
+> | tailles de carré sur un bouton | **9** | **2** |
+>
+> **ET UNE CIBLE N'EST PAS UN VISUEL.** Six ronds de **20 px** — sous le minimum opposable — surmontent
+> une vignette : les grandir l'aurait couverte. Leur cible passe à 36 px **autour** d'un rond resté à
+> 20, et le survol passe par `group-hover` pour que **toute** la cible réagisse. Même remède pour les
+> **trois interrupteurs** de 24 × 44 : la pastille garde sa forme, la cible fait 36 px.
+>
+> **TROIS EXCEPTIONS NOMMÉES** : les cinq étoiles de la notation (la taille EST le contrôle, D310) ;
+> le carré de 64 px d'une pièce jointe de litige (une vignette) ; et le rond de 20 px d'une case à
+> cocher, par l'exception **« Equivalent »** du critère — son libellé voisin bascule le même élément
+> et fait 44 px depuis R40.5.
+>
+> ### CE QU'IL RESTE À FAIRE SUR CE LOT, DANS CET ORDRE
+> 1. **Cinq contre-essais, dont un attendu VERT** (injecter une neuvième valeur, retirer une
+>    exception, rétrécir un rond de 36 à 20…), module restauré à l'octet près après chaque injection.
+> 2. **Les trois documents cumulatifs** (`YAMBA-DOC-TECHNIQUE`, `YAMBA-DOC-METIER`,
+>    `YAMBA-APPRENTISSAGE-DEV`) — **en AJOUT seul**, vérifier `git diff --numstat` : 0 suppression.
+> 3. **L'entrée R40.6 du backlog** (la section R40 se termine par R40.5) + ce fichier.
+> 4. **La PR**, puis `npm run attendre-ci -- <n>` et les **21 contextes requis confrontés par nom**.
+> 5. Reporter le numéro de la PR dans les quatre documents.
+>
+> ### LA DETTE QUE CE LOT LAISSE, MESURÉE
+> **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la charte**.
+> Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de leur **padding seul**, et ils font partie
+> des **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). *Et le source ne permet PAS de
+> les classer : `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton primaire du
+> tunnel de réservation.* Les trancher demande l'écran, pas une expression régulière.
+>
+> **Et l'interrupteur vit en TROIS copies** (`Profile`, `PrivacySection` ×2) — *un contrôle recopié
+> trois fois est une décision qui n'a pas de domicile* (D110). Un composant partagé est un lot à part.
 
 > **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un
 > goût ou une conformité, on paie la conformité d'abord.*
@@ -45,9 +102,10 @@ doigt, et douze corrections d'instrument).
 > l'exception la laissait **verte**. Elle vise désormais la **phrase normative**, et a révélé que le
 > module n'en citait que trois sur cinq.
 >
-> **CE QUI RESTE EST POUR TOI.** ① **82 boutons rendus sous 44 px qui DÉCLARENT une hauteur** : c'est
-> un choix, pas un oubli. ② **La taille du libellé** reste sans règle — quatre tailles rendues, le
-> primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé**.
+> **CE QUI RESTAIT.** ① ~~82 boutons rendus sous 44 px qui DÉCLARENT une hauteur~~ → **traité par
+> R40.6, en cours ci-dessus — et le diagnostic était faux : ce n'était pas « un choix », c'étaient
+> NEUF valeurs.** ② **La taille du libellé** reste sans règle — quatre tailles rendues, le primaire en
+> mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé**.
 > ③ `MobileSearchExperience` est **monté deux fois** sur la page de résultats (inoffensif grâce à
 > `inert`, mais c'est du poids mort).
 
