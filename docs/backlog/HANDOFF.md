@@ -9,11 +9,36 @@
 **Dernière mise à jour : 13/12/2026 (49)** — **tout est fusionné jusqu'à #671** (`27021607`,
 D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
 
+> # ▶︎ AU REDÉMARRAGE : TERMINER R40.6 AVANT TOUTE AUTRE CHOSE
+>
+> **Consigne de l'utilisateur, 13/12/2026 : « termine le lot au redémarrage ».** Rien d'autre ne
+> commence tant que ce lot n'est pas fusionnable.
+>
+> ```sh
+> git checkout fix/r40-6-les-82-boutons    # déjà poussée, arbre propre à ba2909f1
+> npx nx test user-ui                      # doit dire 1 439 fiches / 87 suites
+> ```
+>
+> Puis les **cinq étapes ci-dessous, dans l'ordre**. Les chiffres nécessaires aux documents sont
+> **déjà mesurés et écrits dans ce fichier** : il n'y a rien à remesurer pour rédiger.
+>
 > ## ⏳ R40.6 EST EN COURS, SUR LA BRANCHE `fix/r40-6-les-82-boutons` (`ac2e8dcb`, poussée)
 >
 > **Le code est posé, mesuré et vert. Il manque les contre-essais, les trois documents cumulatifs,
 > l'entrée de backlog et la PR.** Commité exprès pour ne rien perdre : *un travail qui n'est pas
 > versionné n'est pas un travail.*
+>
+> **Et la mesure « avant » se refait sans le brouillon de session** — il ne survit pas à un
+> redémarrage, le dépôt si :
+>
+> ```sh
+> git diff 3a0739bb..ac2e8dcb -- apps/user-ui > /tmp/r406.patch   # la rustine du lot
+> git apply -R /tmp/r406.patch   # état AVANT → on mesure
+> git apply /tmp/r406.patch      # état APRÈS → on mesure
+> ```
+>
+> `3a0739bb` est le commit de gravure de D317, **juste avant la première ligne de code**. *Un
+> avant/après dont le « avant » vient de la mémoire n'est pas une mesure* (D315).
 >
 > **CE QUE TU AS TRANCHÉ** (question posée avec trois options chiffrées) : **deux hauteurs de bouton,
 > nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de filtre,
@@ -49,13 +74,38 @@ D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
 > et fait 44 px depuis R40.5.
 >
 > ### CE QU'IL RESTE À FAIRE SUR CE LOT, DANS CET ORDRE
-> 1. **Cinq contre-essais, dont un attendu VERT** (injecter une neuvième valeur, retirer une
->    exception, rétrécir un rond de 36 à 20…), module restauré à l'octet près après chaque injection.
-> 2. **Les trois documents cumulatifs** (`YAMBA-DOC-TECHNIQUE`, `YAMBA-DOC-METIER`,
->    `YAMBA-APPRENTISSAGE-DEV`) — **en AJOUT seul**, vérifier `git diff --numstat` : 0 suppression.
-> 3. **L'entrée R40.6 du backlog** (la section R40 se termine par R40.5) + ce fichier.
-> 4. **La PR**, puis `npm run attendre-ci -- <n>` et les **21 contextes requis confrontés par nom**.
-> 5. Reporter le numéro de la PR dans les quatre documents.
+>
+> **① Cinq contre-essais, dont un attendu VERT.** Cible : `apps/user-ui/src/lib/boutons/cible-tactile.ts`,
+> fiche `cible-tactile.spec.ts` (describe ⑤). Module restauré **à l'octet près** après chaque
+> injection (`cp` avant, `diff -q` après). Les cinq proposés :
+>
+> | | injection | fiche qui doit rougir |
+> |---|---|---|
+> | ① | `HAUTEURS_DE_BOUTON = [36, 40, 44]` | « les deux hauteurs sont celles que le dépôt employait déjà » |
+> | ② | un bouton reprend `min-h-[42px]` | « aucun bouton ne déclare une autre hauteur minimale » |
+> | ③ | un carré repasse à `h-8 w-8` | « un bouton carré fait 36 ou 44 px » |
+> | ④ | on retire l'exception des étoiles | « un bouton carré fait 36 ou 44 px », en nommant `RatingStars` |
+> | ⑤ | **VERT** — un bouton carré passe de `h-9 w-9` à `h-11 w-11` | **aucune** : les deux valeurs sont permises |
+>
+> **② Les trois documents cumulatifs**, en **AJOUT SEUL** — `git diff --numstat context/` doit montrer
+> **0 suppression** sur les trois. Le plan est déjà écrit ci-dessus : le relevé (9 valeurs × 2
+> familles), l'arbitrage et ses trois options chiffrées, le tableau avant/après, « une cible n'est pas
+> un visuel », les trois exceptions, et les deux dettes laissées.
+>
+> **③ L'entrée R40.6 du backlog** — la section R40 se termine par **R40.5** (ligne ~3095 de
+> `YAMBA-BACKLOG-RETOURS.md`). Marquer aussi la dette ① de R40.5 comme traitée, **avec sa raison** :
+> le diagnostic « un choix » était faux.
+>
+> **④ La PR**, puis `npm run attendre-ci -- <n>` : sortie 0 **seulement** si les **21 contextes requis
+> sont verts, confrontés par nom**. Les deux non requis attendus sont `Branches sans PR` et
+> `Tests unitaires (api-gateway)`.
+>
+> **⑤ Reporter le numéro de la PR** dans les quatre documents (backlog, ce fichier, DOC-TECHNIQUE,
+> DOC-METIER) et le committer à part.
+>
+> ⚠️ **Rappels de la maison, payés plusieurs fois dans cette série** : `nx build user-ui` **réécrit**
+> `apps/user-ui/next-env.d.ts` (remettre `./.next/dev/types/`) ; jamais de `git add apps/<app>` nu ;
+> la fusion revient à l'utilisateur.
 >
 > ### LA DETTE QUE CE LOT LAISSE, MESURÉE
 > **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la charte**.
