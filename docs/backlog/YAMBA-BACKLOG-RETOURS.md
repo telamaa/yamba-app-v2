@@ -3407,12 +3407,51 @@ réservation).
   VERSION de chaque document acceptée, avec la date, dans la réservation** (preuve de consentement).
   **Signaler les documents qui n'existent pas encore.**
 
-- **R41.7** ⬜ **Après validation du paiement : retour en arrière interdit.**
+- **R41.7** 🟡 **Après validation du paiement : retour en arrière interdit — FAIT, PR ouverte.**
   **Bug** : après validation, on peut revenir sur la page de paiement précédente. La pile de
   navigation doit être **remplacée** (ni bouton retour, ni geste de balayage, ni historique du
   navigateur) ; un retour mène à la réservation ou à l'accueil. Vérifier la protection contre le
   **double paiement** : **idempotence côté serveur**, bouton désactivé pendant le traitement,
   **rechargement de page sans nouveau débit**.
+
+> **CORRIGÉ, ET LE TÉLÉPHONE AVAIT DÉJÀ RAISON.** `finishWithBooking` faisait `router.push`, qui
+> **empile** : le bouton Précédent ramenait sur l'étape 4 d'une réservation déjà créée et déjà
+> pré-autorisée. Le correctif est `router.replace` — le tunnel étant **une seule route** (ses quatre
+> étapes sont un état, pas des entrées d'historique), un retour mène à la fiche du trajet.
+>
+> **RIEN NE SE DOUBLAIT, ET IL FAUT LE DIRE.** Trois gardes existaient déjà, à ne pas confondre :
+> le serveur refuse de rattacher deux fois la même empreinte (**`PAYMENT_ALREADY_USED`, DANS la
+> transaction** de `createBooking`) ; `submit` porte sa propre sortie précoce ; le bouton est grisé
+> pendant l'envoi. *Ce lot ne corrige pas un débit, il corrige un écran qui réclamait un paiement
+> déjà fait — ce qui, sur de l'argent, est une inquiétude fabriquée.*
+>
+> **AUCUNE LIGNE NATIVE N'ÉTAIT NÉCESSAIRE.** `booking/payment/index.tsx` fait `router.dismissAll()`
+> puis `router.replace(…)`, et son bouton porte sa garde `submitting`. C'est **épinglé** par une
+> fiche plutôt que réécrit : *on ne choisit pas un comportement, on reprend celui qui était déjà jugé
+> acceptable là où quelqu'un l'avait regardé.* Le dépôt portait d'ailleurs déjà le précédent côté
+> site — `BookingReportClient` fait `replace` après un envoi irréversible et `push` vers un
+> formulaire.
+>
+> **ET D82 7A AVAIT POSÉ SA RÈGLE SUR UN SEUL DES DEUX JUMEAUX.** `isResuming` était inclus dans
+> `isSubmitting` sur `BookingWizard` (le bureau), **avec son motif écrit** (« sinon la page paraît
+> morte au retour de Klarna »), et **pas** sur `BookingMobile` — c'est-à-dire pas sur la mise en page
+> où les moyens à **redirection** servent le plus. *Deux lignes voisines qui diffèrent sont soit une
+> décision, soit un bug* (A224 lot 4) : celle-ci était un bug, et son symptôme était un
+> `PAYMENT_ALREADY_USED` montré à quelqu'un dont le paiement revenait.
+>
+> **MESURÉ PAR ALLER-RETOUR DE LA RUSTINE, DANS UN VRAI CHROME.** `WEB-RSV-R41-7` joue le **geste
+> réel** (`page.goBack()`) après une réservation complète : **VERT** avec le correctif, **ROUGE**
+> sans lui, et il rougit exactement sur « le retour ne doit jamais ramener dans le tunnel ».
+> *Un correctif d'interface non vu est une hypothèse déployée* (D107).
+>
+> **CINQ CONTRE-ESSAIS SUR LA FICHE DE SOURCE, DONT UN VERT** : remettre `push` (rouge) · retirer
+> `isResuming` du jumeau (rouge) · retirer `dismissAll` du natif (rouge) · renommer
+> `finishWithBooking`, c'est-à-dire le **plancher du balayage** (rouge) · et ajouter un
+> `router.replace` ailleurs — **VERT**, *une garde qui interdit aussi le mouvement permis n'est pas
+> une charte, c'est un gel.*
+>
+> **Deux fiches, deux portées écrites dedans** : la fiche de source dit ce que le code **demande**,
+> le cahier dit ce que la plateforme **fait**.
 
 - **R41.8** ⬜ **« En attente du voyageur » : compte à rebours de réponse.**
   Sur « Réponse attendue », ajouter un **compte à rebours** jusqu'à l'expiration (**24 h**,
@@ -3434,6 +3473,109 @@ réservation).
   vérifier sur plusieurs corridors que les prix suggérés (**PRC-05, PRC-09**) et les prix affichés
   sont cohérents avec la distance et le marché GP, et que le **plafond express (PRC-10)** est
   respecté — **tableau d'exemples** et anomalies signalées.
+
+### ▶︎ L'AUDIT (étape 1) — rendu le 13/12/2026, mesuré et non relu
+
+> **Les deux référentiels sont périmés, et ce n'est pas le code qui a tort.** Précédence
+> `CLAUDE.md` : code + tests > registre > règles métier.
+>
+> | | le document | le code | verdict |
+> |---|---|---|---|
+> | **commission** | `CLAUDE.md` : **15 %** · registre §13 : **12 % / plancher 300 c** | `platform-settings.schema.ts:70` : `default: 12`, plancher 300, bornes 5–20, `scope: BUSINESS` | **`CLAUDE.md` est périmé** |
+> | **classe de taille** | **PRC-01 / PRC-03 / D13** : coefficient ×1,0 / ×1,1 / ×1,25 | **le coefficient n'existe plus** : D81 (17/10) l'a remplacé par un **poids facturé** `max(poids, 2,3 kg, sizeMinKg)`, S=0 M=3 L=6 | **`YAMBA-REGLES-METIER-V2` (v1.2, 16/07) est périmé depuis D81** |
+>
+> La seconde est la plus lourde : **R41.4 pose sa question à partir d'une règle que le code
+> n'applique plus.**
+
+**R41.4 — d'où sort « L + 24,47 € ».** Ni PRC-03, ni CAT-03, ni le corridor. `StepParcel.tsx:197-219` :
+`delta(taille) = total(taille) − min(total S, total M, total L)`, un **écart de TOTAUX** (transport +
+commission + prime), et la seule chose qui change entre les tailles est le **poids facturé**. Mesuré
+avec le vrai moteur :
+
+| tarif · poids | S | M | L |
+|---|---|---|---|
+| 5,90 €/kg · 2 kg | 2,3 kg facturés → **16,57 €** | 3 kg → 20,70 € (+4,13) | 6 kg → **39,65 €** (+23,08) |
+| 7,00 €/kg · 2 kg | 19,10 € | 24,00 € (+4,90) | 47,04 € (+27,94) |
+| 12,00 €/kg · 1 kg | 30,91 € | 40,32 € (+9,41) | 80,64 € (+49,73) |
+
+⚠️ **Le défaut n'est pas le libellé, c'est l'effet non expliqué** : cocher « L » fait passer un colis
+de 2 kg de 16,57 € à 39,65 €, soit **×2,4**, parce que L **réserve 6 kg de la valise** (CAP-01, D81)
+— et l'écran n'affiche que « +23,08 € » sans le dire.
+
+**R41.1 — la règle existe sur LES TROIS, c'est l'AFFORDANCE qui manque.** Le bug est confirmé
+(`StepParcel.tsx:326` filtre sur `!!cents`, jamais `remainingKg` ; la mention « X kg restants »
+n'apparaît qu'**après** le choix, `:341`). Mais le refus, lui, est écrit partout : web
+`booking.config.ts:281`, natif `booking-rules.ts:134` (`NOT_ENOUGH_CAPACITY`), serveur
+`checkCapacity` + la garde atomique `reservedKg: { lte: capacityKg − kg }`. **Les deux fronts
+proposent la pastille, la laissent choisir, et ne refusent qu'au clic sur « Continuer ».**
+`ChoiceChip` porte déjà `disabled` : le correctif est court.
+
+> **RECOMMANDATION SUR LE BAGAGE CABINE — ET JE CORRIGE MA PREMIÈRE RÉPONSE.** J'avais recommandé de
+> **garder** la cabine (elle est déjà opt-in : la pastille n'apparaît que si le Voyageur a saisi un
+> `cabinBag12PriceCents`) **et de la conditionner au mode aérien**. Le second point est **faux** :
+> **D228 (`bag-products.ts`) a déjà mesuré et tranché** que la franchise de 12 kg existe sur les
+> **trois** modes et que **seul le MOT change** — « un trajet Toulouse → Lyon en voiture proposait
+> “Soute 23 kg” », et le remède a été le vocabulaire, pas la suppression du produit. *Avant de créer
+> une donnée, on vérifie si ce qui manque n'est pas un mot.* Conditionner au mode rouvrirait une
+> question réglée, dans le mauvais sens. **Reste donc à valider une seule chose** : les familles
+> acceptables diffèrent en cabine (liquides, batteries), ce que CAT-03 n'exprime pas.
+
+**R41.5 — déjà fait sur le web.** `MeetingPoints.tsx` rend **tous** les `pickupOptions` et
+`deliveryOptions` (liste à choix si > 1, affichage simple si = 1) et le mapper passe les listes
+entières. Si un seul lieu s'affiche, **c'est que le trajet n'en porte qu'un**.
+
+**R41.2 — l'accordéon existe déjà, mais sur les REFUS.** Les familles acceptées sont rendues à plat
+(`StepParcel.tsx:353`), tandis que les refusées ont déjà leur repli (`refusedToggle` + `showRefused`).
+Le natif est **identique** (`booking/parcel.tsx:325`). Donc : deux libellés à renommer, et l'accordéon
+à **déplacer** des refus vers les acceptées. ⚠️ **À challenger** : la demande veut les refus
+**dépliés** sous un libellé, alors que D14 les a **repliés à dessein** (« ses refus comptés et
+repliés ») — c'est un arbitrage de densité, pas une correction.
+
+**R41.8 — `expiresAt` est servi et lu, mais rendu comme une DATE.** Web
+`BookingStatusNotice.tsx:88-99` (jour + heure), natif `booking/confirmation.tsx:51-52` (idem). Aucun
+compte à rebours sur l'écran d'attente. **Et le motif existe déjà dans le dépôt** :
+`PayoutCountdownCard.tsx` — à réemployer, pas à réécrire.
+
+**R41.9 ① — LE POINT LE PLUS GRAVE DE TOUT L'AUDIT.** `protectionExtendedCapCents` (**500 €**) n'a
+que **deux consommateurs, tous deux d'AFFICHAGE** : `StepParcel.tsx:228` et
+`mobile/booking/protection.tsx:107`. **Aucun service ne le lit.** La prime (600 c) est encaissée et
+figée au snapshot (`premiumCents`), elle apparaît dans la fiche de litige
+(`admin-dispute.service.ts:246`) — et **aucun chemin de résolution ne l'utilise** : le plafond de
+remboursement de l'arbitrage est « le total payé moins ce qui a déjà été remboursé »
+(`admin-finance.rules.ts:463`), sans aucun rapport avec la valeur déclarée ni avec les 500 €.
+**GAR-06 n'est pas implémentée.** *On prend de l'argent pour une garantie dont la mécanique de
+versement n'existe pas, et l'écran annonce le plafond.*
+
+**R41.9 ② — le KYC existe, délégué à Stripe Connect.** `statut-de-versement.rules.ts` lit les
+`requirements` de Stripe (`past_due`, `currently_due`, `errors[]`, `pending_verification`,
+`disabled_reason`) ; `User` porte `stripeChargesEnabled` / `stripePayoutsEnabled` et
+`ticketVerificationStatus`. La porte du parcours Voyageur est le gate **D31** (`CARRIER_ONBOARDING`,
+cf. D275). **Reste à auditer** : ce que Yamba exige de l'**Expéditeur** (rien de visible).
+
+**R41.9 ③ — PayPal existe, mais comme TYPE DE MOYEN STRIPE.** `payment-methods.ts` :
+`WEB_METHOD_ORDER = ["card", "paypal"]`. **Aucun SDK, aucune API, aucun compte PayPal** : c'est le
+Payment Element de Stripe qui affiche l'onglet et redirige. **La cible est déjà la bonne, il n'y a
+rien à brancher.** (Les moyens à redirection sont d'ailleurs déjà outillés : D82, `PROCESSING`
+réessayable, et le cron des empreintes orphelines.)
+
+**R41.9 ④ — cohérence des prix par corridor : NON AUDITÉ**, reste à faire.
+
+### Trois défauts trouvés en chemin, non demandés
+
+1. **Une infobulle qui ment sur le prix.** `StepParcel.tsx:583` : `{ min: 0.5, floor: 8 }` → « *jamais
+   moins de 8 €* ». **Le plancher en euros a été supprimé par D81** : il vaut 2,3 kg × le tarif du
+   Voyageur, soit 8,05 € à 3,50 €/kg mais **27,60 € à 12 €/kg**. Le bloc est rendu (`:641`) et
+   s'appelle `legacyWeightValueBlock`. *Une valeur recopiée d'une règle supprimée survit à la règle.*
+2. **La commission écrite en dur, deux fois** : `serviceFeePercent: 0.12` dans
+   `trip-context.mapper.ts:64` **et** `booking.state.ts:145`, pour un paramètre réglable de 5 à 20 %
+   par un SUPER_ADMIN. Défaut de la famille D100 (*« un défaut écrit des DEUX côtés d'un contrat
+   dérive »*). **Atténuation honnête** : aucun composant ne le **lit** aujourd'hui — dette, pas
+   mensonge.
+3. **80 ternaires `isFr ? … : …` dans le tunnel** (72 dans `booking.copy.ts`, 8 dans
+   `booking.config.ts`), alors que `CLAUDE.md` l'interdit mot pour mot (« *Never write a new
+   `fr ? … : …` — add a dictionary entry* ») et que la demande elle-même exige « aucun texte en dur ».
+   **Aucun bug aujourd'hui** (`SUPPORTED_LOCALES = ["fr", "en"]`), **un mur le jour d'une troisième
+   langue** — et une troisième langue est une décision déjà prise (« N langues », recette du 03/09).
 
 ### Méthode imposée par la demande
 
@@ -3463,7 +3605,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **tout** : l'audit (étape 1) n'est pas encore rendu |
+| ➖ **R41.7** (déjà juste, épinglé) | ➖ **R41.7** (idem) | 🟡 **R41.7 fait** | ➖ **R41.7** (déjà idempotent) | **R41.7 : #677** · audit rendu | `sortie-de-paiement.spec.ts` **5 fiches** · cahier `WEB-RSV-R41-7` joué · user-ui 1 439 → **1 444** / 88 suites | **R41.1 → R41.6, R41.8, R41.9** — et la recette de R41.7 (le geste n'a été joué que par le harnais) |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

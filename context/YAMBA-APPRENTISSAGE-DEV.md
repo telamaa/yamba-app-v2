@@ -49258,3 +49258,175 @@ pastille de filtre qu'au bouton primaire du tunnel de réservation.
   (une source de vérité qu'on n'importe pas est un commentaire), D298 et D316 (on reprend le
   nombre que quelqu'un avait déjà jugé acceptable), D315 (un « avant » qui vient de la mémoire
   n'est pas une mesure), D225 (deux chiffres contradictoires coûtent plus qu'un chiffre absent).
+
+---
+
+# R41.7 — L'historique du navigateur est un état, pas un détail (PR #677)
+
+> Chapitre destiné à quelqu'un qui débute : on part de la théorie (ce qu'est une pile d'historique),
+> on arrive au code réellement écrit, et on finit par les pièges — dont trois que ce dépôt avait déjà
+> payés ailleurs.
+
+## 1. La théorie : une pile, et deux façons d'y écrire
+
+Un navigateur tient une **pile** des adresses visitées. Deux gestes seulement l'alimentent :
+
+| le geste | ce qu'il fait à la pile | le bouton Précédent ramène sur… |
+|---|---|---|
+| `push("/b")` depuis `/a` | **empile** : `[/a, /b]` | `/a` |
+| `replace("/b")` depuis `/a` | **substitue** : `[/b]` | ce qui précédait `/a` |
+
+`push` est le geste par défaut, et c'est le bon dans l'immense majorité des cas : on veut pouvoir
+revenir. Mais il existe une famille de pages pour lesquelles « revenir » n'a **aucun sens** : celles
+qui représentent une **action déjà consommée**. Un écran de paiement après paiement en fait partie,
+au même titre qu'un formulaire après envoi.
+
+**La règle à retenir** : *après un geste irréversible, on remplace ; avant un geste, on empile.*
+
+## 2. Le même concept sur trois plateformes
+
+Ce qui déroute au début, c'est que les trois fronts nomment la même idée différemment :
+
+```ts
+// Site — Next.js App Router (apps/user-ui)
+router.replace("/bookings/" + id);
+
+// Téléphone — Expo Router (apps/mobile), qui gère en plus des piles MODALES
+if (router.canDismiss()) router.dismissAll();   // on démonte le tunnel entier
+router.replace({ pathname: "/shipment/[id]", params: { id } });
+```
+
+Le natif a un geste de plus (`dismissAll`) parce qu'un tunnel y est une pile **modale** empilée
+par-dessus l'application : la remplacer ne suffirait pas, il faut d'abord la démonter. *La bonne
+abstraction n'est pas « appeler la même fonction partout », c'est « obtenir le même effet partout ».*
+
+## 3. Pourquoi le site n'avait qu'UNE route pour quatre étapes
+
+Le tunnel vit à `/trips/[tripId]/book`, et ses quatre étapes sont un **état React**, pas quatre
+adresses. C'est un choix de conception, et il a une conséquence directe sur ce lot : comme aucune
+étape n'a d'entrée d'historique, **`replace` suffit** — pas besoin de dépiler quoi que ce soit, il n'y
+a qu'une entrée à substituer.
+
+*Avant d'écrire un correctif de navigation, compte les entrées d'historique que ton écran a
+réellement créées.* La réponse change le remède.
+
+## 4. Tester ce qui n'est pas une fonction pure
+
+Le harnais du site tourne en `testEnvironment: node` **sans rendu de composant** (frontière A224).
+Comment éprouver un appel de routeur dans un hook React ?
+
+La doctrine du dépôt donne deux issues, et il faut choisir la bonne :
+
+1. **Sortir la règle** de l'écran, quand c'en est une (`tunnel.ts` D93, `search-facets.ts` D100,
+   `parcel-weight.ts` D101). Ici, impossible : la « règle » *est* l'appel lui-même.
+2. **Lire la source**, c'est-à-dire écrire un **balayage**.
+
+```ts
+const corps = corpsDe(sansCommentaires(lire(CHECKOUT)), "const finishWithBooking = useCallback(");
+expect(corps.length).toBeGreaterThan(80);   // ← le plancher, et il n'est pas décoratif
+expect(corps).toContain("router.replace(");
+expect(corps).not.toContain("router.push(");
+```
+
+**La leçon à emporter** : une fiche de source prouve ce que le code **demande**, jamais ce que la
+plateforme **fait**. Les deux sont nécessaires, et chacune doit écrire sa limite dans son en-tête —
+sans quoi on finira par croire l'une au-delà d'elle-même.
+
+## 5. Trois pièges de balayage, tous déjà payés dans ce dépôt
+
+**① La chaîne vide qui passe tous les tests.** `slice(indexOf(a), indexOf(b))` : si `indexOf(a)`
+rend `-1`, la tranche part de la fin de la chaîne et rend `""`. Or `expect("").not.toContain(x)` est
+**vrai pour tout `x`** — la fiche est verte sans avoir rien regardé (D98). D'où le plancher
+`length > 80`, et le contre-essai ④ qui renomme la fonction pour **prouver que le plancher mord**.
+
+**② `-1 < n` est vrai.** Pour vérifier qu'un marqueur précède un autre :
+
+```ts
+expect(garde).toBeGreaterThan(-1);        // d'abord la PRÉSENCE
+expect(reservation).toBeGreaterThan(-1);
+expect(garde).toBeLessThan(reservation);  // ensuite seulement l'ORDRE
+```
+
+Sans les deux premières lignes, un identifiant **absent** passe pour « placé avant » (D281 ①).
+
+**③ Le commentaire qui fait rougir sa propre fiche.** Le fichier corrigé **explique** le défaut, donc
+il contient le texte `router.push` dans sa documentation. Un balayage naïf l'y trouve et rougit sur du
+code juste. On masque donc les commentaires avant de chercher :
+
+```ts
+function sansCommentaires(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")) // on garde les sauts de ligne
+    .replace(/\/\/[^\n]*/g, "");
+}
+```
+
+Le remplacement par des **espaces** plutôt que par rien n'est pas un détail : il préserve les numéros
+de ligne, donc les messages d'erreur restent justes. Même remède que `largeur-de-page.spec.ts`
+(D110), dont cinq commentaires citaient `max-w-7xl` pour l'expliquer.
+
+## 6. Lire deux lignes voisines ensemble
+
+Le second défaut du lot n'a pas été trouvé par un outil, mais en **mettant deux fichiers côte à
+côte** :
+
+```ts
+// BookingWizard.tsx:67   — avec un commentaire qui explique POURQUOI
+const isSubmitting = checkout.isSubmitting || checkout.isResuming;
+// BookingMobile.tsx:67   — sans
+const isSubmitting = checkout.isSubmitting;
+```
+
+*Deux lignes voisines qui diffèrent sont soit une décision, soit un bug* (A224 lot 4). Le signe
+décisif ici : **le commentaire n'existait que d'un côté**. Une décision assumée aurait laissé sa trace
+des deux côtés, ou aucune ; une règle écrite sur un seul jumeau est presque toujours un oubli de
+propagation.
+
+**Méthode généralisable** : quand tu corriges un comportement, `grep` le nom de la variable que tu
+viens de changer — s'il apparaît dans un second fichier au même rôle, lis les deux.
+
+## 7. Mesurer le « avant », au lieu de le supposer
+
+Un correctif se prouve par **aller-retour de la rustine** :
+
+```sh
+# on remet le défaut, on rejoue, on doit RÉGRESSER
+sed -i '' 's/router.replace(/router.push(/' …/useBookingCheckout.ts
+npx nx e2e e2e -- --grep 'WEB-RSV-R41-7'    # → 1 failed
+# on restaure, on rejoue, on doit PASSER
+sed -i '' 's/router.push(/router.replace(/' …/useBookingCheckout.ts
+npx nx e2e e2e -- --grep 'WEB-RSV-R41-7'    # → 1 passed
+```
+
+Un test qui passe **avec** le correctif ne prouve rien tant qu'on n'a pas vu qu'il échoue **sans**.
+C'est la différence entre « mon test est vert » et « mon test regarde quelque chose ».
+
+## 8. Le contre-essai VERT, celui qu'on oublie d'écrire
+
+Quatre contre-essais rendaient la fiche rouge. Le cinquième devait la laisser **verte** : ajouter un
+`router.replace` ailleurs dans le même fichier est un mouvement **permis**.
+
+*Une garde qui interdit aussi le mouvement permis n'est pas une charte, c'est un gel.* Sans cet essai,
+on livre une fiche qui bloquera le prochain développeur légitime — et la réaction sera de la
+désactiver, ce qui est pire que de ne jamais l'avoir écrite.
+
+## 9. Ne pas corriger ce qui marche déjà
+
+Trois des cinq fiches de ce lot ne gardent **aucune ligne nouvelle** : elles épinglent le natif et le
+serveur, qui faisaient déjà juste.
+
+C'est une habitude à prendre : **avant d'écrire un correctif sur trois plateformes, vérifie lesquelles
+ont déjà le bon comportement.** Ici le natif avait la réponse, et il l'avait avec un geste de plus
+(`dismissAll`) auquel je n'aurais pas pensé seul. Écrire du code natif « pour la parité » aurait
+ajouté du risque à un fichier correct.
+
+*Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux copies*
+(D276).
+
+## Pour aller plus loin
+
+- `History.pushState` / `replaceState` (MDN) — ce que les routeurs appellent par-dessous.
+- Le motif « Post/Redirect/Get » : la même idée, née côté serveur vingt ans plus tôt, pour la même
+  raison (ne pas réémettre un POST au rechargement).
+- Dans ce dépôt : `BookingReportClient.tsx` pour voir les deux gestes **cohabiter** correctement dans
+  un seul fichier, et `apps/mobile/src/app/booking/payment/index.tsx` pour la variante modale.

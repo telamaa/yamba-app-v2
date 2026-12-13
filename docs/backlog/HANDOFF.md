@@ -6,8 +6,9 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (53)** — **tout est fusionné jusqu'à #674** (`2587d346`,
-D248 → **D317** + **A228**). **#675 — ce handoff — ATTEND TA FUSION**, et le dépôt n'a plus que `dev` et `main`.
+**Dernière mise à jour : 13/12/2026 (54)** — **tout est fusionné jusqu'à #676** (`d4a46039`,
+D248 → **D317** + **A228** + le relevé **R40.7** et l'inscription de **R41**). **#677 — le premier lot
+de R41 — ATTEND TA FUSION.** Le dépôt n'a que `dev`, `main` et la branche de #677.
 
 > ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
 > #674 ceux de #673, et celle-ci ceux de #674 : *une PR qui n'existe que pour dire où en est la
@@ -19,10 +20,13 @@ D248 → **D317** + **A228**). **#675 — ce handoff — ATTEND TA FUSION**, et 
 >
 > ## CE QUI T'ATTEND, DANS L'ORDRE
 >
-> **① Fusionner #675** (`b78e8897`, **21/21 requis verts, confrontés par nom**). C'est la seule PR
-> ouverte, elle ne touche que ce fichier. **J'ai essayé de la fusionner et le classifieur a refusé**
-> — dix minutes après avoir accepté exactement la même commande sur #674. *Un interdit mesuré n'est
-> pas un interdit stable : on réessaie quand c'est demandé, on n'annonce pas l'impossible.*
+> **① Fusionner #677** — `fix(R41.7)`, le premier lot du chantier **R41** (parcours de réservation).
+> Confronter la CI par NOM (`npm run attendre-ci -- 677`) avant de fusionner.
+>
+> **① bis — et #675 comme #676 sont FUSIONNÉES.** #675 avait été refusée par le classifieur dix
+> minutes après que la même commande eut été acceptée sur #674 ; **elle est passée au réessai
+> suivant.** *Un interdit mesuré n'est pas un interdit stable : on réessaie quand c'est demandé, on
+> n'annonce pas l'impossible.*
 >
 > **② La recette.** Rien n'a été VU À L'ÉCRAN de toute la campagne lisibilité (D298 → D317, vingt
 > lots). La section **🔵 LIVRÉ MAIS JAMAIS VU** du backlog dit pour chaque point l'écran et le geste.
@@ -30,7 +34,12 @@ D248 → **D317** + **A228**). **#675 — ce handoff — ATTEND TA FUSION**, et 
 > toujours 20 px, mais la zone qui répond fait 36 px, donc **survoler à côté du rond doit le faire
 > réagir quand même**. Si seul le rond réagit, le `group-hover` est tombé.
 >
-> **③ Le prochain lot, si tu veux enchaîner** : les **15 boutons rendus à 38, 40 ou 42 px**, c'est-à-dire
+> **③ R40.7 — le relevé est FAIT, la correction NON** (inscrite et chiffrée au backlog, #676) : ils
+> sont **21** et non 15, **15 autres** sont sous 36 px là où D317 annonçait 0, et la cause est
+> structurelle — *une garde n'est jamais plus large que sa liste d'écrans* (13 visités sur 25). Les
+> 21 sont déjà **tranchés par rôle** dans l'entrée : il reste à les porter aux deux hauteurs et à
+> élargir la liste d'écrans de `WEB-CIB-1/2`. L'énoncé d'origine disait : les **15 boutons rendus à
+> 38, 40 ou 42 px**, c'est-à-dire
 > **entre les deux valeurs de la charte**. Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de
 > leur **padding seul**, et ils font partie des **206 boutons** dans ce cas. *Le source ne permet pas
 > de les classer* — `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton primaire du
@@ -40,13 +49,32 @@ D248 → **D317** + **A228**). **#675 — ce handoff — ATTEND TA FUSION**, et 
 >
 > | | |
 > |---|---|
-> | `dev` | **2587d346** — D248 → **D317** + **A228** (#674) |
-> | PR ouvertes | **une** : **#675**, verte, n'attend que ta fusion |
-> | Branches | **`dev` et `main`**, rien d'autre — 41 branches supprimées aujourd'hui |
+> | `dev` | **d4a46039** — D248 → **D317** + **A228**, relevé **R40.7**, **R41** inscrit (#676) |
+> | PR ouvertes | **une** : **#677** (`fix(R41.7)`), le premier lot de R41 |
+> | Branches | **`dev`**, **`main`** et celle de #677 — les 41 autres supprimées le 13/12 |
 > | Fiches | **8 590 / 494 suites**, remesurées sans cache le 13/12, huit projets |
 > | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la session (§ 1 quater pour relancer) |
 >
 > ## CE QUE LA SESSION A FAIT
+>
+> **R41 ouvert, et PAS sous R19** (#676) : la demande disait « R19 », qui est pris depuis le 10/12
+> (e-mails transactionnels, R19.1 → R19.15, cahier n° 7). *On ne réaffecte jamais un identifiant* —
+> la règle était déjà écrite dans le journal du backlog, pour ce même R19. Inscrit sous **R41**, la
+> correspondance R19.x = R41.x conservée. **L'audit (étape 1) est rendu et consigné au backlog** :
+> deux référentiels périmés (`CLAUDE.md` à 15 % de commission, et **PRC-03 dont le coefficient de
+> taille n'existe plus depuis D81**), quatre bugs confirmés dont **un lien de charte à 404 mesuré
+> dans Chrome**, **aucune preuve de consentement en base** (RGP-03 non implémentée pour la
+> réservation), et surtout **GAR-06 non implémentée** : les 500 € de la Garantie Yamba n'ont que
+> **deux consommateurs, tous deux d'affichage** — *on encaisse une prime pour une garantie dont la
+> mécanique de versement n'existe pas.*
+>
+> **R41.7 — on ne revient pas sur un paiement déjà fait** (#677) : `router.push` empilait, le bouton
+> Précédent ramenait sur l'étape de paiement. **Rien ne se doublait** (trois gardes, dont
+> `PAYMENT_ALREADY_USED` dans la transaction) — le lot corrige un écran, pas un débit. **Zéro ligne
+> native, zéro ligne serveur** : les deux faisaient déjà juste, et c'est **épinglé** plutôt que
+> réécrit. Second défaut trouvé en lisant deux lignes voisines : D82 7A avait posé `isResuming` sur
+> le bureau **avec son motif écrit**, et pas sur le jumeau mobile. Mesuré par aller-retour de la
+> rustine dans un vrai Chrome : **vert avec, rouge sans**. Cinq contre-essais, dont un VERT.
 >
 > **R40.6 / D317 — un bouton n'a que deux hauteurs** (#672) : 44 px pour une **action**, 36 px pour une
 > **commande compacte**. Le relevé a réfuté le diagnostic de R40.5 (« 82 boutons qui déclarent une
