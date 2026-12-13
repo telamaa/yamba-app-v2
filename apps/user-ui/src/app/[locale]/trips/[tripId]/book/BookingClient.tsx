@@ -27,7 +27,10 @@ export default function BookingClient({ tripId }: Props) {
   const router = useRouter();
   const t = useTranslations("tripDetail");
   const tLoc = useTranslations("booking.locationKinds");
-  const { data: publicTrip, isLoading, isError } = usePublicTrip(tripId);
+  // R41.3 — le tunnel est le seul écran dont `remainingKg` DÉCIDE : il demande
+  // une capacité fraîche au retour sur l'écran. Les deux autres appelants du
+  // hook gardent leur fraîcheur de cinq minutes.
+  const { data: publicTrip, isLoading, isError } = usePublicTrip(tripId, { surveillerLaCapacite: true });
   const { user, isLoading: userLoading } = useUser();
   const tErrors = useTranslations("booking.step4.errors");
 

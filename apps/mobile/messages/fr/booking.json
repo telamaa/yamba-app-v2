@@ -70,7 +70,7 @@
     "weightDecrease": "Diminuer le poids",
     "weightIncrease": "Augmenter le poids",
     "weightEdit": "Saisir le poids",
-    "capacityLeft": "{kg, number} kg restants sur ce trajet",
+    "capacityLeft": "{kg, number} kg restants",
     "billed": {
       "FLOOR": "Facturé {kg, number} kg, le minimum de ce trajet.",
       "SIZE_MIN": "Facturé {kg, number} kg, la place que prend un colis {size}."
@@ -78,7 +78,10 @@
     "weightLabel": "Poids",
     "weightFree": "Aucune limite annoncée sur ce trajet",
     "sizeIncluded": "Sans supplément",
-    "sizeHintNoPrice": "Elle dit au Voyageur si ton colis tient dans son bagage."
+    "sizeHintNoPrice": "Elle dit au Voyageur si ton colis tient dans son bagage.",
+    "toSend": "Kg à envoyer",
+    "capacityDropped": "{kg, number} kg viennent d'être réservés par quelqu'un d'autre.",
+    "capacityDroppedBlocking": "Il ne reste plus assez de place pour ce colis. Réduis le poids, ou choisis un autre trajet."
   },
   "phases": {
     "parcel": "Colis",

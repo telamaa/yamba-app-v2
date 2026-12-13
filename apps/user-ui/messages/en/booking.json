@@ -75,11 +75,14 @@
       "title": "Your parcel",
       "decrease": "Decrease weight",
       "increase": "Increase weight",
-      "capacityLeft": "{kg, number} kg left on this trip",
+      "capacityLeft": "{kg, number} kg left",
       "billedFloor": "Billed at {kg, number} kg, this trip's minimum.",
       "billedSizeMin": "Billed at {kg, number} kg, the space a {size} parcel takes.",
       "weightFree": "No limit stated on this trip",
-      "sizeIncluded": "No extra charge"
+      "sizeIncluded": "No extra charge",
+      "toSend": "Kg to send",
+      "capacityDropped": "{kg, number} kg have just been booked by someone else.",
+      "capacityDroppedBlocking": "There is no longer enough room for this parcel. Reduce the weight, or pick another trip."
     }
   },
   "insurance": {

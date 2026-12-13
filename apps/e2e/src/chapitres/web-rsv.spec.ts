@@ -200,3 +200,88 @@ test.describe("WEB-RSV — le bagage entier qui ne tient plus (R41.1)", () => {
     }
   });
 });
+
+/* ══ R41.3 — les kilos restants, et ce qui change pendant qu'on remplit ═════════════════════ */
+
+test.describe("WEB-RSV — les kilos restants (R41.3)", () => {
+  const COLIS = { famille: "Vêtements & textile" as const, taille: "S" as const, poidsKg: "2,5", valeurEuros: "150", description: "3 t-shirts, 1 pull, du chocolat" };
+  const CLARISSE = { prenom: "Clarisse", nom: "Mabiala", indicatif: "+242", telephone: "061234567" };
+
+  /**
+   * Le compteur a CHANGÉ DE PLACE, et c'est tout ce que ce premier scénario vérifie : il vivait sous
+   * le libellé « Poids », où il se lit comme une contrainte du champ ; il est désormais à droite du
+   * titre de la carte, où il dit ce qu'il est — l'état du trajet.
+   */
+  test("WEB-RSV-R41-3 · le compteur est au titre, et le champ dit « Kg à envoyer »", async ({
+    navigateurConnecte,
+    jeuEssai,
+  }) => {
+    test.setTimeout(4 * 60_000);
+    const { page } = await navigateurConnecte("aminata");
+    const assistant = new AssistantReservation(page);
+    await assistant.ouvrir(jeuEssai.trajet("bzv-perkg"));
+
+    // Le titre de la carte et son compteur se lisent sur la MÊME ligne.
+    // ⚠️ `exact: true` : `getByRole({ name })` matche par SOUS-CHAÎNE, et le titre
+    // de la page est « Décris ton colis ». Sans lui, deux éléments répondent.
+    const titre = page.getByRole("heading", { name: "Ton colis", exact: true });
+    await expect(titre).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/^\d+([,.]\d+)? kg restants$/)).toBeVisible();
+
+    // ⚠️ Et il ne dit plus « sur ce trajet » : à côté du titre, c'est redondant.
+    await expect(page.getByText(/kg restants sur ce trajet/)).toHaveCount(0);
+
+    // Sous « Poids », ce qui est écrit est ce qu'on SAISIT.
+    await expect(page.getByText("Kg à envoyer")).toBeVisible();
+  });
+
+  /**
+   * **LE CŒUR DE R41.3, ET IL DEMANDE DEUX ACTEURS.** La règle de concurrence ne se voit pas sur un
+   * seul navigateur : il faut que quelqu'un d'autre réserve PENDANT que l'écran est ouvert.
+   *
+   * Aminata ouvre le tunnel. Joao réserve sur le même trajet. Aminata revient sur son onglet — le
+   * tunnel est le seul écran qui redemande la capacité au retour (`surveillerLaCapacite`) — et doit
+   * lire que des kilos viennent de partir.
+   *
+   * ⚠️ **Ce que ce scénario ne prouve PAS** : que le serveur refuse. Cela se joue ailleurs (la garde
+   * atomique de CAP-01 a ses fiches), et c'est délibéré : ici on regarde ce que l'Expéditeur LIT.
+   */
+  test("WEB-RSV-R41-3b · quelqu'un réserve pendant que je remplis, et l'écran me le dit", async ({
+    navigateurConnecte,
+    jeuEssai,
+  }) => {
+    test.setTimeout(8 * 60_000);
+    const trajet = jeuEssai.trajet("bzv-perkg");
+    const aminata = await navigateurConnecte("aminata");
+    const joao = await navigateurConnecte("joao");
+
+    try {
+      // ① Aminata ouvre le tunnel et lit la place du moment.
+      const assistant = new AssistantReservation(aminata.page);
+      await assistant.ouvrir(trajet);
+      await expect(aminata.page.getByText(/^\d+([,.]\d+)? kg restants$/)).toBeVisible({ timeout: 60_000 });
+
+      // ② Joao réserve sur le même trajet : les kilos sont réservés DÈS PENDING (CAP-01).
+      await new AssistantReservation(joao.page).reserver(trajet, COLIS, CLARISSE);
+      await expect.poll(() => joao.page.url(), { timeout: 60_000 }).toMatch(/\/bookings\/[0-9a-f]{24}/);
+
+      // ③ Aminata revient sur son onglet. Le tunnel redemande la capacité au retour.
+      // ⚠️ **L'ÉVÉNEMENT N'EST PAS `focus`, MESURÉ.** TanStack Query écoute
+      // `visibilitychange` (son `focusManager`), pas `focus` : le premier jet
+      // envoyait `focus` et rien ne se rafraîchissait. *On envoie l'événement
+      // que la bibliothèque écoute, pas celui dont le nom nous arrange.*
+      await aminata.page.bringToFront();
+      await aminata.page.evaluate(() => {
+        window.dispatchEvent(new Event("visibilitychange"));
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      // ④ Et l'écran le DIT — « c'est arrivé », distinct de « ça te concerne ».
+      await expect(
+        aminata.page.getByText(/kg viennent d'être réservés par quelqu'un d'autre/)
+      ).toBeVisible({ timeout: 60_000 });
+    } finally {
+      jeuEssai.rejouer();
+    }
+  });
+});
