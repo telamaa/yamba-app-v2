@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (44)** — **tout est fusionné jusqu'à #666** (`468364cf`,
-D248 → **D311** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R40, **D312** — le site
+D248 → **D311** + **A228**). **UNE PR attend ta fusion** : **#667** (R40, **D312** — le site
 n'avait pas d'échelle, et 513 de ses tailles en dur étaient déjà des jetons).
 
 > **R40 : LA DETTE ÉTAIT MAL NOMMÉE, ET C'EST MOI QUI L'AVAIS NOMMÉE.** D304 l'avait inscrite comme

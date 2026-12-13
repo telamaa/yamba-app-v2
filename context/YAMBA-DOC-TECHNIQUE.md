@@ -49817,7 +49817,7 @@ arrivé, et elles rougiraient d'abord. Mais c'est cette fiche qui tient le site.
 
 # R40 / D312 — Le site n'avait pas d'échelle, et 513 de ses tailles en dur étaient déjà des jetons
 
-> PR **#à venir** · branche `fix/r40-l-echelle-des-tailles` · 13/12/2026
+> PR **#667** · branche `fix/r40-l-echelle-des-tailles` · 13/12/2026
 > Registre : **D312** (gravée AVANT le code, `e66b4595`).
 
 ## La dette était mal nommée, et c'est moi qui l'avais nommée

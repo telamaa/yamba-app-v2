@@ -20478,7 +20478,7 @@ savoir où elle s'arrête — et le prouver, plutôt que de l'annoncer.
 
 # R40 / D312 — Les tailles de texte du site ont une échelle, et elle a un domicile
 
-> PR **#à venir** · 13/12/2026 · registre **D312**
+> PR **#667** · 13/12/2026 · registre **D312**
 
 ## Le besoin
 

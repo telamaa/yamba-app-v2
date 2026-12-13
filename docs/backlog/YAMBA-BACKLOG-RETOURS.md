@@ -2926,7 +2926,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > et en rembourse la part sans risque vaut mieux qu'un lot qui arbitre à la place de son
 > propriétaire.*
 >
-> **FAIT (PR #à venir)** — **516 occurrences** passées au jeton dans **183 fichiers**, les deux
+> **FAIT (PR #667)** — **516 occurrences** passées au jeton dans **183 fichiers**, les deux
 > singletons rangés. Les tailles en dur passent de **1 323 à 808**, de **24 à 15** valeurs.
 >
 > **ET LA PREUVE QUE RIEN N'A BOUGÉ : L'EMPREINTE DES TAILLES.** Pour chaque écran, le
