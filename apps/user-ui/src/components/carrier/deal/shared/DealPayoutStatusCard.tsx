@@ -97,12 +97,12 @@ export default function DealPayoutStatusCard({ deal, compact = false }: Props) {
         </div>
         <div className="min-w-0 flex-1">
           <h3 className={`text-sm font-bold ${c.title}`}>{title}</h3>
-          <p className={`mt-1 text-secondaire leading-snug ${c.text}`}>{text}</p>
+          <p className={`mt-1 text-corps leading-snug ${c.text}`}>{text}</p>
           {cta && (
             <button
               type="button"
               onClick={() => router.push(cta!.href)}
-              className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-mango px-4 text-secondaire font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+              className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-mango px-4 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover"
             >
               {cta.label}
             </button>

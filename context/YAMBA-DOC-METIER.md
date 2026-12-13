@@ -20646,3 +20646,87 @@ corrigé, et une fiche rougira le jour où l'écart bougera.
 | deux rôles partagent 28 px, deux rôles partagent 32 px | voulu | ✅ (contre-essai VERT) |
 | l'empreinte ne diffère QUE de 13,5 → 13 | 12 écrans | ✅ 229 éléments, totaux identiques |
 | le second demi-pixel est nommé | 0,5 px | ✅ (dette écrite) |
+
+---
+
+# R40.4 — La ligne secondaire rejoint le corps (D315, PR #___)
+
+## Le besoin
+
+D314 avait laissé une dette : deux rôles de texte à un demi-pixel l'un de l'autre, la **ligne
+secondaire** (12,5 px, 140 emplois) et le **corps du site** (13 px, 452). La dette était énoncée
+ainsi : *« ni la taille ni la couleur ne hiérarchise ces deux rôles »*.
+
+**Cet énoncé était faux, et le lot a commencé par le mesurer.**
+
+## Ce que la mesure a dit
+
+Sur les paires que l'œil lit **ensemble** — deux textes dont les boîtes se recouvrent en largeur et
+qui sont séparées de moins de 28 px :
+
+| | |
+|---|---|
+| paires voisines à l'écran | **18** |
+| déjà distinguées par la graisse **et** la couleur | **17** |
+| distinguées par rien d'autre que le demi-pixel | **1** |
+
+Exemple, sur la liste des conversations : le nom du correspondant en **gras encre à 13 px**,
+l'aperçu du message en **gris léger à 12,5 px**. Le lecteur voit la graisse et la couleur ; il ne
+voit pas le demi-pixel.
+
+> *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil lit.*
+
+## La décision du propriétaire du produit
+
+> « **13 px — il rejoint le corps.** »
+
+L'échelle passe de **16 à 15 rôles** et ne porte **plus aucune demi-unité**. Rien ne change pour le
+lecteur : ce qui distinguait une ligne secondaire d'un texte de corps continue de la distinguer — sa
+graisse et sa couleur.
+
+L'autre option — descendre à 12 px pour rendre la marche visible — a été écartée sur un chiffre :
+**51 des 140 emplois sont des libellés de bouton**, qui atterriraient exactement sur le plancher de
+lisibilité.
+
+## Les règles
+
+- **RG-TXT-20 — Deux pas voisins de l'échelle diffèrent d'au moins un pixel, ou pas du tout.** Un
+  écart d'un demi-pixel n'est pas une marche : le lecteur ne le voit pas, et il fait croire à une
+  hiérarchie qui n'existe pas. Deux rôles qui valent **exactement la même chose** restent permis
+  (RG-TXT-17) : c'est l'écart invisible qui est interdit, pas l'égalité assumée.
+- **RG-TXT-21 — Ce qui distingue une ligne secondaire du corps est sa graisse et sa couleur.** Pas
+  sa taille. *Mesuré, pas décidé.*
+- **RG-TXT-22 — Un plancher de lisibilité est un minimum, pas une cible.** Un libellé de bouton ne
+  se range pas au plancher au motif qu'il y est autorisé.
+
+## Ce qui ne change pas
+
+Aucune règle métier n'est touchée. Aucun texte, aucun libellé, aucun parcours, aucun montant.
+68 textes rendus gagnent un demi-pixel, mesuré écran par écran, et **rien d'autre ne bouge**.
+
+## Ce qu'il te reste, et qui est écrit (R40.5)
+
+**Un libellé de bouton n'a aucune règle de taille sur ce site.** Trouvé en relevant ce que la ligne
+secondaire servait : 51 de ses 140 emplois étaient des boutons.
+
+| genre de bouton | nombre | tailles employées |
+|---|---|---|
+| **primaire (mangue)** | 71 | **six** : 12 · 12,5 · 13 · 14 · 15 · 16 px |
+| secondaire (fond clair) | 114 | cinq |
+| contour | 22 | quatre |
+| coloré (état) | 13 | quatre |
+| nu (lien-bouton) | 85 | cinq |
+
+Le bouton primaire — **le contrôle le plus important du produit, celui qui réserve et qui paie** —
+est écrit en six tailles. Ni le mockup de référence ni l'application mobile n'ont tranché : aucun
+des deux n'a de composant bouton partagé. *Une incohérence de charte ne se lit pas, elle se COMPTE.*
+
+## Essais d'acceptation
+
+| | attendu | résultat |
+|---|---|---|
+| l'échelle ne porte plus aucune demi-unité | 15/15 rôles entiers | ✅ |
+| deux pas voisins diffèrent d'au moins 1 px, ou pas du tout | 12 écarts | ✅ |
+| deux rôles partagent 15 px → permis | contre-essai VERT | ✅ |
+| l'empreinte ne diffère QUE de 12,5 → 13 | 10 relevés, 764 textes | ✅ 68 basculés, 0 autre |
+| aucun débordement nouveau | 12 sections × 2 largeurs | ✅ 0 → 0 |

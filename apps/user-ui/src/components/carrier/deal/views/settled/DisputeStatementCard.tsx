@@ -62,7 +62,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
     return (
       <section className={`rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/25 ${pad}`}>
         <h3 className="text-corps font-bold text-emerald-950 dark:text-emerald-100">{t("sentTitle")}</h3>
-        <p className="mt-1 text-secondaire leading-snug text-emerald-900/85 dark:text-emerald-200/85">
+        <p className="mt-1 text-corps leading-snug text-emerald-900/85 dark:text-emerald-200/85">
           {t("sentText", { date: format.dateTime(new Date(respondedAt), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}
         </p>
       </section>
@@ -72,7 +72,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
   if (!dispute.canRespond) {
     return (
       <section className={`rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${pad}`}>
-        <p className="text-secondaire leading-snug text-slate-600 dark:text-slate-400">{t("closedText")}</p>
+        <p className="text-corps leading-snug text-slate-600 dark:text-slate-400">{t("closedText")}</p>
       </section>
     );
   }
@@ -102,7 +102,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
         <MessageSquareText size={16} className="text-amber-800 dark:text-amber-300" aria-hidden="true" />
         <h3 className="text-corps font-bold text-amber-950 dark:text-amber-100">{t("title")}</h3>
       </div>
-      <p className="mt-1 text-secondaire leading-snug text-amber-900/85 dark:text-amber-200/85">{t("intro", { deadline })}</p>
+      <p className="mt-1 text-corps leading-snug text-amber-900/85 dark:text-amber-200/85">{t("intro", { deadline })}</p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, MAX_LENGTH))}

@@ -75,7 +75,7 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
             <button
               type="button"
               onClick={() => console.info("[tracking] report issue")}
-              className="inline-flex items-center gap-1.5 text-secondaire font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+              className="inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
             >
               <AlertTriangle size={13} aria-hidden="true" />
               {t("report")}

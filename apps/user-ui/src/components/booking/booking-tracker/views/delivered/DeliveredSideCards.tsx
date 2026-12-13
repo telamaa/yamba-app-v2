@@ -131,7 +131,7 @@ export function RateCarrierPrompt({
       <button
         type="button"
         onClick={handleRate}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-4 text-secondaire font-semibold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
+        className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-4 text-corps font-semibold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
       >
         <Star size={13} aria-hidden="true" />
         {t("delivered.rate.button")}
@@ -160,7 +160,7 @@ export function ReportIssuePrompt({
       <button
         type="button"
         onClick={onReportAction}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-secondaire font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-red-800 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+        className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-red-800 dark:hover:bg-red-950/30 dark:hover:text-red-300"
       >
         <AlertTriangle size={13} aria-hidden="true" />
         {t("delivered.reportCard.button")}

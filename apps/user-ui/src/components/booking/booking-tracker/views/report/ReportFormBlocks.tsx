@@ -81,7 +81,7 @@ export function ReportFormBody(
       >
         {props.lockedCategory ? (
           <div className="space-y-2.5">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-secondaire leading-snug text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-200">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-corps leading-snug text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-200">
               {t("report.category.lockedText", { carrierFirstName })}
             </div>
             <ReportRadioGroup
@@ -191,7 +191,7 @@ export function ReportCtaBar(
         <div className="text-sm font-semibold text-amber-950 dark:text-amber-100">
           {t("report.cta.confirmTitle")}
         </div>
-        <p className="mt-1 text-secondaire leading-snug text-amber-900/85 dark:text-amber-200/85">
+        <p className="mt-1 text-corps leading-snug text-amber-900/85 dark:text-amber-200/85">
           {t("report.cta.confirmText", { carrierFirstName })}
         </p>
         <div className="mt-3 flex gap-2">

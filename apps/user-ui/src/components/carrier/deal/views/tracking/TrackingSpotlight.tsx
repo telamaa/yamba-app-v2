@@ -210,7 +210,7 @@ export default function TrackingSpotlight({
           obligatoires pour atteindre l'écran du code. Le chemin direct reste toujours ouvert. */}
       <p
         className={`mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-slate-600 dark:text-slate-400 ${
-          compact ? "text-xs" : "text-secondaire"
+          compact ? "text-xs" : "text-corps"
         }`}
       >
         <span>{t("spotlight.deliverEarly", { recipientFirstName })}</span>

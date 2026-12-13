@@ -76,7 +76,7 @@ export default function MediationDecisionCard({ role, ticket, resolution, retent
       {amountLine && <p className="mt-1 text-corps text-slate-700 dark:text-slate-300">{amountLine}</p>}
       <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("reasonLabel")}</p>
-        <p className="mt-1 whitespace-pre-wrap text-secondaire leading-relaxed text-slate-700 dark:text-slate-300">{reason}</p>
+        <p className="mt-1 whitespace-pre-wrap text-corps leading-relaxed text-slate-700 dark:text-slate-300">{reason}</p>
       </div>
       <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
         {t("final")}{" "}

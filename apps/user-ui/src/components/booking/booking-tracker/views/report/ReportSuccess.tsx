@@ -56,7 +56,7 @@ export default function ReportSuccess({
               className="mt-0.5 flex-shrink-0 text-slate-600 dark:text-slate-400"
               aria-hidden="true"
             />
-            <p className="text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-corps leading-relaxed text-slate-600 dark:text-slate-400">
               {t("report.success.frozenNote", { carrierFirstName })}
             </p>
           </div>
@@ -66,7 +66,7 @@ export default function ReportSuccess({
               className="mt-0.5 flex-shrink-0 text-slate-600 dark:text-slate-400"
               aria-hidden="true"
             />
-            <p className="text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-corps leading-relaxed text-slate-600 dark:text-slate-400">
               {t("report.success.emailNote")}
             </p>
           </div>

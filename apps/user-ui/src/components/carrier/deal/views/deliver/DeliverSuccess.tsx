@@ -85,7 +85,7 @@ export default function DeliverSuccess({
           <button
             type="button"
             onClick={onBackToDashboardAction}
-            className="inline-flex min-h-[42px] w-full items-center justify-center px-4 text-secondaire font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className="inline-flex min-h-[42px] w-full items-center justify-center px-4 text-corps font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             {t("success.backToDashboard")}
           </button>

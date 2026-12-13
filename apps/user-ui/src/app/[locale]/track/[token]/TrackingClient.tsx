@@ -74,7 +74,7 @@ export default function TrackingClient({ token }: { token: string }) {
           <div className={`grid h-11 w-11 place-items-center rounded-full ${closed ? "bg-slate-200 text-slate-600" : "bg-teal-700 text-white"}`}><CurrentIcon size={20} /></div>
           <div>
             <div className="text-intertitre font-semibold text-slate-900 dark:text-white">{t(`milestones.${v.milestone}`, vars)}</div>
-            <div className="text-secondaire text-slate-600 dark:text-slate-400">{t(`hints.${v.milestone}`, vars)}</div>
+            <div className="text-corps text-slate-600 dark:text-slate-400">{t(`hints.${v.milestone}`, vars)}</div>
           </div>
         </div>
         {!closed && (

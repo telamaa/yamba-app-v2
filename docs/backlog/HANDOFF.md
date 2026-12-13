@@ -6,9 +6,42 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (46)** — **tout est fusionné jusqu'à #668** (`38ad835a`,
-D248 → **D313** + **A228**). **UNE PR attend ta fusion** : **#669** (R40.3, **D314** — les trois
-anomalies de l'échelle, dont deux étaient mes noms).
+**Dernière mise à jour : 13/12/2026 (47)** — **tout est fusionné jusqu'à #669** (`48850127`,
+D248 → **D314** + **A228**). **UNE PR attend ta fusion** : **#___** (R40.4, **D315** — le second
+demi-pixel, et la mesure a réfuté l'énoncé de ma propre dette).
+
+> **R40.4 : LA MESURE A RÉFUTÉ MA PROPRE DETTE, ET C'EST LE MEILLEUR DU LOT.** D314 écrivait que
+> *« la couleur ne porte pas la distinction : 39 % contre 24 % »*. **Ce pourcentage compte des lignes
+> de code.** Mesuré dans le DOM, sur les paires que l'œil lit ENSEMBLE (boîtes qui se recouvrent en
+> largeur, séparées de moins de 28 px) : **18 paires, dont 17 DÉJÀ distinguées par la graisse ET la
+> couleur**, et une seule par rien de visible. *Un pourcentage calculé sur des lignes de code ne dit
+> rien de ce qu'un œil lit* — et **une dette mal énoncée est pire qu'une dette tue : elle oriente le
+> lot suivant vers la mauvaise question.**
+>
+> **TON ARBITRAGE : « 13 px — il rejoint le corps ».** L'échelle passe de **16 à 15 rôles** et ne
+> porte **plus aucune demi-unité**. 140 emplois, 62 fichiers, `corps` de 452 à **592 emplois**.
+> Descendre à 12 px a été écarté sur un chiffre : **51 des 140 emplois sont des libellés de BOUTON**,
+> qui atterriraient sur le plancher de lisibilité — *un plancher est un minimum, pas une cible.*
+>
+> **ET L'INSTRUMENT FAISAIT GROSSIR CE QU'IL MESURE.** Le comptage par écran donnait 77 → 81 sur la
+> page sécurité, **de façon reproductible** : chaque connexion du harnais ajoute une ligne d'appareil
+> à la liste des sessions (mesuré : 1 × 12 px + 2 × 13 px par ligne). L'empreinte compare désormais
+> les **(texte, taille)** et non les totaux — **764 textes de part et d'autre, 68 basculés de 12,5 à
+> 13 px, rien d'autre**. *Quand une mesure dérive, demander d'abord si c'est l'instrument qui a bougé
+> le sujet.* Et le « avant » a été **mesuré** plutôt que supposé, par aller-retour de la rustine du
+> lot (`git diff > p && git apply -R p` … `git apply p`).
+>
+> **L'INVENTAIRE DEVIENT UN INVARIANT, quatrième fois de la série** : *deux pas voisins diffèrent
+> d'au moins un pixel, **ou pas du tout***. Deux rôles qui valent exactement la même chose restent
+> permis (28 px et 32 px en portent deux chacun) — c'est le contre-essai VERT.
+>
+> **CE QUI RESTE EST POUR TOI, ET C'EST PLUS GROS QUE LE DEMI-PIXEL (R40.5).** En relevant ce que
+> `secondaire` servait — **51 boutons sur 140 emplois** — le balayage a changé de question : **un
+> libellé de bouton n'a aucune règle de taille sur ce site.** 296 boutons déclarent une taille, et
+> **le bouton primaire en mangue, le contrôle qui réserve et qui paie, est écrit en SIX tailles**
+> (12 ×8, 12,5 ×2, 13 ×24, 14 ×33, 15 ×3, 16 ×1). Les cinq genres s'étalent tous sur 4 à 6 tailles.
+> C'est **D105 à l'échelle du site**. Ni le mockup ni le téléphone n'ont tranché : aucun des deux
+> n'a de composant bouton partagé. *Élargir ce lot à 296 boutons aurait été décider à ta place.*
 
 > **R40.3 : DEUX DES TROIS ANOMALIES ÉTAIENT MES NOMS, PAS LE CODE.** D313 en avait épinglé trois.
 > Le relevé d'usage en a dissous deux — et **la règle que j'avais enfreinte est écrite dans ce dépôt
@@ -45,9 +78,9 @@ anomalies de l'échelle, dont deux étaient mes noms).
 > **ET UN RENOMMAGE GLOBAL TRAVERSE LES COMMENTAIRES** : il a failli réécrire « Mesuré le 12/12/2026 :
 > `text-[11px]` » — et R40.2 l'avait **déjà fait une fois**. *Un commentaire daté n'est pas du code.*
 >
-> **CE QUI RESTE EST POUR TOI — le SECOND demi-pixel** : `secondaire` (12,5 ×140) et `corps`
-> (13 ×452) sont eux aussi à un demi-pixel, et **la couleur ne porte pas la distinction** (39 % contre
-> 24 % d'emplois atténués). Écrit, pas corrigé : *un lot n'arbitre qu'une fois à ta place.*
+> **CE QUI RESTAIT — le SECOND demi-pixel — EST TRAITÉ (R40.4), et son énoncé était faux** : les
+> 39 % contre 24 % comptaient des lignes de code. Mesuré dans le DOM, 17 paires sur 18 étaient déjà
+> distinguées par la graisse et la couleur. Voir en tête de ce fichier.
 
 > **R40.2 : LA MESURE A CHANGÉ LA QUESTION.** J'allais te soumettre « faut-il ramener 13 px à
 > `text-sm` ? ». Avant, j'ai cherché si quelqu'un avait dessiné l'échelle :

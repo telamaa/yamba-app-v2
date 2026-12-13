@@ -143,7 +143,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
       open={accordeon.deplieParDefaut}
       className="group rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/50"
     >
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-secondaire text-slate-500 dark:text-slate-400">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-corps text-slate-500 dark:text-slate-400">
         <ChevronRight
           size={14}
           aria-hidden="true"
@@ -174,7 +174,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               <p className="text-corps font-semibold text-slate-900 dark:text-white">
                 {t(current.kind === "PICKUP" ? "meetup.pickup" : "meetup.delivery")} · {formatSlot(current.startAt, current.endAt, locale)}
               </p>
-              <p className="mt-0.5 flex items-start gap-1 text-secondaire text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 flex items-start gap-1 text-corps text-slate-600 dark:text-slate-300">
                 <MapPin size={12} className="mt-0.5 shrink-0" />
                 <span>
                   {current.placeLabel}
@@ -194,7 +194,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               </p>
             </div>
           ) : (
-            <p className="mt-1 text-secondaire text-slate-500 dark:text-slate-400">{t("meetup.none")}</p>
+            <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{t("meetup.none")}</p>
           )}
         </div>
         <div className="flex shrink-0 gap-2">
@@ -208,13 +208,13 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
             <button
               onClick={() => accept.mutate(current.id)}
               disabled={accept.isPending}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-secondaire font-semibold text-white disabled:opacity-60"
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-60"
             >
               {t("meetup.accept")}
             </button>
           )}
           {canWrite && (
-            <button onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-secondaire dark:border-slate-700">
+            <button onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-corps dark:border-slate-700">
               <Plus size={12} />
               {current ? t("meetup.counter") : t("meetup.propose")}
             </button>
@@ -277,10 +277,10 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
           </label>
           {error && <p className="text-xs text-red-600 sm:col-span-2">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
-            <button disabled={propose.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 text-secondaire font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900">
+            <button disabled={propose.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900">
               {propose.isPending ? t("meetup.sending") : t("meetup.send")}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-secondaire dark:border-slate-700">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-corps dark:border-slate-700">
               {t("cancel")}
             </button>
           </div>

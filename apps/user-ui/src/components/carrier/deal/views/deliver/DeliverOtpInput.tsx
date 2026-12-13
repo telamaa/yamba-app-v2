@@ -180,7 +180,7 @@ export default function DeliverOtpInput({
       {/* Erreur / verrouillage / compteur */}
       {isLocked ? (
         <div className="mt-3 text-center">
-          <p className="text-secondaire font-semibold text-red-700 dark:text-red-400">
+          <p className="text-corps font-semibold text-red-700 dark:text-red-400">
             {t("otp.locked", { minutes: 15 })}
           </p>
           {lockCountdown && (
@@ -191,7 +191,7 @@ export default function DeliverOtpInput({
         </div>
       ) : erreurVisible ? (
         <div className="mt-3 text-center">
-          <p className="text-secondaire font-semibold text-red-700 dark:text-red-400">
+          <p className="text-corps font-semibold text-red-700 dark:text-red-400">
             {errorMessage}
           </p>
           {/* ANO-WEB-61 (recette 5.18) : « {n} tentatives restantes » / « Dernière tentative » existait au

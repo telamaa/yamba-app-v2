@@ -125,7 +125,7 @@ export function DisputeProcessCard({ booking, compact = false }: { booking: Book
       </p>
       <ol className="mt-2.5 space-y-2">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-secondaire leading-snug text-blue-900 dark:text-blue-200">
+          <li key={i} className="flex items-start gap-2.5 text-corps leading-snug text-blue-900 dark:text-blue-200">
             <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-puce font-bold text-white dark:bg-blue-600">
               {i + 1}
             </span>
@@ -155,7 +155,7 @@ export function DisputeSupportCard({ booking, compact = false }: { booking: Book
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-secondaire font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
       >
         {SUPPORT_EMAIL}
       </a>
