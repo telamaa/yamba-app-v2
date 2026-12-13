@@ -73,7 +73,7 @@ export default function HeaderSkeleton({
         </div>
 
         {tunnel === "checkout" ? (
-          <div className="flex items-center gap-1.5 text-aide font-medium text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-secondaire font-medium text-slate-500 dark:text-slate-400">
             <Lock size={13} strokeWidth={2} />
             <span>{t("checkoutSecure")}</span>
           </div>

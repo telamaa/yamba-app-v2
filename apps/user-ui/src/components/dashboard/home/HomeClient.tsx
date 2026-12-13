@@ -278,7 +278,7 @@ function LiveActionRow({
         <Icon size={18} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           {content.title}
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -286,7 +286,7 @@ function LiveActionRow({
         </div>
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">
-        <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-mention font-medium text-amber-800 sm:inline-flex dark:bg-amber-900/30 dark:text-amber-300">
+        <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-badge font-medium text-amber-800 sm:inline-flex dark:bg-amber-900/30 dark:text-amber-300">
           {content.pulse && (
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
           )}

@@ -67,7 +67,7 @@ export function RatingDone({ context, onBackAction }: { context: RatingContext; 
           {context.myRating && <RatingLine label={t("mine", { name })} rating={context.myRating} />}
           {revealed && context.counterpartRating && <RatingLine label={t("theirs", { name })} rating={context.counterpartRating} />}
           {revealed && !context.counterpartRating && (
-            <p className="text-aide text-slate-500 dark:text-slate-400">{t("theirsMissing", { name })}</p>
+            <p className="text-secondaire text-slate-500 dark:text-slate-400">{t("theirsMissing", { name })}</p>
           )}
         </div>
         <button

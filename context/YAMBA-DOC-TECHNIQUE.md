@@ -50038,3 +50038,193 @@ périme ; un invariant se vérifie.*
 | fiches | user-ui **1 416 → 1 415** (86 suites) · mobile **4 371/4 371** (185) |
 | contre-essais | **5** : 4 rouges (dont un à **13 fiches**), **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R40.3 — Les trois anomalies de l'échelle, dont deux étaient mes noms (D314, PR #___)
+
+## Le point de départ
+
+D313 avait nommé les quinze pas que le site employait hors de l'échelle de Tailwind, et sa
+fiche épinglait **trois anomalies** laissées à l'arbitrage du propriétaire du produit :
+
+1. le **code de livraison occupait cinq pas** (28 · 32 · 38 · 44 · 52) ;
+2. `aide` (12,5 px) et `mention` (11 px) **servaient deux rôles voisins** ;
+3. `corps` (13 px) et `corpsAppuye` (13,5 px) étaient à **un demi-pixel** l'un de l'autre.
+
+Le lot a commencé par un relevé balise par balise, comme D313. **Il a dissous les deux
+premières**, parce qu'elles n'étaient pas dans le code : elles étaient dans mes noms.
+
+## Et la règle enfreinte est écrite dans ce dépôt depuis D185
+
+> « `mango600` aurait été un nuancier, c'est-à-dire une invitation à inventer `mango650`.
+> Les rôles, eux, se lisent dans les usages. »
+
+J'avais écrit `codeMoyen`, `codeGrand`, `codeTresGrand`, `codeEnorme`. **Un nuancier de
+tailles** — exactement ce que la charte de couleurs interdit, et ce que `apps/mobile/src/lib/icones.ts`
+interdit pour les icônes depuis D143 (*une icône se nomme par ce qu'elle VEUT DIRE*).
+
+*Une règle qu'on applique à un domaine et qu'on oublie dans le domaine voisin n'est pas
+apprise.* D'où une fiche, plus bas, plutôt qu'une bonne résolution.
+
+## Ce que le relevé d'usage a dit
+
+| ce que D313 a cru voir | ce que l'usage dit (mesuré le 13/12/2026) |
+|---|---|
+| « cinq pas pour UN rôle » | **deux rôles et deux réemplois** |
+| « `aide` et `mention` se ressemblent » | **deux rôles distincts**, 34/34 contre 3/140 |
+| « un demi-pixel » | **la seule vraie**, arbitrée par le propriétaire du produit |
+
+### Les cinq pas du code sont deux objets différents
+
+`apps/user-ui/src/components/booking/booking-tracker/views/in-transit/SenderCodeCard.tsx:147`
+montre le code **replié dans un bloc qu'on déplie** : on le relit, on ne le montre pas.
+
+```tsx
+compact ? "text-codeRappelCompact" : "text-codeRappel"   // 28 → 32
+```
+
+`.../views/picked-up/BookingCodeCard.tsx:103` en fait **l'objet de l'écran** : boutons copier
+et partager, et un `aria-label` qui **épelle les chiffres** pour qu'un lecteur d'écran ne dise
+pas « sept cent quarante-deux mille huit cent quatre-vingt-onze ».
+
+```tsx
+compact ? "text-codeAMontrerCompact" : "text-codeAMontrer sm:text-codeAMontrerAuLarge"
+aria-label={code.split("").join(" ")}   // 38 → 44 → 52
+```
+
+Deux contextes, deux rôles, chacun avec ses points de rupture. **Et les deux valeurs
+restantes servaient autre chose** : 28 px pour un **numéro de dossier** (`ReportSuccess.tsx:46`,
+qu'on recopie au support) et 32 px pour un **montant mis en avant** (`DealEarningsBreakdown.tsx:63`,
+ce que le Voyageur gagne).
+
+*Deux rôles peuvent partager une valeur ; ce qui compte est que le nom dise le rôle — sans
+quoi changer l'un change l'autre par accident.* D'où `reference` et `montantEnAvant`, qui
+valent les mêmes 28 et 32 px et ne bougeront pas quand le code de livraison bougera.
+
+### `aide` et `mention` ne se ressemblaient pas, elles étaient mal nommées
+
+Mesuré sur les emplois, pas sur les valeurs :
+
+| rôle | emplois | dans un contexte de pastille | renommé |
+|---|---|---|---|
+| `mention` (11 px) | 34 | **34 sur 34** | **`badge`** — le texte DANS une pastille |
+| `aide` (12,5 px) | 140 | **3 sur 140** | **`secondaire`** — la ligne secondaire |
+
+Aucune fusion : ce sont deux rôles, et c'est leur NOM qui les rendait indiscernables.
+
+## L'arbitrage, et ce qu'il a tranché
+
+La troisième anomalie était réelle, et elle appartenait au propriétaire du produit. Trois
+options ont été soumises avec leurs chiffres :
+
+| option | ce qu'elle coûte | verdict |
+|---|---|---|
+| **13 px** — le gras hiérarchise | 49 titres perdent un demi-pixel | **retenue** |
+| 15 px — une vraie marche | 49 titres grandissent de 1,5 px, risque de débordement à 390 px | écartée |
+| garder 13,5 et renommer | zéro pixel | écartée |
+
+Le chiffre qui a décidé : **37 des 49 emplois de `corpsAppuye` portaient déjà une graisse**
+(`font-bold`, `semibold`, `medium`). *Une hiérarchie d'un demi-pixel n'est pas une
+hiérarchie : c'est la graisse qui la porte* — écho de D99 5C, où un pays écrit à la taille de
+la ville ne s'en distinguait que par la couleur.
+
+## Le code
+
+`apps/user-ui/src/lib/texte/echelle-des-tailles.ts` — **16 rôles**, chacun avec une phrase
+disant ce qu'il sert. `tailwind.config.ts` les **importe** (patron de D185/D110) :
+
+```ts
+import { ROLES_DE_TAILLE } from "./src/lib/texte/echelle-des-tailles";
+// …
+fontSize: ROLES_DE_TAILLE,
+```
+
+**100 fichiers, 228 lignes**, un renommage mécanique à frontière explicite (`(?![\w-])` —
+sans quoi `text-corps` attrape `text-corpsAppuye` et `text-code` attrape `text-codeMoyen`).
+
+## Les fiches, et les deux contre-essais qui les ont écrites
+
+Quatre gardes nouvelles dans `echelle-des-tailles.spec.ts` :
+
+1. **aucun rôle ne se nomme par sa grandeur** — `/(Moyen|Grand|Petit|Enorme|Mini|Gros|Micro|XL)$/`,
+   **ancré en fin de nom**. Un premier jet visait le mot n'importe où et refusait `grandTitre`
+   (lequel des titres) et `codeAMontrerSurGrandEcran` (quel écran) : *on vise un usage, jamais
+   une orthographe*, cinquième fois dans ce dépôt.
+2. **chaque rôle dit ce qu'il sert, seul ou par sa famille** — voir ci-dessous.
+3. **plus aucun rôle ne vaut 13,5 px** — l'arbitrage, gelé.
+4. **deux rôles partagent une valeur, et c'est voulu** — le contre-essai vert : il teste ce que
+   la règle PERMET, pour qu'un futur nettoyage se heurte à une garde plutôt qu'à un silence.
+
+### La garde n° 2 a été écrite par deux contre-essais, pas par un raisonnement
+
+| jet | critère | contre-essai |
+|---|---|---|
+| 1 | le dernier `/**` avant le rôle | retirer la phrase de `titreDePage` → **VERT** : il empruntait celle du voisin |
+| 2 | une phrase **collée** au rôle | **ROUGE** sur les trois pas légitimes d'un code, qui partagent une phrase de famille |
+| 3 | **leur radical commun est lui-même un rôle** | `codeAMontrer` l'est, `titreD` ne l'est pas → juste |
+
+*Un contre-essai vert vérifie qu'on a compris la GRANULARITÉ de sa garde* — ici il en a fallu
+deux pour la trouver.
+
+## La preuve de portée : ce lot déplace des pixels, et seulement ceux-là
+
+C'est la **première fois de la série**. L'empreinte des tailles (D312) ne peut donc plus
+prouver « identique » : elle prouve **« la différence est exactement celle qu'on a décidée »**.
+
+Relevé sur **6 écrans du tableau de bord × 2 largeurs** (390 et 1 440 px), avant et après :
+
+| écran | total | delta |
+|---|---|---|
+| tableau de bord @390 | 105 → 105 | `13px +31` · `13.5px −31` |
+| mes trajets @390 | 177 → 177 | `13px +45` · `13.5px −45` |
+| messages @390 | 90 → 90 | `13px +25` · `13.5px −25` |
+| profil @390 | 69 → 69 | `13px +18` · `13.5px −18` |
+| favoris @390 | 49 → 49 | `13px +15` · `13.5px −15` |
+| itinéraires @390 | 59 → 59 | `13px +15` · `13.5px −15` |
+| les six mêmes @1 440 | identiques | mêmes deltas (31 · 45 · 29 · 18 · 15 · 15) |
+
+**12 relevés, 12 fois le même delta, 229 éléments déplacés, tous les totaux identiques.**
+
+*Une preuve de neutralité devient une preuve de PORTÉE quand on a choisi de changer quelque
+chose.*
+
+Un treizième relevé avait d'abord donné **42 éléments contre 113** sur le tableau de bord à
+1 440 px. *Une mesure qui contredit onze de ses douze sœurs est un problème de mesure avant
+d'être un problème de produit* — 3,5 s d'attente au lieu de 1,2 s, et le compte est revenu à
+113 avec le bon delta.
+
+## Un renommage global traverse les commentaires
+
+`apps/user-ui/src/lib/layout/titre-de-section.ts` porte une mesure datée :
+
+> Mesuré le 12/12/2026 : `text-[11px] font-medium uppercase tracking-wider` vivait dans cinq
+> fichiers du tableau de bord…
+
+**R40.2 l'avait déjà réécrit en `text-mention`**, et R40.3 l'aurait réécrit en `text-badge`.
+Le littéral du jour est restauré, avec sa raison écrite à côté. *Un commentaire daté n'est pas
+du code : le renommer en masse réécrit une mesure.*
+
+## Dette nommée, non corrigée : le second demi-pixel
+
+`secondaire` (12,5 px ×140) et `corps` (13 px ×452) sont eux aussi à un demi-pixel. Et la
+couleur **ne porte pas** la distinction : mesuré le 13/12/2026, **54 des 140** emplois de
+`secondaire` portent une couleur atténuée contre **109 des 451** de `corps`, soit 39 % contre
+24 %. Ni la taille ni la couleur ne hiérarchise ces deux rôles.
+
+*Un lot n'arbitre qu'une fois à la place du propriétaire du produit.* La dette est donc écrite,
+avec une fiche qui rougira le jour où l'écart bougera, dans un sens ou dans l'autre.
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| rôles de l'échelle | 15 | **16** |
+| rôles nommés par une taille | **4** | 0 |
+| rôles valant 13,5 px | 1 (49 emplois) | **0** |
+| fiches de `user-ui` | 1 415 | **1 419** (86 suites) |
+| fiches du mobile | 4 371 | 4 371 (185 suites) |
+| fichiers touchés | — | **100** |
+| pixels déplacés | — | **229 éléments, 0,5 px chacun** |
+
+Typecheck **11/11**, `nx build user-ui` vert, cinq contre-essais dont un attendu VERT.

@@ -253,7 +253,7 @@ export default function TripPublicPreview({
         {/* Row 2 (PER_KG) : prix au kilo + capacité + familles refusées */}
         {typeof draft.pricePerKg === "number" && draft.pricePerKg > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-mention font-bold text-mango-on-tint dark:text-mango-on-dark">
+            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-badge font-bold text-mango-on-tint dark:text-mango-on-dark">
               {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (

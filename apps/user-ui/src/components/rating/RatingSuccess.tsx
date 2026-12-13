@@ -38,7 +38,7 @@ export default function RatingSuccess({ ratedFirstName, revealed, windowEndsAt, 
         </p>
 
         <div className="mt-6 rounded-2xl bg-slate-100 px-5 py-4 text-left dark:bg-slate-900">
-          <p className="text-aide leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">
             {revealed ? t("success.revealedNow", { firstName: ratedFirstName }) : t("success.reciprocity", { firstName: ratedFirstName, date: windowEnd })}
           </p>
         </div>

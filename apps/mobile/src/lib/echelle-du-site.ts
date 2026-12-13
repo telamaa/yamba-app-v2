@@ -6,7 +6,7 @@
  * ── POURQUOI CE FICHIER EXISTE ───────────────────────────────────────────────
  * Les fiches de parité comparent une taille du téléphone à celle du site, et
  * elles la lisaient en cherchant `text-[13px]` dans le source du site. D313 a
- * nommé les quinze pas de l'échelle du site (`text-corps`, `text-aide`…) : trois
+ * nommé les pas de l'échelle du site (`text-corps`, `text-secondaire`…) : trois
  * de ces fiches sont devenues **rouges pour une adoption, pas pour un défaut**.
  *
  * *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre* —

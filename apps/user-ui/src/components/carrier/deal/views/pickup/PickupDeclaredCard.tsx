@@ -55,7 +55,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
         />
       </div>
 
-      <div className="border-t border-slate-100 pt-3 text-aide leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
+      <div className="border-t border-slate-100 pt-3 text-secondaire leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
         {deal.parcel.description}
       </div>
 

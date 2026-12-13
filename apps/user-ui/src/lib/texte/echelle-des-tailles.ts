@@ -91,8 +91,8 @@ export function taillesEnDur(source: string): string[] {
 }
 
 /**
- * **LES QUINZE PAS QUE LE SITE EMPLOIE HORS DE L'ÉCHELLE DE TAILWIND — nommés par
- * leur USAGE (R40.2, D313).**
+ * **LES PAS QUE LE SITE EMPLOIE HORS DE L'ÉCHELLE DE TAILWIND — nommés par leur
+ * USAGE (R40.2, D313), puis RENOMMÉS par leur usage réel (R40.3, D314).**
  *
  * ── POURQUOI ON LES NOMME PLUTÔT QUE DE LES RÉDUIRE ─────────────────────────
  * `context/mockup-pricing-yamba.html` — **la référence de design que ce dépôt
@@ -100,27 +100,35 @@ export function taillesEnDur(source: string): string[] {
  * `10.5`, `11.5`, `12.5`, `13.5`…). Les demi-unités du site **viennent de là**.
  * *Avant de proposer de réduire une échelle, chercher si quelqu'un l'a dessinée.*
  *
- * ── LES RÔLES SE RELÈVENT, ILS NE S'INVENTENT PAS ───────────────────────────
- * Chaque nom vient d'un relevé balise par balise. Et la nomination **rend
- * visible** ce qu'un arbitrage devra trancher — `corps` (13) et `corpsAppuye`
- * (13,5) sont à un demi-pixel l'un de l'autre, et le **code de livraison** occupe
- * cinq tailles.
+ * ── ET D313 AVAIT NOMMÉ PAR LA TAILLE, CE QUE LA CHARTE INTERDIT ────────────
+ * `codeMoyen`, `codeGrand`, `codeTresGrand`, `codeEnorme` : un **nuancier**, et
+ * D185 écrit depuis des semaines que *« `mango600` aurait été un nuancier,
+ * c'est-à-dire une invitation à inventer `mango650` »*. Le relevé d'usage a
+ * dissous deux des trois anomalies qu'ils rendaient visibles :
  *
- * *Nommer n'est pas changer ; et nommer est ce qui rend un changement possible
- * ensuite* — fusionner deux rôles ne coûtera plus qu'une constante.
+ * | ce que D313 a cru voir | ce que l'usage dit |
+ * |---|---|
+ * | « cinq pas pour UN rôle » | **deux rôles** (`codeRappel`, `codeAMontrer`) et **deux réemplois** (un n° de dossier, un montant) |
+ * | « `aide` et `mention` se ressemblent » | `badge` = le texte DANS une pastille (34/34), `secondaire` = la ligne d'aide (3/140 en pastille) |
+ * | « `corps` et `corpsAppuye` à un demi-pixel » | **la seule vraie**, tranchée par le propriétaire du produit |
+ *
+ * *Un nom qui dit la taille rend un rôle indiscernable d'un autre : on ne peut
+ * plus savoir, en lisant, si deux emplois de 32 px parlent de la même chose.*
+ *
+ * ── CE QU'UN SUFFIXE A LE DROIT DE DIRE ─────────────────────────────────────
+ * Un contexte (`Compact`, `AuLarge`), jamais une grandeur. `codeAMontrerAuLarge`
+ * dit *le même rôle, au-delà de `sm:`* ; `codeEnorme` ne disait rien.
  */
 export const ROLES_DE_TAILLE = {
-  /** Pastilles, indices, numéros d'étape. 39 emplois. Plancher des pastilles (D298). */
+  /** Pastilles, indices, numéros d'étape. 41 emplois. Plancher des pastilles (D298). */
   puce: "10px",
-  /** Mentions d'aide, indices d'un devis. 35 emplois. */
-  mention: "11px",
-  /** Aides et lignes secondaires, souvent avec une icône. **140 emplois.** */
-  aide: "12.5px",
-  /** **LE CORPS DU SITE** : boutons, liens, paragraphes. **401 emplois.** */
+  /** **Le texte À L'INTÉRIEUR d'une pastille** : compteurs, facettes, états. 34 emplois, **34 dans un contexte de pastille**. */
+  badge: "11px",
+  /** **La ligne secondaire** : aides, précisions, légendes sous un champ. **140 emplois**, 3 seulement en pastille. */
+  secondaire: "12.5px",
+  /** **LE CORPS DU SITE** : boutons, liens, paragraphes, **et les titres de carte depuis R40.3**. 452 emplois. */
   corps: "13px",
-  /** Le corps légèrement renforcé : libellés de lieu. 49 emplois. */
-  corpsAppuye: "13.5px",
-  /** Sous-titres, jalons d'un suivi, prix. 86 emplois. */
+  /** Sous-titres, jalons d'un suivi, prix. 87 emplois. */
   intertitre: "15px",
   /** Titre d'un bloc — les `<h3>`. 16 emplois. */
   titreDeBloc: "17px",
@@ -131,18 +139,33 @@ export const ROLES_DE_TAILLE = {
   /** Titre de page — les `<h1>`. 5 emplois. */
   titreDePage: "26px",
   /**
-   * **LE CODE DE LIVRAISON, lu à distance** (D43) — et il occupe CINQ tailles,
-   * une escalade responsive. *Cinq pas pour un seul rôle est précisément ce qu'un
-   * arbitrage devra regarder.*
+   * **LE CODE DE LIVRAISON QU'ON SE RAPPELLE** (D43) — `SenderCodeCard`, replié
+   * dans un bloc qu'on déplie. On le relit, on ne le montre pas à distance.
    */
-  code: "28px",
-  codeMoyen: "32px",
-  codeGrand: "38px",
-  codeTresGrand: "44px",
-  codeEnorme: "52px",
+  codeRappelCompact: "28px",
+  codeRappel: "32px",
+  /**
+   * **LE CODE DE LIVRAISON QU'ON MONTRE** (D43) — `BookingCodeCard`, l'objet de
+   * l'écran : copier, partager, et un `aria-label` qui **épelle les chiffres**.
+   * Lu à bout de bras par quelqu'un d'autre : d'où l'écart avec le rappel.
+   */
+  codeAMontrerCompact: "38px",
+  codeAMontrer: "44px",
+  codeAMontrerAuLarge: "52px",
+  /** **Le numéro de dossier** d'un signalement, qu'on recopie au support — `ReportSuccess`. */
+  reference: "28px",
+  /** **Le montant mis en avant** : ce que le Voyageur gagne — `DealEarningsBreakdown`. */
+  montantEnAvant: "32px",
 } as const;
 
-/** Le pas nommé d'une valeur en pixels, s'il existe. */
+/**
+ * Le pas nommé d'une valeur en pixels, s'il existe.
+ *
+ * **DEUX RÔLES PEUVENT PARTAGER UNE VALEUR** (28 px et 32 px en portent deux
+ * chacun, D314) : cette fonction répond *« un nom existe »*, pas *« lequel »* —
+ * et c'est tout ce que ses appelants lui demandent. *Une fonction dont la réponse
+ * est ambiguë le dit, plutôt que de laisser croire le contraire.*
+ */
 export function roleDeLaTaille(px: string): string | null {
   for (const [nom, valeur] of Object.entries(ROLES_DE_TAILLE)) {
     if (valeur === `${px}px`) return nom;

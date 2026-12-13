@@ -227,7 +227,7 @@ export default function TripActionRow({ action, nowMs }: Props) {
 
       {/* Titre + sous-titre */}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           {labels.title}
           <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">
             · {labels.meta}

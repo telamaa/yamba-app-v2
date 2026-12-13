@@ -210,7 +210,7 @@ function TripRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           <VilleEtPays ville={from} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
           <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
           <VilleEtPays ville={to} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />

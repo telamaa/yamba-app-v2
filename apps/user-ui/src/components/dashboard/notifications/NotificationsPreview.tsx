@@ -73,7 +73,7 @@ export default function NotificationsPreview() {
               <Icon size={17} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">{title}</div>
+              <div className="truncate text-corps font-medium text-slate-900 dark:text-white">{title}</div>
               <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{sub}</div>
             </div>
             <span className="flex-none text-xs text-slate-500 dark:text-slate-400">{when}</span>

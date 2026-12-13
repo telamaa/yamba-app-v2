@@ -49,7 +49,7 @@ export default function MessagesPreview() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">{name}</span>
+                <span className="truncate text-corps font-medium text-slate-900 dark:text-white">{name}</span>
                 <span className="flex-none text-xs text-slate-500 dark:text-slate-400">{when}</span>
               </div>
               <div className={"mt-0.5 truncate text-xs " + (conv.unread > 0 ? "font-medium text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400")}>
@@ -58,7 +58,7 @@ export default function MessagesPreview() {
               <div className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{context}</div>
             </div>
             {conv.unread > 0 && (
-              <span className="grid h-5 min-w-[20px] flex-none place-items-center rounded-full px-1.5 text-mention font-bold text-slate-900 bg-mango">
+              <span className="grid h-5 min-w-[20px] flex-none place-items-center rounded-full px-1.5 text-badge font-bold text-slate-900 bg-mango">
                 {conv.unread}
               </span>
             )}

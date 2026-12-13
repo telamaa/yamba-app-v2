@@ -48453,3 +48453,203 @@ Ces deux lignes ne corrigent rien : elles **épinglent une anomalie** pour qu'el
   arbitrage, **D311** pour le premier passage d'un inventaire à un invariant.
 - **R40.3**, ce qui reste : fusionner `corps`/`corpsAppuye`, `aide`/`mention`, et réduire les cinq
   pas du code de livraison. Une constante par décision.
+
+---
+
+# Chapitre — Quand l'anomalie est dans le nom, pas dans le code (R40.3, D314)
+
+## 1. Le point de départ : trois anomalies, dont deux imaginaires
+
+Le lot précédent (D313) avait nommé quinze tailles de texte et sa fiche avait épinglé trois
+anomalies à arbitrer. Le réflexe aurait été de les corriger. Le lot a commencé par un relevé
+d'usage, et **deux des trois se sont dissoutes** — parce qu'elles n'étaient pas dans le code.
+
+```
+avant : codeMoyen, codeGrand, codeTresGrand, codeEnorme   ← un NUANCIER
+après : codeRappel(Compact), codeAMontrer(Compact|AuLarge) ← deux RÔLES
+        + reference (un n° de dossier), montantEnAvant (un montant)
+```
+
+**La règle enfreinte était écrite dans ce dépôt depuis D185** : *« `mango600` aurait été un
+nuancier, c'est-à-dire une invitation à inventer `mango650`. Les rôles, eux, se lisent dans les
+usages. »* Je l'ai appliquée aux couleurs, `lib/icones.ts` l'applique aux icônes (D143), et je
+l'ai oubliée pour les tailles.
+
+> **À retenir** — *Une règle qu'on applique à un domaine et qu'on oublie dans le domaine voisin
+> n'est pas apprise.* Ce qui empêche la répétition n'est pas la mémoire, c'est la **structure** :
+> une fiche, pas une bonne résolution.
+
+## 2. Comment on relève un rôle : on compte, on ne lit pas
+
+La question « ces deux rôles se ressemblent-ils ? » n'a pas de réponse à la lecture. Elle en a
+une au comptage :
+
+```sh
+# combien des emplois de `text-mention` sont DANS une pastille ?
+while IFS=: read -r f l rest; do
+  seg=$(sed -n "$((l-2)),$((l+2))p" "$f")
+  echo "$seg" | grep -qE 'rounded-full|bg-[a-z]|px-2' && past=$((past+1))
+done < <(grep -rnE "text-mention(?![[:alnum:]-])" -P src)
+```
+
+| rôle | emplois | dans une pastille | conclusion |
+|---|---|---|---|
+| `mention` (11 px) | 34 | **34** | c'est le texte D'UNE PASTILLE → `badge` |
+| `aide` (12,5 px) | 140 | **3** | c'est la ligne secondaire → `secondaire` |
+
+C'est le patron de D105 (`grep -o 'size={[0-9]*}' | sort | uniq -c` a diagnostiqué quatre
+costumes du bouton retour en trois secondes). *Une incohérence de charte ne se lit pas, elle se
+COMPTE.*
+
+## 3. Le piège technique du jour : la frontière d'un renommage
+
+Renommer `text-code` en `text-codeRappelCompact` sur 100 fichiers paraît trivial. Il ne l'est
+pas, parce que **les noms sont préfixes les uns des autres** :
+
+```
+text-code        ⊂ text-codeMoyen
+text-corps       ⊂ text-corpsAppuye
+text-codeRappel  ⊂ text-codeRappelCompact
+```
+
+Un `sed s/text-code/text-codeRappelCompact/` produit `text-codeRappelCompactMoyen`. La frontière
+doit être explicite, et en Python elle s'écrit avec une **assertion négative de longueur nulle** :
+
+```python
+re.sub(r"text-" + vieux + r"(?![\w-])", "text-" + neuf, src)
+```
+
+`(?!…)` ne consomme rien : elle vérifie que ce qui SUIT n'est ni un caractère de mot ni un
+tiret, sans l'inclure dans le remplacement. C'est aussi ce que fait `MOTIF_DE_TAILLE` dans le
+module, et c'est pourquoi l'ordre des alternatives d'une regex JS compte moins qu'on ne croit :
+si `codeRappel` matche mais que l'assertion échoue, le moteur **revient en arrière** et essaie
+`codeRappelCompact`.
+
+## 4. Un renommage global traverse les commentaires
+
+```diff
+- * Mesuré le 12/12/2026 : `text-[11px] font-medium uppercase tracking-wider`
++ * Mesuré le 12/12/2026 : `text-badge font-medium uppercase tracking-wider`
+```
+
+Le renommage a « corrigé » une **mesure datée** — et en remontant l'historique, R40.2 l'avait
+déjà fait une fois (`text-[11px]` → `text-mention`). Deux lots de suite ont falsifié la même
+phrase.
+
+> **À retenir** — *Un commentaire daté n'est pas du code.* Avant de commiter un renommage de
+> masse, relire ses diffs **dans les commentaires** :
+> ```sh
+> git diff -U0 | grep -E '^\+.*\*.*text-(badge|secondaire|corps)'
+> ```
+
+## 5. La garde a été écrite par deux contre-essais, pas par un raisonnement
+
+La fiche « chaque rôle dit ce qu'il sert » a eu trois versions, et **les deux premières ont été
+réfutées par un contre-essai**, pas par une relecture.
+
+```ts
+// jet 1 — le dernier `/**` rencontré avant le rôle
+const prose = avant.slice(avant.lastIndexOf("/**"));
+```
+Contre-essai : retirer la phrase de `titreDePage`. **Résultat : VERT.** Le rôle empruntait
+silencieusement la phrase de son voisin.
+
+```ts
+// jet 2 — la phrase doit être COLLÉE au rôle
+const entre = avant.slice(avant.lastIndexOf("*/") + 2);
+expect(/^\s*$/.test(entre)).toBe(true);
+```
+**Résultat : ROUGE sur du code légitime** — les trois pas de `codeAMontrer*` partagent une
+phrase de famille, et c'est voulu.
+
+```ts
+// jet 3 — leur RADICAL COMMUN est lui-même un rôle
+let radical = "";
+while (radical.length < Math.min(nom.length, documente.length)) {
+  const suivant = nom.slice(0, radical.length + 1);
+  if (suivant !== documente.slice(0, radical.length + 1)) break;
+  radical = suivant;
+}
+const memeFamille = documente === nom || radical in ROLES_DE_TAILLE;
+```
+`codeAMontrerAuLarge` et `codeAMontrerCompact` partagent `codeAMontrer`, **qui est un rôle** →
+famille acceptée. `titreDePage` et `titreDEcran` partagent `titreD`, qui n'en est pas un →
+héritage refusé.
+
+> **À retenir** — *Un contre-essai vert vérifie qu'on a compris la GRANULARITÉ de sa garde.*
+> Ici il en a fallu **deux, de sens opposés** : un faux négatif (vert sur un défaut) puis un
+> faux positif (rouge sur du légitime). Le critère juste est celui qui survit aux deux.
+
+Et l'autre sur-spécification du jour, la quatrième de la série : un seuil de **60 caractères**
+pour la phrase d'un rôle a rougi sur « Sous-titres, jalons d'un suivi, prix. 87 emplois. », qui
+dit exactement ce qu'il faut. Le seuil est revenu à **20**, celui du recensement d'A224 lot 5.
+*Une fiche qui mesure la LONGUEUR d'une phrase au lieu de son existence sur-spécifie.*
+
+## 6. Viser un usage, jamais une orthographe — et ici, en fin de mot
+
+```ts
+const NUANCIER = /(Moyen|Grand|Petit|Enorme|Mini|Minuscule|Gros|Micro|XL)$/;
+```
+
+Le `$` n'est pas un détail. Sans lui, la garde refuse :
+
+| nom | sans `$` | avec `$` | ce que le nom dit |
+|---|---|---|---|
+| `codeGrand` | refusé | **refusé** | la taille du TEXTE |
+| `grandTitre` | refusé ✗ | permis | **lequel** des titres |
+| `codeAMontrerSurGrandEcran` | refusé ✗ | permis | **l'écran**, pas le texte |
+
+*Le nuancier se reconnaît à ce qu'il TERMINE un nom par une grandeur.* Cinquième fois dans ce
+dépôt que viser un mot au lieu d'un usage produit un faux positif — et un faux positif dans un
+balayage coûte autant qu'un trou, parce qu'on finit par le désactiver (D110).
+
+## 7. Une preuve de neutralité devient une preuve de PORTÉE
+
+D312 avait inventé **l'empreinte des tailles** : le multi-ensemble des `font-size` rendus par
+écran, avant et après, pour prouver qu'un refactor ne déplace aucun pixel.
+
+Ce lot **déplace des pixels** — 49 titres perdent un demi-pixel. L'empreinte ne peut donc plus
+prouver « identique ». Elle prouve autre chose, et de plus fort :
+
+```
+@390 tableau de bord  105 → 105  |  13px +31  13.5px −31   ✓ exactement 13,5 → 13
+@390 mes trajets      177 → 177  |  13px +45  13.5px −45   ✓
+…                                                           (12 relevés)
+VERDICT : les 12 écrans ne diffèrent QUE de 13,5 px → 13 px, tous totaux identiques
+```
+
+La comparaison est faite par un script, pas à l'œil : il reconstruit le dictionnaire
+`taille → compte` de chaque ligne, calcule le delta, et n'accepte que **deux** clés changées,
+opposées, d'amplitude égale au nombre de 13,5 px d'avant.
+
+> **À retenir** — Quand on a décidé de changer quelque chose, la bonne question n'est plus
+> « est-ce identique ? » mais **« la différence est-elle exactement celle qu'on a décidée ? »**.
+> C'est la même preuve, avec un attendu différent — et c'est ce qui attrape l'effet de bord.
+
+### Et une mesure qui contredit ses sœurs
+
+Le tableau de bord à 1 440 px a d'abord rendu **42 éléments contre 113**, et 17 textes à 13 px
+au lieu de 40. Lu seul, c'est une régression. Lu à côté de onze relevés exacts, c'en est une
+autre chose.
+
+> *Une mesure qui contredit onze de ses douze sœurs est un problème de mesure avant d'être un
+> problème de produit.* 1,2 s d'attente ne suffisait plus après une recompilation : 3,5 s, et le
+> compte est revenu à 113 avec le bon delta. **Mais on vérifie, on ne suppose pas** — c'est la
+> leçon inverse de D107, où un symptôme a été expliqué au lieu d'être regardé.
+
+## 8. Corriger un chiffre qu'on a soi-même annoncé
+
+La question d'arbitrage portait « l'échelle : 15 → 14 rôles ». C'était vrai pour la fusion
+seule, et **faux pour le lot** : les deux réemplois reçoivent un nom propre, donc 15 − 1 + 2 =
+**16**. La correction est écrite visiblement dans D314, clause (1F).
+
+> *Un chiffre annoncé dans une question d'arbitrage décrit la question, pas le lot. Le corriger
+> visiblement coûte une phrase ; le laisser coûte la confiance dans tous les autres chiffres.*
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/texte/echelle-des-tailles.ts` — les 16 rôles et le lecteur unique.
+- `apps/user-ui/src/lib/texte/echelle-des-tailles.spec.ts` — les quatre gardes, dont le
+  contre-essai vert et la dette nommée du second demi-pixel.
+- D185 (le nuancier contre les rôles), D143 (une icône se nomme par ce qu'elle veut dire),
+  D312 (l'empreinte des tailles), D99 5C (une différence qui n'est pas une hiérarchie).

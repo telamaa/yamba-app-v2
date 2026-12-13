@@ -78,7 +78,7 @@ export function DeliverRecipientRow({
     (compact ? "h-9 w-9 text-xs" : "h-10 w-10 text-corps");
   const nameClass =
     "truncate font-semibold text-slate-900 dark:text-white " +
-    (compact ? "text-corpsAppuye" : "text-sm");
+    (compact ? "text-corps" : "text-sm");
   const metaClass =
     "truncate text-slate-500 dark:text-slate-400 " +
     (compact ? "text-xs" : "text-xs");

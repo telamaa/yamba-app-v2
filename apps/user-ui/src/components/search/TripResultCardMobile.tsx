@@ -96,7 +96,7 @@ export default function YambaTripResultCardMobile({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {showRemainingAlert && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-mention text-red-700 dark:bg-red-950/40 dark:text-red-400">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-badge text-red-700 dark:bg-red-950/40 dark:text-red-400">
                 <AlertCircle size={9} strokeWidth={2.5} />
                 {t("card.remainingSlots", { count: item.remainingSlots! })}
               </span>

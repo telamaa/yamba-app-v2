@@ -164,7 +164,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
         </button>
         )}
         {savedRoute.includeNearby && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-mention font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-badge font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
             {t("nearbyOn")}
           </span>
         )}

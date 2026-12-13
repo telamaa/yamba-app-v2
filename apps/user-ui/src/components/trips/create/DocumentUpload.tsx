@@ -241,12 +241,12 @@ export default function DocumentUpload({
 
       {/* ANO-WEB-25 (recette 5.8) — la limite atteinte se DIT */}
       {!canAddMore && (
-        <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-mention text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+        <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-badge text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
           {limitHint}
         </p>
       )}
       {error && (
-        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-mention text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
+        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-badge text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
           <AlertCircle size={12} className="mt-0.5 flex-shrink-0" />
           <span>{error.message}</span>
         </div>

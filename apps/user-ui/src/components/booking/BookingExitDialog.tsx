@@ -81,7 +81,7 @@ export default function BookingExitDialog({
             <X size={18} />
           </button>
         </div>
-        <p className="mb-4 text-corpsAppuye leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="mb-4 text-corps leading-relaxed text-slate-600 dark:text-slate-300">
           {t("body")}
         </p>
 
@@ -104,7 +104,7 @@ export default function BookingExitDialog({
             </span>
           </label>
         ) : (
-          <p className="mb-4 flex items-center gap-1.5 text-aide text-slate-500 dark:text-slate-400">
+          <p className="mb-4 flex items-center gap-1.5 text-secondaire text-slate-500 dark:text-slate-400">
             <Heart size={13} className="flex-shrink-0 text-mango-deep" fill={MANGO.repos} />
             {t("favoriteAlready")}
           </p>

@@ -175,7 +175,7 @@ function DealClosed({
           </div>
         )}
         {lateCancel && deal.retentionDisposition === "HELD_FOR_MEDIATION" && (
-          <p className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-left text-aide leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+          <p className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-left text-secondaire leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
             {t("closed.retentionHeld")}
           </p>
         )}

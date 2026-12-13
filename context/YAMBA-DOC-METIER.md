@@ -20564,3 +20564,85 @@ Fusionner deux rôles ne coûte désormais qu'**une constante**.
 | 2 | lire un composant | la taille se **nomme** (`text-corps`), elle ne se chiffre plus |
 | 3 | écrire `text-[13px]` | **refusé par une fiche** : le rôle existe |
 | 4 | changer `corps` de 13 à 14 px dans le module | **tout le site suit**, et une fiche le dit |
+
+---
+
+# R40.3 — Le titre de carte rejoint le corps, et le gras hiérarchise (D314, PR #___)
+
+## Le besoin
+
+D313 avait donné un nom aux quinze tailles que le site employait, et cette nomination avait
+rendu visibles **trois anomalies**. Les trois demandaient un arbitrage : *réduire une échelle
+change l'apparence du produit, donc cela appartient à son propriétaire, pas au développeur.*
+
+Le relevé d'usage préalable a montré que **deux des trois n'existaient pas** : elles venaient
+de noms que j'avais écrits par TAILLE au lieu de les écrire par RÔLE. Une seule question a
+donc été posée, et elle a été tranchée.
+
+## La décision du propriétaire du produit
+
+> « **13 px — c'est le gras qui hiérarchise.** »
+
+Le titre de carte (13,5 px, 49 emplois) **rejoint le corps du site à 13 px et garde sa
+graisse**. Le chiffre qui a décidé : **37 de ses 49 emplois portaient déjà `font-bold`,
+`semibold` ou `medium`** — la hiérarchie était déjà portée par la graisse, pas par le demi-pixel.
+
+Les deux autres options étaient chiffrées et ont été écartées : monter à 15 px faisait grandir
+49 titres de 1,5 px, avec un risque de débordement sur un écran de 390 px ; garder 13,5 px en
+renommant ne déplaçait aucun pixel mais laissait une marche d'un demi-pixel dans l'échelle.
+
+## Les règles
+
+- **RG-TXT-16 — Un nom de rôle de taille dit le RÔLE, jamais la grandeur.** `codeMoyen`,
+  `codeGrand`, `codeTresGrand`, `codeEnorme` sont un **nuancier** : ils invitent à inventer le
+  pas suivant et rendent deux rôles indiscernables. Un suffixe a le droit de dire un
+  **contexte** (`Compact`, `AuLarge`, « sur grand écran »), jamais une grandeur. *C'est la
+  règle que la charte de couleurs applique depuis D185 et le répertoire d'icônes depuis D143 ;
+  elle vaut pour les tailles.*
+- **RG-TXT-17 — Deux rôles peuvent partager une valeur.** Le numéro de dossier d'un
+  signalement vaut les mêmes 28 px que le code de livraison replié, et le montant que gagne un
+  Voyageur les mêmes 32 px que ce code au large. **Les fusionner serait un défaut** : changer
+  la taille du code de livraison changerait celle d'un montant, par accident. *Ce qui compte
+  n'est pas qu'une valeur soit unique, c'est qu'un nom dise ce qu'il sert.*
+- **RG-TXT-18 — Chaque rôle porte une phrase disant ce qu'il sert**, seul ou par sa famille
+  (un rôle sans phrase hérite de celle de sa famille, et son NOM doit le prouver : leur radical
+  commun est lui-même un rôle). *Un rôle sans phrase est un rôle que le prochain emploiera au
+  hasard* — même forme que le recensement d'A224 lot 5, où une exception sans raison est une
+  omission déguisée.
+- **RG-TXT-19 — Le titre de carte est le corps en gras.** Plus aucun rôle ne vaut 13,5 px.
+
+## Ce qui ne change pas
+
+Aucune règle métier n'est touchée. Le code de livraison reste lu à distance par le
+destinataire (D43) et continue d'être **épelé chiffre à chiffre** par les lecteurs d'écran sur
+l'écran qui le montre. Les montants restent des centimes entiers. Aucun texte, aucun libellé,
+aucun parcours n'est modifié.
+
+## Les deux rôles du code de livraison, en langage métier
+
+| situation | ce que l'Expéditeur ou le Voyageur fait | taille |
+|---|---|---|
+| le code **qu'on se rappelle** | il est replié dans un bloc qu'on déplie ; on le relit pour soi | 28 → 32 px |
+| le code **qu'on montre** | il est l'objet de l'écran, avec copier et partager ; il est lu à bout de bras par quelqu'un d'autre | 38 → 44 → 52 px |
+
+C'est cette différence d'usage — **le lire soi-même ou le faire lire** — qui justifie l'écart,
+et non une préférence graphique.
+
+## Ce qu'il te reste, et qui est écrit
+
+**Le SECOND demi-pixel.** La ligne secondaire (12,5 px, 140 emplois) et le corps (13 px, 452)
+sont eux aussi à un demi-pixel l'un de l'autre, et **la couleur ne porte pas la distinction** :
+39 % des lignes secondaires sont atténuées contre 24 % des corps. Ni la taille ni la couleur ne
+hiérarchise ces deux rôles. *Un lot n'arbitre qu'une fois à ta place* — c'est donc écrit, pas
+corrigé, et une fiche rougira le jour où l'écart bougera.
+
+## Essais d'acceptation
+
+| | attendu | résultat |
+|---|---|---|
+| aucun rôle ne se nomme par sa grandeur | 16/16 | ✅ |
+| chaque rôle dit ce qu'il sert, seul ou par sa famille | 16/16 | ✅ |
+| plus aucun rôle ne vaut 13,5 px | 0 | ✅ |
+| deux rôles partagent 28 px, deux rôles partagent 32 px | voulu | ✅ (contre-essai VERT) |
+| l'empreinte ne diffère QUE de 13,5 → 13 | 12 écrans | ✅ 229 éléments, totaux identiques |
+| le second demi-pixel est nommé | 0,5 px | ✅ (dette écrite) |

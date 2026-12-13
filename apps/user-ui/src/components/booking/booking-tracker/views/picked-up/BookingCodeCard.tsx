@@ -100,7 +100,7 @@ export default function BookingCodeCard({
       <div className="mt-2 flex items-center justify-center gap-3 sm:gap-4">
         <div
           className={`font-black tabular-nums tracking-[0.12em] text-amber-950 dark:text-amber-50 ${
-            compact ? "text-codeGrand" : "text-codeTresGrand sm:text-codeEnorme"
+            compact ? "text-codeAMontrerCompact" : "text-codeAMontrer sm:text-codeAMontrerAuLarge"
           }`}
           aria-label={code.split("").join(" ")}
         >

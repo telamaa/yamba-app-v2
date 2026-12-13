@@ -107,7 +107,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
           {initials}
         </div>
         <div className="min-w-0">
-          <div className="text-corpsAppuye font-semibold text-slate-900 dark:text-white">
+          <div className="text-corps font-semibold text-slate-900 dark:text-white">
             {shipper.firstName} {shipper.lastInitial}.
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -121,7 +121,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
         type="button"
         onClick={handleMessage}
         disabled={thread.isPending}
-        className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+        className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-secondaire font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
       >
         <MessageSquare size={13} aria-hidden="true" />
         {t("shipperCard.message")}

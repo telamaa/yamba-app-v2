@@ -146,7 +146,7 @@ export function InfoTooltip({ content }: { content: string }) {
           ne dépasse jamais sa largeur : aucune position ne peut la tronquer. */}
       <span
         role="tooltip"
-        className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 w-[min(16rem,100%)] rounded-md bg-slate-900 px-2.5 py-1.5 text-mention font-normal leading-[1.5] text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-slate-100 dark:text-slate-900"
+        className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 w-[min(16rem,100%)] rounded-md bg-slate-900 px-2.5 py-1.5 text-badge font-normal leading-[1.5] text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-slate-100 dark:text-slate-900"
       >
         {content}
       </span>
@@ -614,7 +614,7 @@ export function LocationOption({
       <span className="min-w-0 flex-1">
         <span
           className={[
-            "block truncate text-corpsAppuye",
+            "block truncate text-corps",
             selected
               ? "font-semibold text-slate-900 dark:text-white"
               : "font-medium text-slate-700 dark:text-slate-300",
@@ -677,7 +677,7 @@ type LocationDisplayProps = {
 /** Le Voyageur n'a pas précisé de lieu : la réservation reste possible, le lieu se convient au fil. */
 export function LocationMissing({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2.5 py-2.5 text-aide leading-relaxed text-slate-500 dark:text-slate-400">
+    <div className="flex items-start gap-2.5 py-2.5 text-secondaire leading-relaxed text-slate-500 dark:text-slate-400">
       <MapPin size={16} className="mt-0.5 flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <span>{text}</span>
     </div>
@@ -695,7 +695,7 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-4 dark:border-slate-800">
       <Icon size={17} strokeWidth={1.75} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-corpsAppuye font-medium text-slate-800 dark:text-slate-100">
+        <div className="truncate text-corps font-medium text-slate-800 dark:text-slate-100">
           {location.label}
         </div>
         {location.subLabel && (

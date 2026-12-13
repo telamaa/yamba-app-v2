@@ -60,7 +60,7 @@ export default function MeetingPoints({ trip, draft, setDraftAction, errors }: P
       <SectionTitle>{t("title")}</SectionTitle>
       <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 md:grid-cols-2">
         <div className="min-w-0">
-          <div className="mb-2 text-aide font-medium text-slate-500 dark:text-slate-400">
+          <div className="mb-2 text-secondaire font-medium text-slate-500 dark:text-slate-400">
             {t("pickupBlockTitle", { carrierFirstName: trip.carrier.firstName })}
           </div>
           {hasMultiplePickup ? (
@@ -92,7 +92,7 @@ export default function MeetingPoints({ trip, draft, setDraftAction, errors }: P
         </div>
 
         <div className="min-w-0">
-          <div className="mb-2 text-aide font-medium text-slate-500 dark:text-slate-400">
+          <div className="mb-2 text-secondaire font-medium text-slate-500 dark:text-slate-400">
             {t("deliveryBlockTitle")}
           </div>
           {hasMultipleDelivery ? (
