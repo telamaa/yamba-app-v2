@@ -3845,6 +3845,73 @@ réessayable, et le cron des empreintes orphelines.)
    **Aucun bug aujourd'hui** (`SUPPORTED_LOCALES = ["fr", "en"]`), **un mur le jour d'une troisième
    langue** — et une troisième langue est une décision déjà prise (« N langues », recette du 03/09).
 
+- **R41.11** 🟡 **LE PALIER PAYANT DE GARANTIE EST RETIRÉ — Yamba n'assure rien (validé le 13/12/2026).**
+
+> **Demande de l'utilisateur, 13/12/2026** : *« à long terme l'idée c'est d'intégrer un service
+> assurance, contracter donc une assurance, mais pour l'instant je n'ai pas encore assez de moyens.
+> Je ne peux pas non plus prendre le risque de laisser Yamba assurer quoi que ce soit. »* Première
+> proposition : garder l'option avec la mention « bientôt ». **Challengée, et l'arbitrage rendu :
+> RETIRER, pas griser.**
+>
+> ### CE QUI ÉTAIT AFFICHÉ, ET CE QUI ÉTAIT VRAI
+>
+> | affiché | vrai ? |
+> |---|---|
+> | « **Protection de base — Inclus** » · « ton argent est bloqué jusqu'à la livraison, colis non remis remboursé » | ✅ **vrai et implémenté** — séquestre à capture manuelle (D31) + médiation |
+> | « **Garantie Yamba 500 € — +6 €** » · « perte, vol ou casse en route, remboursé jusqu'à 500 € » | ❌ **vendu et jamais payable** — mesuré par R41.10 : le plafond n'avait que des consommateurs d'AFFICHAGE, et aucun chemin de résolution ne l'applique |
+> | « **Valeur du contenu** » · « fixe le plafond de l'indemnisation » | ❌ il n'y a **aucune** indemnisation |
+>
+> ### POURQUOI MAINTENANT, ET POURQUOI C'EST LE MOMENT LE MOINS CHER
+>
+> **Le produit assurait déjà** : il encaissait 6 €, annonçait 500 €, et n'avait aucun mécanisme pour
+> verser. Ce n'était pas un risque futur, c'était un risque en cours. Et **rien n'est déployé** : aucun
+> Expéditeur réel n'a payé cette prime. Or le snapshot d'une réservation est **immuable** (PRC-08) —
+> chaque réservation qui porte une prime porte une promesse **pour toujours**. *Cet ensemble est vide
+> aujourd'hui ; il ne le sera plus dans six mois.*
+>
+> ### POURQUOI « BIENTÔT » A ÉTÉ ÉCARTÉ — trois raisons, par ordre de poids
+>
+> **① Dans un tunnel de paiement, « bientôt » pose la question qu'il veut éviter** : « donc je suis
+> couvert de quoi, là, maintenant ? » — et la réponse honnête est **moins bonne que le silence**.
+> **② Annoncer une assurance, c'est encore parler d'assurance** : présenter une offre d'assurance,
+> même future, même grisée, peut relever de sa présentation — le risque du mot sans le bénéfice du
+> produit. **③ Le dépôt a déjà tranché ce motif** : D100 (« l'écran sans mensonge » — un contrôle qui
+> ASSERTE ce que le produit ne fait pas) et R41.1 (une option désactivée vaut pour une option RÉELLE
+> temporairement indisponible ; *une chose qui n'existe pas encore n'est pas une option*).
+>
+> ### CE QUI REMPLACE — la protection qui est VRAIE
+>
+> Le séquestre et la médiation existent, sont implémentés et couverts par des fiches, et c'est un vrai
+> argument face à « confier un colis à un inconnu » :
+>
+> > **Ton paiement est protégé.** L'argent n'est versé au Voyageur qu'**après la remise confirmée**, et
+> > si le colis n'arrive pas, un litige peut te faire rembourser **jusqu'au montant payé**.
+>
+> **Et ce n'est pas une assurance** : aucun régime, aucun agrément, aucune promesse sur la valeur du
+> contenu. *On n'annonce que ce que le code sait faire.*
+>
+> **Le champ « Valeur du contenu » RESTE** — il sert vraiment : il alimente les plafonds de confiance
+> (D71, cap `DECLARED_VALUE`) et c'est ce qu'un médiateur regarde. Seule **sa phrase** change.
+>
+> **Le jour où l'assureur signe**, le palier revient **avec le nom du partenaire** : c'est le plan de
+> GAR-02, et le schéma est déjà prêt (`protectionProvider` accepte un code d'assureur, GAR-03).
+>
+> ### ⚠️ RÈGLE MÉTIER MODIFIÉE — signalée, non faite en silence
+>
+> **GAR-01 perd son étage « transitoire ».** La « Garantie Yamba » comme engagement commercial de
+> remboursement plafonné est **retirée** : jusqu'à contractualisation d'un assureur, **Yamba ne couvre
+> pas la valeur du contenu et ne l'annonce nulle part**. Ce qui est offert est la protection du
+> **PAIEMENT**, par séquestre et médiation. Inscrit au registre (**D321**).
+>
+> **Effet de bord favorable** : cela résout la contradiction trouvée dans les CGU (§ 6.1 exclut la
+> responsabilité pour « perte, vol ou détérioration » pendant que le produit la vendait). Yamba
+> redevient ce que ses CGU disent qu'elle est — *un intermédiaire qui tient l'argent et arbitre, pas
+> un garant.* **R41.6 reste ⛔** pour le reste (les trois 404, les CGV et le contrat de transport).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🟡 | 🟡 | 🟡 | 🟡 | — | — | en cours |
+
 ### Méthode imposée par la demande
 
 1. **Audit sans modifier un fichier** : les écrans du parcours sur iOS, Android et web, les calculs de
