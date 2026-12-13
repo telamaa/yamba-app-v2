@@ -38,6 +38,7 @@
 import type { Request, Response } from "express";
 import type { Logger } from "pino";
 import prisma from "@packages/libs/prisma";
+import { etatDuComptePaiement } from "@packages/api-contracts";
 import { constructStripeWebhookEvent, type PaymentWebhookEvent } from "@packages/payments";
 import type { DealLifecycleService } from "../services/deal-lifecycle.service";
 import type { DealSettlementService } from "../services/deal-settlement.service";
@@ -116,9 +117,13 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
         const flags = event.accountFlags;
         const page = await prisma.carrierPage.findFirst({ where: { stripeAccountId: event.objectId }, select: { userId: true, stripePayoutsEnabled: true } });
         if (page) {
+          // R41.15 / D322 — la dérivation vient de la règle PARTAGÉE : l'autre
+          // écrivain (auth-service, rafraîchissement d'onboarding) l'appelle aussi.
+          // `isVerified` entre ici, et c'est son PREMIER écrivain : il était lu à
+          // cinq endroits et donnait +3 points de classement sans jamais être posé.
           await prisma.carrierPage.update({
             where: { userId: page.userId },
-            data: { stripeChargesEnabled: flags.chargesEnabled, stripePayoutsEnabled: flags.payoutsEnabled, stripeOnboardingComplete: flags.detailsSubmitted },
+            data: etatDuComptePaiement(flags),
           });
           let retried = 0;
           if (flags.payoutsEnabled && settlement) retried = await settlement.retryPayoutsForCarrier(page.userId);

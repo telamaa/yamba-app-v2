@@ -54,7 +54,9 @@
     "viewProfile": "View profile →",
     "viewProfileShort": "Profile →",
     "messageButton": "Send a message to {carrierFirstName}",
-    "messageButtonShort": "Message {carrierFirstName}"
+    "messageButtonShort": "Message {carrierFirstName}",
+    "verified": "Payment verified",
+    "verifiedTitle": "Payment account verified by Stripe"
   },
   "recap": {
     "title": "Shipment recap",

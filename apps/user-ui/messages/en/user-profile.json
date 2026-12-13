@@ -1,8 +1,9 @@
 {
   "memberSince": "Member since {date}",
   "badges": {
-    "verified": "Verified",
-    "superTripper": "Super Traveler"
+    "verified": "Payment verified",
+    "superTripper": "Super Traveler",
+    "verifiedTitle": "Payment account verified by Stripe"
   },
   "stats": {
     "trips": "Trips",

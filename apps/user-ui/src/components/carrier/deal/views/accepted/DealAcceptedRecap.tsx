@@ -53,7 +53,11 @@ export default function DealAcceptedRecap({ deal }: Props) {
               {ratingFormatted != null && shipmentCount != null && " · "}
               {shipmentCount != null &&
                 (shipmentCount === 1 ? `${shipmentCount} envoi` : `${shipmentCount} envois`)}
-              {isVerified && " · Vérifiée"}
+              {/* R41.15 — chaîne codée en dur en français, comme sa jumelle de
+                  `BookingCarrierCard`. Le badge Expéditeur reste par ailleurs
+                  DORMANT : `shipper.isVerified` n'est pas servi par l'API (dégradation
+                  assumée et documentée dans `deal.adapter.ts`, en attente de B5). */}
+              {isVerified && ` · ${t("shipper.verified")}`}
             </span>
           ) : undefined
         }

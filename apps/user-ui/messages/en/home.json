@@ -8,7 +8,7 @@
     "trust": {
       "escrow": "Payment held until delivery (Stripe)",
       "code": "Handover against a confidential code",
-      "verified": "Verified profiles and tickets"
+      "verified": "Verified Travelers and tickets"
     },
     "travelerLink": "Traveling soon? Make your spare kilos pay"
   },
@@ -76,8 +76,8 @@
         "description": "Six digits only you know: without it, the handover isn't validated and the money doesn't move."
       },
       "verified": {
-        "title": "Verified profiles and tickets",
-        "description": "Identity checked through Stripe, transport tickets verifiable — the badge shows it on every trip."
+        "title": "Verified Travelers and tickets",
+        "description": "Every Traveler's payment account is verified by Stripe, and their transport tickets are checked by Yamba — both badges show it on their profile."
       },
       "support": {
         "title": "A team when things go wrong",

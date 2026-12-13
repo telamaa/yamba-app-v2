@@ -4,6 +4,7 @@ import {
   statutDeVersement,
   type SignauxDeVersement,
 } from "../utils/statut-de-versement.rules";
+import { etatDuComptePaiement } from "@packages/api-contracts"; // R41.15 / D322
 import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
@@ -391,14 +392,13 @@ export const checkStripeStatus = async (
     const payoutsEnabled = account.payouts_enabled ?? false;
     const detailsSubmitted = account.details_submitted ?? false;
 
-    // Mettre à jour les flags en base
+    // R41.15 / D322 — la dérivation vient de la règle PARTAGÉE, la même que
+    // celle du webhook `account.updated` côté deal-service. Ces trois champs
+    // étaient écrits à DEUX endroits avec deux copies du même calcul ; le
+    // quatrième (`isVerified`) n'était écrit NULLE PART.
     await prisma.carrierPage.update({
       where: { userId },
-      data: {
-        stripeChargesEnabled: chargesEnabled,
-        stripePayoutsEnabled: payoutsEnabled,
-        stripeOnboardingComplete: detailsSubmitted,
-      },
+      data: etatDuComptePaiement({ chargesEnabled, payoutsEnabled, detailsSubmitted }),
     });
 
     // Si l'onboarding Stripe est complet ET pas encore activé, activer + envoyer l'email

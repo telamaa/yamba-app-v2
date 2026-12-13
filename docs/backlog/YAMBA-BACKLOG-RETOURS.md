@@ -4059,6 +4059,17 @@ réessayable, et le cron des empreintes orphelines.)
 > « **Billet vérifié par Yamba** » (`TripDocument.verifiedAt`, qui a un vrai écrivain admin) —
 > **jamais « identité vérifiée »**, qui promet plus que ce que quiconque a vérifié.
 >
+> ### ❓ LA QUESTION OUVERTE EST TRANCHÉE, ET PAR LA NÉGATIVE
+>
+> L'entrée demandait de vérifier si `isSuperCarrier` portait **le même défaut d'écrivain** — auquel cas
+> ce serait une **famille** et non un champ. **Mesuré : il EN A un** (`reputation.service.ts`,
+> `isSuperCarrier: level === "TOP"`).
+>
+> *Et le contraste est plus instructif que ne l'aurait été la famille* : les deux champs sont **voisins
+> dans le même modèle**, lus par **la même fonction de classement** (+5 pour l'un, +3 pour l'autre), et
+> **un seul était écrit**. — *Lis les lignes voisines ensemble : toute différence est soit une décision,
+> soit un bug* (A224 lot 4).
+>
 > ### ✅ TRANCHÉ LE 13/12/2026 — et la réponse ne coûte rien (R41.16, option 1)
 >
 > **Le badge devient « Compte de paiement vérifié », et son écrivain EXISTE DÉJÀ** : l'événement
@@ -4076,7 +4087,48 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **décision prise (13/12)** : renommage « Compte de paiement vérifié » + écrivain par `account.updated` (`individual.verification.status`) · les +3 points sont CONSERVÉS et justifiés · **reste à vérifier si `isSuperCarrier` porte le même défaut** |
+> ### ✅ LIVRÉ LE 14/12/2026 — et le correctif a été PLUS PETIT que prévu
+>
+> **① L'écrivain n'avait pas besoin de `individual.verification.status`.** D322 annonçait qu'il
+> faudrait extraire ce champ ; la mesure dit mieux : les trois drapeaux **déjà extraits**
+> (`charges_enabled`, `payouts_enabled`, `details_submitted`) suffisent à dire ce que le badge
+> PROMET — *Stripe accepte de verser sur ce compte*. **Et `payoutsEnabled` seul ne suffit pas** :
+> Stripe autorise des versements avant la fin des contrôles, jusqu'à certains seuils — c'est la
+> vérification DIFFÉRÉE que R41.12 veut exploiter, et un badge posé dessus dirait « vérifié » d'un
+> dossier incomplet. D'où la conjonction avec `detailsSubmitted`.
+>
+> **② LE VRAI DÉFAUT DE STRUCTURE : il y avait DEUX écrivains des mêmes drapeaux**, avec **deux
+> copies du même calcul** — `auth-service/carrier.controller.ts` (rafraîchissement d'onboarding, qui
+> appelle `accounts.retrieve`) et le webhook `account.updated` de deal-service (A87). *Deux copies
+> d'une même dérivation sont deux dérivations.* D'où une règle **pure et partagée**,
+> `@packages/api-contracts/auth/compte-de-paiement.ts`, que les deux importent — *une source de
+> vérité que l'on n'importe pas est un commentaire* (D110). **Sans elle, le badge serait apparu par
+> un chemin et pas par l'autre.**
+>
+> **③ DEUX CHAÎNES FRANÇAISES CODÉES EN DUR, trouvées en chemin** : `BookingCarrierCard.tsx` rendait
+> `" · Vérifié"` et `DealAcceptedRecap.tsx` `" · Vérifiée"`, **en clair dans le JSX d'un site
+> bilingue**. Ni `tsc`, ni le contrôle i18n de la CI (qui compare FR et EN **entre eux**) ne peuvent
+> voir une chaîne absente de tout dictionnaire : *ce qu'aucun contrôle requis ne regarde, une fiche
+> doit le regarder.*
+>
+> **④ LA PAGE D'ACCUEIL PROMETTAIT CE BADGE**, mot pour mot : « Identité contrôlée via Stripe,
+> billets de transport vérifiables — **le badge le montre sur chaque trajet** ». Il n'avait aucun
+> écrivain : il ne pouvait **jamais** s'afficher. Et « **Profils** vérifiés » promettait TOUS les
+> profils, Expéditeurs compris, que personne ne vérifie. Réécrit pour ne nommer que les deux
+> contrôles réels — le compte de paiement par Stripe, les billets par Yamba.
+>
+> **⑤ LE BADGE EXPÉDITEUR RESTE DORMANT, et ce n'est pas un défaut** : `shipper.isVerified` n'est pas
+> servi par l'API — **dégradation assumée et documentée** dans `deal.adapter.ts` (confidentialité, en
+> attente de B5). *Un manque documenté avec sa raison n'est pas un oubli* ; seule sa chaîne en dur
+> est corrigée.
+>
+> **⑥ Le libellé visible reste COURT** (« Paiement vérifié »), la phrase complète allant à l'infobulle
+> et au nom accessible (« Compte de paiement vérifié par Stripe ») : les pastilles vivent sur des
+> cartes étroites et **une largeur ne se décide pas sans écran**. *Signalé pour la recette.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ pas de badge natif | ➖ | ✅ libellés + accueil | ✅ **un écrivain, deux appelants** | PR à venir | ✅ `compte-de-paiement.spec.ts` (11) + `badge-de-verification.spec.ts` (12) · deal **868 / 59** · user-ui **1 494 / 92** · auth **934 / 85**, mesurés | **la recette humaine** : voir le badge APPARAÎTRE, et vérifier la largeur des pastilles · le badge Expéditeur attend B5 |
 
 - **R41.14** ⬜ **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
 

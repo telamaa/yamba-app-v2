@@ -28,9 +28,10 @@
   "views": "{count, plural, =1 {1 view} other {# views}}",
   "badges": {
     "popular": "Popular",
-    "profileVerified": "Verified profile",
+    "profileVerified": "Payment verified",
     "superTripper": "Super Traveler",
-    "verifiedTicket": "Verified ticket"
+    "verifiedTicket": "Verified ticket",
+    "profileVerifiedTitle": "Payment account verified by Stripe"
   },
   "categories": {
     "title": "What {firstName} offers",

@@ -50067,3 +50067,121 @@ Le backlog, écrit une heure plus tôt, disait que ce trou pouvait « faire agir
 - **Idempotency keys chez Stripe** : durée de validité, portée par compte, comportement en cas de corps différent pour la même clé.
 - **Outbox / inbox pattern** : la table `ProcessedStripeEvent` à venir est un *inbox* — le pendant entrant de l'outbox transactionnel que ce dépôt utilise déjà pour ses événements sortants.
 - **Contraintes d'unicité partielles** : sur Mongo, un index unique traite `null` comme une valeur (d'où les collisions P2002 sur champs nullables) — un piège déjà payé dans ce dépôt.
+
+---
+
+# Chapitre — R41.15 : un champ que personne n'écrit, et comment le prouver
+
+## 1. Le symptôme : un `select` partout, un `update` nulle part
+
+```sh
+grep -rn "isVerified" --include='*.ts' apps packages | grep -v "/dist/"
+```
+
+Vingt-cinq occurrences. Toutes des lectures : des `select: { isVerified: true }` Prisma (qui **ressemblent** à des écritures — `true` y signifie « sélectionne ce champ », pas « écris `true` »), des types, des schémas Zod, du JSX.
+
+> **Le piège de lecture est là** : dans un `select` Prisma, `isVerified: true` se lit comme une affectation. C'est la raison pour laquelle le défaut a survécu à des mois de relecture. *Pour trouver un écrivain, ne cherche pas le nom du champ — cherche le nom du champ dans un `data:`.*
+
+## 2. La preuve par le voisin
+
+Un champ sans écrivain, pris seul, peut toujours s'expliquer (« il est posé ailleurs », « il est posé plus tard »). Ce qui tranche, c'est **la comparaison avec son voisin** :
+
+| champ | écrivain | lu par le classement |
+|---|---|---|
+| `isSuperCarrier` | `reputation.service.ts` : `level === "TOP"` | **+5** |
+| `isVerified` | **aucun** | **+3** |
+
+Deux champs déclarés à deux lignes d'écart dans le même modèle, lus par la même fonction, et un seul écrit. *Lis les lignes voisines ensemble : toute différence est soit une décision, soit un bug.* Ici, aucune décision n'était écrite — donc un bug.
+
+**Et ce contraste a répondu à une question que je m'étais posée** : « le défaut est-il une famille ? ». Non. *Une question de portée se tranche par la mesure, pas par l'intuition* — et la réponse négative est plus utile que la positive, parce qu'elle empêche un lot de grossir sans raison.
+
+## 3. Deux écrivains, un seul calcul
+
+Le vrai piège n'était pas « il manque un écrivain », c'était « **il y en a déjà deux pour les champs voisins** » :
+
+```
+auth-service/carrier.controller.ts   ← accounts.retrieve au retour d'onboarding
+deal-service/stripe-webhook…         ← account.updated (webhook)
+```
+
+Ajouter `isVerified` dans un seul des deux aurait produit un badge **intermittent** : présent après un webhook, absent après un rafraîchissement. Pire qu'absent, parce que l'utilisateur n'y comprend rien.
+
+La forme juste est un **module pur partagé** :
+
+```ts
+// packages/libs/api-contracts/src/auth/compte-de-paiement.ts  — zéro import
+export function etatDuComptePaiement(d: DrapeauxDuCompteStripe): EtatDuComptePaiement {
+  return {
+    stripeChargesEnabled: d.chargesEnabled === true,
+    stripePayoutsEnabled: d.payoutsEnabled === true,
+    stripeOnboardingComplete: d.detailsSubmitted === true,
+    isVerified: comptePaiementVerifie(d),
+  };
+}
+```
+
+Les deux appelants passent de trois champs écrits à la main à `data: etatDuComptePaiement(flags)`. **La fonction rend les quatre champs ou rien** : une fiche l'exige, parce qu'une écriture partielle laisserait la projection en désaccord avec sa source.
+
+## 4. Donnée dérivée : stocker ou calculer ?
+
+`isVerified` se déduit de deux autres colonnes. La règle habituelle dit : **ne stocke pas ce que tu peux calculer** (ce dépôt l'applique au TrustScore, « calculé à la LECTURE, jamais stocké »).
+
+Ici on a choisi l'inverse, avec une raison :
+
+- le champ est lu par la **recherche** et le **classement**, qui sélectionnent ce seul champ ;
+- le recalculer obligerait **chaque lecteur** à sélectionner les deux colonnes et à refaire la conjonction ;
+- ce serait donc **autant de copies de la règle que de lecteurs** — exactement le défaut qu'on vient de corriger côté écrivains.
+
+> **La question n'est pas « dérivé ou pas », c'est « combien de copies de la règle ma décision crée-t-elle ? »** Un champ stocké avec UN écrivain partagé en crée une. Un champ calculé par N lecteurs en crée N.
+
+## 5. Choisir le prédicat : pourquoi pas `payouts_enabled` tout seul
+
+Tentant, et faux :
+
+```ts
+isVerified: d.payoutsEnabled   // ❌
+```
+
+Stripe autorise des versements **avant** la fin des contrôles, jusqu'à certains seuils — c'est la *vérification différée*. Le badge dirait « vérifié » d'un dossier incomplet.
+
+```ts
+isVerified: d.payoutsEnabled === true && d.detailsSubmitted === true   // ✅
+```
+
+**Et `charges_enabled` n'y entre pas**, parce qu'il concerne l'encaissement, que ce compte ne fait jamais. Comment le prouver plutôt que l'affirmer ? **Par un contrefactuel** :
+
+```ts
+it("ne dépend PAS de charges_enabled", () => {
+  const sans = comptePaiementVerifie({ chargesEnabled: false, payoutsEnabled: true, detailsSubmitted: true });
+  const avec = comptePaiementVerifie({ chargesEnabled: true,  payoutsEnabled: true, detailsSubmitted: true });
+  expect(sans).toBe(avec);
+});
+```
+
+*Une fiche qui compare deux mondes dit une propriété ; une fiche qui vérifie une valeur dit un exemple.*
+
+## 6. L'angle mort des chaînes en dur
+
+Deux composants rendaient `" · Vérifié"` **en français**, en clair dans le JSX, sur un site bilingue. Trois contrôles existent et **aucun** ne pouvait le voir :
+
+| le contrôle | pourquoi il se tait |
+|---|---|
+| `tsc` | une chaîne littérale se type parfaitement |
+| le contrôle i18n de la CI | il compare **FR et EN entre eux** : une chaîne absente des deux dictionnaires n'existe pas pour lui |
+| le harnais de tests | il ne rend aucun composant (frontière A223/A224 assumée) |
+
+D'où une fiche qui **lit la source** des quatre composants et interdit tout littéral contenant « Vérifi ». *Ce qu'aucun contrôle requis ne regarde, une fiche doit le regarder.*
+
+Noter le détail : la fiche **dépouille les commentaires** avant de chercher, y compris les commentaires JSX `{/* … */}` — sinon elle rougit sur le commentaire qui explique le correctif. Sixième occurrence de ce piège dans ce dépôt.
+
+## 7. Et la leçon de produit : un badge est une phrase
+
+« Vérifié » n'est pas un badge, c'est une **ellipse**. Vérifié par qui ? Vérifié quoi ? Un lecteur comble le vide avec ce qui le rassure le plus — l'identité de la personne à qui il confie un colis.
+
+La forme juste a deux niveaux : **un libellé court** pour la pastille (`Paiement vérifié`) et **une phrase complète** pour l'infobulle et le nom accessible (`Compte de paiement vérifié par Stripe`). Le second niveau coûte une clé de traduction et répond à la question que le premier laisse ouverte.
+
+## Pour aller plus loin
+
+- **Projections et CQRS** : un champ dérivé maintenu par un écrivain unique est une *projection*. La règle d'or est que la projection ait **un seul producteur** — c'est exactement ce que le module partagé rétablit.
+- **Index sur un champ jamais écrit** : `@@index([isVerified])` indexait une colonne constante. Un index sur une valeur à cardinalité 1 ne coûte presque rien en lecture, mais il **raconte une intention** — c'est un indice qu'on peut chercher quand on soupçonne un champ mort.
+- **Feature exposure vs feature truth** : la page d'accueil promettait un badge impossible. Quand tu retires ou ajoutes un signal visible, **grep la page marketing** : elle est le dernier endroit où personne ne regarde.
