@@ -39,7 +39,6 @@
     },
     "photos": {
       "label": "Parcel photos",
-      "requiredBadge": "Required with extended protection",
       "hint": "One photo of the unpacked contents, one of the sealed parcel. Up to {max} photos, JPEG or PNG, 10 MB each at most.",
       "add": "Add",
       "tagContent": "Content",
@@ -90,14 +89,7 @@
     "basic": {
       "title": "Basic protection",
       "price": "Included",
-      "description": "Your money is held until delivery. If the parcel is not handed over, you are refunded."
-    },
-    "extended": {
-      "title": "Yamba Guarantee {cap}",
-      "price": "+{amount}",
-      "description": "Loss, theft or damage on the way: you are refunded up to {cap}.",
-      "ipidLink": "What is not covered",
-      "ipidText": "Excluded: prohibited items, a parcel that does not match its description, customs seizure, and damage caused by insufficient packaging. The refund never exceeds the content value you declared. Photos of the parcel are required."
+      "description": "The Traveler is only paid once the handover is confirmed. If the parcel never arrives, a dispute can refund you up to the amount you paid."
     }
   },
   "categories": {
@@ -192,7 +184,8 @@
       "BLOCKED": "A booking with this Traveler isn't possible. Nothing was charged.",
       "UNAUTHENTICATED": "Sign in to send your request.",
       "QUOTE_UNAVAILABLE": "No quote is available for this parcel: check the weight and size.",
-      "GENERIC": "Something went wrong. Nothing was charged — please try again."
+      "GENERIC": "Something went wrong. Nothing was charged — please try again.",
+      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover."
     },
     "afterPayment": {
       "title": "After your payment",

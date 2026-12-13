@@ -127,21 +127,14 @@
   },
   "protection": {
     "title": "La protection",
-    "subtitle": "Déclare ce que vaut le contenu, puis choisis la couverture.",
+    "subtitle": "Déclare ce que vaut le contenu. Ton paiement, lui, est déjà protégé.",
     "valueLabel": "Valeur du contenu",
-    "valueHint": "Fixe le plafond de l'indemnisation.",
+    "valueHint": "Elle sert en cas de litige, et fixe tes plafonds de réservation.",
     "cardTitle": "Protection du colis",
     "basic": {
       "title": "Protection de base",
       "price": "Inclus",
-      "description": "Ton argent est bloqué jusqu'à la livraison, colis non remis remboursé."
-    },
-    "extended": {
-      "title": "Garantie Yamba {cap}",
-      "price": "+{amount}",
-      "description": "Perte, vol ou casse en route, remboursé jusqu’à {cap}.",
-      "exclusionsTitle": "Ce qui n'est pas couvert",
-      "exclusionsText": "Les produits interdits, un colis non conforme à sa description, une saisie douanière, et l'usure normale."
+      "description": "L'argent n'est versé au Voyageur qu'après la remise confirmée. Si le colis n'arrive pas, un litige peut te faire rembourser jusqu'au montant payé."
     },
     "errors": {
       "VALUE_REQUIRED": "Indique la valeur du contenu."
@@ -154,15 +147,13 @@
     "descriptionPlaceholder": "Ex : 3 t-shirts, 1 pull, du chocolat",
     "descriptionHint": "Elle aide le Voyageur à reconnaître le colis à la remise.",
     "photosLabel": "Photos du colis",
-    "photosRequired": "(requise avec la Garantie)",
     "photosHint": "Une photo du contenu déballé, une du colis emballé. Jusqu'à {max, number}.",
     "addPhoto": "Ajouter une photo",
     "removePhoto": "Retirer cette photo",
     "permissionTitle": "Accès aux photos refusé",
     "permissionBody": "Yamba a besoin d'accéder à tes photos pour les joindre au colis. Tu peux l'autoriser dans les réglages.",
     "errors": {
-      "DESCRIPTION_TOO_SHORT": "Décris brièvement le contenu (5 caractères au minimum).",
-      "PHOTOS_REQUIRED_WITH_GUARANTEE": "Au moins une photo est requise avec la Garantie Yamba."
+      "DESCRIPTION_TOO_SHORT": "Décris brièvement le contenu (5 caractères au minimum)."
     },
     "goldenRules": {
       "title": "Les règles d'or pour un envoi qui se passe bien",
@@ -260,7 +251,8 @@
       "SESSION": "Ta session a expiré. Reconnecte-toi : ta saisie est gardée.",
       "ACCOUNT_SUSPENDED": "Ton compte est suspendu. Contacte le support pour en savoir plus.",
       "GENERIC": "Une erreur est survenue. Rien n'a été débité, tu peux réessayer.",
-      "NO_METHOD": "Choisis d'abord un moyen de paiement."
+      "NO_METHOD": "Choisis d'abord un moyen de paiement.",
+      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise."
     },
     "signIn": "Se connecter"
   },

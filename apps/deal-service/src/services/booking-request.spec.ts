@@ -11,6 +11,7 @@ import {
   buildQuoteInput,
   capacityReservationWhere,
   checkCapacity,
+  checkProtectionOfferte,
   checkTripBookable,
   kgToReserve,
   quoteForTrip,
@@ -18,7 +19,15 @@ import {
   resolveFamilySurcharge,
   type TripForBooking,
 } from "./booking-request";
-import { CreateBookingRequestSchema, type CreateBookingRequest } from "@packages/api-contracts";
+import {
+  CreateBookingRequestSchema,
+  PROTECTION_TIERS_SOUSCRIPTIBLES,
+  ProtectionTierSchema,
+  protectionSouscriptible,
+  type CreateBookingRequest,
+} from "@packages/api-contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const NOW = new Date("2026-09-01T10:00:00.000Z");
 
@@ -282,5 +291,96 @@ describe("A34 — contrat CreateBookingRequest aligné sur le wizard", () => {
     expect(CreateBookingRequestSchema.safeParse(withEmail(undefined)).success).toBe(true);
     expect(CreateBookingRequestSchema.safeParse(withEmail("a@x.io")).success).toBe(true);
     expect(CreateBookingRequestSchema.safeParse(withEmail("pas-un-email")).success).toBe(false);
+  });
+});
+
+describe("R41.11 / D321 — le palier payant de garantie n'est plus souscriptible", () => {
+  it("BASIC passe", () => {
+    expect(code(() => checkProtectionOfferte("BASIC"))).toBe("no-error");
+  });
+
+  /**
+   * **LE CŒUR DU LOT.** Les deux fronts ont cessé d'AFFICHER l'option ; cela
+   * n'empêche personne de la DEMANDER par l'API. *Toute limite est appliquée
+   * côté serveur, le front n'est qu'indicatif* — règle non négociable du dépôt.
+   */
+  it("EXTENDED_500 est REFUSÉ, même si un client l'envoie encore", () => {
+    expect(code(() => checkProtectionOfferte("EXTENDED_500"))).toBe("PROTECTION_TIER_NOT_OFFERED");
+  });
+
+  /**
+   * `protection: input.protection ?? "BASIC"` — l'absence vaut BASIC côté
+   * service. Un refus sur l'absence casserait toute requête qui ne nomme pas
+   * son niveau, c'est-à-dire la majorité. *« Rien » et « un niveau retiré » ne
+   * sont pas le même refus* (D277 ②).
+   */
+  it("l'absence de niveau n'est PAS un refus : elle vaut BASIC", () => {
+    expect(code(() => checkProtectionOfferte(undefined))).toBe("no-error");
+    expect(code(() => checkProtectionOfferte(null))).toBe("no-error");
+  });
+
+  it("un niveau inconnu est refusé comme un niveau retiré", () => {
+    expect(code(() => checkProtectionOfferte("PLATINE"))).toBe("PROTECTION_TIER_NOT_OFFERED");
+    expect(code(() => checkProtectionOfferte(""))).toBe("PROTECTION_TIER_NOT_OFFERED");
+  });
+
+  /**
+   * D83 — le code atteint le client pour qu'il TRADUISE, et le refus dit ce
+   * qui EST offert : un refus qui n'indique pas l'issue oblige à deviner.
+   */
+  it("le refus porte le niveau refusé ET la liste de ce qui est offert", () => {
+    try {
+      checkProtectionOfferte("EXTENDED_500");
+      throw new Error("aurait dû refuser");
+    } catch (e) {
+      const err = e as BookingRequestError;
+      expect(err.code).toBe("PROTECTION_TIER_NOT_OFFERED");
+      // `type: "booking"` + `code` sont ajoutés par BookingRequestError : c'est
+      // sur ce `type` que le client s'aiguille, et le code qu'il traduit (A146).
+      expect(err.details).toEqual({
+        type: "booking",
+        code: "PROTECTION_TIER_NOT_OFFERED",
+        tier: "EXTENDED_500",
+        offered: ["BASIC"],
+      });
+    }
+  });
+
+  /**
+   * **ON RETIRE L'OFFRE, JAMAIS LE TYPE.** Le snapshot d'une réservation est
+   * immuable (PRC-08) : toute réservation passée qui porte `EXTENDED_500` doit
+   * continuer à se relire, et GAR-03 veut que la bascule vers une vraie
+   * assurance soit « un changement de provider, pas de schéma ».
+   */
+  it("EXTENDED_500 reste dans l'énumération du contrat — les réservations passées se relisent", () => {
+    expect(ProtectionTierSchema.safeParse("EXTENDED_500").success).toBe(true);
+    expect(ProtectionTierSchema.safeParse("BASIC").success).toBe(true);
+  });
+
+  it("la liste des SOUSCRIPTIBLES est un sous-ensemble strict de l'énumération", () => {
+    for (const t of PROTECTION_TIERS_SOUSCRIPTIBLES) {
+      expect(ProtectionTierSchema.safeParse(t).success).toBe(true);
+    }
+    expect(PROTECTION_TIERS_SOUSCRIPTIBLES.length).toBeLessThan(2);
+    expect(protectionSouscriptible("EXTENDED_500")).toBe(false);
+  });
+
+  /**
+   * **LES DEUX PORTES, ET LA PREMIÈRE EST CELLE QUI COMPTE** : *refuser après
+   * avoir pré-autorisé une carte, c'est faire payer un refus.* Une fiche de
+   * sortie ne dirait pas OÙ l'appel se trouve — on lit donc la source, comme
+   * les fiches de parité lisent l'autre front (D93 : jamais un import à
+   * travers une frontière de projet).
+   */
+  it("le garde est appelé AUX DEUX portes du service, et avant le devis", () => {
+    const src = readFileSync(join(__dirname, "deal-request.service.ts"), "utf8");
+    const appels = src.match(/checkProtectionOfferte\(/g) ?? [];
+    expect(appels.length).toBe(2);
+
+    const posGarde = src.indexOf("checkProtectionOfferte(input.protection)");
+    const posDevis = src.indexOf("quoteOr400(trip, input");
+    expect(posGarde).toBeGreaterThan(-1);
+    expect(posDevis).toBeGreaterThan(-1);
+    expect(posGarde).toBeLessThan(posDevis);
   });
 });

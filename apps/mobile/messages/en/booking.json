@@ -127,21 +127,14 @@
   },
   "protection": {
     "title": "Protection",
-    "subtitle": "State what the contents are worth, then choose your cover.",
+    "subtitle": "State what the contents are worth. Your payment is already protected.",
     "valueLabel": "Content value",
-    "valueHint": "Sets the compensation cap.",
+    "valueHint": "Used if a dispute arises, and it sets your booking limits.",
     "cardTitle": "Parcel protection",
     "basic": {
       "title": "Basic protection",
       "price": "Included",
-      "description": "Your money is held until delivery, parcel not handed over refunded."
-    },
-    "extended": {
-      "title": "Yamba Guarantee {cap}",
-      "price": "+{amount}",
-      "description": "Loss, theft or damage in transit, refunded up to {cap}.",
-      "exclusionsTitle": "What is not covered",
-      "exclusionsText": "Prohibited goods, a parcel that does not match its description, customs seizure, and normal wear."
+      "description": "The Traveler is only paid once the handover is confirmed. If the parcel never arrives, a dispute can refund you up to the amount you paid."
     },
     "errors": {
       "VALUE_REQUIRED": "Enter the content value."
@@ -154,15 +147,13 @@
     "descriptionPlaceholder": "E.g. 3 t-shirts, 1 jumper, chocolate",
     "descriptionHint": "It helps the Traveler recognise the parcel at handover.",
     "photosLabel": "Parcel photos",
-    "photosRequired": "(required with the Guarantee)",
     "photosHint": "One photo of the unpacked contents, one of the wrapped parcel. Up to {max, number}.",
     "addPhoto": "Add a photo",
     "removePhoto": "Remove this photo",
     "permissionTitle": "Photo access denied",
     "permissionBody": "Yamba needs access to your photos to attach them to the parcel. You can allow it in settings.",
     "errors": {
-      "DESCRIPTION_TOO_SHORT": "Briefly describe the contents (5 characters minimum).",
-      "PHOTOS_REQUIRED_WITH_GUARANTEE": "At least one photo is required with the Yamba Guarantee."
+      "DESCRIPTION_TOO_SHORT": "Briefly describe the contents (5 characters minimum)."
     },
     "goldenRules": {
       "title": "The golden rules for a smooth shipment",
@@ -260,7 +251,8 @@
       "SESSION": "Your session has expired. Sign in again: your entries are kept.",
       "ACCOUNT_SUSPENDED": "Your account is suspended. Contact support to find out more.",
       "GENERIC": "Something went wrong. Nothing was charged, you can try again.",
-      "NO_METHOD": "Pick a payment method first."
+      "NO_METHOD": "Pick a payment method first.",
+      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover."
     },
     "signIn": "Sign in"
   },

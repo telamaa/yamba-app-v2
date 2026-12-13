@@ -39,7 +39,6 @@
     },
     "photos": {
       "label": "Photos du colis",
-      "requiredBadge": "Obligatoire avec la protection étendue",
       "hint": "Une photo du contenu déballé, une du colis emballé. Jusqu''à {max} photos, JPEG ou PNG, 10 Mo maximum chacune.",
       "add": "Ajouter",
       "tagContent": "Contenu",
@@ -90,14 +89,7 @@
     "basic": {
       "title": "Protection de base",
       "price": "Inclus",
-      "description": "Ton argent est bloqué jusqu''à la livraison. Colis non remis, tu es remboursé."
-    },
-    "extended": {
-      "title": "Garantie Yamba {cap}",
-      "price": "+{amount}",
-      "description": "Perte, vol ou casse en route : tu es remboursé jusqu''à {cap}.",
-      "ipidLink": "Ce qui n'est pas couvert",
-      "ipidText": "Sont exclus : les produits interdits, un colis non conforme à sa description, une saisie douanière, et les dommages dus à un emballage insuffisant. Le remboursement ne dépasse jamais la valeur du contenu que tu as déclarée. Des photos du colis sont obligatoires."
+      "description": "L'argent n'est versé au Voyageur qu'après la remise confirmée. Si le colis n'arrive pas, un litige peut te faire rembourser jusqu'au montant payé."
     }
   },
   "categories": {
@@ -192,7 +184,8 @@
       "BLOCKED": "Une réservation avec ce Voyageur n'est pas possible. Rien n'a été débité.",
       "UNAUTHENTICATED": "Connecte-toi pour envoyer ta demande.",
       "QUOTE_UNAVAILABLE": "Le devis n''est pas disponible pour ce colis : vérifie le poids et la taille.",
-      "GENERIC": "Une erreur est survenue. Rien n''a été débité — réessaie."
+      "GENERIC": "Une erreur est survenue. Rien n''a été débité — réessaie.",
+      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise."
     },
     "afterPayment": {
       "title": "Après ton paiement",

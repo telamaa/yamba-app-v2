@@ -1,9 +1,13 @@
 /**
  * booking/content.tsx — LA DESCRIPTION ET LES PHOTOS (étape ③, A217).
  * ====================================================================
- * Ce que contient le colis, en mots puis en images. Vient APRÈS la protection
- * (A214/A217) : c'est la Garantie qui rend la photo obligatoire, et on ne peut
- * pas exiger une preuve pour une couverture qui n'a pas encore été demandée.
+ * Ce que contient le colis, en mots puis en images.
+ *
+ * **R41.11 / D321 — les photos sont FACULTATIVES.** Elles ne l'étaient pas :
+ * la Garantie payante les rendait obligatoires, et c'est pour cela que la
+ * protection se choisissait AVANT (A214/A217). Le palier retiré, l'ordre des
+ * deux étapes n'a plus cette raison-là — il garde les autres (on déclare ce
+ * qu'on envoie avant de dire où on se retrouve), donc il ne bouge pas.
  *
  * Les photos restent LOCALES à cette étape : on garde l'URI de l'appareil, le
  * téléversement a lieu à la création de la réservation. Un brouillon qu'on
@@ -181,7 +185,6 @@ export default function BookingContentScreen() {
   }
 
   const quote = quoteDraft(draft, trip, params);
-  const guaranteed = draft.protection === 'EXTENDED_500';
 
   return (
     <BookingStepFrame
@@ -217,15 +220,9 @@ export default function BookingContentScreen() {
         <View style={[styles.hairline, { backgroundColor: theme.backgroundElement }]} />
 
         <View style={styles.field}>
-          <ThemedText type="smallBold">
-            {t('content.photosLabel')}
-            {guaranteed ? (
-              <ThemedText type="small" style={{ color: Brand.mango }}>
-                {' '}
-                {t('content.photosRequired')}
-              </ThemedText>
-            ) : null}
-          </ThemedText>
+          {/* R41.11 — plus de mention « obligatoire » : aucune règle ne peut
+              exiger une photo depuis le retrait du palier payant (D321). */}
+          <ThemedText type="smallBold">{t('content.photosLabel')}</ThemedText>
 
           <View style={styles.photoGrid}>
             {draft.photos.map((photo) => (
@@ -255,7 +252,6 @@ export default function BookingContentScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             {t('content.photosHint', { max: MAX_PHOTOS })}
           </ThemedText>
-          {showErrors && errors.photos ? <FieldError code={errors.photos} /> : null}
         </View>
       </View>
 

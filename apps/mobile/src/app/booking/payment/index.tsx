@@ -94,6 +94,9 @@ const KNOWN_CODES = new Set([
   'ACCOUNT_DELETED',
   'ACCOUNT_SUSPENDED',
   'BLOCKED', // D244 / BLO-02 — refus neutre, il ne nomme personne
+  // R41.11 / D321 — un brouillon ouvert avant le retrait du palier payant peut
+  // encore le demander : le refus doit se LIRE, pas retomber sur GENERIC.
+  'PROTECTION_TIER_NOT_OFFERED',
 ]);
 
 /**

@@ -221,29 +221,38 @@ export function validateRecipientStep(draft: BookingDraft): RecipientErrors {
 export type ValueErrors = { declaredValueEur?: 'VALUE_REQUIRED' };
 export type ContentErrors = {
   description?: 'DESCRIPTION_TOO_SHORT';
-  photos?: 'PHOTOS_REQUIRED_WITH_GUARANTEE';
+  // R41.11 — `photos` est retiré : plus aucune règle ne peut les exiger. Le
+  // laisser serait un code d'erreur que rien n'émet et que les deux
+  // dictionnaires continueraient de traduire.
 };
 
-/** La valeur déclarée fixe le plafond d'indemnisation : sans elle, la garantie
- *  n'a pas de montant à couvrir (A217). Un prix d'achat, pas une estimation. */
+/**
+ * La valeur déclarée RESTE exigée, et R41.11 ne la touche pas : elle alimente
+ * les plafonds de confiance (D71, cap `DECLARED_VALUE`) et c'est ce qu'un
+ * médiateur regarde. Un prix d'achat, pas une estimation.
+ *
+ * Ce qui change est sa PHRASE à l'écran : elle ne « fixe » plus aucun plafond
+ * d'indemnisation, puisqu'il n'y a plus d'indemnisation (D321).
+ */
 export function validateValueStep(draft: BookingDraft): ValueErrors {
   const value = Number(draft.declaredValueEur.replace(',', '.'));
   return Number.isFinite(value) && value > 0 ? {} : { declaredValueEur: 'VALUE_REQUIRED' };
 }
 
 /**
- * Le contenu : une description courte et, AVEC la Garantie, au moins une photo.
+ * Le contenu : une description courte. Les photos sont FACULTATIVES.
  *
- * La photo n'est obligatoire QUE sous garantie, et c'est la raison pour
- * laquelle la protection se choisit AVANT (A214/A217) : on ne peut pas exiger
- * une preuve pour une couverture qui n'a pas encore été demandée. Les mêmes
- * seuils que le site (5 caractères, 1 photo) — le serveur revérifie.
+ * **R41.11 / D321 — conséquence NOMMÉE, pas décision prise.** La photo n'était
+ * obligatoire QUE sous la garantie payante (D22) ; celle-ci retirée, elle
+ * redevient facultative — ce qu'elle est déjà pour toute réservation
+ * d'aujourd'hui, qui est en protection de base.
+ *
+ * ⚠️ Les rendre obligatoires POUR TOUS serait une décision de PRODUIT (les
+ * photos sont ce qu'un médiateur regarde), pas la conséquence de ce lot :
+ * inscrite au backlog plutôt que glissée ici. Le serveur revérifie.
  */
 export function validateContentStep(draft: BookingDraft): ContentErrors {
   const errors: ContentErrors = {};
   if (draft.description.trim().length < 5) errors.description = 'DESCRIPTION_TOO_SHORT';
-  if (draft.protection === 'EXTENDED_500' && draft.photos.length === 0) {
-    errors.photos = 'PHOTOS_REQUIRED_WITH_GUARANTEE';
-  }
   return errors;
 }
