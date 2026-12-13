@@ -54,7 +54,17 @@ export default function BookingMobile({ trip, onCloseAction }: Props) {
   });
   const [showErrors, setShowErrors] = useState(false);
   const checkout = useBookingCheckout({ draft, trip, step, clear });
-  const isSubmitting = checkout.isSubmitting;
+  // D82 7A — une reprise de redirection occupe l'écran exactement comme un envoi : le bouton
+  // reste inerte et l'attente se voit, sinon la page paraît morte au retour de Klarna.
+  //
+  // R41.7 — **et cette ligne manquait ici seule.** D82 l'avait écrite, avec son motif, sur
+  // `BookingWizard` (le bureau) et pas sur ce jumeau — c'est-à-dire pas sur la mise en page
+  // où les moyens à REDIRECTION servent le plus. On ne doublait pas l'argent (le serveur
+  // refuse la seconde demande, `PAYMENT_ALREADY_USED`), on montrait un refus technique à
+  // quelqu'un dont le paiement était en train de revenir. *Après avoir corrigé un écran,
+  // greppe son jumeau* (D97) — et deux lignes voisines qui diffèrent sont soit une décision,
+  // soit un bug (A224 lot 4).
+  const isSubmitting = checkout.isSubmitting || checkout.isResuming;
   // ANO-WEB-40 (D71) : à l'étape 4, « Payer » attend l'autorisation de paiement — et reste grisé quand elle a été
   // refusée (plafond du compte neuf) : le bouton ne contredit plus l'encadré de refus.
   const ctaDisabled = isSubmitting || (step === 4 && !checkout.intent);

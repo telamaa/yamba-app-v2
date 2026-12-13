@@ -20882,3 +20882,75 @@ après, et celui de 36 px l'est désormais aussi.**
 | les six croix de 20 px gardent leur dessin et gagnent une cible de 36 px | 6/6 | ✅ avec `group-hover` |
 | chaque exception nomme un fichier qui existe, avec sa raison | 3/3 | ✅ |
 | les deux hauteurs permises restent **interchangeables** — agrandir un carré compact en action ne doit rien casser | contre-essai VERT | ✅ |
+
+---
+
+# R41.7 — Après le paiement, on ne revient pas sur le paiement (PR #677)
+
+## Le besoin
+
+Tu l'as signalé en une phrase : « *après validation, je peux revenir sur la page de paiement
+précédente* ». Le besoin derrière est de confiance, pas de technique : **un Expéditeur qui vient de
+payer ne doit jamais revoir un écran qui lui réclame de payer.** Un tunnel d'argent qu'on peut
+remonter donne à croire soit que le paiement n'a pas pris, soit qu'on va être débité deux fois — et
+les deux sont faux.
+
+## Ce qui n'était PAS en cause, et il faut le dire
+
+Le double débit était **déjà** impossible, par trois mécanismes distincts :
+
+- le serveur refuse de rattacher **deux fois la même empreinte de paiement** à une réservation, et ce
+  refus est écrit **dans la transaction** qui crée la réservation — donc même deux demandes
+  simultanées ne peuvent pas passer ;
+- l'envoi se garde lui-même contre un double-clic ;
+- le bouton est grisé pendant le traitement.
+
+**Ce lot ne répare donc pas l'argent. Il répare ce que l'écran raconte sur l'argent.** La distinction
+compte : annoncer « correction du double paiement » aurait laissé croire qu'un débit double avait été
+possible, ce qui est faux, et aurait masqué le vrai défaut.
+
+## Les règles
+
+- **RG-RSV-01** — Une fois la demande de réservation créée, **l'écran de paiement quitte
+  l'historique**. Un retour (bouton Précédent, geste de balayage, historique du navigateur) ne peut
+  jamais y ramener ; il mène à la fiche du trajet ou à l'accueil.
+- **RG-RSV-02** — Le suivi de la réservation reste **atteignable par son adresse**. On retire une
+  entrée d'historique, jamais une page : un lien partagé ou un signet continue de fonctionner.
+- **RG-RSV-03** — Pendant une **reprise de paiement par redirection** (retour de PayPal, de Klarna),
+  l'action principale est **inerte** et l'attente est visible, **sur les deux mises en page du site**
+  comme sur le téléphone. Un membre dont le paiement revient ne doit jamais recevoir un refus
+  technique.
+- **RG-RSV-04** — Une même empreinte de paiement ne peut porter **qu'une seule** réservation. Le refus
+  est rendu par le serveur, dans la transaction, et porte un code que le client sait lire.
+- **RG-RSV-05** — Sur le téléphone, quitter le tunnel après paiement **démonte la pile entière** : il
+  ne reste aucune étape intermédiaire derrière l'écran de confirmation.
+
+## Ce qui ne change pas
+
+Aucune règle métier n'est touchée : ni le prix, ni la capacité, ni la commission, ni l'annulation, ni
+le paiement lui-même. Le montant, le snapshot immuable (PRC-08), la réservation atomique des kilos
+(CAP-01) et la fenêtre d'acceptation de 24 h (D20) sont inchangés. **Zéro ligne serveur, zéro ligne
+native** — les deux faisaient déjà juste, et c'est désormais épinglé par des fiches pour qu'ils ne
+régressent pas.
+
+## Ce qu'il te reste, et qui est écrit
+
+**La recette.** Le geste a été joué par le harnais dans un vrai Chrome, pas par un œil humain. À
+l'écran : réserver un colis de bout en bout, arriver sur le suivi, **appuyer sur Précédent** — tu dois
+atterrir sur la fiche du trajet, et **aucun bouton « Payer »** ne doit être visible. Puis revenir sur
+l'adresse du suivi : elle doit s'ouvrir normalement.
+
+⚠️ **Le volet « reprise de redirection » (RG-RSV-03) n'est pas jouable sans un vrai compte Stripe
+avec PayPal activé** : en développement le fournisseur est le faux. C'est la seule partie du lot qui
+reste non observable localement, et c'est écrit plutôt que tu.
+
+## Essais d'acceptation
+
+| | l'essai | le résultat attendu |
+|---|---|---|
+| 1 | réserver de bout en bout, puis **Précédent** | la fiche du trajet · aucun « Payer » · **mesuré VERT** |
+| 2 | le même essai **sans le correctif** | retour dans le tunnel · **mesuré ROUGE**, c'est la preuve du défaut |
+| 3 | rouvrir l'adresse du suivi après le retour | la page s'ouvre · aucun « Payer » |
+| 4 | les deux mises en page du site grisent l'action pendant une reprise | identiques, `isResuming` compris |
+| 5 | le téléphone après paiement | pile démontée, confirmation en remplacement |
+| 6 | deux réservations sur une même empreinte | la seconde est refusée par le serveur, dans la transaction |

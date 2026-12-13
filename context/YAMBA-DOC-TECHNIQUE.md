@@ -50805,3 +50805,147 @@ un gel.*
 | fiches `user-ui` | 1 434 | **1 439** (87 suites) |
 
 Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.
+
+---
+
+# R41.7 — On ne revient pas sur un paiement déjà fait (PR #677)
+
+## Le défaut, et ce qu'il n'était PAS
+
+`apps/user-ui/src/components/booking/useBookingCheckout.ts`, fonction `finishWithBooking` : une fois
+la réservation créée, le tunnel quittait par
+
+```ts
+router.push(`/bookings/${bookingId}`);
+```
+
+`push` **ajoute** une entrée à l'historique du navigateur. Le bouton Précédent ramenait donc sur
+l'**étape 4** — l'écran de paiement — d'une réservation déjà créée et déjà pré-autorisée.
+
+**Il faut dire franchement ce qui ne se produisait pas.** Rien ne se doublait, et trois gardes
+distinctes l'empêchaient déjà. Les confondre serait le genre d'erreur qui fait « corriger » une
+protection qui existe :
+
+| la garde | où elle vit | ce qu'elle empêche |
+|---|---|---|
+| `PAYMENT_ALREADY_USED` | **dans la transaction** de `createBooking` (`deal-request.service.ts:244`) | qu'une même empreinte soit rattachée à deux réservations — **la seule qui compte vraiment** |
+| `if (isSubmitting \|\| !intent) return` | `useBookingCheckout.ts`, dans `submit` | qu'un double-clic parte deux fois |
+| `ctaDisabled` | les deux mises en page | que le bouton reste cliquable pendant l'envoi |
+
+Le lot ne corrige donc **pas un débit**. Il corrige un écran qui réclamait un paiement déjà fait —
+ce qui, sur de l'argent, est une inquiétude fabriquée.
+
+## Le correctif, et pourquoi il ne s'est pas inventé
+
+`router.replace`. Le tunnel est **une seule route** (`/trips/[tripId]/book`) : ses quatre étapes sont
+un **état**, pas des entrées d'historique. `replace` substitue donc le tunnel par le suivi, et un
+retour remonte à ce qui le précédait — la fiche du trajet. Soit, mot pour mot, ce que la demande
+attend : « *un retour mène à la réservation ou à l'accueil* ».
+
+Deux précédents du dépôt ont décidé la forme plutôt qu'un raisonnement neuf :
+
+1. **Le téléphone faisait déjà juste.** `apps/mobile/src/app/booking/payment/index.tsx:353-354` :
+   `if (router.canDismiss()) router.dismissAll();` puis `router.replace({…})`. Le natif démonte la
+   pile ENTIÈRE, ce qui est le geste correct pour un tunnel modal.
+2. **Le site portait déjà la règle ailleurs.** `BookingReportClient.tsx` fait `replace` **après un
+   envoi irréversible** (`:138`, `:144`) et `push` **vers un formulaire** (`:76`, `:85`). La
+   distinction était donc déjà posée, à un seul endroit près.
+
+*On ne choisit pas un comportement, on reprend celui qui était déjà jugé acceptable là où quelqu'un
+l'avait regardé.*
+
+## Le second défaut, trouvé en lisant deux lignes voisines
+
+`BookingWizard.tsx` (bureau) et `BookingMobile.tsx` (téléphone web) montent le même hook et calculent
+la même chose. Ligne 67 de chacun :
+
+```ts
+// BookingWizard.tsx — avec son motif écrit, depuis D82 7A
+const isSubmitting = checkout.isSubmitting || checkout.isResuming;
+
+// BookingMobile.tsx — AVANT ce lot
+const isSubmitting = checkout.isSubmitting;
+```
+
+`isResuming` couvre la **reprise d'une redirection** : le retour de PayPal ou de Klarna, pendant
+lequel la page ne doit pas paraître morte et le bouton ne doit pas être actif. D82 7A l'avait écrit,
+**avec sa justification en commentaire**, sur le bureau — et **pas** sur la mise en page où les
+moyens à redirection servent le plus.
+
+Le symptôme n'était pas un double débit (le serveur refusait la seconde demande) : c'était un refus
+technique, `PAYMENT_ALREADY_USED`, montré à quelqu'un dont le paiement était **en train de revenir**.
+
+*Deux lignes voisines qui diffèrent sont soit une décision, soit un bug* (A224 lot 4) — et *après
+avoir corrigé un écran, greppe son jumeau* (D97).
+
+## Deux fiches, et leur portée est écrite dedans
+
+**`apps/user-ui/src/lib/booking/sortie-de-paiement.spec.ts`** — 5 fiches. Un **balayage de source** :
+la règle est un appel de routeur, elle ne peut pas « sortir » de l'écran comme une règle pure, donc on
+la **lit**. Elle vérifie : le `replace` dans le corps de `finishWithBooking` · qu'aucun `router.push`
+ne subsiste dans ce fichier · que les **deux** mises en page calculent `isSubmitting` à l'identique ·
+que le natif garde `dismissAll` + `replace` (lu par `readFileSync`, **jamais importé** — un import
+franchirait la frontière de projet, D93) · et que `PAYMENT_ALREADY_USED` précède la réservation de
+capacité **dans la transaction**.
+
+**`apps/e2e/src/chapitres/web-rsv.spec.ts`, `WEB-RSV-R41-7`** — le **geste réel** : une réservation
+complète, puis `page.goBack()`.
+
+*Une fiche de source dit ce que le code DEMANDE ; le cahier dit ce que la plateforme FAIT.* Les deux
+limites sont écrites dans les en-têtes, parce qu'une fiche dont on ignore la portée finit par être
+crue au-delà d'elle.
+
+## Deux pièges payés, et un évité
+
+**① `slice(indexOf(a), indexOf(b))` sans décalage rend une chaîne VIDE** qui passe tous les
+`not.toContain` (D98). D'où `expect(corps.length).toBeGreaterThan(80)` : c'est la seule assertion qui
+distingue « la règle est tenue » de « je n'ai rien regardé ». Le contre-essai ④ (renommer
+`finishWithBooking`) existe pour prouver que ce plancher fonctionne.
+
+**② `-1 < n` est vrai.** La fiche ⑤ vérifie l'ORDRE de deux marqueurs dans la transaction ; sans
+vérifier d'abord leur **présence**, un identifiant absent (`indexOf` → `-1`) serait passé pour
+« placé avant » (D281 ①). **D'abord la présence, ensuite l'ordre.**
+
+**③ Évité : le commentaire qui fait rougir sa propre fiche.** Le fichier corrigé *explique* le défaut
+en citant `router.push` dans sa documentation. Un balayage naïf l'aurait trouvé. `sansCommentaires()`
+masque les commentaires avant toute recherche — même remède que `largeur-de-page.spec.ts` (D110),
+dont cinq commentaires citaient `max-w-7xl` pour l'expliquer.
+
+## Les contre-essais
+
+Cinq, module et fiche restaurés à l'octet près — **et le cinquième est VERT**.
+
+| | l'essai | attendu | obtenu |
+|---|---|---|---|
+| ① | remettre `router.push` dans `finishWithBooking` | rouge | **ROUGE** |
+| ② | retirer `isResuming` du jumeau mobile | rouge | **ROUGE** |
+| ③ | retirer `dismissAll()` du natif | rouge | **ROUGE** |
+| ④ | renommer `finishWithBooking` (le plancher du balayage) | rouge | **ROUGE** |
+| ⑤ | ajouter un `router.replace` **ailleurs** dans le fichier | **vert** | **VERT** |
+
+*Une garde qui interdit aussi le mouvement permis n'est pas une charte, c'est un gel.*
+
+## Et le « avant » a été MESURÉ, pas supposé
+
+Aller-retour de la rustine, dans un **vrai Chrome**, sur la pile de développement réelle
+(fournisseur de paiement `fake`) :
+
+```
+avec le correctif   : WEB-RSV-R41-7 — 1 passed (15,0 s)
+sans le correctif   : WEB-RSV-R41-7 — 1 failed
+                      « le retour ne doit jamais ramener dans le tunnel »
+```
+
+*Un correctif d'interface non vu est une hypothèse déployée* (D107).
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| `router.push` dans le tunnel de réservation | **1** | **0** |
+| mises en page du site qui grisent le bouton pendant une reprise | **1 sur 2** | **2 sur 2** |
+| lignes natives modifiées | — | **0** *(déjà juste, épinglé)* |
+| lignes serveur modifiées | — | **0** *(déjà idempotent, épinglé)* |
+| fiches `user-ui` | 1 439 (87 suites) | **1 444** (88 suites) |
+
+Typecheck **11/11**, aucune règle métier touchée.

@@ -24,6 +24,7 @@
  */
 import { test, expect } from "../fixtures/yamba";
 import { MOT_DE_PASSE_SEED } from "../fixtures/comptes";
+import { AssistantReservation } from "../pages/reservation";
 
 test.describe("WEB-RSV — la porte de la réservation", () => {
   test("ANO-WEB-02 · la porte affiche des libellés, pas des clés de traduction", async ({
@@ -88,5 +89,57 @@ test.describe("WEB-RSV — la porte de la réservation", () => {
     // `BookingAuthGateModal` passe `redirect={bookingRedirectFor(tripId)}` : une fois la
     // session ouverte, on arrive sur le tunnel — la porte a tenu sa promesse.
     await expect.poll(() => page.url(), { timeout: 60_000 }).toContain(`/trips/${trajet}/book`);
+  });
+});
+
+/* ══ R41.7 — on ne revient pas sur un paiement déjà fait ═════════════════════════════════════ */
+
+test.describe("WEB-RSV — après le paiement, le tunnel n'est plus dans l'historique (R41.7)", () => {
+  /**
+   * **Ce scénario est la SEULE preuve qui compte pour R41.7.** La fiche de source
+   * (`apps/user-ui/src/lib/booking/sortie-de-paiement.spec.ts`) prouve que le code écrit
+   * `router.replace` ; elle ne prouve pas ce que le NAVIGATEUR fait de l'historique. *Une fiche
+   * de source dit ce que le code demande, jamais ce que la plateforme fait.*
+   *
+   * Le défaut mesuré : `finishWithBooking` faisait `router.push`, donc le bouton Précédent
+   * ramenait sur l'étape 4 d'une réservation déjà créée et déjà pré-autorisée. Rien ne s'y
+   * doublait — le serveur refuse de rattacher deux fois la même empreinte
+   * (`PAYMENT_ALREADY_USED`) — mais l'Expéditeur revoyait un écran qui lui réclame un paiement
+   * qu'il venait de faire.
+   *
+   * ⚠️ **Prérequis** : deal-service sur le fournisseur **FAKE** (`PAYMENT_PROVIDER=fake`), sans
+   * quoi `payer()` s'arrête en nommant la cause. Le trajet `bzv-perkg` perd 2,5 kg de capacité à
+   * chaque exécution : `seed-deals.ts` remet le jeu d'essai à zéro.
+   */
+  test("WEB-RSV-R41-7 · le bouton Précédent ne ramène pas sur l'étape de paiement", async ({
+    navigateurConnecte,
+    jeuEssai,
+  }) => {
+    const { page } = await navigateurConnecte("aminata");
+    const trajet = jeuEssai.trajet("bzv-perkg");
+    const assistant = new AssistantReservation(page);
+
+    await assistant.reserver(
+      trajet,
+      { famille: "Vêtements & textile", taille: "S", poidsKg: "2,5", valeurEuros: "150", description: "3 t-shirts, 1 pull, du chocolat" },
+      { prenom: "Clarisse", nom: "Mabiala", indicatif: "+242", telephone: "061234567" }
+    );
+
+    // La demande est créée : on arrive sur son suivi.
+    await expect.poll(() => page.url(), { timeout: 60_000 }).toMatch(/\/bookings\/[0-9a-f]{24}/);
+    const suivi = page.url();
+
+    // LE GESTE DU CAHIER : le bouton Précédent du navigateur.
+    await page.goBack({ waitUntil: "networkidle" });
+
+    // On vise l'EFFET, pas une URL précise : « un retour mène à la réservation ou à l'accueil »,
+    // et surtout jamais au tunnel. Le tunnel étant une seule route, `replace` fait remonter à ce
+    // qui le précédait — la fiche du trajet.
+    expect(page.url(), "le retour ne doit jamais ramener dans le tunnel").not.toContain("/book");
+    await expect(page.getByRole("button", { name: /^Payer / })).toHaveCount(0);
+
+    // Et le suivi reste atteignable : on a retiré une entrée d'historique, pas une page.
+    await page.goto(suivi, { waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: /^Payer / })).toHaveCount(0);
   });
 });

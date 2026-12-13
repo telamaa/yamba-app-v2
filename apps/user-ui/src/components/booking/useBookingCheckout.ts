@@ -131,14 +131,36 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
     [draft, trip]
   );
 
-  /** Ce que font les deux chemins une fois la demande créée : tracer, dire, nettoyer, partir. */
+  /**
+   * Ce que font les deux chemins une fois la demande créée : tracer, dire, nettoyer, partir.
+   *
+   * ── R41.7 — ON REMPLACE LE TUNNEL, ON NE L'EMPILE PAS ──────────────────────
+   * `router.push` AJOUTE une entrée à l'historique : le bouton Précédent du
+   * navigateur ramenait donc sur l'étape de PAIEMENT d'une réservation déjà
+   * créée et déjà pré-autorisée. Rien ne s'y double — le serveur refuse de
+   * rattacher deux fois la même empreinte (`PAYMENT_ALREADY_USED`, garde dans
+   * la transaction de `createBooking`) — mais l'Expéditeur revenait sur un
+   * écran qui lui réclame un paiement qu'il vient de faire, ce qui est pire
+   * qu'une erreur : c'est une inquiétude fabriquée sur de l'argent.
+   *
+   * `replace` substitue `/trips/<id>/book` par `/bookings/<id>` dans
+   * l'historique. Le tunnel étant UNE seule route (ses quatre étapes sont un
+   * état, pas des entrées d'historique), un retour mène à la fiche du trajet —
+   * ce que la demande attend, mot pour mot : « un retour mène à la réservation
+   * ou à l'accueil ».
+   *
+   * **Et le téléphone faisait déjà juste**, ce qui est la raison de ne pas
+   * inventer ici : `booking/payment/index.tsx` fait `router.dismissAll()` puis
+   * `router.replace(…)`. *On ne choisit pas un comportement, on reprend celui
+   * qui était déjà jugé acceptable là où quelqu'un l'avait regardé.*
+   */
   const finishWithBooking = useCallback(
     (bookingId: string) => {
       void track("booking_created", { tripId: trip.tripId, bookingId }); // D66 3A
       toast.success(t("step4.requestSent"), { duration: 3500 });
       clearPendingPayment(idMembre, trip.tripId);
       clear();
-      router.push(`/bookings/${bookingId}`);
+      router.replace(`/bookings/${bookingId}`);
     },
     [trip.tripId, t, clear, router, idMembre]
   );
