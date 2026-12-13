@@ -49430,3 +49430,195 @@ ajouté du risque à un fichier correct.
   raison (ne pas réémettre un POST au rechargement).
 - Dans ce dépôt : `BookingReportClient.tsx` pour voir les deux gestes **cohabiter** correctement dans
   un seul fichier, et `apps/mobile/src/app/booking/payment/index.tsx` pour la variante modale.
+
+---
+
+# R41.10 — Lire l'interface qui verse avant d'écrire la règle qui verse (D318, PR #678)
+
+> Chapitre pour quelqu'un qui débute. Le sujet n'est pas « comment calculer un minimum » — c'est
+> trivial — mais **comment on découvre le vrai périmètre d'un lot**, et comment on écrit une règle
+> dont on sait qu'elle ne s'appliquera pas tout de suite.
+
+## 1. Compter les consommateurs avant de croire qu'une règle existe
+
+La question de départ était « le plafond de 500 € est-il appliqué ? ». La bonne façon d'y répondre
+n'est pas de lire le code de la médiation, c'est de **compter qui lit la valeur** :
+
+```sh
+grep -rn 'protectionExtendedCapCents' --include='*.ts' --include='*.tsx' apps packages | grep -v dist
+```
+
+Quatre résultats : deux **affichages** et deux **définitions**. Zéro service. *Une constante
+définie et affichée n'est pas une règle appliquée* — et le grep a répondu en trois secondes à ce
+qu'une lecture de code aurait mis une heure à suggérer.
+
+**Méthode à garder** : pour savoir si une règle vit, on ne cherche pas la règle, on cherche ses
+**lecteurs**.
+
+## 2. Le constat qui change la question
+
+En remontant le chemin de l'argent :
+
+```ts
+export function computeResolutionMoney(outcome, refundCents, pricing) {
+  const total = pricing.totalShipperCents;   // ← la seule borne
+  if (outcome === "FULL_REFUND") return { refundCents: total, carrierPayoutCents: 0, … };
+}
+```
+
+Toute décision de litige est bornée par **le prix du transport**. Donc un colis déclaré à 400 € dont
+le transport coûte 32 € rend 32 € — la garantie ne verse rien, jamais.
+
+**La dette n'était donc pas « un plafond non appliqué », c'était « un flux absent ».** Et c'est la
+leçon la plus transférable du lot : *énoncer une dette avec les mauvais mots fait livrer une
+correction juste à une question fausse.* Avec le premier énoncé, on aurait ajouté une borne. Il
+manquait un **concept**.
+
+## 3. Lire l'interface qui verse — dix minutes qui décident du périmètre
+
+Avant d'écrire une ligne de calcul d'indemnité, la question à poser est : **par où sortirait
+l'argent ?**
+
+```ts
+// packages/libs/payments/src/index.ts
+refund(intentId: string, amountCents?: number, …);   // ← plafonné par la charge d'origine
+transfer(input: TransferInput);                       // ← exige un compte Connect
+```
+
+et dans `TransferInput`, en commentaire : *« compte Connect du **Voyageur** »*.
+
+Deux faits en découlent, qu'aucune quantité de code ne contourne :
+
+1. **un remboursement ne peut pas dépasser ce qui a été encaissé** — c'est une règle du prestataire,
+   pas une limite de notre code ;
+2. **un Expéditeur n'a pas de compte de versement** — il n'en ouvre jamais, l'enrôlement est côté
+   Voyageur.
+
+*Avant d'implémenter une règle de versement, on lit l'interface qui verse.* Sans ces dix minutes, le
+lot aurait produit une fonction `payIndemnity()` impossible à brancher.
+
+## 4. Écrire une règle qui ne s'applique pas encore — et le dire DANS le fichier
+
+C'est une situation fréquente et mal enseignée : la règle est juste, le mécanisme manque. Deux
+tentations à éviter :
+
+- **ne rien écrire** — la règle reste introuvable et le trou invisible ;
+- **écrire ET brancher un faux versement** — on invente un comportement financier.
+
+La voie choisie : écrire la règle, et **inscrire sa limite dans son en-tête**, en majuscules :
+
+```
+**CE MODULE NE VERSE RIEN.** Il calcule un plafond et dit ce qui l'a déterminé.
+**IL N'INVENTE AUCUN MONTANT NON PLUS.**
+```
+
+Et une fiche **vérifie que ces phrases y sont** :
+
+```ts
+expect(source).toContain("CE MODULE NE VERSE RIEN");
+```
+
+Cela peut sembler bizarre de tester un commentaire. Ce n'en est pas un : c'est le **contrat de
+portée** du module. Sans lui, quelqu'un importera `computeIndemnityCeiling` en croyant qu'il paie.
+
+## 5. Un code de retour vaut mieux qu'un booléen — et deux valent mieux qu'un
+
+```ts
+determinedBy: "DECLARED_VALUE" | "TIER_CAP" | "JUSTIFIED_VALUE" | null;
+blockedBy:    "OUTCOME_NOT_IN_SHIPPER_FAVOUR" | "NO_CAP_CONFIGURED" | "EXCLUDED_CUSTOMS_SEIZURE" | null;
+```
+
+**Pourquoi `determinedBy` et pas `capped: boolean`** : un booléen dit qu'un plafond a mordu, pas
+lequel. Un médiateur doit pouvoir expliquer à une des deux parties *pourquoi* le montant s'arrête
+là. C'est exactement `billableReason` (D81), où « minimum appliqué » ne disait pas lequel des trois
+minimums décidait.
+
+**Pourquoi DEUX champs** : `ceilingCents = 0` peut vouloir dire deux choses radicalement
+différentes — « le minimum vaut 0 » ou « rien n'est configuré pour ce niveau ». Les confondre fait
+passer un **trou de configuration** pour une décision, c'est-à-dire garantit qu'on ne le comblera
+jamais. *« Rien » et « on ne sait pas » ne sont pas le même « rien »* (D277 ②).
+
+## 6. `Math.max(0, NaN)` vaut NaN
+
+Le garde-fou qui semblait suffire :
+
+```ts
+const declared = Math.max(0, Math.trunc(input.declaredValueCents));   // ← NaN passe
+```
+
+`Math.trunc(NaN)` vaut `NaN`, et **`Math.max(0, NaN)` vaut `NaN`**, pas 0 — parce que toute
+comparaison impliquant NaN est fausse, donc `Math.max` ne peut pas choisir. Le NaN remontait jusqu'au
+plafond affiché, **dans un calcul d'argent**.
+
+```ts
+const centimes = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.trunc(v)) : 0;
+```
+
+**La règle générale** : `Number.isFinite` avant toute arithmétique sur une entrée, et une porte
+**unique** de normalisation plutôt que trois garde-fous dispersés. C'est la même famille que
+`formatExpiresIn` (A224 lot 3), qui rendait « NaN mois » parce que les trois branches d'une cascade
+`if` étaient fausses et que la valeur tombait dans le `return` final — *le dernier cas d'une cascade
+n'est pas un cas, c'est un fourre-tout.*
+
+## 7. Une citation se vise par sa phrase, pas par sa mise en page
+
+La fiche cherchait la phrase normative de GAR-06 dans le source. Elle a rougi — sur une citation
+**parfaitement exacte**, simplement repliée sur deux lignes :
+
+```
+ * > déclarée, le plafond du niveau souscrit, et la valeur justifiée en
+ * > médiation (ou selon le processus de sinistre du partenaire …
+```
+
+La chaîne cherchée (« la valeur justifiée en médiation ») n'existe nulle part : il y a un `\n * > `
+au milieu. **La tentation est de reformater le commentaire** — c'est corriger le mauvais fichier. On
+normalise dans la fiche :
+
+```ts
+const source = brut.replace(/^\s*\*\s?>?/gm, " ").replace(/\s+/g, " ");
+```
+
+*On vise la phrase, jamais sa mise en page.* Et on garde `brut` pour les assertions qui ont besoin de
+la structure — ici, « aucun `import` en début de ligne ».
+
+## 8. Un écran qui lit un champ sans le garder tombe
+
+Le défaut le plus instructif du lot n'a été vu **ni par les 842 fiches, ni par les 11 typechecks** :
+
+```
+Cannot read properties of undefined (reading 'tier')
+```
+
+Toute la page du médiateur remplacée par l'écran d'incident. Deux causes empilées :
+
+1. **le serveur servait un bundle antérieur au code** — *un écran mesuré prouve l'état du BUNDLE, pas
+   celui du dépôt* ;
+2. **la carte lisait `file.garantie.tier` sans garder `file.garantie`** — et un front déployé avant
+   son serveur est un cas **réel**, pas une hypothèse.
+
+```tsx
+{file.garantie && (
+  <Card title="Garantie du colis (GAR-06)">…</Card>
+)}
+```
+
+Le typecheck ne pouvait rien dire : le contrat **déclare** le champ obligatoire, donc TypeScript le
+croit présent. *Un type décrit ce que le serveur PROMET, jamais ce qu'il envoie.* C'est A224 lot 4,
+où un profil servi sans `shipperRating` faisait tomber la page publique — **le défaut cité dans le
+lot, commis par le lot**, ce qui arrive plus souvent qu'on ne l'avoue.
+
+## 9. Le contre-essai vert, encore
+
+Cinq contre-essais rendaient les fiches rouges. Le sixième — **ajouter un libellé de plus** — devait
+les laisser **vertes**, et c'est celui qui prouve que la garde n'est pas un gel. Sans lui, la
+prochaine personne qui ajoute un motif légitime verra rouge, et désactivera la fiche.
+
+## Pour aller plus loin
+
+- `Number.isFinite` vs `isFinite` (MDN) : le second convertit son argument, donc `isFinite("")`
+  vaut `true`.
+- Stripe : *Refunds* (plafonnés par la charge) vs *Transfers* (vers un compte connecté) — deux
+  objets, deux prérequis, et c'est cette distinction qui a décidé du périmètre de ce lot.
+- Dans ce dépôt : `packages/libs/pricing/src/index.ts` pour `billableReason`, le précédent direct de
+  `determinedBy`.

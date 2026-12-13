@@ -20954,3 +20954,63 @@ reste non observable localement, et c'est écrit plutôt que tu.
 | 4 | les deux mises en page du site grisent l'action pendant une reprise | identiques, `isResuming` compris |
 | 5 | le téléphone après paiement | pile démontée, confirmation en remplacement |
 | 6 | deux réservations sur une même empreinte | la seconde est refusée par le serveur, dans la transaction |
+
+---
+
+# R41.10 — La Garantie du colis : ce qu'elle plafonne, et ce qu'elle ne paie pas (D318, PR #678)
+
+## Le besoin
+
+GAR-06 est écrite depuis le 16 juillet 2026 : *« Indemnisation plafonnée au minimum entre : la valeur déclarée, le plafond du niveau souscrit, et la valeur justifiée en médiation. Versée uniquement à l'issue d'un litige tranché en faveur de l'Expéditeur. »*
+
+**Elle n'existait nulle part dans le produit.** Mesuré : les 500 € de la Garantie étendue servaient à **deux affichages**, tous deux dans l'argumentaire de vente. La prime de 6 € était encaissée, et aucune décision de médiation ne s'y référait.
+
+## Le fait le plus important de ce lot, et il faut le lire en entier
+
+**Un litige rembourse un prix ; il n'indemnise pas une valeur.** Aujourd'hui, une décision de médiation est bornée par ce que l'Expéditeur a payé pour le **transport**. Concrètement :
+
+| le colis | le transport payé | ce qu'un litige gagné rend aujourd'hui |
+|---|---|---|
+| déclaré à **400 €** | 32 € | **32 €** |
+| déclaré à **80 €** | 28 € | **28 €** |
+
+**La garantie ne verse rien, quel que soit le verdict.** Ce n'est pas un réglage mal posé : c'est un **flux qui n'existe pas**.
+
+## Et il ne peut pas exister sans une décision de ta part
+
+Vérifié dans l'interface de paiement : Yamba n'a que **deux** sorties d'argent. Un **remboursement**, plafonné par ce qui a été encaissé — on ne peut pas rendre 400 € sur une charge de 32 €. Et un **virement**, qui exige un compte de versement : **seuls les Voyageurs en ouvrent un**, à l'enrôlement. Un Expéditeur n'en a jamais.
+
+Une indemnité est donc, aujourd'hui, **impossible à émettre**. GAR-01 ouvre d'ailleurs la porte à la bonne réponse : la Garantie Yamba y est décrite comme *« un **engagement commercial** de remboursement plafonné, financé par la commission »* — ce qui n'oblige pas à passer par le prestataire de paiement.
+
+## Les règles
+
+- **RG-GAR-01** — Le plafond d'indemnisation est le **minimum** entre la valeur déclarée, le plafond du niveau souscrit et la valeur justifiée en médiation. Il est **opposable**, il n'est pas un montant dû.
+- **RG-GAR-02** — Il n'est calculé que pour un litige **tranché en faveur de l'Expéditeur**, ou **non encore tranché** (le médiateur a besoin du plafond avant de décider). Un litige **rejeté** ne doit rien.
+- **RG-GAR-03** — La **saisie douanière d'un colis non conforme** exclut la couverture, **même sur un litige gagné** (GAR-05, renvoi CNF). L'exclusion prime sur tout calcul.
+- **RG-GAR-04** — Le dossier de médiation dit **lequel** des trois a borné le plafond. Un « plafonné » sans le dire ne s'explique pas à une des deux parties.
+- **RG-GAR-05** — Quand un niveau n'a **aucun plafond configuré**, le produit l'écrit (« Aucun plafond configuré pour ce niveau ») et **ne devine jamais un montant**. Un plafond figure aux CGU : c'est un engagement, pas un réglage.
+- **RG-GAR-06** — **Aucune indemnité n'est versée automatiquement.** L'écran du médiateur le dit en toutes lettres.
+
+## Ce qui ne change pas
+
+Aucun prix, aucune capacité, aucune commission, aucune règle d'annulation, aucun flux de paiement. La prime reste un flux comptable **distinct** de la commission (GAR-04) et le snapshot reste immuable (PRC-08). Le lot **ne verse rien de plus et rien de moins qu'avant**.
+
+## ⚠️ Deux décisions qui t'attendent
+
+| | la question | pourquoi elle ne pouvait pas être tranchée ici |
+|---|---|---|
+| **A** | **Comment une indemnité est-elle payée ?** Un rail de versement côté Expéditeur (enrôlement + vérification d'identité + conformité), ou un **paiement hors bande** par l'équipe finance, enregistré dans le produit ? | c'est de l'argent sortant et un périmètre de conformité. GAR-01 penche pour le hors bande |
+| **B** | **Que couvre le niveau BASIC ?** Un montant — lequel ? — ou bien **BASIC ne couvre rien**, et l'interface doit cesser de le laisser croire ? | le plafond figure aux CGU : c'est un engagement contractuel, pas un paramètre |
+
+**Tant que A n'est pas tranchée, le produit affiche un plafond qu'il ne paie pas** — c'est désormais écrit à l'écran du médiateur, au lieu d'être tu.
+
+## Essais d'acceptation
+
+| | l'essai | le résultat attendu |
+|---|---|---|
+| 1 | un litige non tranché, Garantie étendue, colis déclaré sous le plafond | plafond = la valeur déclarée, « borné par la valeur déclarée » |
+| 2 | le même, colis déclaré **au-dessus** du plafond | plafond = le plafond du niveau, « borné par le plafond du niveau » |
+| 3 | un litige **rejeté** | « Rien dû — litige non tranché en faveur de l'Expéditeur » |
+| 4 | une **saisie douanière** d'un colis non conforme, litige **gagné** | « Exclu — saisie douanière d'un colis non conforme » |
+| 5 | un litige sur une réservation en **Garantie incluse** (BASIC) | « Aucun plafond configuré pour ce niveau » · **mesuré à l'écran, ADM-MED-10** |
+| 6 | l'écran du médiateur | aucune clé technique visible · la phrase « plafond opposable, pas un montant dû » |

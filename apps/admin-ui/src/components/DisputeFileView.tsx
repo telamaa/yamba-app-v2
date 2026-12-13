@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch, ApiError } from "@/lib/api";
-import { CATEGORY_LABEL, OUTCOME_LABEL, PARCEL_CATEGORY_LABEL, PAYOUT_STATUS_LABEL, RESOLUTION_LABEL, RETENTION_DISPOSITION_LABEL, STEP_LABEL, dateTime, money } from "@/lib/format";
+import { CATEGORY_LABEL, GARANTIE_BLOCAGE_LABEL, GARANTIE_DETERMINE_LABEL, GARANTIE_TIER_LABEL, OUTCOME_LABEL, PARCEL_CATEGORY_LABEL, PAYOUT_STATUS_LABEL, RESOLUTION_LABEL, RETENTION_DISPOSITION_LABEL, STEP_LABEL, dateTime, money } from "@/lib/format";
 import DecisionForm from "./DecisionForm";
 import { can } from "@/lib/permissions";
 import type { AdminMe } from "@/lib/types";
@@ -77,6 +77,39 @@ export default function DisputeFileView({ bookingId }: { bookingId: string }) {
           {file.money.refundAmountCents != null && <Row k="Remboursé" v={`${money(file.money.refundAmountCents, cur)} · ${dateTime(file.money.refundedAt)}`} />}
           {file.money.retentionCents != null && <Row k="Retenue" v={`${money(file.money.retentionCents, cur)} · ${file.money.retentionDisposition ? RETENTION_DISPOSITION_LABEL[file.money.retentionDisposition] ?? file.money.retentionDisposition : "—"}`} />}
         </Card>
+
+        {/* GAR-06 (R41.10) — LE PLAFOND QUE LA GARANTIE OPPOSE AU MÉDIATEUR.
+            Il manquait : le dossier servait la prime encaissée et la valeur déclarée
+            sans jamais le chiffre qui les borne. Il ne verse rien — une indemnité n'a
+            aucun rail (un Expéditeur n'a pas de compte Connect, et un remboursement est
+            plafonné par la charge d'origine). La carte le DIT, au lieu de laisser croire
+            qu'un montant est dû. */}
+        {/* ⚠️ **ET LA CARTE NE DOIT PAS TOMBER SI LE BLOC MANQUE.** Trouvé À L'ÉCRAN :
+            « Cannot read properties of undefined (reading 'tier') » — la page entière
+            remplacée par l'écran d'incident. La cause immédiate était un bundle serveur
+            périmé, mais le défaut de fond est le mien : *un écran qui lit un champ sans
+            le garder tombe le jour où le serveur ne l'envoie pas* (A224 lot 4 : un profil
+            servi sans `shipperRating` faisait tomber la page publique). Un front déployé
+            avant son serveur est un cas RÉEL, pas une hypothèse. */}
+        {file.garantie && (
+        <Card title="Garantie du colis (GAR-06)">
+          <Row k="Niveau souscrit" v={GARANTIE_TIER_LABEL[file.garantie.tier] ?? file.garantie.tier} />
+          <Row k="Plafond du niveau" v={file.garantie.capCents == null ? "Non configuré" : money(file.garantie.capCents, cur)} />
+          <Row k="Valeur déclarée" v={money(file.parcel.declaredValueCents, cur)} />
+          <Row
+            k="Plafond d'indemnisation"
+            v={
+              file.garantie.blockedBy
+                ? GARANTIE_BLOCAGE_LABEL[file.garantie.blockedBy] ?? file.garantie.blockedBy
+                : `${money(file.garantie.ceilingCents, cur)}${file.garantie.determinedBy ? ` · ${GARANTIE_DETERMINE_LABEL[file.garantie.determinedBy] ?? ""}` : ""}`
+            }
+          />
+          <p className="mt-2 text-[12px] text-slate-500">
+            Plafond opposable, pas un montant dû : la valeur justifiée en médiation le borne encore, et
+            aucune indemnité n&apos;est versée automatiquement.
+          </p>
+        </Card>
+        )}
 
         <PartyCard title="Expéditeur" p={file.shipper} unit="envois" />
         <PartyCard title="Voyageur" p={file.carrier} unit="Deals" />

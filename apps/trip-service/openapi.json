@@ -14175,6 +14175,74 @@
             ],
             "additionalProperties": false
           },
+          "garantie": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "BASIC",
+                  "EXTENDED_500"
+                ]
+              },
+              "capCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Cap of the subscribed tier; null = none configured"
+              },
+              "ceilingCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "determinedBy": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "DECLARED_VALUE",
+                      "TIER_CAP",
+                      "JUSTIFIED_VALUE"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "blockedBy": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "OUTCOME_NOT_IN_SHIPPER_FAVOUR",
+                      "NO_CAP_CONFIGURED",
+                      "EXCLUDED_CUSTOMS_SEIZURE"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tier",
+              "capCents",
+              "ceilingCents",
+              "determinedBy",
+              "blockedBy"
+            ],
+            "additionalProperties": false
+          },
           "shipper": {
             "type": "object",
             "properties": {
@@ -14557,6 +14625,7 @@
           "parcel",
           "recipient",
           "money",
+          "garantie",
           "shipper",
           "carrier",
           "pickup",

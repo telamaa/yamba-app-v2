@@ -12,6 +12,7 @@ import { NotFoundError } from "@packages/error-handler";
 import { recordAdminRead, type ReadCoalescer } from "@packages/admin-audit";
 import { DISPUTE_RESPONSE_DELAY_HOURS, type AdminDisputeFile, type ArbitrationQueueItem, type ArbitrationQueueQuery, type ArbitrationQueueResponse } from "@packages/api-contracts";
 import { computeLateCancellationCompensationCents } from "./booking-lifecycle";
+import { computeIndemnityCeiling, tierCapCents, type GuaranteeTier } from "./garantie.rules"; // R41.10 — GAR-06
 import { platformSettings } from "@packages/libs/settings/default";
 import type { SettingsReader } from "@packages/libs/settings";
 
@@ -23,7 +24,7 @@ export type AdminBookingRecord = {
   shipperId: string;
   carrierId: string;
   trip: { originCity: string; destinationCity: string; departureAt: Date; transportMode: string | null };
-  pricing: { weightKg: number; transportCents: number; commissionCents: number; premiumCents: number; totalShipperCents: number; currencyCode: string };
+  pricing: { weightKg: number; transportCents: number; commissionCents: number; premiumCents: number; totalShipperCents: number; currencyCode: string; protectionTier?: string | null };
   parcel: { category: string; description: string; declaredValueCents: number; photoUrls: string[] };
   recipient: { firstName: string; lastName: string };
   requestedAt: Date;
@@ -171,6 +172,38 @@ function toParty(u: AdminPartyRecord, role: "SHIPPER" | "CARRIER"): AdminDispute
   };
 }
 
+/**
+ * **GAR-06 au dossier du médiateur (R41.10).** Pur : il lit le snapshot et le
+ * plafond du catalogue, et rend ce que la Garantie oppose.
+ *
+ * ⚠️ **`protectionTier` est OPTIONNEL au snapshot** (`String?`), parce que les
+ * réservations antérieures à D22 ne le portent pas. Un niveau absent est lu
+ * comme **`BASIC`**, qui est exactement ce que l'écrivain pose par défaut
+ * (`deal-request.service.ts` : `protection: input.protection ?? "BASIC"`).
+ * *On aligne la lecture sur ce que le VRAI écrivain fait, jamais sur une
+ * supposition* — c'est la leçon des champs absents de Prisma+Mongo, payée six
+ * fois dans ce dépôt.
+ *
+ * **Il ne tient pas compte de la valeur justifiée** : personne ne la saisit
+ * encore. Le dossier sert donc le PLAFOND OPPOSABLE, et le `payableCents` de la
+ * règle reste hors contrat tant qu'il n'a pas de source.
+ */
+function garantieDuDossier(
+  b: AdminBookingRecord,
+  outcome: "REJECTED" | "PARTIAL_REFUND" | "FULL_REFUND" | null,
+  protectionExtendedCapCents: number
+): AdminDisputeFile["garantie"] {
+  const tier: GuaranteeTier = b.pricing.protectionTier === "EXTENDED_500" ? "EXTENDED_500" : "BASIC";
+  const capCents = tierCapCents(tier, { protectionExtendedCapCents });
+  const r = computeIndemnityCeiling({
+    outcome,
+    tier,
+    declaredValueCents: b.parcel.declaredValueCents,
+    capCents,
+  });
+  return { tier, capCents, ceilingCents: r.ceilingCents, determinedBy: r.determinedBy, blockedBy: r.blockedBy };
+}
+
 /** Pur : le dossier complet — JAMAIS le code de livraison (D43). */
 export function toDisputeFile(
   b: AdminBookingRecord,
@@ -178,7 +211,13 @@ export function toDisputeFile(
   shipper: AdminPartyRecord,
   carrier: AdminPartyRecord,
   now: Date = new Date(),
-  delayHours: number = DISPUTE_RESPONSE_DELAY_HOURS
+  delayHours: number = DISPUTE_RESPONSE_DELAY_HOURS,
+  /**
+   * R41.10 — le plafond de la Garantie étendue, servi par les paramètres de la
+   * plateforme (D62). Le défaut n'est qu'un repli : le service passe la valeur
+   * lue, comme pour `delayHours`.
+   */
+  protectionExtendedCapCents: number = 50_000
 ): AdminDisputeFile | null {
   const kind = fileKindOf(b, dispute);
   if (!kind) return null;
@@ -253,6 +292,7 @@ export function toDisputeFile(
       retentionCents: b.retentionCents,
       retentionDisposition: b.retentionDisposition,
     },
+    garantie: garantieDuDossier(b, resolution?.outcome ?? null, protectionExtendedCapCents),
     shipper: toParty(shipper, "SHIPPER"),
     carrier: toParty(carrier, "CARRIER"),
     pickup: b.pickup
@@ -355,7 +395,8 @@ export function makeAdminDisputeService(settings: SettingsReader = platformSetti
         prisma.user.findUnique({ where: { id: booking.carrierId }, select: partySelect }),
       ]);
       if (!shipper || !carrier) throw new NotFoundError("No arbitration file for this deal.", { code: "ARBITRATION_FILE_NOT_FOUND" });
-      const file = toDisputeFile(booking, dispute as unknown as AdminDisputeRecord | null, shipper as AdminPartyRecord, carrier as AdminPartyRecord, new Date(), (await settings.get())["dispute.responseDelayHours"]);
+      const reglages = await settings.get();
+      const file = toDisputeFile(booking, dispute as unknown as AdminDisputeRecord | null, shipper as AdminPartyRecord, carrier as AdminPartyRecord, new Date(), reglages["dispute.responseDelayHours"], reglages["protection.extendedCapCents"]);
       if (!file) throw new NotFoundError("No arbitration file for this deal.", { code: "ARBITRATION_FILE_NOT_FOUND" });
       // Journal : l'admin a ouvert un dossier (identités, photos, montants).
       await recordAdminRead(prisma, readCoalescer, { // A168 — ouverture d'écran coalescée

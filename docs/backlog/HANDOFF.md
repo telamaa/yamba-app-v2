@@ -6,9 +6,9 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (54)** — **tout est fusionné jusqu'à #676** (`d4a46039`,
-D248 → **D317** + **A228** + le relevé **R40.7** et l'inscription de **R41**). **#677 — le premier lot
-de R41 — ATTEND TA FUSION.** Le dépôt n'a que `dev`, `main` et la branche de #677.
+**Dernière mise à jour : 13/12/2026 (55)** — **tout est fusionné jusqu'à #677** (`c7aee07c`,
+D248 → **D318** + **A228**). **#678 — GAR-06 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
+branche.
 
 > ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
 > #674 ceux de #673, et celle-ci ceux de #674 : *une PR qui n'existe que pour dire où en est la
@@ -20,8 +20,18 @@ de R41 — ATTEND TA FUSION.** Le dépôt n'a que `dev`, `main` et la branche de
 >
 > ## CE QUI T'ATTEND, DANS L'ORDRE
 >
-> **① Fusionner #677** — `fix(R41.7)`, le premier lot du chantier **R41** (parcours de réservation).
-> Confronter la CI par NOM (`npm run attendre-ci -- 677`) avant de fusionner.
+> **① Fusionner #678** — `feat(R41.10)`, **GAR-06**. Confronter la CI par NOM
+> (`npm run attendre-ci -- 678`) avant de fusionner. **#677 est fusionnée** (`c7aee07c`, vérifiée par
+> le contenu).
+>
+> **② DEUX DÉCISIONS T'ATTENDENT, et elles bloquent la suite de GAR-06** — aucune ne se tranche par du
+> code. **A : comment une indemnité est-elle PAYÉE ?** Vérifié dans l'interface de paiement : un
+> remboursement est **plafonné par la charge** et un virement exige un **compte Connect**, que seuls
+> les Voyageurs ouvrent. Donc rail côté Expéditeur (enrôlement + KYC + conformité), ou **paiement hors
+> bande** — ce que GAR-01 autorise en toutes lettres. **B : que couvre BASIC ?** Il est le niveau par
+> DÉFAUT et n'a **aucun plafond configuré** depuis le 16/07 ; le plafond figure aux CGU, donc c'est un
+> engagement, pas un réglage. *Tant que A n'est pas tranchée, le produit affiche un plafond qu'il ne
+> paie pas — c'est désormais ÉCRIT à l'écran du médiateur au lieu d'être tu.*
 >
 > **① bis — et #675 comme #676 sont FUSIONNÉES.** #675 avait été refusée par le classifieur dix
 > minutes après que la même commande eut été acceptée sur #674 ; **elle est passée au réessai
@@ -49,13 +59,23 @@ de R41 — ATTEND TA FUSION.** Le dépôt n'a que `dev`, `main` et la branche de
 >
 > | | |
 > |---|---|
-> | `dev` | **d4a46039** — D248 → **D317** + **A228**, relevé **R40.7**, **R41** inscrit (#676) |
-> | PR ouvertes | **une** : **#677** (`fix(R41.7)`), le premier lot de R41 |
-> | Branches | **`dev`**, **`main`** et celle de #677 — les 41 autres supprimées le 13/12 |
+> | `dev` | **c7aee07c** — D248 → **D318** + **A228** (#677) |
+> | PR ouvertes | **une** : **#678** (`feat(R41.10)`), GAR-06 |
+> | Branches | **`dev`**, **`main`** et celle de #678 |
 > | Fiches | **8 590 / 494 suites**, remesurées sans cache le 13/12, huit projets |
 > | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la session (§ 1 quater pour relancer) |
 >
 > ## CE QUE LA SESSION A FAIT
+>
+> **R41.10 / D318 — GAR-06 existe, et le trou qu'il révèle est NOMMÉ plutôt que comblé** (#678) :
+> les 500 € de la Garantie avaient **deux consommateurs, tous deux d'affichage**, et aucun service ne
+> les lisait. **Et le trou est plus profond qu'un plafond non appliqué** : toute décision de litige est
+> bornée par `totalShipperCents`, donc un colis **déclaré à 400 €** dont le transport a coûté 32 € rend
+> **32 €** — *un litige rembourse un PRIX, il n'indemnise pas une VALEUR.* Le lot **ne verse rien, et
+> c'est une contrainte VÉRIFIÉE** : `refund` est plafonné par la charge, `transfer` exige un compte
+> Connect que seuls les Voyageurs ouvrent. Trois défauts réels, dont **un que seul l'écran a vu**
+> (`Cannot read properties of undefined` — A224 lot 4 commis dans le lot qui le cite). Six
+> contre-essais dont un vert. **ADM-MED-10 joué dans Chrome.**
 >
 > **R41 ouvert, et PAS sous R19** (#676) : la demande disait « R19 », qui est pris depuis le 10/12
 > (e-mails transactionnels, R19.1 → R19.15, cahier n° 7). *On ne réaffecte jamais un identifiant* —
