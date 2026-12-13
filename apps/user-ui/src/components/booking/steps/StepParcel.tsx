@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { usePricingParams } from "@/hooks/usePricingParams";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { partagerLesFamilles } from "@/lib/familles-affichees"; // R41.2
 // R41.1 — LA RÈGLE EXISTE DÉJÀ, PARTAGÉE ET DUPLIQUÉE À L'OCTET PRÈS AVEC LE
 // TÉLÉPHONE (D228). Elle n'était appelée qu'à la CRÉATION du trajet, contre
 // `capacityKg` ; la réservation pose la même question contre `remainingKg`.
@@ -124,6 +125,8 @@ export default function StepParcel({
   const locale = useLocale();
   const [showProhibited, setShowProhibited] = useState(false);
   const [showRefused, setShowRefused] = useState(false);
+  // R41.2 — le repli des familles acceptées, au-delà du seuil partagé.
+  const [showMoreFamilies, setShowMoreFamilies] = useState(false);
 
   const photoTagContent = t("step1.photos.tagContent");
   const photoTagPackaged = t("step1.photos.tagPackaged");
@@ -215,6 +218,10 @@ export default function StepParcel({
   const refusedFamilies = PARCEL_FAMILIES.filter(
     (f) => trip.familyStances[f]?.mode === "REFUSE"
   );
+  // R41.2 — le seuil vit dans `familles-affichees.ts`, pur et DUPLIQUÉ À
+  // L'OCTET PRÈS avec le natif : deux copies d'un même seuil sont deux seuils.
+  const { visibles: famillesVisibles, repliees: famillesRepliees } =
+    partagerLesFamilles(acceptedFamilies);
 
   // ── PRC-03 — la taille dit son PRIX, pas son coefficient ─────────────────
   // « ×1,1 » est de la mécanique interne. On montre l'écart en euros, calculé
@@ -457,20 +464,56 @@ export default function StepParcel({
       </FormField>
     ) : null;
 
-  /** D14 — ce que le Voyageur accepte d'abord ; ses refus repliés sous une ligne */
+  /**
+   * D14 — ce que le Voyageur accepte d'abord ; ses refus repliés sous une ligne.
+   *
+   * **R41.2 — le bloc NOMME le Voyageur et ses deux listes.** L'indice disait
+   * « Le Voyageur choisit ce qu'il accepte de transporter » : une généralité sur
+   * le fonctionnement du produit, là où l'Expéditeur veut savoir **ce que CETTE
+   * personne accepte**. Il dit désormais « [Prénom] accepte de transporter : »,
+   * et la ligne des refus « [Prénom] refuse de transporter : » au lieu de
+   * compter des familles.
+   *
+   * **Le prénom n'est PAS reformaté ici, et c'est une décision** : D172 a tranché
+   * que l'on normalise à la **frontière d'écriture**, pas à l'affichage —
+   * `.firstName` est lu **487 fois dans 196 fichiers**, et le mettre en forme au
+   * 488ᵉ site est exactement ce que cette décision refuse.
+   *
+   * Au-delà du seuil partagé, les familles acceptées passent sous un repli **qui
+   * dit combien il cache** — *un repli muet se lit comme une fin de liste.*
+   */
   const familyBlock = (
     <FormField label={t("step1.family.label")} error={errors.family}>
       {acceptedFamilies.length > 0 ? (
-        <div className="flex flex-wrap gap-2">{acceptedFamilies.map((f) => familyChip(f, false))}</div>
+        <div className="flex flex-wrap gap-2">
+          {famillesVisibles.map((f) => familyChip(f, false))}
+          {showMoreFamilies && famillesRepliees.map((f) => familyChip(f, false))}
+        </div>
       ) : (
         <p className="text-corps text-amber-700 dark:text-mango-on-dark">
           {t("step1.family.noneAccepted", { carrierFirstName: trip.carrier.firstName })}
         </p>
       )}
+      {famillesRepliees.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowMoreFamilies((v) => !v)}
+          aria-expanded={showMoreFamilies}
+          className={`${HAUTEUR_DE_CIBLE} mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400`}
+        >
+          {showMoreFamilies
+            ? t("step1.family.lessToggle")
+            : t("step1.family.moreToggle", { count: famillesRepliees.length })}
+          <ChevronDown
+            size={13}
+            className={showMoreFamilies ? "rotate-180 transition-transform" : "transition-transform"}
+          />
+        </button>
+      )}
       {/* L'indice appartient au CHAMP : rendu par `FormField`, il tombait sous la
           ligne des refus et se lisait comme un commentaire sur les refus. */}
       <div className="mt-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
-        {t("step1.family.hint")}
+        {t("step1.family.hint", { carrierFirstName: trip.carrier.firstName })}
       </div>
       {refusedFamilies.length > 0 && (
         <div className="mt-1.5">

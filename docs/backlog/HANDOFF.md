@@ -6,15 +6,105 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (57)** — **tout est fusionné jusqu'à #679** (`5c321cdf`,
-D248 → **D320** + **A228**). **#680 — R41.3 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
-branche.
+**Dernière mise à jour : 14/12/2026 (58)** — **tout est fusionné jusqu'à #687** (`fafe629a`,
+D248 → **D323**). Le dépôt n'a que `dev`, `main` et la branche du lot en cours.
 
-> ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
-> #674 ceux de #673, et celle-ci ceux de #674 : *une PR qui n'existe que pour dire où en est la
-> précédente rend périmée la ligne qu'elle vient d'écrire.* La règle du dépôt (« après chaque PR,
-> mettre à jour le backlog ET le HANDOFF ») vise les lots de **produit**, qui portent leur propre
-> statut dans leur propre PR. Le prochain lot écrira cette ligne lui-même.
+> # ▶︎ HANDOFF DE SESSION — nuit du 13 au 14/12/2026
+>
+> ## ⚠️ LIRE D'ABORD : UNE SESSION A ÉTÉ PERDUE, ET CE QU'ELLE A COÛTÉ EST NOMMÉ
+>
+> Le Mac a redémarré le 13/12 à **21:38**, une minute après un « ok valide, inscris tout au
+> backlog ». **L'inscription n'avait jamais eu lieu** : seul R41.11 était commité. Les quatre lots
+> validés (**R41.12 → R41.15**) ont été **récupérés depuis la transcription de session**, qui elle a
+> survécu, et inscrits le 14/12. *Une mesure qui ne vit que dans une conversation n'existe pas* — la
+> règle en tête de `CLAUDE.md`, vérifiée par l'expérience plutôt que par la lecture.
+>
+> **Le verbatim de l'échange finance est consigné** dans `docs/YAMBA-PROCESSUS-ARGENT.pdf` (12 pages,
+> non versionné à ce jour — *dis si tu le veux dans le dépôt*).
+>
+> ## CE QUI A ÉTÉ LIVRÉ CETTE NUIT — sept PR, toutes fusionnées
+>
+> | PR | lot | ce qu'il a trouvé |
+> |---|---|---|
+> | **#682** | **R41.11** (D321) — le palier payant de garantie retiré | on retire l'**offre**, jamais le **type** · refus serveur **aux deux portes** · le balayage D244 a rougi et avait raison |
+> | **#683** | **R41.13 ②** — la clé de déduplication | elle était **`randomBytes(12)`, tirée DEUX fois** : la ligne cherchée et la ligne écrite n'avaient même pas la même clé |
+> | **#684** | **R41.15** (D322) — le badge a un écrivain | `isVerified` lu à 5 endroits, **+3 au classement**, et **personne ne l'écrivait** |
+> | **#685** | **A229** — deux réglages inéditables | `savedroutes` absent de la liste qui pilote le rendu |
+> | **#686** | **R41.14 ①** (D323) — la fenêtre réglable | le front **inventait** le délai alors que `payoutDueAt` était déjà servi |
+> | **#687** | **R41.13 ⑤⑥** — les clés d'idempotence | `capture` et `cancel` keyés · le balayage · **et `authorize` écarté, mesuré** |
+> | *en cours* | **R41.2** — les familles nommées | le bloc nomme le Voyageur · repli à 3 · **et D172 interdit de reformater le prénom ici** |
+>
+> ## ⚠️ TROIS RENVERSEMENTS À CONNAÎTRE — le backlog avait tort, trois fois
+>
+> **① « Le seul trou qui puisse faire agir deux fois sur de l'argent » était FAUX.** L'argent est
+> protégé par **trois couches** (garde d'état sur `payoutStatus`, **A164** qui DEMANDE au fournisseur
+> parce que la clé Stripe ne vaut que 24 h, verrou optimiste des transitions). Le dommage réel d'une
+> redélivrance était **les notifications**. *Un lot qui aurait « corrigé » le double versement aurait
+> corrigé un défaut inexistant.*
+>
+> **② La clé d'idempotence sur `authorize` est ÉCARTÉE** : un rejeu idempotent rend la **réponse
+> d'origine**, donc une empreinte entre-temps **annulée** → **paiement impossible jusqu'à 24 h**.
+> *Échanger deux blocages passagers contre un paiement impossible n'est pas une correction.* Le remède
+> est celui d'A164 (demander au fournisseur) — **lot à part, non livré**.
+>
+> **③ « Le prénom suit l'utilitaire de formatage partagé » est déjà SATISFAIT autrement.** D172 a
+> tranché : on normalise **à la frontière d'écriture**, pas à l'affichage — `.firstName` est lu **487
+> fois dans 196 fichiers**. Le formater dans le tunnel serait le **488ᵉ site**, exactement ce que la
+> décision refuse.
+>
+> ## CE QUI T'ATTEND, DANS L'ORDRE
+>
+> **① Fusionner R41.2** (PR en cours) — confronter la CI **par NOM** (`npm run attendre-ci -- <PR>`).
+>
+> **② LA SUITE DU GROUPE ⑤ de ton ordre** : **R41.4** (le montant à côté de la classe de taille, et
+> son détail de calcul), **R41.5** (les lieux de rendez-vous), **R41.8** (le compte à rebours).
+>
+> **③ CE QUI RESTE DE R41.13** : ① la table `ProcessedStripeEvent` (garde générique des webhooks) et
+> ③ **`payout.paid` écouté + l'axe B par Voyageur** — *c'est la réponse à « où est l'argent », et elle
+> demande une migration additive.*
+>
+> **④ R41.16, option 1 validée** : `eventually_due` lu · **le 3DS décidé au lieu d'être subi** (aucune
+> configuration dans le dépôt, mesuré) · le téléphone du membre vérifié (`phoneVerifiedAt` n'existe
+> pas) · un signal d'identité dans le TrustScore (`checkCaps` est le consommateur tout prêt).
+>
+> **⑤ R41.12** (l'enrôlement) et **R41.14 ②③** (la fermeture anticipée, la date d'arrivée réelle).
+>
+> **⛔ R41.6 reste BLOQUÉ** sur la décision juridique : trois liens à **404**, mesurés.
+>
+> ## ⚠️ ET LA RECETTE HUMAINE N'A PAS ÉTÉ JOUÉE — pour AUCUN de ces sept lots
+>
+> Le harnais a joué, pas un œil. Ce qui demande un écran, nommément : le badge
+> « Paiement vérifié » doit être vu **apparaître** et la **largeur des pastilles** vérifiée (le libellé
+> visible a été gardé court pour cette raison) · le tunnel sans palier payant sur **iOS, Android et
+> web** · le **repli des familles** à partir de cinq familles acceptées.
+>
+> ## OÙ EN EST LE DÉPÔT
+>
+> | | |
+> |---|---|
+> | `dev` | **fafe629a** — D248 → **D323** (#687) |
+> | Fiches | deal **890 / 61** · user-ui **1 508 / 94** · mobile **4 400 / 187** — **mesurés le 14/12** |
+> | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la nuit |
+>
+> ## DEUX PIÈGES DE MÉTHODE PAYÉS CETTE NUIT
+>
+> **① Un tube détruit le code de sortie.** `npm run attendre-ci -- 684 | tail` rend le code de `tail`,
+> pas celui du script : j'ai annoncé « exit 0 donc 21/21 » deux fois à tort (les fusions restaient
+> justifiées, le verdict écrit disait vrai). **Capturer `$?` sans tube**, ou lire la ligne VERDICT.
+>
+> **② Une batterie qui saute un projet ne dit rien de ce projet.** `run-many --projects=a,b,c` au lieu
+> de `--all` a laissé passer une fiche de parité du mobile, rougie par la CI. **`--all`, toujours.**
+>
+> **③ Et une branche créée AVANT la fusion de la précédente entre en conflit** sur le backlog et les
+> trois documents cumulatifs (#686 : 21 contrôles **absents**, parce que GitHub ne peut pas construire
+> le commit de fusion). *Brancher APRÈS la fusion, jamais avant.*
+>
+> ---
+>
+> ### ⬇︎ L'ANCIEN HANDOFF (13/12, soir) EST CONSERVÉ CI-DESSOUS
+>
+> *On n'efface pas une page d'historique : on empile.* Ses « ce qui t'attend » sont périmés ; ses
+> pièges et son archive des `backup-*` ne le sont pas.
 
 > # ▶︎ HANDOFF DE SESSION — 13/12/2026 (soir)
 >

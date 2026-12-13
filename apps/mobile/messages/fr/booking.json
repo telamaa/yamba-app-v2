@@ -29,7 +29,7 @@
       "CABIN_BAG_12KG": "12 kg, au forfait"
     },
     "familyTitle": "Qu'est-ce que tu envoies ?",
-    "familyHint": "Le Voyageur choisit ce qu'il accepte de transporter.",
+    "familyHint": "{carrierFirstName} accepte de transporter :",
     "families": {
       "DOCUMENTS_PAPERS": "Documents & papiers",
       "CLOTHES_TEXTILE": "Vêtements & textile",
@@ -64,7 +64,7 @@
     "sizeHintPending": "Elle dit au Voyageur si ton colis tient dans son bagage. Indique le poids pour voir ce qu'elle coûte.",
     "sizeHintFlat": "À ce poids, la taille ne change pas le prix : ton colis pèse déjà plus que tous les minimums.",
     "sizeExtra": "+{amount}",
-    "familyRefusedToggle": "{count, plural, =1 {# famille refusée} other {# familles refusées}} par {name}",
+    "familyRefusedToggle": "{carrierFirstName} refuse de transporter :",
     "subtitle": "Plus c'est précis, moins il y a de surprises à la remise.",
     "cardTitle": "Ton colis",
     "weightDecrease": "Diminuer le poids",
@@ -81,7 +81,9 @@
     "sizeHintNoPrice": "Elle dit au Voyageur si ton colis tient dans son bagage.",
     "toSend": "Kg à envoyer",
     "capacityDropped": "{kg, number} kg viennent d'être réservés par quelqu'un d'autre.",
-    "capacityDroppedBlocking": "Il ne reste plus assez de place pour ce colis. Réduis le poids, ou choisis un autre trajet."
+    "capacityDroppedBlocking": "Il ne reste plus assez de place pour ce colis. Réduis le poids, ou choisis un autre trajet.",
+    "familyMoreToggle": "{count, plural, =1 {Voir 1 autre famille} other {Voir les # autres familles}}",
+    "familyLessToggle": "Replier"
   },
   "phases": {
     "parcel": "Colis",

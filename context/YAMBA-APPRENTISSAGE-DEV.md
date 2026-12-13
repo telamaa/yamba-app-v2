@@ -50458,3 +50458,79 @@ Deux fiches existantes épinglaient les arguments exacts (`toHaveBeenCalledWith(
 - **Stripe : `idempotency_key_in_use`** — même clé, corps différent : l'appel échoue. La clé doit donc capturer tout ce qui varie dans le corps.
 - **Lookup-then-create et conditions de course** : le relevé ne supprime pas la fenêtre entre la lecture et l'écriture ; il la réduit. Pour la fermer, il faut un verrou côté base — c'est ce que fait l'insertion `create` + P2002 du chapitre R41.13 ②.
 - **Clé naturelle contre clé technique** : préfère une clé dérivée d'identifiants métier stables (`capture:<intentId>`) à un UUID stocké — elle se recalcule, donc elle survit à une perte de contexte.
+
+---
+
+# Chapitre — R41.2 : quand la demande réclame ce qui est déjà fait autrement
+
+## 1. Le cas, et pourquoi il mérite un chapitre
+
+La demande tenait en trois points. Les deux premiers étaient du travail d'interface ordinaire. **Le troisième était un piège** : « le prénom suit l'utilitaire de formatage partagé (R07.5) ».
+
+C'est raisonnable, c'est même vrai — et l'implémenter **à cet endroit** aurait défait une décision d'architecture. Le premier jet l'a écrit, puis l'a retiré.
+
+## 2. Comment on s'en aperçoit : on lit ce que l'utilitaire DIT de lui-même
+
+```ts
+import { nomMisEnForme } from '@packages/noms';
+```
+
+Avant d'importer, ouvrir le module. Son en-tête disait :
+
+> **« D'où la décision : on normalise à la FRONTIÈRE, pas à l'affichage. »** `.firstName` est lu **487 fois dans 196 fichiers**. « Corriger la capitale à l'affichage signifierait toucher 487 sites, et en oublier — les e-mails, les reçus, les notifications ne passent par aucun composant. »
+
+Le formater dans le tunnel aurait été le **488ᵉ site**. *Un utilitaire partagé ne dit pas seulement ce qu'il calcule : il dit OÙ on a décidé de l'appeler.*
+
+> **La règle de méthode** : quand une demande dit « utilise l'utilitaire X », vérifie **où X est censé être appelé**. Un utilitaire de normalisation a presque toujours une frontière d'appel voulue — écriture, lecture, ou rendu — et l'appeler ailleurs duplique une responsabilité au lieu de la partager.
+
+## 3. Ce qu'on fait d'une demande déjà satisfaite : on la GARDE
+
+Le réflexe est de répondre « déjà fait » et de passer. Insuffisant : rien n'empêche un futur lot de l'implémenter en toute bonne foi.
+
+```ts
+it.each(ECRANS)('%s ne met pas le nom en forme', (chemin) => {
+  expect(source).not.toMatch(/nomMisEnForme|nomPublicMisEnForme|nomCompletMisEnForme/);
+});
+```
+
+La fiche garde **l'absence**. C'est contre-intuitif — on teste d'habitude ce qui est présent — mais c'est la seule façon de rendre une décision **opposable**. *Une décision qui n'est gardée par rien se fait défaire par quelqu'un de bien intentionné.*
+
+## 4. Un seuil n'est presque jamais un seul nombre
+
+Formuler « on montre 3 et on replie le reste » donne :
+
+```ts
+if (liste.length <= 3) return { visibles: liste, repliees: [] };   // ❌ presque juste
+```
+
+Avec quatre familles : trois visibles et **« Voir la 1 autre famille »**. Un geste pour gagner une ligne. Le seuil d'**affichage** (3) et le seuil de **repli** (> 4) ne sont pas le même nombre :
+
+```ts
+if (liste.length <= FAMILLES_VISIBLES_AVANT_REPLI + 1) return { visibles: liste, repliees: [] };
+```
+
+> **Généralisation** : pour tout « voir plus », demande-toi ce qui se passe quand il y a **exactement un** élément caché. La réponse est presque toujours « ne replie pas ».
+
+## 5. Pourquoi dupliquer un fichier à l'octet plutôt que l'importer
+
+Ce dépôt a **sept** fichiers purs recopiés à l'identique entre le site et l'application native, chacun avec une fiche qui les compare caractère par caractère. Ce n'est pas de la négligence : les deux fronts sont des **projets Nx distincts**, et `targetDefaults.test.dependsOn = ["^build"]` ferait **construire le site avant de tester le mobile** — deux contrôles de CI couplés pour une constante.
+
+La duplication gardée par une fiche a le coût d'un `cmp` et le bénéfice d'une seule source de vérité. *Dupliquer n'est pas divergir, tant que quelque chose compare.*
+
+## 6. Écrire un pluriel qui tient dans deux langues
+
+```json
+"moreToggle": "{count, plural, =1 {Voir 1 autre famille} other {Voir les # autres familles}}"
+```
+
+Trois choses qu'on oublie :
+
+- le cas `=1` est **explicite** : en français « 0 » prend le singulier, en anglais le pluriel — sans `=1` séparé, une des deux langues se trompe ;
+- le `#` est remplacé par le nombre formaté **dans la locale** (séparateurs compris), là où `{count}` ne le serait pas partout ;
+- et le contrôle i18n de la CI compare les dictionnaires **entre eux** : une clé présente des deux côtés avec un pluriel cassé d'un seul côté passe. **C'est à une fiche de regarder la FORME** (`toMatch(/plural/)`, `toMatch(/=1/)`).
+
+## Pour aller plus loin
+
+- **ICU MessageFormat** : `plural`, `select`, `selectordinal` — et la différence entre `#` et un argument nommé.
+- **Normalisation à la frontière** : le même raisonnement vaut pour les numéros de téléphone (E.164 à l'écriture) et les adresses e-mail (minuscules à l'écriture, jamais à la comparaison d'affichage).
+- **Tester une absence** : utile aussi pour les dépendances interdites (`not.toContain('jsdom')`), les imports à travers une frontière, et les littéraux de couleur en dur.

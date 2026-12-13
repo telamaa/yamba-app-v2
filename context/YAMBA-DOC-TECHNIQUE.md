@@ -51731,3 +51731,58 @@ L'entrée R41.13 ④ demandait une clé sur `authorize`. **Mesuré avant d'écri
 ## Chiffres
 
 deal-service **881 → 890 / 61 suites**, mesuré · typecheck **11/11** · **8 projets de tests verts**.
+
+---
+
+# R41.2 — Le bloc des familles nomme le Voyageur (PR à venir)
+
+## Ce qui était écrit, et ce que l'Expéditeur demandait
+
+> « Le Voyageur choisit ce qu'il accepte de transporter. »
+
+C'est une **généralité sur le fonctionnement du produit**, placée à l'endroit exact où l'Expéditeur se demande ce que **cette personne-là** accepte. Et la ligne des refus **comptait** : « 2 familles refusées par Thomas ».
+
+Désormais : « **[Prénom] accepte de transporter :** » et « **[Prénom] refuse de transporter :** ».
+
+## Le repli, et pourquoi le seuil n'est pas « 3 » tout court
+
+```ts
+export const FAMILLES_VISIBLES_AVANT_REPLI = 3;
+
+export function partagerLesFamilles<T>(familles: readonly T[]): { visibles: T[]; repliees: T[] } {
+  const liste = Array.isArray(familles) ? [...familles] : [];
+  if (liste.length <= FAMILLES_VISIBLES_AVANT_REPLI + 1) return { visibles: liste, repliees: [] };
+  …
+}
+```
+
+Le `+ 1` porte une décision : **on ne replie jamais pour une seule famille cachée.** « Voir la 1 autre famille » coûte **un geste pour gagner une ligne**. Quatre familles s'affichent donc en entier, cinq déclenchent le repli.
+
+Et le repli **dit combien il cache**, avec l'accord du pluriel dans les deux langues (`{count, plural, =1 {…} other {…}}`) — *un repli muet se lit comme une fin de liste.*
+
+## Règle pure et jumelle — le septième fichier sous ce régime
+
+`familles-affichees.ts` est **dupliqué à l'octet près** entre `apps/user-ui/src/lib/` et `apps/mobile/src/lib/`, après `pricing-example`, `search-facets`, `parcel-weight`, `price-gauge`, `bag-products` et `capacite-restante`. Une fiche compare les deux fichiers **caractère par caractère** et vérifie qu'ils restent **sans aucun import**.
+
+*Deux copies d'un même seuil sont deux seuils* : si l'un montrait trois familles et l'autre quatre, personne ne le verrait — c'est ainsi que `maskEmail` (D92) et la mise en forme d'un prix (D99 1A) ont dérivé.
+
+## ⚠️ Le troisième point de la demande était DÉJÀ satisfait — ailleurs
+
+La demande réclamait que « le prénom suive l'utilitaire de formatage partagé (R07.5) ». **Le premier jet l'a implémenté, puis l'a retiré après lecture de D172.**
+
+> **D172 : on normalise à la FRONTIÈRE D'ÉCRITURE, pas à l'affichage.** `.firstName` est lu **487 fois dans 196 fichiers**, `.lastName` 156 fois dans 80. Corriger à l'affichage signifierait toucher 487 sites et en oublier — *les e-mails, les reçus, les notifications ne passent par aucun composant.*
+
+Mettre en forme dans le tunnel aurait été le **488ᵉ site**, c'est-à-dire exactement ce que la décision refuse. Le nom arrive **déjà juste** : la mise en forme a lieu à l'inscription et au profil.
+
+**La fiche garde donc l'ABSENCE de formatage** dans les deux écrans. Sans elle, un futur lot « corrigerait » ce point en toute bonne foi et déferait D172. *Une décision qui n'est gardée par rien se fait défaire par quelqu'un de bien intentionné.*
+
+## Les fiches
+
+| fiche | ce qu'elle épingle |
+|---|---|
+| `familles-affichees.spec.ts` (8, user-ui) | rien replié tant que la liste tient · **quatre familles en entier** · à cinq, trois visibles et deux repliées · l'ordre préservé des deux côtés de la coupe · aucune famille perdue ni dupliquée · une entrée aberrante rend deux listes vides · la liste reçue n'est pas mutée |
+| `familles-nommees.spec.ts` (10, mobile) | les deux copies **identiques à l'octet** et **sans import** · les quatre libellés **mot pour mot** identiques entre fronts, dans les deux langues · les phrases **nomment** le Voyageur et la généralité a disparu · le repli annonce un **nombre** avec son pluriel · **et aucun des deux écrans ne reformate le nom** |
+
+## Chiffres
+
+user-ui **1 500 → 1 508 / 94** · mobile **4 390 → 4 400 / 187** — mesurés · typecheck **11/11** · i18n miroir parfait · **aucune ligne serveur**.
