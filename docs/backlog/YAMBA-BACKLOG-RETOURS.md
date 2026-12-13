@@ -3219,6 +3219,37 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   la troisième était réelle, et elle a été arbitrée. *Une anomalie qui disparaît quand on regarde les
   usages n'était pas dans le code : elle était dans le nom qu'on lui avait donné.* Voir R40.3 (D314).
 
+- R40.7 🟡 **LES BOUTONS ENTRE LES DEUX HAUTEURS — leur taille ne vient que de leur padding.**
+
+> **Demande de l'utilisateur, 13/12/2026** : « les 15 boutons entre les deux hauteurs » — la dette ①
+> nommée par R40.6 (D317), choisie parmi les trois suites proposées (la recette, ce lot, l'élagage du
+> HANDOFF).
+>
+> **CE QUE R40.6 A LAISSÉ, ET POURQUOI IL L'A LAISSÉ.** D317 a ramené à deux les hauteurs qu'un bouton
+> **déclare** — 44 px pour une action, 36 px pour une commande compacte — en normalisant 40 `min-h` et
+> 25 carrés. Mais **15 boutons sont rendus à 38, 40 ou 42 px sans rien déclarer du tout** : ni `min-h`,
+> ni carré. Leur hauteur est la somme d'un `py-` et d'une taille de police, et ils font partie des
+> **206 boutons dans ce cas** (137 « action », 69 `rounded-full`).
+>
+> **ET LA RAISON DE L'AJOURNEMENT EST UNE PROPRIÉTÉ DU SOURCE, PAS UN MANQUE DE TEMPS.** `rounded-full`
+> sert aussi bien à une pastille de filtre (36 px) qu'au bouton primaire du tunnel (44 px) : *le source
+> ne permet pas de les classer.* **Les trancher demande l'écran, pas une expression régulière** —
+> c'est-à-dire un relevé dans le DOM qui NOMME chaque bouton, son écran et son libellé, puis un
+> arbitrage par rôle.
+>
+> ⚠️ **ET « 15 » EST UN CHIFFRE À RE-MESURER, PAS À REPRENDRE.** Il a été relevé le 13/12 **avant** la
+> normalisation de D317, sur 13 écrans à 390 px. *Un chiffre dans un document de gouvernance porte sa
+> date, ou il ment* (D225) — et celui-ci porte la date d'un dépôt qui a changé depuis.
+>
+> **CE QUE CE LOT DOIT RENDRE** : ① le relevé, dans le DOM, des boutons rendus **strictement entre 36
+> et 44 px**, chacun avec son écran, son libellé et son fichier ; ② un **rôle** par bouton — action ou
+> commande compacte — tranché sur ce que le bouton FAIT, pas sur ce qu'il porte comme classe ;
+> ③ la correction, et ④ une garde qui empêche la troisième valeur de revenir par le padding.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🟡 | ➖ | — | — | tout : le relevé n'est pas fait |
+
 
 
 ## R19 — Audit et correction des e-mails transactionnels
