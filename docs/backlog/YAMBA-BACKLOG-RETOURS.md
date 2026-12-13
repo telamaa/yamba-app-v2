@@ -3509,7 +3509,7 @@ réservation).
   les lieux de retrait**, même chose. **Confidentialité** : zone approximative **avant** acceptation,
   adresse précise **seulement après** une réservation acceptée.
 
-- **R41.6** ⬜ **« Engagement » : liens et documents.**
+- **R41.6** ⛔ **« Engagement » : liens et documents — BLOQUÉ sur une décision juridique (mesuré le 13/12).**
   Vérifier que **« Voir la charte complète et les produits interdits »** fonctionne sur les trois
   plateformes (bonne URL, bonne langue, ouverture native **sans perdre la saisie** du parcours).
   **Le bouton fait accepter des documents que l'utilisateur ne peut pas consulter** : seule la charte
@@ -3519,7 +3519,64 @@ réservation).
   VERSION de chaque document acceptée, avec la date, dans la réservation** (preuve de consentement).
   **Signaler les documents qui n'existent pas encore.**
 
-- **R41.7** 🟡 **Après validation du paiement : retour en arrière interdit — FAIT, PR ouverte.**
+> ### ▶︎ MESURE DU 13/12/2026 — ET LE POINT EST **⛔ BLOQUÉ**, pas « en cours »
+>
+> **LES TROIS LIENS DU BLOC D'ACCEPTATION RENDENT 404. Mesuré dans Chrome**, front lancé :
+>
+> ```
+> /fr/legal/shipper-charter      404      ← FULL_CHARTER_HREF
+> /fr/legal/cgv                  404      ← CGV_HREF
+> /fr/legal/transport-contract   404      ← TRANSPORT_CONTRACT_HREF
+> /fr/legal/terms                200
+> /fr/legal/privacy              200
+> ```
+>
+> L'audit n'en avait trouvé **qu'un** : il y en a **trois**. La case à cocher dit *« J'accepte la
+> Charte Expéditeur, les CGV et le Contrat de transport »* — et **aucun des trois n'est consultable**.
+>
+> **CE QUI EXISTE, ET C'EST PLUS QUE PRÉVU.** Le dépôt a déjà toute l'infrastructure :
+>
+> | | ce qui est là |
+> |---|---|
+> | contenu | `packages/libs/legal/content/*.md` → `documents.generated.ts` (`npm run legal-content`), **une fiche compare le généré aux sources** |
+> | versions | `packages/libs/legal/versions.ts` — `LEGAL_VERSIONS = { terms, privacy, cookies }`, toutes au `2026-04-26` |
+> | preuve | **`ConsentLog`** en base : `type`, `version`, `acceptedAt`, `ipAddress`, `userAgent`, `locale`, `revokedAt` — c'est **exactement** RGP-03 |
+> | précédent | `RegisterForm` envoie déjà `termsVersion: LEGAL_VERSIONS.terms` à l'inscription |
+>
+> **CE QUI MANQUE, ET C'EST LE BLOCAGE.** Deux faits, et le second est le vrai :
+>
+> **① La réservation n'écrit AUCUN consentement.** `ConsentLog` n'est écrit que par auth-service
+> (inscription + cookies). Le `Booking` ne porte rien. **RGP-03 est donc inappliquée pour la
+> réservation**, alors que son mécanisme est déjà là.
+>
+> **② `ConsentType` ne connaît que `TERMS`, `PRIVACY`, `COOKIES`, `MARKETING`** — ni charte
+> expéditeur, ni CGV, ni contrat de transport. Et surtout : **ces trois documents n'existent nulle
+> part** — ni en markdown, ni comme version, ni comme page. *On ne peut pas enregistrer la version
+> d'un document qui n'existe pas*, et la mécanique d'enregistrement ne se construit pas sans savoir
+> **ce qu'elle enregistre**.
+>
+> **⛔ POURQUOI CE LOT S'ARRÊTE ICI PLUTÔT QUE D'AVANCER À MOITIÉ.** Les deux seules façons de passer
+> outre seraient de **rédiger des CGV et un contrat de transport** — un travail de juriste, et les
+> deux documents existants portent eux-mêmes « ⚠️ VERSION BÊTA — Document non validé juridiquement » —
+> ou de **faire pointer les liens sur `/legal/terms`**, ce qui reviendrait à décréter en silence que
+> les CGU valent CGV et contrat de transport. *Une conflation juridique faite en silence est pire
+> qu'un lien mort : le lien mort se voit.*
+>
+> **QUESTION À TRANCHER — elle gouverne tout le reste du point :**
+>
+> | | la question |
+> |---|---|
+> | **A** | **Les CGV et le contrat de transport existent-ils ailleurs** (un document fourni par un juriste, un PDF, un texte à importer) ? Si oui, ils entrent dans `packages/libs/legal/content/` et tout le reste suit mécaniquement. |
+> | **B** | **Sinon, que doit dire la case ?** Soit elle ne nomme que ce qui existe (et la Charte, dont le TEXTE est déjà affiché dans le tunnel, devient consultable), soit elle reste en l'état et les trois liens restent morts jusqu'à la rédaction. **Reformuler une acceptation juridique n'est pas une décision de développeur.** |
+>
+> **CE QUI EST PRÊT À ÊTRE CONSTRUIT DÈS LA RÉPONSE** : l'écriture d'un `ConsentLog` par réservation,
+> **dans la MÊME transaction** que la création (jamais en « best effort » — précédent
+> `recordAdminAction`), avec la version et l'horodatage **serveur** ; et la consultation sans quitter
+> le tunnel — la demande autorise *« liens ou sections dépliables »*, et une **section dépliable** est
+> d'ailleurs la seule forme qui tienne l'autre exigence du point, *« sans perdre la saisie du
+> parcours »*, qu'un nouvel onglet ne garantit pas.
+
+- **R41.7** 🔵 **Après validation du paiement : retour en arrière interdit — FAIT et FUSIONNÉ (#677).**
   **Bug** : après validation, on peut revenir sur la page de paiement précédente. La pile de
   navigation doit être **remplacée** (ni bouton retour, ni geste de balayage, ni historique du
   navigateur) ; un retour mène à la réservation ou à l'accueil. Vérifier la protection contre le
@@ -3816,7 +3873,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ **R41.7** (déjà juste, épinglé) | ➖ **R41.7** (idem) | 🟡 **R41.7 fait** | ➖ **R41.7** (déjà idempotent) | **R41.7 : #677** · audit rendu | `sortie-de-paiement.spec.ts` **5 fiches** · cahier `WEB-RSV-R41-7` joué · user-ui 1 439 → **1 444** / 88 suites | **R41.1 → R41.6, R41.8, R41.9** — et la recette de R41.7 (le geste n'a été joué que par le harnais) |
+| ✅ R41.1 · R41.3 · ➖ R41.7 (déjà juste) | ✅ R41.1 · R41.3 · ➖ R41.7 | ✅ **R41.1 · R41.3 · R41.7 · R41.10** | ✅ **R41.10** · ➖ les autres (déjà justes) | **#677** R41.7 · **#678** R41.10 (D318) · **#679** R41.1 (D319) · **#680** R41.3 (D320) — **toutes fusionnées** | 5 fiches + 23 + 9 + 29 · cahiers `WEB-RSV-R41-7`, `-R41-1`, `-R41-3`, `-R41-3b`, `ADM-MED-10` **joués dans Chrome** · user-ui 1 439 → **1 482** / 91 · deal 819 → **842** / 57 | **⛔ R41.6** (décision juridique) · **R41.2, R41.4, R41.5, R41.8** · la **recette humaine** de tout (le harnais a joué, pas un œil) |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
