@@ -51408,4 +51408,80 @@ L'**ordre** de l'écran natif ne bouge pas non plus, mais sa **raison** change :
 
 ## Chiffres
 
-deal-service **842 → 845** · mobile **4 371 → 4 401** (dont 19 nouvelles et le bloc contenu réécrit) · i18n miroir parfait · typecheck **11/11** · `generate:openapi` **sans diff** (le code d'erreur est une constante TS, pas un schéma Zod).
+deal-service **+9 fiches** · mobile **4 371 → 4 401** (dont 19 nouvelles et le bloc contenu réécrit) · i18n miroir parfait · typecheck **11/11** · `generate:openapi` **sans diff** (le code d'erreur est une constante TS, pas un schéma Zod).
+
+---
+
+# R41.13 ② — La clé de déduplication était aléatoire (PR à venir)
+
+## Le constat, et il est structurel
+
+`notifyCarrierPayoutFailed` prévient le Voyageur quand sa banque refuse un virement. Elle dédupliquait par `upsert` sur la contrainte `eventId_userId` :
+
+```ts
+const syntheticEventId = () => randomBytes(12).toString("hex");   // ← AVANT
+
+await prisma.notification.upsert({
+  where:  { eventId_userId: { eventId: syntheticEventId(), userId: user.id } },
+  create: { userId: user.id, eventId: syntheticEventId(), … },
+  update: {},
+});
+```
+
+Deux défauts dans quatre lignes :
+
+1. la clé est tirée **au hasard à chaque appel** — l'`upsert` ne peut structurellement **jamais** retrouver une ligne existante ;
+2. elle est tirée **deux fois** — la ligne cherchée et la ligne écrite ne portent même pas la même clé.
+
+Stripe redélivre **au moins une fois** : chaque redélivrance produisait donc **une notification ET un e-mail de plus**.
+
+> *Une clé aléatoire n'est pas une clé faible : c'est l'absence de clé, avec l'apparence d'une clé.* Et la forme `upsert` rendait le défaut invisible à la relecture — **le mot « upsert » DIT « idempotent »**.
+
+## La clé juste était déjà dans la signature
+
+```ts
+export async function notifyCarrierPayoutFailed(stripeAccountId: string, stripeEventId: string)
+```
+
+`stripeEventId` était **reçu en paramètre** et servait seulement à garnir le `payload`. Stripe garantit le même `event.id` sur une redélivrance : c'est exactement ce qu'une clé de déduplication doit être. *Avant de fabriquer une clé, regarde ce qu'on t'a passé.*
+
+Et **la bonne version existait à trois fonctions de là** — `notifyCarrierReversalWrittenOff` écrit `reversal-written-off:<bookingId>` avec son motif en commentaire (« déterministe : deux clics ne font pas deux notifications »). *Lis les lignes voisines ensemble : toute différence est soit une décision, soit un bug* (A224 lot 4, quatrième occurrence).
+
+## Le correctif va plus loin que la clé
+
+Un `upsert` ne dit pas s'il a **créé** ou **retrouvé**. Avec la seule bonne clé, la notification aurait cessé de doubler pendant que **l'e-mail serait parti quand même** : *une déduplication qui ne commande pas l'effet ne déduplique que sa propre trace.*
+
+```ts
+try {
+  await prisma.notification.create({ data: { userId: user.id, eventId: cleDeNotification(stripeEventId), … } });
+} catch (err) {
+  if (estUnDoublon(err)) return false;   // P2002 = déjà prévenu pour CET événement
+  throw err;
+}
+// … l'e-mail seulement ensuite
+```
+
+La ligne de notification devient **le verrou**, et c'est **la base** qui arbitre — pas une lecture préalable, que deux redélivrances simultanées franchiraient entre le `findUnique` et le `create`. P2002 est reconnu par son **code**, jamais par son message : *on vise un usage, jamais une orthographe.*
+
+## Ce que la mesure a CORRIGÉ dans notre propre backlog
+
+L'entrée R41.13 affirmait que la non-déduplication des webhooks était « le seul trou qui puisse faire agir deux fois sur de l'argent ». **Vérifié avant d'écrire une ligne : faux — l'argent est protégé par trois couches, et aucune n'est le webhook.**
+
+| la couche | ce qu'elle fait |
+|---|---|
+| garde d'état | `retryPayoutsForCarrier` ne ramasse que `payoutStatus: "FAILED"` : après la première passe ils sont `SENT`, une redélivrance **ne trouve rien** |
+| **A164** | `provider.findTransfers` **demande au fournisseur** si un transfert vivant existe déjà — *parce que la clé d'idempotence de Stripe ne protège que 24 h* et que le rejeu quotidien la dépasse |
+| verrou optimiste | `applyBookingTransition` pose `where: { payoutStatus: { in: ["PENDING","FAILED"] } }` ; `markTransferReversed` écrit **zéro ligne** à la seconde passe |
+
+*Un lot qui aurait « corrigé » le double versement aurait corrigé un défaut inexistant et laissé le vrai.* Le dommage réel était les **notifications**, et c'est là que la déduplication manquait.
+
+## Les fiches
+
+`notification-sans-doublon.spec.ts`, 7 fiches qui lisent la **source** (une position d'appel ne se teste pas par une sortie) : plus aucun aléatoire, la clé dérive du `stripeEventId`, la clé du voisin reste déterministe, le verrou est un `create` + P2002, **le verrou est posé AVANT l'e-mail**, et `upsert` est interdit **dans cette fonction** — pas dans le fichier, où le voisin s'en sert légitimement (sa décision est un clic d'admin, pas une redélivrance).
+
+deal-service **857 fiches / 58 suites**, MESURÉ le 13/12 au soir après ce lot (+7).
+
+> *Les deux lignes de chiffres de ces sections portaient d'abord un delta DÉRIVÉ — « 842 → 845 »,
+> « 845 → 852 » — obtenu en ajoutant les fiches écrites à une base lue dans un autre document.
+> La mesure dit **857**. Un delta n'est pas une mesure : il hérite de l'erreur de sa base, et
+> cette base-là datait d'un autre jour (D225).*

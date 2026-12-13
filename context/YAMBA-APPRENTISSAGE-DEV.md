@@ -49969,3 +49969,101 @@ C'est la valeur d'un **balayage** par rapport à un test ponctuel : il connaît 
 - **Feature flags et « soft delete » de valeurs d'énumération** : le motif de ce chapitre est le même que celui d'un drapeau de fonctionnalité, avec une différence — ici la valeur est **persistée**, donc le drapeau ne peut pas vivre dans le type.
 - **JSON Schema / OpenAPI** : vérifie après coup ce que ton code **génère** (`npm run generate:openapi` puis `git status`). Un dry-run de dépendances dit ce qui sera installé, jamais ce que ton code écrira (D226 bis).
 - **CQS appliqué aux gardes** : `checkProtectionOfferte` ne rend rien et ne modifie rien — elle jette ou elle se tait. Une garde qui *corrige* la valeur au passage (« je remets BASIC pour toi ») serait une commande déguisée en question, et personne ne saurait que l'entrée était invalide.
+
+---
+
+# Chapitre — R41.13 ② : une clé de déduplication, et pourquoi `upsert` ment
+
+## 1. Le contrat « au moins une fois »
+
+Presque tous les systèmes d'événements — Stripe, Kafka, les files de messages — promettent **at-least-once** : ton gestionnaire sera appelé au moins une fois, parfois deux. Ce n'est pas une panne, c'est le contrat. **Toute action à effet visible déclenchée par un événement doit donc être idempotente.**
+
+Idempotent veut dire : l'exécuter deux fois a le même effet que l'exécuter une fois. Pour une écriture d'état, un `UPDATE … WHERE statut = 'X'` suffit souvent (la seconde passe ne trouve rien). Pour un **effet sortant** — un e-mail, un SMS, un virement — il faut une **clé**.
+
+## 2. Le défaut : une clé aléatoire
+
+```ts
+const syntheticEventId = () => randomBytes(12).toString("hex");
+await prisma.notification.upsert({
+  where:  { eventId_userId: { eventId: syntheticEventId(), userId } },   // clé A
+  create: { eventId: syntheticEventId(), … },                            // clé B ≠ A
+  update: {},
+});
+```
+
+Relis-le lentement. Le `where` cherche une ligne portant une clé tirée à l'instant : **elle ne peut pas exister**. Le `create` en écrit une autre, encore différente. Le code a la **forme** de l'idempotence et n'en a **aucune propriété**.
+
+> **La leçon de méthode** : `upsert` est un mot rassurant. Quand tu relis du code de déduplication, ne lis pas le verbe — **lis la clé**, et demande-toi : *deux exécutions produisent-elles la même clé ?* Si la réponse dépend de l'horloge, du hasard ou d'un identifiant généré, la réponse est non.
+
+## 3. Où trouver la bonne clé : on t'a déjà donné l'identifiant
+
+```ts
+export async function notifyCarrierPayoutFailed(stripeAccountId: string, stripeEventId: string)
+```
+
+`stripeEventId` était là, dans la signature, utilisé uniquement pour garnir un `payload`. Stripe garantit que la redélivrance porte **le même `event.id`** : c'est la définition d'une clé de déduplication.
+
+**Règle générale** : la bonne clé est celle de l'**émetteur** de l'événement, pas une que tu fabriques. Si l'émetteur ne t'en donne pas, compose-la avec des données **métier stables** (`payout-failed:<bookingId>`), jamais avec `Date.now()` ni `randomUUID()`.
+
+## 4. `upsert` ne dit pas ce qu'il a fait
+
+C'est le point le plus utile du chapitre. Avec la bonne clé, l'`upsert` aurait cessé de créer des doublons — mais regarde la suite du code :
+
+```ts
+await prisma.notification.upsert({ … });
+if (user.email && …) await sendTransactionalEmail({ … });   // ← part TOUJOURS
+```
+
+`upsert` rend la ligne, pas l'information « je viens de la créer ». La notification cesse de doubler, **l'e-mail double toujours**. *Une déduplication qui ne commande pas l'effet ne déduplique que sa propre trace.*
+
+La forme juste fait du **verrou** la condition de l'effet :
+
+```ts
+try {
+  await prisma.notification.create({ data: { eventId: cle, … } });
+} catch (err) {
+  if (estUnDoublon(err)) return false;   // quelqu'un l'a déjà fait
+  throw err;
+}
+await sendTransactionalEmail({ … });     // seulement si J'AI créé la ligne
+```
+
+**Pourquoi pas `findUnique` puis `create` ?** Parce que deux redélivrances simultanées passent toutes les deux le `findUnique` avant que l'une ait écrit. *L'unicité se demande à la base, qui sait sérialiser ; pas à ton code, qui ne sait pas.* C'est le motif « insert-or-ignore », et il s'appelle **optimistic insert**.
+
+## 5. Reconnaître une erreur par son code, jamais par son message
+
+```ts
+function estUnDoublon(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
+}
+```
+
+`P2002` est le code Prisma d'une violation d'unicité. Le **message** qui l'accompagne (« Unique constraint failed on the fields: … ») n'est pas un contrat : il change de version en version, et il est traduit dans certains outils. *On vise un usage, jamais une orthographe* — ce dépôt a payé cette leçon cinq fois en un mois, dont une fois à l'intérieur même d'un détecteur.
+
+Noter aussi le `throw err` : **on ne mange que l'erreur qu'on a comprise.** Un `catch` qui avale tout transformerait une base indisponible en « déjà prévenu », et Stripe ne réessaierait jamais.
+
+## 6. Tester une POSITION, pas seulement un résultat
+
+Comment garder « le verrou est posé **avant** l'e-mail » ? Un essai de sortie n'y arrive pas : il faudrait deux appels concurrents et une vraie base. On lit la source :
+
+```ts
+const posVerrou = corps.indexOf("prisma.notification.create(");
+const posEmail  = corps.indexOf("sendTransactionalEmail(");
+expect(posVerrou).toBeGreaterThan(-1);
+expect(posEmail).toBeGreaterThan(-1);
+expect(posVerrou).toBeLessThan(posEmail);
+```
+
+Les deux `toBeGreaterThan(-1)` ne sont pas décoratifs : sans eux, deux repères absents donneraient `-1 < -1` → faux… ou pire, un repère absent et l'autre présent donnerait un ordre **inventé**. *Une fiche qui découpe doit d'abord prouver qu'elle a trouvé ses bornes.*
+
+## 7. Et la leçon qui vaut pour toute la nuit : vérifier sa propre affirmation
+
+Le backlog, écrit une heure plus tôt, disait que ce trou pouvait « faire agir deux fois sur de l'argent ». En allant lire le code pour le corriger, j'ai trouvé **trois couches** qui protègent déjà l'argent — dont une (`A164`) qui révèle un fait que peu de gens connaissent : **la clé d'idempotence de Stripe n'est garantie que 24 heures**, c'est pourquoi un rejeu quotidien doit *demander* au fournisseur si le transfert existe déjà, au lieu de s'en remettre à la clé.
+
+*Un lot qui aurait « corrigé » le double versement aurait corrigé un défaut inexistant et laissé le vrai.* **Avant de réparer ce que ta note affirme, va voir.**
+
+## Pour aller plus loin
+
+- **Idempotency keys chez Stripe** : durée de validité, portée par compte, comportement en cas de corps différent pour la même clé.
+- **Outbox / inbox pattern** : la table `ProcessedStripeEvent` à venir est un *inbox* — le pendant entrant de l'outbox transactionnel que ce dépôt utilise déjà pour ses événements sortants.
+- **Contraintes d'unicité partielles** : sur Mongo, un index unique traite `null` comme une valeur (d'où les collisions P2002 sur champs nullables) — un piège déjà payé dans ce dépôt.
