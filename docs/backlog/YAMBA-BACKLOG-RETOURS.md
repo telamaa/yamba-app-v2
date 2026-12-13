@@ -3245,10 +3245,68 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > et 44 px**, chacun avec son écran, son libellé et son fichier ; ② un **rôle** par bouton — action ou
 > commande compacte — tranché sur ce que le bouton FAIT, pas sur ce qu'il porte comme classe ;
 > ③ la correction, et ④ une garde qui empêche la troisième valeur de revenir par le padding.
+>
+> ---
+>
+> ## ▶︎ LE RELEVÉ EST FAIT (13/12/2026) — ET IL RÉFUTE DEUX CHIFFRES, DONT UN DES MIENS
+>
+> **Mesuré dans Chrome, 25 écrans à 390 px, 173 `<button>` visibles et non `inert`.** Le relevé
+> précédent (D317) en visitait **13**. *Une garde n'est jamais plus large que sa liste d'écrans* — et
+> c'est le vrai constat de ce relevé, plus important que les boutons qu'il a trouvés.
+>
+> | | annoncé par D317 | mesuré sur 25 écrans |
+> |---|---|---|
+> | boutons rendus **entre 36 et 44 px** (strict) | 15 | **21** |
+> | boutons rendus **sous 36 px** | **0** | **15** |
+> | boutons rendus **sous 24 px** (le minimum opposable) | 0 | **2** |
+>
+> **① LES DEUX BOUTONS À 35,5 px ÉTAIENT COMPTÉS À 36 — par un arrondi.** L'instrument de D317 lit
+> `Math.round(b.height)`, et **`Math.round(35.5) === 36`** : le segment « J'envoie un colis / Je
+> voyage » de l'accueil est rendu à **35,5 px**, donc **sous le plancher de la charte**, et il était
+> compté comme le tenant. *Un demi-pixel sous un plancher est exactement ce qu'un arrondi au plus
+> proche fait disparaître* — c'est la famille des demi-pixels de R40.3 et R40.4, cette fois dans
+> l'INSTRUMENT et non dans le produit. Le relevé mesure désormais au dixième.
+>
+> **② LES TREIZE AUTRES VIVENT SUR DES ÉCRANS QUE LA GARDE NE VISITE PAS.** `publier un trajet`
+> (trois pastilles de mode à 35,5 px), `itinéraires enregistrés` (**24 · 28 · 30 · 32 px**), le
+> `tunnel de réservation` (deux pas de poids à 34 px) et `accueil-v2`. Aucun de ces quatre écrans
+> n'est dans les 13 de `WEB-CIB-2`, ni dans les 22 de R40.5. *Un chiffre vrai sur sa liste et faux sur
+> le produit n'est pas un chiffre faux : c'est une liste trop courte* — et c'est la forme générale du
+> défaut, pas un oubli de frappe.
+>
+> **③ ET LES DEUX SOUS 24 px SONT PROBABLEMENT ABSOUS — à vérifier, pas à corriger d'office.**
+> « Ce qui n'est pas couvert » (**18,6 px**) et « Voir la liste complète » (**22,1 px**), tous deux
+> dans le tunnel de réservation, sont des liens **soulignés posés dans une phrase** : c'est
+> littéralement l'exception **« Inline »** de WCAG 2.5.8, que le module sait déjà lire
+> (`estDansUnePhrase`). *Une exception lue dans sa doc est une réponse, pas une tolérance* (D317) —
+> mais elle se vérifie sur l'écran, et elle ne l'a pas été.
+>
+> ### Les 21 boutons, et l'écran les classe sans ambiguïté
+>
+> | rôle tranché | hauteur cible | les boutons |
+> |---|---|---|
+> | **commande compacte** | **36 px** | les **12** pastilles de mode de transport (« Tout · Avion · Train · Voiture » à **37,5 px**, sur `recherche`, `tous les trajets` et `devenir expéditeur`) · « **Brouillon** » (41,5 px, publier un trajet) |
+> | **action** | **44 px** | « Continuer avec e-mail et mot de passe » (40) · « Recevoir un code par e-mail » (42) · « Continuer avec Facebook » (42, **deux écrans**) · « Créer mon compte » (40) · « Continuer » (39,5, publier un trajet) · « Discuter avec … » (38) · « Ajouter aux favoris » (40) |
+>
+> *C'est exactement ce que R40.6 annonçait : le source ne les classait pas, l'écran les classe en une
+> lecture.* « Créer mon compte » est LE bouton primaire d'un écran d'inscription ; « Tout 7 » est une
+> pastille dans une rangée dense. Aucune des deux n'est lisible depuis `rounded-full`.
+>
+> ### ⚠️ CE QUI RESTE, ET LE LOT S'ARRÊTE ICI SANS LE FAIRE
+>
+> **La correction n'est pas appliquée** : l'utilisateur a ouvert le chantier **R41** (parcours de
+> réservation) pendant ce relevé, et *un lot qui mesure et consigne vaut mieux qu'un lot qu'on
+> interrompt à moitié appliqué.* Restent ① les 21 boutons à porter aux deux hauteurs selon le tableau
+> ci-dessus ; ② les 13 boutons sous 36 px à trancher de la même façon ; ③ les deux « Inline » à
+> vérifier à l'écran ; ④ **élargir la liste d'écrans de `WEB-CIB-1/2` aux 25**, qui est la correction
+> qui empêche le défaut de revenir ; ⑤ le segment de l'accueil existe **en deux copies**
+> (`home/HowItWorksSection.tsx` et `accueil-v2/Parcours.tsx`, même chaîne de classes) — *un contrôle
+> recopié est une décision qui n'a pas de domicile* (D110), comme l'interrupteur en trois copies de la
+> dette ② de R40.6.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🟡 | ➖ | — | — | tout : le relevé n'est pas fait |
+| ➖ | ➖ | 🟡 | ➖ | — | relevé DOM, 25 écrans, 173 boutons | **la correction** : 21 boutons à porter à 36 ou 44 px, 13 autres sous 36 px à trancher, la liste d'écrans de la garde à élargir de 13 à 25 |
 
 
 
