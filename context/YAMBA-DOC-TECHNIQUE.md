@@ -50949,3 +50949,123 @@ sans le correctif   : WEB-RSV-R41-7 — 1 failed
 | fiches `user-ui` | 1 439 (87 suites) | **1 444** (88 suites) |
 
 Typecheck **11/11**, aucune règle métier touchée.
+
+---
+
+# R41.10 — GAR-06 : la règle existe, le versement est nommé impossible (D318, PR #678)
+
+## Le constat se compte, il ne se lit pas
+
+`protectionExtendedCapCents` — les **500 €** de la Garantie étendue — existait depuis D22. Ses consommateurs, relevés :
+
+```
+apps/user-ui/src/components/booking/steps/StepParcel.tsx:228   formatage, argumentaire de vente
+apps/mobile/src/app/booking/protection.tsx:107                 formatage, argumentaire de vente
+packages/libs/api-contracts/.../platform-settings.schema.ts    définition
+packages/libs/pricing/src/index.ts                             type + défaut
+```
+
+**Aucun service ne le lisait.** La prime de 600 c était encaissée, figée au snapshot (GAR-04), affichée au médiateur (`admin-dispute.service.ts:246`) — et **aucun chemin de résolution ne l'utilisait**.
+
+## Et le trou était plus profond que « le plafond n'est pas appliqué »
+
+```ts
+// deal-service/src/services/deal-mediation.service.ts
+export function computeResolutionMoney(outcome, refundCents, pricing) {
+  const total = pricing.totalShipperCents;   // ← la seule borne de TOUTE décision
+  if (outcome === "FULL_REFUND") return { refundCents: total, … };
+  …
+}
+```
+
+Toute décision de litige est bornée par **ce que l'Expéditeur a payé pour le transport**. Un colis **déclaré à 400 €** dont le transport a coûté **32 €** rend **32 €** au mieux, quel que soit le verdict.
+
+*Un litige rembourse un PRIX ; il n'indemnise pas une VALEUR, et les deux sont des flux différents.* **La leçon de méthode est là** : énoncer la dette comme « le plafond n'est pas appliqué » aurait fait corriger une borne, alors qu'il manque un **flux**. On aurait livré une correction juste à une question fausse.
+
+## La contrainte qui décide du périmètre, et elle est vérifiée
+
+```ts
+// packages/libs/payments/src/index.ts — les DEUX sorties d'argent
+refund(intentId: string, amountCents?: number, …): Promise<…>;   // plafonné par la charge
+transfer(input: TransferInput): Promise<TransferResult>;          // vers un compte Connect
+```
+
+Et le contrat de `TransferInput` dit, mot pour mot : *« compte Connect du **Voyageur** — `CarrierPage.stripeAccountId` »*. **Un Expéditeur n'ouvre jamais de compte Connect** : le parcours d'enrôlement est celui du Voyageur (D31).
+
+**Une indemnité supérieure à la charge est donc impossible à émettre aujourd'hui**, et aucune ligne de code ne la rend possible. Il y faut soit un rail de versement côté Expéditeur (enrôlement, KYC de versement, conformité), soit un **paiement hors bande** — que GAR-01 autorise en toutes lettres (« un **engagement commercial** de remboursement plafonné, financé par la commission »).
+
+*Avant d'implémenter une règle de versement, on lit l'interface qui verse.* Dix minutes qui ont changé le périmètre du lot.
+
+## Ce que le lot écrit
+
+`apps/deal-service/src/services/garantie.rules.ts`, **pur, zéro import**. Deux choix de forme portent chacun une leçon du dépôt :
+
+```ts
+determinedBy: "DECLARED_VALUE" | "TIER_CAP" | "JUSTIFIED_VALUE" | null;
+blockedBy: "OUTCOME_NOT_IN_SHIPPER_FAVOUR" | "NO_CAP_CONFIGURED" | "EXCLUDED_CUSTOMS_SEIZURE" | null;
+```
+
+- **`determinedBy` dit LEQUEL des trois a borné**, pas « plafonné ». C'est `billableReason` de D81 : un booléen « minimum appliqué » ne disait pas lequel des trois minimums décidait, donc ne permettait pas de l'expliquer.
+- **`blockedBy` est SÉPARÉ** : « 0 parce que rien n'est configuré » et « 0 parce que la valeur déclarée est 0 » sont deux faits différents. Les confondre ferait passer un **trou de configuration** pour une décision — *« rien » et « on ne sait pas » ne sont pas le même « rien »* (D277 ②).
+
+L'ordre des refus porte la hiérarchie des explications : l'exclusion GAR-05 d'abord (elle ferme le dossier, même sur un litige gagné), puis l'issue, puis la configuration, enfin le calcul.
+
+## Le niveau BASIC n'a aucun plafond — et c'est le défaut
+
+Ni au catalogue (`protection.extendedCapCents` est seul), ni dans `PRICING_PARAMS` ; la table §13 des règles métier écrit `PROTECTION_BASIC_CAP` **« à fixer »** depuis le 16/07/2026. Or `deal-request.service.ts:142` pose `protection: input.protection ?? "BASIC"`.
+
+`tierCapCents("BASIC", …)` rend donc **`null`**, qui remonte jusqu'au médiateur en `NO_CAP_CONFIGURED`. *Un plafond qui figure aux CGU (`contractual: true`) est un engagement, pas un réglage* — on ne le devine pas.
+
+## La chaîne va jusqu'à l'écran, à dessein
+
+Contrat (`admin-dispute.schema.ts`) → service (`garantieDuDossier`, pur) → back-office (`DisputeFileView.tsx`). **Une valeur servie et jamais lue est exactement le défaut que cet audit dénonce** (D102 : le serveur rendait sept champs, le client en déclarait deux) — c'est la symétrie du défaut d'origine, et une fiche garde les deux sens.
+
+Un détail qui compte : `protectionTier` est **optionnel** au snapshot (`String?`), parce que les réservations antérieures à D22 ne le portent pas. Un niveau absent est lu comme `BASIC`, **parce que c'est ce que le vrai écrivain pose par défaut**. *On aligne la lecture sur ce que l'écrivain FAIT, jamais sur une supposition* — la leçon des champs absents de Prisma+Mongo, payée six fois ici.
+
+## Trois défauts réels, dont un vu à l'écran
+
+**① `Math.max(0, NaN)` vaut `NaN`, pas 0.** Mon garde-fou `Math.max(0, Math.trunc(v))` laissait passer un NaN jusqu'au plafond rendu — dans un calcul d'argent. Même famille que `formatExpiresIn` (A224 lot 3), qui rendait « NaN mois » parce que *toute comparaison avec NaN est fausse*. Corrigé par une porte unique de normalisation, et une fiche balaie les entrées aberrantes.
+
+**② Ma citation de GAR-06 était coupée par les retours à la ligne du commentaire.** La fiche cherchait la phrase telle quelle et rougissait sur une citation **parfaitement exacte**, simplement repliée sur deux lignes avec un ` * > ` au milieu. *On vise la PHRASE, pas sa mise en page* : la fiche aplatit désormais la source avant de chercher. Corriger le commentaire aurait été corriger le mauvais fichier.
+
+**③ Et celui-ci n'a été vu qu'à l'ÉCRAN** : « Cannot read properties of undefined (reading 'tier') », toute la page du médiateur remplacée par l'écran d'incident.
+
+- **Cause immédiate** : le `deal-service` qui tournait servait un bundle **antérieur** à mon code. *Un écran mesuré prouve l'état du BUNDLE, pas celui du dépôt* — leçon déjà payée le 11/12 sur un e-mail.
+- **Défaut de fond, et il est le mien** : la carte lisait `file.garantie.tier` sans garder le bloc. **Un front déployé avant son serveur est un cas réel**, et c'est exactement A224 lot 4 — où un profil servi sans `shipperRating` faisait tomber la page publique. *Le défaut cité dans le lot, commis par le lot.* La carte est désormais gardée, et une fiche l'épingle.
+
+## Les contre-essais
+
+Six, tout restauré à l'octet près — **et le sixième est VERT**.
+
+| | l'essai | attendu | obtenu |
+|---|---|---|---|
+| ① | le contrat perd `ceilingCents` | rouge | **ROUGE** |
+| ② | le service recalcule le minimum au lieu d'appeler la règle | rouge | **ROUGE** |
+| ③ | l'écran cesse de lire le plafond | rouge | **ROUGE** |
+| ④ | un motif de blocage perd son libellé | rouge | **ROUGE** |
+| ⑤ | la règle inverse l'ordre des comparaisons (déclarée ↔ plafond) | rouge | **ROUGE** |
+| ⑥ | un libellé de **plus** est ajouté | **vert** | **VERT** |
+
+## Vu à l'écran
+
+`ADM-MED-10`, joué dans un vrai Chrome sur le back-office. Le dossier `bzv-disputed` (déclaré à **80 €**, protection `BASIC`) affiche :
+
+```
+Niveau souscrit          Garantie incluse
+Plafond du niveau        Non configuré
+Valeur déclarée          80,00 €
+Plafond d'indemnisation  Aucun plafond configuré pour ce niveau
+```
+
+**C'est le trou lui-même, visible, et jamais un montant.** Le scénario vérifie aussi qu'aucune clé technique n'atteint l'écran (D83).
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| consommateurs de `protectionExtendedCapCents` | **2**, tous deux d'affichage | **3**, dont **un service** |
+| implémentations de GAR-06 | **0** | **1**, pure, 23 fiches |
+| fiches `deal-service` | 819 (56 suites) | **842** (57 suites) |
+| lignes versées automatiquement | 0 | **0** *(nommé, pas comblé)* |
+
+Typecheck **11/11** + `admin-ui`, smoke **6/6**, build des deux fronts, **cinq `openapi.json` régénérés (69 ajouts chacun, zéro suppression — aucune dérive de zod)**.

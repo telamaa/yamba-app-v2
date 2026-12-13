@@ -3474,7 +3474,7 @@ réservation).
   sont cohérents avec la distance et le marché GP, et que le **plafond express (PRC-10)** est
   respecté — **tableau d'exemples** et anomalies signalées.
 
-- **R41.10** 🟡 **GAR-06 — le plafond d'indemnisation n'existe nulle part (validé le 13/12/2026).**
+- **R41.10** 🟡 **GAR-06 — le plafond d'indemnisation n'existait nulle part. FAIT (D318, #678), sauf le versement.**
 
 > **Demande de l'utilisateur, 13/12/2026** : « traite GAR-06 avant R41.1 ». Issu de l'audit **R41.9 ①**,
 > que la demande d'origine laissait en rapport « tant que je n'ai pas validé » — **validé, et passé
@@ -3535,10 +3535,43 @@ réservation).
 > |---|---|---|
 > | **A** | **Comment une indemnité est-elle PAYÉE ?** rail Expéditeur (Connect + KYC) ou paiement hors bande enregistré dans le produit | de l'argent sortant et un périmètre de conformité ; GAR-01 penche pour le hors bande |
 > | **B** | **Quel plafond pour BASIC ?** un montant, ou « BASIC ne couvre rien et l'UI doit cesser de le laisser croire » | figure aux CGU (`contractual: true`), donc un engagement, pas un réglage |
+>
+> ### ▶︎ FAIT — D318, PR #678
+>
+> **La règle existe** (`apps/deal-service/src/services/garantie.rules.ts`, pure, zéro import) : le
+> minimum des trois, l'exclusion GAR-05 comprise, et elle dit **lequel** des trois a borné
+> (`determinedBy` — *un booléen « plafonné » ne s'explique pas à un médiateur*, leçon de
+> `billableReason`/D81) en séparant **`blockedBy`**, parce que « 0 parce que rien n'est configuré » et
+> « 0 parce que la valeur déclarée est 0 » sont **deux faits différents**.
+>
+> **Elle remonte jusqu'à l'ÉCRAN** : contrat → service → back-office. *Une valeur servie et jamais lue
+> est exactement le défaut que cet audit dénonce* (D102) — et une fiche garde **les deux sens** de la
+> chaîne.
+>
+> **TROIS DÉFAUTS RÉELS, DONT UN QUE SEUL L'ÉCRAN A VU.** ① `Math.max(0, NaN)` vaut **NaN**, pas 0 :
+> un NaN traversait mon garde-fou jusqu'au plafond rendu, dans un calcul d'argent. ② Ma citation de
+> GAR-06 était **coupée par les retours à la ligne** du commentaire — la fiche rougissait sur une
+> citation exacte ; *on vise la phrase, pas sa mise en page*, donc la fiche aplatit la source (corriger
+> le commentaire aurait été corriger le mauvais fichier). ③ **« Cannot read properties of undefined
+> (reading 'tier') »**, toute la page du médiateur remplacée par l'écran d'incident : cause immédiate
+> un **bundle serveur périmé** (*un écran mesuré prouve l'état du BUNDLE, pas celui du dépôt*), défaut
+> de fond **le mien** — la carte lisait le champ sans garder le bloc, et *un front déployé avant son
+> serveur est un cas RÉEL*. C'est **A224 lot 4, commis dans le lot qui le cite**, et ni les 842 fiches
+> ni les 11 typechecks ne pouvaient le voir : **un type décrit ce que le serveur PROMET, jamais ce
+> qu'il envoie.**
+>
+> **SIX CONTRE-ESSAIS, DONT UN VERT** : le contrat perd un champ (rouge) · le service recalcule au lieu
+> d'appeler la règle (rouge) · l'écran cesse de lire le plafond (rouge) · un motif perd son libellé
+> (rouge) · la règle inverse l'ordre des comparaisons (rouge) · **un libellé de PLUS est ajouté
+> (VERT)**.
+>
+> **VU À L'ÉCRAN** — `ADM-MED-10`, vrai Chrome, back-office. Le dossier `bzv-disputed` (déclaré à
+> **80 €**, protection `BASIC`) affiche **« Aucun plafond configuré pour ce niveau »** : *le trou
+> lui-même, visible, et jamais un montant.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | 🟡 | — | — | le versement (décision **A**) et le plafond BASIC (décision **B**) |
+| ➖ | ➖ | ✅ back-office | ✅ règle + contrat + service | **#678** (D318) | `garantie.rules.spec.ts` **23 fiches** · cahier **ADM-MED-10** joué dans Chrome · deal-service 819 → **842** / 57 suites | **le versement (décision A)** et **le plafond BASIC (décision B)** — les deux attendent un arbitrage, pas du code |
 
 ### ▶︎ L'AUDIT (étape 1) — rendu le 13/12/2026, mesuré et non relu
 
