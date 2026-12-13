@@ -20649,7 +20649,7 @@ corrigé, et une fiche rougira le jour où l'écart bougera.
 
 ---
 
-# R40.4 — La ligne secondaire rejoint le corps (D315, PR #___)
+# R40.4 — La ligne secondaire rejoint le corps (D315, PR #670)
 
 ## Le besoin
 

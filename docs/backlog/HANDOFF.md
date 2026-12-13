@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (47)** — **tout est fusionné jusqu'à #669** (`48850127`,
-D248 → **D314** + **A228**). **UNE PR attend ta fusion** : **#___** (R40.4, **D315** — le second
+D248 → **D314** + **A228**). **UNE PR attend ta fusion** : **#670** (R40.4, **D315** — le second
 demi-pixel, et la mesure a réfuté l'énoncé de ma propre dette).
 
 > **R40.4 : LA MESURE A RÉFUTÉ MA PROPRE DETTE, ET C'EST LE MEILLEUR DU LOT.** D314 écrivait que

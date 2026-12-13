@@ -3052,7 +3052,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > emplois sont des libellés de BOUTON**, qui atterriraient sur le plancher de lisibilité — *un
 > plancher est un minimum, pas une cible.*
 >
-> **FAIT (PR #___)** — **140 emplois, 62 fichiers**, `corps` passe de 452 à **592 emplois**. Et
+> **FAIT (PR #670)** — **140 emplois, 62 fichiers**, `corps` passe de 452 à **592 emplois**. Et
 > l'invariant remplace les deux dettes de demi-pixel : **deux pas voisins diffèrent d'au moins un
 > pixel, ou pas du tout.** Il ne dit pas « un pixel suffit » : il dit qu'en-dessous, ce n'est plus une
 > marche. Deux rôles qui partagent exactement une valeur restent permis — c'est le contre-essai VERT.

@@ -50231,7 +50231,7 @@ Typecheck **11/11**, `nx build user-ui` vert, cinq contre-essais dont un attendu
 
 ---
 
-# R40.4 — Le second demi-pixel, et la mesure qui a réfuté ma propre dette (D315, PR #___)
+# R40.4 — Le second demi-pixel, et la mesure qui a réfuté ma propre dette (D315, PR #670)
 
 ## Le point de départ, et pourquoi il était mal posé
 
