@@ -34,7 +34,7 @@ export default function BookingReportMobile(props: BookingReportViewProps) {
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="truncate text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("report.title")}
           </div>
           <div className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -61,10 +61,10 @@ export default function BookingReportMobile(props: BookingReportViewProps) {
 
       <div className="flex-1 space-y-3 px-4 pb-10 pt-4">
         <header>
-          <h2 className="text-[19px] font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-titreDEcran font-black tracking-tight text-slate-900 dark:text-white">
             {t("report.h1Short")}
           </h2>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
             {t("report.h1SubtitleShort")}
           </p>
         </header>

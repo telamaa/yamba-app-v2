@@ -84,7 +84,7 @@ export default function Messages({ copy }: { copy: DashboardCopy }) {
             {selectedId ? (
               <ConversationThread bookingId={selectedId} focusPhone={focusPhone} onBack={() => setSelectedId(null)} />
             ) : (
-              <p className="p-8 text-center text-[13px] text-slate-500 dark:text-slate-400">{t("selectOne")}</p>
+              <p className="p-8 text-center text-corps text-slate-500 dark:text-slate-400">{t("selectOne")}</p>
             )}
           </div>
         </div>

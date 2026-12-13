@@ -70,7 +70,7 @@ export default function DashboardMobileNav() {
               {tab.key === "activity" && activityBadge > 0 && (
                 <span
                   aria-label={String(activityBadge)}
-                  className="absolute -right-2.5 -top-1.5 grid min-h-[16px] min-w-[16px] place-items-center rounded-full bg-mango px-1 text-[10px] font-bold leading-none text-slate-950"
+                  className="absolute -right-2.5 -top-1.5 grid min-h-[16px] min-w-[16px] place-items-center rounded-full bg-mango px-1 text-puce font-bold leading-none text-slate-950"
                 >
                   {activityBadge > 9 ? "9+" : activityBadge}
                 </span>

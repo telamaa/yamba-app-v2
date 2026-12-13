@@ -499,7 +499,7 @@ export default function OtpVerifyView({
                   className="mt-6 space-y-4"
                 >
                   <div>
-                    <label className="mb-3 block text-center text-[13px] font-medium text-slate-500 dark:text-slate-400">
+                    <label className="mb-3 block text-center text-corps font-medium text-slate-500 dark:text-slate-400">
                       {t("enterCode")}
                     </label>
 

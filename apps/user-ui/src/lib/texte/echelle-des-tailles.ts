@@ -91,22 +91,106 @@ export function taillesEnDur(source: string): string[] {
 }
 
 /**
- * **LA TAILLE D'UNE LISTE DE CLASSES, QUELLE QUE SOIT SA FORME** — un littéral
- * (`text-[13px]`) ou un jeton (`text-xs`).
+ * **LES QUINZE PAS QUE LE SITE EMPLOIE HORS DE L'ÉCHELLE DE TAILWIND — nommés par
+ * leur USAGE (R40.2, D313).**
  *
- * **Elle existe parce que l'adoption de l'échelle a cassé une fiche** : celle de
- * D127 comparait la taille du pays à celle de la ville en lisant `text-\[(\d+)px\]`,
- * et `CLASSE_DU_PAYS` est devenu `text-xs`. *Une fiche qui lit une taille doit lire
- * l'ÉCHELLE, pas une orthographe* — sinon employer le jeton casse la garde, et la
- * garde pousse à ne pas l'employer.
+ * ── POURQUOI ON LES NOMME PLUTÔT QUE DE LES RÉDUIRE ─────────────────────────
+ * `context/mockup-pricing-yamba.html` — **la référence de design que ce dépôt
+ * suit** — emploie lui-même **treize** tailles, demi-unités comprises (`9.5`,
+ * `10.5`, `11.5`, `12.5`, `13.5`…). Les demi-unités du site **viennent de là**.
+ * *Avant de proposer de réduire une échelle, chercher si quelqu'un l'a dessinée.*
  *
- * Le dernier gagne, comme en CSS à spécificité égale dans l'ordre d'écriture : on
- * rend la DERNIÈRE taille déclarée, préfixes responsives exclus.
+ * ── LES RÔLES SE RELÈVENT, ILS NE S'INVENTENT PAS ───────────────────────────
+ * Chaque nom vient d'un relevé balise par balise. Et la nomination **rend
+ * visible** ce qu'un arbitrage devra trancher — `corps` (13) et `corpsAppuye`
+ * (13,5) sont à un demi-pixel l'un de l'autre, et le **code de livraison** occupe
+ * cinq tailles.
+ *
+ * *Nommer n'est pas changer ; et nommer est ce qui rend un changement possible
+ * ensuite* — fusionner deux rôles ne coûtera plus qu'une constante.
+ */
+export const ROLES_DE_TAILLE = {
+  /** Pastilles, indices, numéros d'étape. 39 emplois. Plancher des pastilles (D298). */
+  puce: "10px",
+  /** Mentions d'aide, indices d'un devis. 35 emplois. */
+  mention: "11px",
+  /** Aides et lignes secondaires, souvent avec une icône. **140 emplois.** */
+  aide: "12.5px",
+  /** **LE CORPS DU SITE** : boutons, liens, paragraphes. **401 emplois.** */
+  corps: "13px",
+  /** Le corps légèrement renforcé : libellés de lieu. 49 emplois. */
+  corpsAppuye: "13.5px",
+  /** Sous-titres, jalons d'un suivi, prix. 86 emplois. */
+  intertitre: "15px",
+  /** Titre d'un bloc — les `<h3>`. 16 emplois. */
+  titreDeBloc: "17px",
+  /** Titre d'un écran — les `<h2>`. 12 emplois. */
+  titreDEcran: "19px",
+  /** Grand titre d'un écran. 19 emplois. */
+  grandTitre: "22px",
+  /** Titre de page — les `<h1>`. 5 emplois. */
+  titreDePage: "26px",
+  /**
+   * **LE CODE DE LIVRAISON, lu à distance** (D43) — et il occupe CINQ tailles,
+   * une escalade responsive. *Cinq pas pour un seul rôle est précisément ce qu'un
+   * arbitrage devra regarder.*
+   */
+  code: "28px",
+  codeMoyen: "32px",
+  codeGrand: "38px",
+  codeTresGrand: "44px",
+  codeEnorme: "52px",
+} as const;
+
+/** Le pas nommé d'une valeur en pixels, s'il existe. */
+export function roleDeLaTaille(px: string): string | null {
+  for (const [nom, valeur] of Object.entries(ROLES_DE_TAILLE)) {
+    if (valeur === `${px}px`) return nom;
+  }
+  return null;
+}
+
+/**
+ * **TOUTES LES ÉCRITURES D'UNE TAILLE, ET LEUR VALEUR EN PIXELS** — le littéral
+ * `text-[13px]`, le pas de Tailwind `text-sm`, le rôle nommé `text-corps`.
+ *
+ * **Un seul lecteur, et c'est tout l'objet de ce module.** *Deux copies d'un
+ * critère finissent par classer deux choses différentes* (D301) : le plancher
+ * (D298), le contraste (D306) et la fiche de D127 lisent TOUS d'ici.
+ */
+export const TAILLES_CONNUES: Readonly<Record<string, number>> = {
+  ...PAS_DE_TAILWIND,
+  ...Object.fromEntries(
+    Object.entries(ROLES_DE_TAILLE).map(([nom, valeur]) => [nom, Number.parseFloat(valeur)])
+  ),
+};
+
+/** Le motif qui attrape les trois écritures, préfixes responsives compris. */
+export const MOTIF_DE_TAILLE = (): RegExp =>
+  new RegExp(
+    `text-(?:\\[(\\d+(?:\\.\\d+)?)px\\]|(${Object.keys(TAILLES_CONNUES).join("|")}))(?![\\w-])`,
+    "g"
+  );
+
+/** La valeur en pixels d'une occurrence trouvée par `MOTIF_DE_TAILLE`. */
+export function pixelsDe(m: RegExpMatchArray): number {
+  return m[1] !== undefined ? Number(m[1]) : TAILLES_CONNUES[m[2]];
+}
+
+/**
+ * **LA TAILLE D'UNE LISTE DE CLASSES, QUELLE QUE SOIT SON ÉCRITURE.**
+ *
+ * **Elle existe parce que l'adoption de l'échelle a cassé des fiches** : celle de
+ * D127 comparait la taille du pays à celle de la ville en lisant `text-[Npx]`, et
+ * `CLASSE_DU_PAYS` est devenu `text-xs` ; puis les six fiches du plancher ont
+ * rougi quand les 809 littéraux sont devenus des rôles. *Une garde qui ne comprend
+ * qu'une écriture punit celui qui adopte l'autre — et c'est la garde qui doit
+ * apprendre, pas le code qui doit renoncer.*
+ *
+ * Le dernier gagne, comme en CSS à spécificité égale dans l'ordre d'écriture.
  */
 export function tailleEnPx(classes: string): number | null {
   let trouvee: number | null = null;
-  for (const m of classes.matchAll(/(?<![\w:-])text-(?:\[(\d+(?:\.\d+)?)px\]|(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl))(?![\w-])/g)) {
-    trouvee = m[1] !== undefined ? Number(m[1]) : PAS_DE_TAILWIND[m[2]];
-  }
+  for (const m of classes.matchAll(MOTIF_DE_TAILLE())) trouvee = pixelsDe(m);
   return trouvee;
 }

@@ -75,30 +75,30 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
 
   return (
     <div className="px-4 py-5 md:px-0 md:py-0">
-      <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">{t("step4.title")}</h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:mb-6 md:text-sm">{t("step4.subtitle")}</p>
+      <h1 className="mb-1.5 text-titreDEcran font-medium tracking-tight md:text-grandTitre">{t("step4.title")}</h1>
+      <p className="mb-5 text-corps text-slate-500 dark:text-slate-400 md:mb-6 md:text-sm">{t("step4.subtitle")}</p>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         {intentError || elementError ? (
           <div className="space-y-3">
-            <p className="text-[13px] text-slate-700 dark:text-slate-300">
+            <p className="text-corps text-slate-700 dark:text-slate-300">
               {intentError ?? t("step4.elementLoadError")}
             </p>
             <button
               type="button"
               onClick={onRetryAction}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 px-4 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 px-4 text-corps font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <RefreshCw size={15} /> {t("step4.retry")}
             </button>
           </div>
         ) : intentLoading || !intent ? (
-          <div className="flex min-h-[120px] items-center justify-center gap-3 text-[13px] text-slate-500 dark:text-slate-400">
+          <div className="flex min-h-[120px] items-center justify-center gap-3 text-corps text-slate-500 dark:text-slate-400">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-mango" />
             {t("step4.loadingMessage")}
           </div>
         ) : intent.provider === "FAKE" ? (
-          <div className="flex items-start gap-3 text-[13px] text-slate-700 dark:text-slate-300">
+          <div className="flex items-start gap-3 text-corps text-slate-700 dark:text-slate-300">
             <span className="mt-0.5 rounded-md bg-teal-700/10 p-1.5 text-teal-700 dark:bg-teal-700/30 dark:text-teal-300">
               <FlaskConical size={16} />
             </span>
@@ -110,11 +110,11 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
           // on le dit, et on propose de réessayer (une intention recréée peut
           // très bien en porter, si la configuration du compte a changé).
           <div className="space-y-3">
-            <p className="text-[13px] text-slate-700 dark:text-slate-300">{t("step4.noMethod")}</p>
+            <p className="text-corps text-slate-700 dark:text-slate-300">{t("step4.noMethod")}</p>
             <button
               type="button"
               onClick={onRetryAction}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 px-4 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 px-4 text-corps font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <RefreshCw size={15} /> {t("step4.retry")}
             </button>
@@ -141,7 +141,7 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
             />
           </Elements>
         ) : (
-          <p className="text-[13px] text-slate-600 dark:text-slate-400">{t("step4.stripeMissing")}</p>
+          <p className="text-corps text-slate-600 dark:text-slate-400">{t("step4.stripeMissing")}</p>
         )}
       </div>
 

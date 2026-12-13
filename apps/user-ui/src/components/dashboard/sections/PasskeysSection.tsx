@@ -138,7 +138,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
             <KeyRound size={15} aria-hidden="true" />
             {t("title")}
           </h3>
-          <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t("intro")}</p>
+          <p className="text-aide text-slate-500 dark:text-slate-400">{t("intro")}</p>
         </div>
         {/* Un bouton qui ne peut pas marcher ne s'affiche pas (D100). */}
         {!incapable && (
@@ -147,7 +147,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
             onClick={ajouter}
             disabled={occupe}
             aria-busy={occupe}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium disabled:opacity-40 dark:border-slate-700"
+            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-aide font-medium disabled:opacity-40 dark:border-slate-700"
           >
             {occupe ? t("adding") : t("add")}
           </button>
@@ -158,13 +158,13 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
           un refus du serveur porte déjà son propre message dans le bloc
           ci-dessous. Afficher les deux ferait lire deux causes pour un effet. */}
       {incapable && message === null && (
-        <p className="mt-2 px-1 text-[12.5px] text-slate-500 dark:text-slate-400">{t("unsupported")}</p>
+        <p className="mt-2 px-1 text-aide text-slate-500 dark:text-slate-400">{t("unsupported")}</p>
       )}
 
       {message && (
         <p
           role={message.ton === "err" ? "alert" : "status"}
-          className={`mt-2 rounded-lg px-3 py-2 text-[12.5px] ${message.ton === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}
+          className={`mt-2 rounded-lg px-3 py-2 text-aide ${message.ton === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}
         >
           {message.texte}
         </p>
@@ -179,7 +179,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
       {/* L'avertissement de fragilité n'apparaît QUE s'il apprend quelque chose :
           une clé non sauvegardée parmi d'autres ne met personne en danger. */}
       {fragile && (
-        <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-aide text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <ShieldAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           {t("fragile")}
         </p>
@@ -187,12 +187,12 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
 
       <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
         {clefs === null ? (
-          <li className="py-2 text-[13px] text-slate-500">…</li>
+          <li className="py-2 text-corps text-slate-500">…</li>
         ) : clefs.length === 0 ? (
-          <li className="py-2 text-[13px] text-slate-500 dark:text-slate-400">{t("empty")}</li>
+          <li className="py-2 text-corps text-slate-500 dark:text-slate-400">{t("empty")}</li>
         ) : (
           clefs.map((clef) => (
-            <li key={clef.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+            <li key={clef.id} className="flex items-center justify-between gap-3 py-2 text-corps">
               {renomme?.id === clef.id ? (
                 <>
                   <input
@@ -206,7 +206,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
                     type="button"
                     disabled={occupe || renomme.nom.trim().length === 0}
                     onClick={() => valider(clef.id, renomme.nom)}
-                    className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
+                    className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
                   >
                     {t("rename")}
                   </button>
@@ -223,10 +223,10 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <button type="button" onClick={() => setRenomme({ id: clef.id, nom: clef.name })} className="text-[12.5px] underline">
+                    <button type="button" onClick={() => setRenomme({ id: clef.id, nom: clef.name })} className="text-aide underline">
                       {t("rename")}
                     </button>
-                    <button type="button" disabled={occupe} onClick={() => retirer(clef)} className="text-[12.5px] text-red-700 underline disabled:opacity-40 dark:text-red-400">
+                    <button type="button" disabled={occupe} onClick={() => retirer(clef)} className="text-aide text-red-700 underline disabled:opacity-40 dark:text-red-400">
                       {t("revoke")}
                     </button>
                   </div>

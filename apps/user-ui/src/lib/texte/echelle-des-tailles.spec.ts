@@ -11,11 +11,12 @@ import { join, resolve } from "node:path";
 import themeDeTailwind from "tailwindcss/defaultTheme";
 
 import {
-  HORS_ECHELLE_AU_13_12,
+  MOTIF_DE_TAILLE,
   PAS_DE_TAILWIND,
   pasDeLEchelle,
+  roleDeLaTaille,
+  ROLES_DE_TAILLE,
   taillesEnDur,
-  TOTAL_HORS_ECHELLE_AU_13_12,
 } from "@/lib/texte/echelle-des-tailles";
 
 const SRC = resolve(__dirname, "..", "..");
@@ -78,51 +79,62 @@ describe("② aucune taille en dur ne vaut un pas de l’échelle", () => {
   });
 });
 
-describe("③ la dette hors échelle est recensée, et elle ne peut que décroître", () => {
-  function mesuree(): Record<string, number> {
-    const carte: Record<string, number> = {};
+describe("③ la dette est ÉTEINTE : plus un seul littéral de taille (R40.2, D313)", () => {
+  /**
+   * **L'INVENTAIRE DEVIENT UN INVARIANT**, comme pour le plancher (D311). La carte
+   * gelée de D312 était l'outil d'une dette **qui décroît** : 15 valeurs, 808
+   * occurrences, « aucune valeur n'en gagne ». Les 809 littéraux sont devenus des
+   * **rôles nommés** — alors la garde tient en une phrase :
+   *
+   * *aucune taille de texte du site ne s'écrit en littéral ; toutes sont des pas
+   * de l'échelle ou des rôles nommés.*
+   *
+   * Et c'est la fiche « aucune valeur du recensement n'est déjà réglée » qui a
+   * **obligé** à ce changement de forme : elle refusait de rester verte avec un
+   * recensement périmé. *Un inventaire se périme ; un invariant se vérifie.*
+   */
+  it("aucun littéral de taille ne subsiste dans le code d’écran", () => {
+    const fautifs: string[] = [];
     for (const fichier of sources()) {
-      for (const px of taillesEnDur(lire(fichier))) carte[px] = (carte[px] ?? 0) + 1;
+      for (const px of taillesEnDur(lire(fichier))) {
+        const role = roleDeLaTaille(px) ?? pasDeLEchelle(Number(px));
+        fautifs.push(`${fichier} · text-[${px}px] → text-${role ?? "(rôle à nommer)"}`);
+      }
     }
-    return carte;
-  }
-
-  it("aucune valeur NOUVELLE n’apparaît", () => {
-    expect(Object.keys(mesuree()).filter((v) => !(v in HORS_ECHELLE_AU_13_12))).toEqual([]);
+    expect(fautifs).toEqual([]);
   });
 
-  it("aucune valeur n’en GAGNE", () => {
-    expect(
-      Object.entries(mesuree())
-        .filter(([v, n]) => v in HORS_ECHELLE_AU_13_12 && n > HORS_ECHELLE_AU_13_12[v])
-        .map(([v, n]) => `${v}px : ${HORS_ECHELLE_AU_13_12[v]} → ${n}`)
-    ).toEqual([]);
-  });
-
-  it("aucune valeur du recensement n’est déjà réglée", () => {
-    const carte = mesuree();
-    expect(Object.keys(HORS_ECHELLE_AU_13_12).filter((v) => !(v in carte))).toEqual([]);
-  });
-
-  it("le balayage a VU la dette, et elle ne grossit pas", () => {
-    const total = Object.values(mesuree()).reduce((a, b) => a + b, 0);
-    expect(Object.values(HORS_ECHELLE_AU_13_12).reduce((a, b) => a + b, 0)).toBe(
-      TOTAL_HORS_ECHELLE_AU_13_12
-    );
-    expect(total).toBeLessThanOrEqual(TOTAL_HORS_ECHELLE_AU_13_12);
-    expect(Object.keys(HORS_ECHELLE_AU_13_12)).toHaveLength(15);
+  it("et le balayage voit bien le code d’écran — sinon il serait vert pour rien", () => {
+    // il doit voir des TAILLES, sous leur forme nommée : on compte les jetons.
+    let vues = 0;
+    for (const fichier of sources()) {
+      vues += [...lire(fichier).matchAll(MOTIF_DE_TAILLE())].length;
+    }
+    expect(vues).toBeGreaterThan(900);
   });
 
   /**
-   * **ET LE MOTIF DE D304 ÉTAIT FAUX POUR 189 DES 191.** Une valeur employée 140
-   * fois a été CHOISIE ; seule une valeur employée une fois a été ajustée. Les
-   * deux singletons ont donc été rangés, et la fiche garde la distinction.
+   * **ET LES QUINZE RÔLES SONT CEUX QUE LA MESURE A RELEVÉS**, pas une intention :
+   * la configuration de Tailwind les IMPORTE, elle ne les recopie pas (D110/D185).
    */
-  it("une demi-unité employée cent fois est une convention, pas un ajustement", () => {
-    expect(HORS_ECHELLE_AU_13_12["12.5"]).toBeGreaterThan(100);
-    expect(HORS_ECHELLE_AU_13_12["13.5"]).toBeGreaterThan(40);
-    // et les deux ajustements ont disparu du site
-    expect(Object.keys(HORS_ECHELLE_AU_13_12)).not.toContain("11.5");
-    expect(Object.keys(HORS_ECHELLE_AU_13_12)).not.toContain("14.5");
+  it("les rôles ont un domicile, et la configuration l’importe", () => {
+    const config = lire("../tailwind.config.ts");
+    expect(config).toContain('from "./src/lib/texte/echelle-des-tailles"');
+    expect(config).toContain("fontSize: ROLES_DE_TAILLE");
+    expect(Object.keys(ROLES_DE_TAILLE)).toHaveLength(15);
+    // le corps du site est bien le pas le plus employé, et il vaut 13 px
+    expect(ROLES_DE_TAILLE.corps).toBe("13px");
+  });
+
+  /**
+   * **ET LA NOMINATION REND VISIBLE CE QUE L'ARBITRAGE DEVRA TRANCHER** (R40.3) :
+   * deux rôles à un demi-pixel l'un de l'autre, et cinq pas pour un seul code.
+   * *Une échelle à quinze pas dont deux diffèrent d'un demi-pixel n'est pas une
+   * échelle, c'est une collection — mais on ne le voit qu'une fois les pas nommés.*
+   */
+  it("la collection se voit : deux rôles à un demi-pixel, cinq pas pour un code", () => {
+    const px = (r: keyof typeof ROLES_DE_TAILLE) => Number.parseFloat(ROLES_DE_TAILLE[r]);
+    expect(px("corpsAppuye") - px("corps")).toBe(0.5);
+    expect(Object.keys(ROLES_DE_TAILLE).filter((r) => r.startsWith("code"))).toHaveLength(5);
   });
 });

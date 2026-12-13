@@ -236,7 +236,7 @@ export default function TripResultCard({
           (et un seul `<Link>`), les groupes se lisent par la proximité et la
           graisse. Le survol et le focus portent seuls le signal « cliquable ». */}
       <div className="flex min-h-[44px] items-center gap-3 px-4 pt-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-mention font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
           <TransportIcon mode={item.transportMode} />
           {transportLabel}
         </span>
@@ -250,7 +250,7 @@ export default function TripResultCard({
         <FavoriteButton tripId={item.id} isFavorite={item.isFavorite} className="h-8 w-8" />
 
         {showLowCapacity && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-red-300/50 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-400">
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-300/50 bg-red-50 px-2 py-0.5 text-puce font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-400">
             <AlertCircle size={10} strokeWidth={2.5} />
             {t("remainingSlots", { count: item.remainingSlots! })}
           </span>
@@ -261,11 +261,11 @@ export default function TripResultCard({
       <div className="grid items-center gap-4 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-5">
         {/* Départ */}
         <div className="min-w-0">
-          <div className="truncate text-[15px] font-semibold leading-tight text-slate-950 dark:text-white">
+          <div className="truncate text-intertitre font-semibold leading-tight text-slate-950 dark:text-white">
             <VilleEtPays ville={item.fromCity} codePays={item.fromCountryCode} paysStocke={item.fromCountry} locale={locale} />
           </div>
           {times.departure && (
-            <div className="mt-0.5 text-[13px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+            <div className="mt-0.5 text-corps font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {times.departure}
             </div>
           )}
@@ -296,16 +296,16 @@ export default function TripResultCard({
 
         {/* Arrivée */}
         <div className="min-w-0 text-right">
-          <div className="truncate text-[15px] font-semibold leading-tight text-slate-950 dark:text-white">
+          <div className="truncate text-intertitre font-semibold leading-tight text-slate-950 dark:text-white">
             <VilleEtPays ville={item.toCity} codePays={item.toCountryCode} paysStocke={item.toCountry} locale={locale} />
           </div>
           {times.arrival && (
             <div className="mt-0.5 inline-flex items-baseline gap-1">
-              <span className="text-[13px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+              <span className="text-corps font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                 {times.arrival}
               </span>
               {times.nextDay && (
-                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-mango/15 px-1 text-[10px] font-bold text-amber-700 dark:text-mango-on-dark">
+                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-mango/15 px-1 text-puce font-bold text-amber-700 dark:text-mango-on-dark">
                   +1
                 </sup>
               )}
@@ -365,13 +365,13 @@ export default function TripResultCard({
               kilo. Le prix au kilo compare des offres entre elles ; le total
               décide. Il passe donc en qualificatif, sous le total, et la ligne
               d'exemple disparaît — on remplace, on n'ajoute pas. */}
-          <div className="text-[22px] font-black leading-none tracking-tight text-slate-950 dark:text-white">
+          <div className="text-grandTitre font-black leading-none tracking-tight text-slate-950 dark:text-white">
             {totalPourLePoids !== null ? (
               totalPourLePoids
             ) : isPerKg ? (
               <>
                 {formattedPerKg}
-                <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">/kg</span>
+                <span className="text-corps font-semibold text-slate-500 dark:text-slate-400">/kg</span>
               </>
             ) : (
               formattedPrice
@@ -412,7 +412,7 @@ export default function TripResultCard({
           )}
           <SurchargePills conditions={item.familyConditions} highlightedFamilies={highlightedFamilies} />
           {isPerKg && weightKg && typeof item.remainingKg === "number" && item.remainingKg < weightKg && (
-            <div className="mt-1 inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <div className="mt-1 inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-puce font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {t("card.notEnoughKg")}
             </div>
           )}
@@ -461,7 +461,7 @@ export default function TripResultCard({
                   onError={() => setAvatarError(true)}
                 />
               ) : (
-                <div className="grid h-full w-full place-items-center bg-slate-100 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                <div className="grid h-full w-full place-items-center bg-slate-100 text-puce font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   {travelerInitials}
                 </div>
               )}
@@ -509,19 +509,19 @@ export default function TripResultCard({
                 {/* D5 / C-PR6 — signal de popularité : pastille lisible, badge « Populaire » à partir de 20 vues */}
                 {/* D100 4A — sous MIN_SHOWN_VIEWS, le compteur dessert le trajet. */}
                 {showsViews(item.viewsCount) && (
-                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
+                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-puce font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
                     <Eye size={10} strokeWidth={2.5} />
                     {isPopular(item.viewsCount) ? t("badges.popular") : t("views", { count: item.viewsCount })}
                   </span>
                 )}
                 {item.superTripper && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-mango-tint px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-mango-tint px-1.5 py-0.5 text-puce font-semibold text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark">
                     <Award size={9} strokeWidth={2.5} />
                     {t("badges.superTripper")}
                   </span>
                 )}
                 {item.verifiedTicket && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-950/40 dark:text-teal-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-puce font-semibold text-teal-700 dark:bg-teal-950/40 dark:text-teal-400">
                     <Ticket size={9} strokeWidth={2.5} />
                     {t("badges.verifiedTicket")}
                   </span>
@@ -548,7 +548,7 @@ export default function TripResultCard({
             })}
             {hiddenCount > 0 && (
               <span
-                className="inline-flex h-6 items-center justify-center rounded-full bg-slate-100 px-2 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex h-6 items-center justify-center rounded-full bg-slate-100 px-2 text-puce font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 title={t("moreCategoriesTooltip", { count: hiddenCount })}
               >
                 +{hiddenCount}

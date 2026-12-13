@@ -175,7 +175,7 @@ export default function TrackingTimeline({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`font-semibold ${
-                      compact ? "text-[13.5px]" : "text-sm"
+                      compact ? "text-corpsAppuye" : "text-sm"
                     } ${
                       step.state === "upcoming"
                         ? "text-slate-500 dark:text-slate-400"
@@ -185,7 +185,7 @@ export default function TrackingTimeline({
                     {step.title}
                   </span>
                   {step.optional && (
-                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-puce font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                       {t("timeline.optionalBadge")}
                     </span>
                   )}

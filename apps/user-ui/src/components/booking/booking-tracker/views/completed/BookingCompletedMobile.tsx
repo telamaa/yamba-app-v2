@@ -24,8 +24,8 @@ export default function BookingCompletedMobile({ booking, onCloseAction }: Props
       <CompletedBanner booking={booking} compact />
       <div className="flex-1 space-y-3 px-4 pb-10 pt-4">
         <header>
-          <h2 className="text-[19px] font-black tracking-tight text-slate-900 dark:text-white">{t("h1")}</h2>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">{t("h1SubtitleShort")}</p>
+          <h2 className="text-titreDEcran font-black tracking-tight text-slate-900 dark:text-white">{t("h1")}</h2>
+          <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">{t("h1SubtitleShort")}</p>
         </header>
         <MediationDecisionNote booking={booking} compact />
         <PaymentReleasedCard booking={booking} compact />

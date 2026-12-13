@@ -203,7 +203,7 @@ export default function MobileSearchExperience({
           >
             {tCommon("actions.cancel")}
           </button>
-          <div className="text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="text-intertitre font-semibold text-slate-900 dark:text-white">
             {tSearch("mobile.editSearch")}
           </div>
           <button
@@ -272,7 +272,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleApply}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover active:bg-mango-active"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango px-6 text-intertitre font-semibold text-slate-950 transition-colors hover:bg-mango-hover active:bg-mango-active"
           >
             <Search size={16} strokeWidth={2.4} />
             {ctaLabel}
@@ -292,7 +292,7 @@ export default function MobileSearchExperience({
             placeholder={tCommon("placeholders.cityFrom")}
             language={isFr ? "fr" : "en"}
             autoFocus
-            inputClassName="text-[15px]"
+            inputClassName="text-intertitre"
             dropdownInline
           />
         }
@@ -312,7 +312,7 @@ export default function MobileSearchExperience({
             placeholder={tCommon("placeholders.cityTo")}
             language={isFr ? "fr" : "en"}
             autoFocus
-            inputClassName="text-[15px]"
+            inputClassName="text-intertitre"
             dropdownInline
           />
         }
@@ -328,7 +328,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleDateConfirm}
-            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-mango px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
+            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-mango px-6 text-intertitre font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
           >
             {tCommon("datePicker.apply")}
           </button>
@@ -447,7 +447,7 @@ function FieldRow({
         </span>
         <span
           className={[
-            "truncate text-[15px] font-semibold leading-tight",
+            "truncate text-intertitre font-semibold leading-tight",
             isPlaceholder
               ? "text-slate-500 dark:text-slate-400"
               : "text-slate-900 dark:text-white",
@@ -491,7 +491,7 @@ function SearchCard({
           </div>
           <div
             className={[
-              "truncate text-[15px] font-semibold leading-tight",
+              "truncate text-intertitre font-semibold leading-tight",
               from ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
@@ -512,7 +512,7 @@ function SearchCard({
           </div>
           <div
             className={[
-              "truncate text-[15px] font-semibold leading-tight",
+              "truncate text-intertitre font-semibold leading-tight",
               to ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
@@ -533,7 +533,7 @@ function SearchCard({
           </div>
           <div
             className={[
-              "truncate text-[15px] font-semibold leading-tight",
+              "truncate text-intertitre font-semibold leading-tight",
               dateLabel ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
@@ -543,7 +543,7 @@ function SearchCard({
       </div>
 
       <div className="px-4 pb-4 pt-2">
-        <div className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango text-[15px] font-semibold text-slate-950">
+        <div className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango text-intertitre font-semibold text-slate-950">
           <Search size={16} strokeWidth={2.4} />
           {tCommon("actions.search")}
         </div>

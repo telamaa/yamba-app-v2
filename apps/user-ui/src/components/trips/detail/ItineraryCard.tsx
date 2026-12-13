@@ -148,12 +148,12 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
           <span className="font-semibold text-slate-900 dark:text-white">{dateLabel}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
+          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-mention font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
             <TransportIcon size={11} />
             {transportLabel}
           </span>
           {trip.travelReference && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-mention font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
               <TransportIcon size={10} />
               {t("travelReference")} {trip.travelReference}
             </span>
@@ -326,7 +326,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
 
       {/* Pill détour voiture (uniquement si CAR avec DETOUR_BY_AGREEMENT) */}
       {hasCarDetour && (
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 dark:bg-blue-950/30 dark:text-blue-400">
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-mention font-medium text-blue-700 dark:bg-blue-950/30 dark:text-blue-400">
           <Route size={11} />
           <span>{t("detourPossible")}</span>
         </div>
@@ -439,7 +439,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             <MessageCircle size={14} />
             {t("chatWith", { firstName: trip.tripper.firstName })}
           </button>
-          <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+          <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-puce font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
             <Sparkles size={8} />
             {t("comingSoon")}
           </span>

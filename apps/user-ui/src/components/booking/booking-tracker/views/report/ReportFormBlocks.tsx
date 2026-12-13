@@ -81,7 +81,7 @@ export function ReportFormBody(
       >
         {props.lockedCategory ? (
           <div className="space-y-2.5">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12.5px] leading-snug text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-200">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-aide leading-snug text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-200">
               {t("report.category.lockedText", { carrierFirstName })}
             </div>
             <ReportRadioGroup
@@ -191,7 +191,7 @@ export function ReportCtaBar(
         <div className="text-sm font-semibold text-amber-950 dark:text-amber-100">
           {t("report.cta.confirmTitle")}
         </div>
-        <p className="mt-1 text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">
+        <p className="mt-1 text-aide leading-snug text-amber-900/85 dark:text-amber-200/85">
           {t("report.cta.confirmText", { carrierFirstName })}
         </p>
         <div className="mt-3 flex gap-2">
@@ -199,7 +199,7 @@ export function ReportCtaBar(
             type="button"
             onClick={props.onCancelConfirmAction}
             disabled={props.isSubmitting}
-            className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-[13px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
+            className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-corps font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
           >
             {t("report.cta.confirmCancel")}
           </button>
@@ -207,7 +207,7 @@ export function ReportCtaBar(
             type="button"
             onClick={props.onConfirmSubmitAction}
             disabled={props.isSubmitting}
-            className="flex-1 rounded-xl bg-mango px-3 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-mango-hover disabled:opacity-50"
+            className="flex-1 rounded-xl bg-mango px-3 py-2.5 text-corps font-bold text-slate-950 hover:bg-mango-hover disabled:opacity-50"
           >
             {props.isSubmitting
               ? t("report.cta.submitting")
@@ -241,7 +241,7 @@ export function ReportCtaBar(
           type="button"
           onClick={props.onBackAction}
           className={
-            "inline-flex min-h-[46px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[13.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
+            "inline-flex min-h-[46px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corpsAppuye font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
             (isMobileBar ? "flex-1" : "")
           }
         >
@@ -252,7 +252,7 @@ export function ReportCtaBar(
           onClick={props.onRequestSubmitAction}
           disabled={!props.canSubmit}
           className={
-            "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-mango px-5 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
+            "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-mango px-5 text-corpsAppuye font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
             (isMobileBar ? "flex-[2]" : "")
           }
         >
@@ -292,7 +292,7 @@ export function ReportEmpathyBanner({
         <div
           className={
             "font-semibold text-blue-950 dark:text-blue-100 " +
-            (variant === "flush" ? "text-[13px]" : "text-sm sm:text-[15px]")
+            (variant === "flush" ? "text-corps" : "text-sm sm:text-intertitre")
           }
         >
           {t("report.banner.title")}
@@ -302,7 +302,7 @@ export function ReportEmpathyBanner({
             "text-blue-800 dark:text-blue-300 " +
             (variant === "flush"
               ? "text-xs"
-              : "mt-0.5 text-xs sm:text-[13px]")
+              : "mt-0.5 text-xs sm:text-corps")
           }
         >
           {variant === "flush"

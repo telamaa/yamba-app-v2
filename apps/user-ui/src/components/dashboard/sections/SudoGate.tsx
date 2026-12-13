@@ -53,20 +53,20 @@ export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { c
     }
   }
   return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] dark:border-amber-800 dark:bg-amber-950/30">
+    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-corps dark:border-amber-800 dark:bg-amber-950/30">
       <p className="font-medium text-amber-900 dark:text-amber-200">{copy.title}</p>
       <p className="mt-0.5 text-amber-800 dark:text-amber-300">{copy.explain}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy} onClick={send} className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-[12.5px] font-medium disabled:opacity-50 dark:bg-slate-900">{sent ? copy.resend : copy.send}</button>
+        <button type="button" disabled={busy} onClick={send} className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-aide font-medium disabled:opacity-50 dark:bg-slate-900">{sent ? copy.resend : copy.send}</button>
         {sent && (
           <>
             <input inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" aria-label={copy.codeLabel} className="w-32 rounded-lg border border-slate-300 px-3 py-1.5 tracking-widest dark:border-slate-700 dark:bg-slate-900" />
-            <button type="button" disabled={busy || code.length !== 6} onClick={verify} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{copy.confirm}</button>
+            <button type="button" disabled={busy || code.length !== 6} onClick={verify} className="rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{copy.confirm}</button>
           </>
         )}
-        {onCancelAction && <button type="button" onClick={onCancelAction} className="text-[12.5px] underline">{copy.cancel}</button>}
+        {onCancelAction && <button type="button" onClick={onCancelAction} className="text-aide underline">{copy.cancel}</button>}
       </div>
-      {msg && <p className={`mt-2 text-[12.5px] ${msg.tone === "ok" ? "text-emerald-800 dark:text-emerald-300" : "text-red-800 dark:text-red-300"}`}>{msg.text}</p>}
+      {msg && <p className={`mt-2 text-aide ${msg.tone === "ok" ? "text-emerald-800 dark:text-emerald-300" : "text-red-800 dark:text-red-300"}`}>{msg.text}</p>}
     </div>
   );
 }

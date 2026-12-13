@@ -305,7 +305,7 @@ export default function RegisterForm({ heroVisual }: Props) {
     "border-red-300 focus:border-red-400 focus:ring-red-200 dark:border-red-800 dark:focus:border-red-700 dark:focus:ring-red-900/40";
   // D91 — 13 px / 500 en gris moyen, et non 12 px / 600 en quasi-blanc : huit
   // libellés à la graisse du titre faisaient une page où rien ne recule.
-  const labelBase = "text-[13px] font-medium text-slate-500 dark:text-slate-400";
+  const labelBase = "text-corps font-medium text-slate-500 dark:text-slate-400";
   const oauthBtn =
     "flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 " +
     "text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 " +
@@ -630,7 +630,7 @@ export default function RegisterForm({ heroVisual }: Props) {
             </button>
           </div>
 
-          <p className="mt-6 text-center text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-6 text-center text-corps text-slate-500 dark:text-slate-400">
             {copy.haveAccount}{" "}
             <Link
               href={loginHref}

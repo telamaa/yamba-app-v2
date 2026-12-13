@@ -61,10 +61,10 @@ export default function ConsentBanner() {
   return (
     <div ref={boite} role="dialog" aria-label={t("title")} className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900">
       <p className="text-sm font-bold text-slate-900 dark:text-white">{t("title")}</p>
-      <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">{t("text")} <Link href="/legal/privacy" className="underline">{t("more")}</Link></p>
+      <p className="mt-1 text-corps text-slate-600 dark:text-slate-300">{t("text")} <Link href="/legal/privacy" className="underline">{t("more")}</Link></p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => choose("denied")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[13px] font-medium dark:border-slate-600">{t("refuse")}</button>
-        <button type="button" onClick={() => choose("granted")} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[13px] font-semibold text-white dark:bg-white dark:text-slate-900">{t("accept")}</button>
+        <button type="button" onClick={() => choose("denied")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-600">{t("refuse")}</button>
+        <button type="button" onClick={() => choose("granted")} className="rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white dark:bg-white dark:text-slate-900">{t("accept")}</button>
       </div>
     </div>
   );

@@ -49,7 +49,7 @@ export default function ReportRadioGroup({
             : "border-slate-300 dark:border-slate-600");
         const labelClass =
           "leading-snug " +
-          (compact ? "text-[13px]" : "text-sm") +
+          (compact ? "text-corps" : "text-sm") +
           " " +
           (selected
             ? "font-medium text-amber-950 dark:text-amber-100"

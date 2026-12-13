@@ -45,7 +45,7 @@ function MoneyRow({
         ? "bg-amber-50 text-amber-700 dark:bg-amber-900/25 dark:text-amber-300"
         : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400");
   const amountClass =
-    "flex-none text-[13.5px] font-semibold " +
+    "flex-none text-corpsAppuye font-semibold " +
     (direction === "in"
       ? "text-emerald-700 dark:text-emerald-300"
       : "text-slate-900 dark:text-white");
@@ -56,7 +56,7 @@ function MoneyRow({
         <Icon size={17} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
           {title}
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">

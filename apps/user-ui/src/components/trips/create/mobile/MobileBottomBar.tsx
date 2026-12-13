@@ -38,7 +38,7 @@ export default function MobileBottomBar({
             <button
               type="button"
               onClick={onBack}
-              className="rounded-lg border border-slate-200 px-4 py-2.5 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400"
+              className="rounded-lg border border-slate-200 px-4 py-2.5 text-corps text-slate-600 dark:border-slate-700 dark:text-slate-400"
             >
               {backLabel}
             </button>
@@ -47,7 +47,7 @@ export default function MobileBottomBar({
             <button
               type="button"
               onClick={onSaveDraft}
-              className="rounded-lg border border-slate-200 px-4 py-2.5 text-[13px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
+              className="rounded-lg border border-slate-200 px-4 py-2.5 text-corps text-slate-500 dark:border-slate-700 dark:text-slate-400"
             >
               {draftLabel}
             </button>
@@ -58,7 +58,7 @@ export default function MobileBottomBar({
           <button
             type="button"
             onClick={onNext}
-            className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-slate-900 transition-transform active:scale-[0.97]"
+            className="rounded-lg px-6 py-2.5 text-corps font-medium text-slate-900 transition-transform active:scale-[0.97]"
             style={{ backgroundColor: MANGO.repos }}
           >
             {continueLabel}
@@ -68,7 +68,7 @@ export default function MobileBottomBar({
             type="button"
             onClick={onPublish}
             disabled={isPublishing}
-            className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-50"
+            className="rounded-lg px-6 py-2.5 text-corps font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-50"
             style={{ backgroundColor: TEAL }}
           >
             {isPublishing ? "..." : publishLabel}

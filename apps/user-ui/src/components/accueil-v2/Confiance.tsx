@@ -44,10 +44,10 @@ export default function Confiance() {
     <section className="bg-white py-12 dark:bg-slate-950 md:py-16">
       <div className="mx-auto max-w-5xl px-4">
         <div className="mx-auto mb-8 max-w-xl text-center">
-          <h2 className="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
+          <h2 className="text-grandTitre font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
             {t("titre")}
           </h2>
-          <p className="mt-2 text-[13px] text-slate-600 dark:text-slate-400">{t("sousTitre")}</p>
+          <p className="mt-2 text-corps text-slate-600 dark:text-slate-400">{t("sousTitre")}</p>
         </div>
 
         <ul className="grid gap-3 sm:grid-cols-2 md:gap-4">
@@ -60,10 +60,10 @@ export default function Confiance() {
                 {ICONES[id]}
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-titreDeBloc">
                   {t(`${id}.titre`)}
                 </h3>
-                <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-corps leading-relaxed text-slate-600 dark:text-slate-400">
                   {t(`${id}.corps`)}
                 </p>
               </div>

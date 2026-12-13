@@ -62,7 +62,7 @@ export function SenderPaymentCard({ booking }: { booking: Booking }) {
         {t("senderTracking.sidebar.paymentLabel")}
       </h3>
       <div className="flex items-baseline justify-between">
-        <span className="text-[13px] text-slate-700 dark:text-slate-300">
+        <span className="text-corps text-slate-700 dark:text-slate-300">
           {t("senderTracking.sidebar.debitedLabel")}
         </span>
         <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
@@ -111,7 +111,7 @@ export function SenderCoverageCard({ booking }: { booking: Booking }) {
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("senderTracking.sidebar.coverageLabel")}
       </h3>
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
+      <div className="flex items-center gap-2 text-corps font-semibold text-emerald-700 dark:text-emerald-400">
         <ShieldCheck size={15} aria-hidden="true" />
         {t("senderTracking.sidebar.coverageTitle", {
           amount: formatMoney(insuredAmount, intlTagFor(locale)),

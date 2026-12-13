@@ -42,7 +42,7 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
   const tab: FinancesTab = choix ?? (isCarrier ? "wallet" : "payments");
   const { data, isPending, isError, refetch } = useWallet();
 
-  const chipBase = "rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ";
+  const chipBase = "rounded-full px-3.5 py-1.5 text-aide font-semibold transition-colors ";
   const chipActive = "bg-slate-900 text-white dark:bg-white dark:text-slate-900";
   const chipInactive = "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700";
 
@@ -72,7 +72,7 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
           </div>
         </div>
       ) : isError || !data ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13px] text-red-800 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-corps text-red-800 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
           {t("error")}{" "}
           <button type="button" onClick={() => void refetch()} className="font-semibold underline">
             {t("retry")}
@@ -146,7 +146,7 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
 
       {isCarrier && (
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[12.5px] text-slate-600 dark:text-slate-400">{t("stripeHint")}</p>
+          <p className="text-aide text-slate-600 dark:text-slate-400">{t("stripeHint")}</p>
           <button
             type="button"
             // ANO-WEB-104 (chapitre 7) : le bouton testait `carrierPage.stripeAccountId`, que /auth/me ne sert JAMAIS (liste
@@ -154,7 +154,7 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
             // Le serveur décide (porte par code, puis STRIPE_ACCOUNT_MISSING) ; le front traduit.
             onClick={openStripe}
             disabled={opening}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-aide font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           >
             <ExternalLink size={13} aria-hidden="true" />
             {t("stripeCta")}

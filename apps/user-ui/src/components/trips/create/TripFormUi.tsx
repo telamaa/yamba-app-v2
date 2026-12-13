@@ -89,7 +89,7 @@ export function SegmentedControl({
               type="button"
               onClick={() => onChange(opt.value)}
               className={[
-                "whitespace-nowrap rounded-md px-4 py-2 text-[13px] transition-all",
+                "whitespace-nowrap rounded-md px-4 py-2 text-corps transition-all",
                 isActive
                   ? "font-medium text-slate-900 shadow-sm dark:text-white"
                   : "text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
@@ -155,7 +155,7 @@ export function FormInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={[
-          "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 transition-colors",
+          "w-full rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 placeholder:text-slate-400 transition-colors",
           "focus:outline-none focus:ring-1 focus:ring-mango/20",
           "dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500",
           error
@@ -182,7 +182,7 @@ export function Toggle({
 }) {
   return (
     <div className="flex items-center justify-between py-3">
-      <span className="text-[13px] text-slate-700 dark:text-slate-300">{label}</span>
+      <span className="text-corps text-slate-700 dark:text-slate-300">{label}</span>
       <button
         type="button"
         onClick={() => onChange(!on)}
@@ -289,7 +289,7 @@ export function PriceInput({
           }}
           placeholder={placeholder}
           className={[
-            "w-20 rounded-lg border bg-white px-3 py-2 text-right text-[13px] text-slate-900",
+            "w-20 rounded-lg border bg-white px-3 py-2 text-right text-corps text-slate-900",
             "focus:outline-none focus:ring-1 focus:ring-mango/20",
             "dark:bg-slate-900 dark:text-white",
             error

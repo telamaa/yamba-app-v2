@@ -41,7 +41,7 @@ export function SenderCarrierContact({ booking }: { booking: Booking }) {
     <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl sm:p-5">
       <div className="flex items-center gap-3">
         <div
-          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white"
+          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-corps font-semibold text-white"
           style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
         >
@@ -60,7 +60,7 @@ export function SenderCarrierContact({ booking }: { booking: Booking }) {
         type="button"
         onClick={handleMessage}
         disabled={thread.isPending}
-        className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+        className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
       >
         <MessageSquare size={13} aria-hidden="true" />
         {t("senderTracking.communication.message")}
@@ -85,13 +85,13 @@ export function SenderRecipientContact({ booking }: { booking: Booking }) {
   };
 
   const actionClass =
-    "inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
+    "inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl sm:p-5">
       <div className="flex items-center gap-3">
         <div
-          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-teal-700 text-[13px] font-semibold text-white dark:bg-teal-600"
+          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-teal-700 text-corps font-semibold text-white dark:bg-teal-600"
           aria-hidden="true"
         >
           {initials}

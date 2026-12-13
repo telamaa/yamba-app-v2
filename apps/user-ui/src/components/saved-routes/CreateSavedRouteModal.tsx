@@ -428,7 +428,7 @@ function PresetButton({ active, onClick, label, recommended }: {
     >
       {label}
       {recommended && (
-        <span className="absolute -right-1 -top-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
+        <span className="absolute -right-1 -top-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-puce font-bold uppercase tracking-wide text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
           ★
         </span>
       )}

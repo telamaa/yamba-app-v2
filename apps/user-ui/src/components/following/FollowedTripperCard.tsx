@@ -120,7 +120,7 @@ export default function FollowedTripperCard({ item }: Props) {
               </span>
             )}
             {user.isCarrier && (
-              <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
+              <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-puce font-bold uppercase tracking-wide text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
                 {t("tripperBadge")}
               </span>
             )}

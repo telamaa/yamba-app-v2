@@ -55,7 +55,7 @@ export default function TripPricingList({
           <h2
             className={[
               "font-semibold text-slate-900 dark:text-white",
-              isCompact ? "text-[15px]" : "text-lg",
+              isCompact ? "text-intertitre" : "text-lg",
             ].join(" ")}
           >
             {t("pricingSheet.title")}
@@ -63,7 +63,7 @@ export default function TripPricingList({
           <p
             className={[
               "mt-1 text-slate-500 dark:text-slate-400",
-              isCompact ? "text-xs" : "text-[13px]",
+              isCompact ? "text-xs" : "text-corps",
             ].join(" ")}
           >
             {trip.fromCity} → {trip.toCity} · {trip.travelDate}
@@ -79,7 +79,7 @@ export default function TripPricingList({
       >
         <div className="space-y-1">
           {sortedEntries.length === 0 ? (
-            <div className="py-4 text-center text-[13px] text-slate-500 dark:text-slate-400">
+            <div className="py-4 text-center text-corps text-slate-500 dark:text-slate-400">
               {t("pricingSheet.noPrices")}
             </div>
           ) : (
@@ -154,7 +154,7 @@ function PriceRow({
         <span
           className={[
             "truncate",
-            isCompact ? "text-[13px]" : "text-sm",
+            isCompact ? "text-corps" : "text-sm",
             isHighlighted
               ? "font-semibold text-orange-800 dark:text-mango-on-dark"
               : "text-slate-900 dark:text-slate-100",
@@ -166,7 +166,7 @@ function PriceRow({
       <span
         className={[
           "ml-2 shrink-0 font-semibold tabular-nums",
-          isCompact ? "text-sm" : "text-[15px]",
+          isCompact ? "text-sm" : "text-intertitre",
           isHighlighted
             ? "text-orange-800 dark:text-mango-on-dark"
             : "text-slate-900 dark:text-white",

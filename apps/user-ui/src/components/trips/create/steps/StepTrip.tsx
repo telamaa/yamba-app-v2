@@ -69,7 +69,7 @@ function CityField({
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-[13px] text-slate-900 transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600"
+          className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-corps text-slate-900 transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600"
         >
           <svg
             width="16"
@@ -113,7 +113,7 @@ function CityField({
         placeholder={placeholder}
         language={isFr ? "fr" : "en"}
         autoFocus={editing}
-        inputClassName="text-[13px]"
+        inputClassName="text-corps"
       />
       <FieldError error={error} />
     </div>
@@ -348,7 +348,7 @@ export default function StepTrip({
               }))
             }
             className={[
-              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.departureDate
                 ? "border-mango"
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -367,7 +367,7 @@ export default function StepTrip({
               }))
             }
             className={[
-              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.arrivalDate
                 ? "border-mango"
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -386,7 +386,7 @@ export default function StepTrip({
               }))
             }
             className={[
-              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.departureTime
                 ? "border-mango"
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -405,7 +405,7 @@ export default function StepTrip({
               }))
             }
             className={[
-              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+              "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.arrivalTime
                 ? "border-mango"
                 : "border-slate-200 focus:border-mango dark:border-slate-700",

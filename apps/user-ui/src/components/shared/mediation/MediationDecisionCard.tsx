@@ -69,14 +69,14 @@ export default function MediationDecisionCard({ role, ticket, resolution, retent
     <section className={`rounded-2xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-center gap-2">
         <Gavel size={16} className="text-slate-700 dark:text-slate-300" aria-hidden="true" />
-        <h3 className="text-[13.5px] font-bold text-slate-900 dark:text-white">{t("title")}</h3>
+        <h3 className="text-corpsAppuye font-bold text-slate-900 dark:text-white">{t("title")}</h3>
         <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">{when}{ticket ? ` · ${ticket}` : ""}</span>
       </div>
-      <p className="mt-2 text-[13.5px] font-semibold text-slate-900 dark:text-white">{t(outcomeKey as never)}</p>
-      {amountLine && <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">{amountLine}</p>}
+      <p className="mt-2 text-corpsAppuye font-semibold text-slate-900 dark:text-white">{t(outcomeKey as never)}</p>
+      {amountLine && <p className="mt-1 text-corps text-slate-700 dark:text-slate-300">{amountLine}</p>}
       <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("reasonLabel")}</p>
-        <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-700 dark:text-slate-300">{reason}</p>
+        <p className="mt-1 whitespace-pre-wrap text-aide leading-relaxed text-slate-700 dark:text-slate-300">{reason}</p>
       </div>
       <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
         {t("final")}{" "}

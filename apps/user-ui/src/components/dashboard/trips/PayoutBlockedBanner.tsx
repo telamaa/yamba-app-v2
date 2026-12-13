@@ -34,12 +34,12 @@ export default function PayoutBlockedBanner() {
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-bold text-amber-950 dark:text-amber-100">{t("title", { amount, count: blocked.length })}</div>
-        <p className="mt-0.5 text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">{t("text")}</p>
+        <p className="mt-0.5 text-aide leading-snug text-amber-900/85 dark:text-amber-200/85">{t("text")}</p>
       </div>
       <button
         type="button"
         onClick={() => router.push("/carrier/onboarding")}
-        className="inline-flex min-h-[40px] flex-shrink-0 items-center justify-center rounded-xl bg-mango px-4 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+        className="inline-flex min-h-[40px] flex-shrink-0 items-center justify-center rounded-xl bg-mango px-4 text-aide font-bold text-slate-950 transition-colors hover:bg-mango-hover"
       >
         {t("cta")}
       </button>

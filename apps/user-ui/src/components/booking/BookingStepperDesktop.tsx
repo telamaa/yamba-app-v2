@@ -84,7 +84,7 @@ export default function BookingStepperDesktop({
               </span>
               <span
                 className={[
-                  "text-[13px] transition-colors",
+                  "text-corps transition-colors",
                   isActive
                     ? "font-medium text-slate-900 dark:text-white"
                     : isDone

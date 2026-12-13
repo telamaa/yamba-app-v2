@@ -75,7 +75,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
       </h3>
       <p
         className={`mx-auto mt-1.5 max-w-md leading-relaxed text-slate-600 dark:text-slate-400 ${
-          compact ? "text-xs" : "text-[13px]"
+          compact ? "text-xs" : "text-corps"
         }`}
       >
         {compact
@@ -95,7 +95,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
 
       {confirming ? (
         <div className="mx-auto mt-4 max-w-sm rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-left dark:border-emerald-800 dark:bg-emerald-950/40">
-          <div className="text-[13px] font-semibold text-emerald-950 dark:text-emerald-100">
+          <div className="text-corps font-semibold text-emerald-950 dark:text-emerald-100">
             {t("delivered.confirmCard.inlineTitle")}
           </div>
           <p className="mt-1 text-xs leading-snug text-emerald-900/80 dark:text-emerald-200/80">
@@ -127,7 +127,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
             type="button"
             onClick={() => setConfirming(true)}
             className={`mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-200 dark:hover:bg-emerald-950/40 ${
-              compact ? "min-h-[44px] w-full px-4 text-[13.5px]" : "min-h-[46px] px-6 text-sm"
+              compact ? "min-h-[44px] w-full px-4 text-corpsAppuye" : "min-h-[46px] px-6 text-sm"
             }`}
           >
             <Check size={15} strokeWidth={3} aria-hidden="true" />

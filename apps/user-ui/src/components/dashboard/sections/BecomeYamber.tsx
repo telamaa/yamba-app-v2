@@ -94,7 +94,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
               className={`mb-6 flex items-center gap-3 rounded-xl border p-4 ${banner.bg} ${banner.border}`}
             >
               <banner.icon size={20} className={banner.iconColor} />
-              <span className={`text-[13px] font-medium ${banner.textColor}`}>
+              <span className={`text-corps font-medium ${banner.textColor}`}>
                 {banner.text}
               </span>
             </div>
@@ -147,7 +147,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
                       ? "Configure Stripe pour recevoir tes paiements"
                       : "Configure Stripe to receive payments"}
                   </p>
-                  <p className="mt-1 text-[13px] text-amber-600 dark:text-amber-400">
+                  <p className="mt-1 text-corps text-amber-600 dark:text-amber-400">
                     {isFr
                       ? "Connecte ton compte bancaire via Stripe pour recevoir les paiements des expéditeurs."
                       : "Connect your bank account via Stripe to receive payments from shippers."}
@@ -155,7 +155,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
                   <button
                     type="button"
                     onClick={() => router.push("/carrier/onboarding?step=stripe")}
-                    className="mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
+                    className="mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-corps font-semibold text-white transition-colors hover:opacity-90"
                     style={{ backgroundColor: MANGO.repos }}
                   >
                     <CreditCard size={14} />

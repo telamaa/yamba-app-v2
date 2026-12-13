@@ -77,7 +77,7 @@ export default function MobileFieldFullScreen({
         >
           <ChevronLeft size={22} strokeWidth={2.4} />
         </button>
-        <h2 className="text-[17px] font-semibold text-slate-900 dark:text-white">
+        <h2 className="text-titreDeBloc font-semibold text-slate-900 dark:text-white">
           {title}
         </h2>
       </div>

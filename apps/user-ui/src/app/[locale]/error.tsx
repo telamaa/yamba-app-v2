@@ -67,7 +67,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
         {outdated ? t("outdated") : t("message")}
       </p>
       {inBooking && !outdated && (
-        <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[13px] text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
+        <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-corps text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
           {t("booking")}
         </p>
       )}
@@ -76,14 +76,14 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
         <button
           type="button"
           onClick={() => (outdated ? window.location.reload() : reset())}
-          className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <RefreshCw size={14} aria-hidden />
           {outdated ? t("reload") : t("retry")}
         </button>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-[13px] font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-corps font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         >
           <Home size={14} aria-hidden />
           {t("home")}
@@ -95,7 +95,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs uppercase tracking-wider text-slate-500">{t("referenceLabel")}</div>
-              <code className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{reference}</code>
+              <code className="text-corps font-semibold text-slate-800 dark:text-slate-200">{reference}</code>
             </div>
             <button type="button" onClick={copy} aria-label={t("referenceLabel")} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
               {copied ? <Check size={13} /> : <Copy size={13} />}

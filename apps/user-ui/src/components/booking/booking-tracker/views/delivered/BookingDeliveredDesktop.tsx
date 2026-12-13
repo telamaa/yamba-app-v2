@@ -58,10 +58,10 @@ export default function BookingDeliveredDesktop({ booking, onCloseAction, onConf
             <CheckIcon />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-emerald-950 dark:text-emerald-100 sm:text-[15px]">
+            <div className="text-sm font-semibold text-emerald-950 dark:text-emerald-100 sm:text-intertitre">
               {t("delivered.banner.title", { recipientFirstName })}
             </div>
-            <div className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-300 sm:text-[13px]">
+            <div className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-300 sm:text-corps">
               {t("delivered.banner.subtitle", {
                 when: whenStr,
                 carrierFirstName,

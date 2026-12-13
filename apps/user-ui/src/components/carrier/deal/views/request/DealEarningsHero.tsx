@@ -34,7 +34,7 @@ export default function DealEarningsHero({
           </div>
         </div>
         <div className="flex items-baseline gap-0.5">
-          <span className="text-[26px] font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
+          <span className="text-titreDePage font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
             {formatAmount(netForCarrier, locale)}
           </span>
           <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">

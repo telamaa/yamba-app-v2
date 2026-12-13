@@ -138,7 +138,7 @@ export default function PasswordStrengthIndicator({
           </span>
         </div>
         <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+          className={`rounded-full px-2 py-0.5 text-puce font-bold ${
             score >= 7
               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
               : score >= 5

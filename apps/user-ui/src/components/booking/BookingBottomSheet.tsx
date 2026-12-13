@@ -135,7 +135,7 @@ export default function BookingBottomSheet({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
+            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-mention text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}
@@ -180,7 +180,7 @@ export default function BookingBottomSheet({
           type="button"
           onClick={onCtaPrimaryAction}
           disabled={ctaPrimaryDisabled}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg py-3.5 text-[15px] font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg py-3.5 text-intertitre font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           style={{ backgroundColor: ctaPrimaryDisabled ? "#A8A8A2" : MANGO.repos }}
         >
           {ctaIsLock && <Lock size={14} />}
@@ -191,7 +191,7 @@ export default function BookingBottomSheet({
           <button
             type="button"
             onClick={onBackAction}
-            className="mt-1 w-full p-2 text-center text-[13px] text-slate-500 dark:text-slate-400"
+            className="mt-1 w-full p-2 text-center text-corps text-slate-500 dark:text-slate-400"
           >
             {t("previousStep")}
           </button>

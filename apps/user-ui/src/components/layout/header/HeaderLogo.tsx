@@ -19,7 +19,7 @@ type Props = {
  */
 export default function HeaderLogo({ compact = false, mobile = false }: Props) {
   const symbolSize = compact ? 28 : mobile ? 26 : 32;
-  const labelSize = mobile ? "text-[15px]" : "text-xl";
+  const labelSize = mobile ? "text-intertitre" : "text-xl";
   /**
    * **R33.8 / D298 — « BETA » EST UNE EXCEPTION AU PLANCHER, PAS UNE DISPENSE
    * DE LISIBILITÉ.**
@@ -32,7 +32,7 @@ export default function HeaderLogo({ compact = false, mobile = false }: Props) {
    * qu'elle portait **déjà** sur grand écran : *on ne choisit pas un nombre, on
    * reprend celui qui était jugé acceptable là où quelqu'un l'avait regardé.*
    */
-  const betaSize = "text-[10px]";
+  const betaSize = "text-puce";
 
   return (
     <Link href="/" className="flex items-center gap-2 md:gap-2.5" aria-label="Yamba">

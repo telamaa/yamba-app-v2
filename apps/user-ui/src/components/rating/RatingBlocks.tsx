@@ -74,7 +74,7 @@ export function RatingBanner({
         <div
           className={
             "font-semibold text-amber-950 dark:text-amber-100 " +
-            (variant === "inset" ? "text-sm sm:text-[15px]" : "text-[13px]")
+            (variant === "inset" ? "text-sm sm:text-intertitre" : "text-corps")
           }
         >
           {title}
@@ -83,7 +83,7 @@ export function RatingBanner({
           className={
             "text-amber-800 dark:text-amber-300 " +
             (variant === "inset"
-              ? "mt-0.5 text-xs sm:text-[13px]"
+              ? "mt-0.5 text-xs sm:text-corps"
               : "text-xs")
           }
         >
@@ -113,7 +113,7 @@ export function RatingPersonCard({
     : "linear-gradient(135deg, #1D9E75, #5DCAA5)";
 
   const avatarSize = compact
-    ? "h-14 w-14 text-[17px]"
+    ? "h-14 w-14 text-titreDeBloc"
     : "h-16 w-16 text-xl";
 
   return (
@@ -136,7 +136,7 @@ export function RatingPersonCard({
       <div
         className={
           "font-semibold text-slate-900 dark:text-white " +
-          (compact ? "text-[15px]" : "text-base")
+          (compact ? "text-intertitre" : "text-base")
         }
       >
         {person.firstName} {person.lastInitial}.
@@ -226,11 +226,11 @@ export function RatingPersonDealCard({ context }: { context: RatingContext }) {
 
       {/* Deal fusionné */}
       <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
-        <div className="flex items-center justify-between text-[12.5px]">
+        <div className="flex items-center justify-between text-aide">
           <span className="text-slate-600 dark:text-slate-400">
             {context.originCity} → {context.destinationCity}
           </span>
-          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-mention font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
             {t("sidebar.completedBadge")}
           </span>
         </div>
@@ -280,7 +280,7 @@ export function RatingPublishCard({
           type="button"
           onClick={onPublishAction}
           disabled={!canPublish || isSubmitting}
-          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-corpsAppuye font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
         >
           <Send size={14} aria-hidden="true" />
           {isSubmitting ? t("cta.publishing") : t("cta.publish")}
@@ -294,7 +294,7 @@ export function RatingPublishCard({
           type="button"
           onClick={onLaterAction}
           disabled={isSubmitting}
-          className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl text-[12.5px] font-semibold text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-50 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl text-aide font-semibold text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-50 dark:text-slate-400 dark:hover:text-white"
         >
           {t("cta.later")}
         </button>

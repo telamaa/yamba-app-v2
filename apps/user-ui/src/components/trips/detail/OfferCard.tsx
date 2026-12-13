@@ -99,7 +99,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
             {notEnough ? t("offer.estimateLabel") : weightKg ? t("offer.estimateLabelFromSearch", { kg }) : t("offer.estimateLabel2", { kg })}
           </div>
           {notEnough ? (
-            <div className="mt-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300">{t("offer.notEnough", { kg })}</div>
+            <div className="mt-1 text-corps font-semibold text-slate-600 dark:text-slate-300">{t("offer.notEnough", { kg })}</div>
           ) : (
             <>
               <div className="mt-1 text-lg font-bold tabular-nums leading-tight text-slate-900 dark:text-white">

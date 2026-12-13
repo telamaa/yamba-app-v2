@@ -54,11 +54,11 @@ export default function DealShipperCard({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-900 dark:text-white md:text-[15px]">
+              <span className="text-sm font-medium text-slate-900 dark:text-white md:text-intertitre">
                 {shipper.firstName} {shipper.lastInitial}.
               </span>
               {shipper.isVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-puce font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
                   <BadgeCheck size={11} />
                   {t("shipperCard.verifiedBadge")}
                 </span>

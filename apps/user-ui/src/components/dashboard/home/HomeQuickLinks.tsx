@@ -38,7 +38,7 @@ export default function HomeQuickLinks() {
           <Link
             key={href}
             href={href}
-            className="flex items-center gap-2.5 rounded-lg bg-white px-4 py-3 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60"
+            className="flex items-center gap-2.5 rounded-lg bg-white px-4 py-3 text-corps font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60"
           >
             <Icon size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
             <span className="truncate">{label}</span>

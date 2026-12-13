@@ -90,7 +90,7 @@ type FormFieldProps = {
 export function FormField({ label, hint, error, children, badge }: FormFieldProps) {
   return (
     <div className="mb-4">
-      <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-slate-600 dark:text-slate-300">
+      <label className="mb-1.5 flex items-center gap-1.5 text-corps font-medium text-slate-600 dark:text-slate-300">
         <span>{label}</span>
         {badge}
       </label>
@@ -146,7 +146,7 @@ export function InfoTooltip({ content }: { content: string }) {
           ne dépasse jamais sa largeur : aucune position ne peut la tronquer. */}
       <span
         role="tooltip"
-        className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 w-[min(16rem,100%)] rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-normal leading-[1.5] text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-slate-100 dark:text-slate-900"
+        className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 w-[min(16rem,100%)] rounded-md bg-slate-900 px-2.5 py-1.5 text-mention font-normal leading-[1.5] text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-slate-100 dark:text-slate-900"
       >
         {content}
       </span>
@@ -186,7 +186,7 @@ export function FormInput({
       inputMode={inputMode}
       autoComplete={autoComplete}
       className={[
-        "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+        "w-full rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
           ? "border-mango"
           : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -213,7 +213,7 @@ export function FormSelect<T extends string>({
       value={value}
       onChange={(e) => onChangeAction(e.target.value as T)}
       className={[
-        "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+        "w-full rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
           ? "border-mango"
           : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -250,7 +250,7 @@ export function FormTextarea({
       placeholder={placeholder}
       rows={rows}
       className={[
-        "w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
+        "w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-corps text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
           ? "border-mango"
           : "border-slate-200 focus:border-mango dark:border-slate-700",
@@ -276,14 +276,14 @@ export function TipBlock({ icon, title, items, ordered, extraLink }: TipBlockPro
   return (
     <div className="mb-5 rounded-lg p-4" style={{ backgroundColor: TIP_BG }}>
       <div
-        className="mb-2.5 flex items-center gap-2 text-[13px] font-medium"
+        className="mb-2.5 flex items-center gap-2 text-corps font-medium"
         style={{ color: TIP_TITLE }}
       >
         {icon}
         <span>{title}</span>
       </div>
       <ListTag
-        className="m-0 list-disc pl-5 text-[13px] leading-[1.7]"
+        className="m-0 list-disc pl-5 text-corps leading-[1.7]"
         style={{ color: TIP_TEXT, listStyleType: ordered ? "decimal" : "disc" }}
       >
         {items.map((item, i) => (
@@ -346,7 +346,7 @@ export function CharterBlock({
           <ShieldCheck size={18} />
         </div>
         <div>
-          <div className="text-[15px] font-medium text-[#633806] dark:text-mango-on-dark">
+          <div className="text-intertitre font-medium text-[#633806] dark:text-mango-on-dark">
             {title}
           </div>
           <div className="mt-0.5 text-xs text-mango-on-tint dark:text-slate-400">
@@ -354,7 +354,7 @@ export function CharterBlock({
           </div>
         </div>
       </div>
-      <div className="text-[13px] leading-[1.65] text-mango-on-tint dark:text-slate-200">
+      <div className="text-corps leading-[1.65] text-mango-on-tint dark:text-slate-200">
         <p className="mb-2">{intro}</p>
         <ul className="mb-2 list-disc pl-5">
           {items.map((item, i) => (
@@ -520,7 +520,7 @@ export function InsuranceOption({
           </span>
           <span
             className={[
-              "shrink-0 whitespace-nowrap text-[13px] font-semibold",
+              "shrink-0 whitespace-nowrap text-corps font-semibold",
               priceVariant === "free"
                 ? "text-slate-500 dark:text-slate-400"
                 : "text-teal-700 dark:text-teal-400",
@@ -614,7 +614,7 @@ export function LocationOption({
       <span className="min-w-0 flex-1">
         <span
           className={[
-            "block truncate text-[13.5px]",
+            "block truncate text-corpsAppuye",
             selected
               ? "font-semibold text-slate-900 dark:text-white"
               : "font-medium text-slate-700 dark:text-slate-300",
@@ -677,7 +677,7 @@ type LocationDisplayProps = {
 /** Le Voyageur n'a pas précisé de lieu : la réservation reste possible, le lieu se convient au fil. */
 export function LocationMissing({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2.5 py-2.5 text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+    <div className="flex items-start gap-2.5 py-2.5 text-aide leading-relaxed text-slate-500 dark:text-slate-400">
       <MapPin size={16} className="mt-0.5 flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <span>{text}</span>
     </div>
@@ -695,7 +695,7 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-4 dark:border-slate-800">
       <Icon size={17} strokeWidth={1.75} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
+        <div className="truncate text-corpsAppuye font-medium text-slate-800 dark:text-slate-100">
           {location.label}
         </div>
         {location.subLabel && (
@@ -771,7 +771,7 @@ export function PhotoSlot({
           </div>
         )}
         {photo.label && (
-          <div className="absolute bottom-1.5 left-1.5 right-1.5 rounded bg-black/55 px-1.5 py-0.5 text-center text-[10px] font-medium">
+          <div className="absolute bottom-1.5 left-1.5 right-1.5 rounded bg-black/55 px-1.5 py-0.5 text-center text-puce font-medium">
             {photo.label}
           </div>
         )}

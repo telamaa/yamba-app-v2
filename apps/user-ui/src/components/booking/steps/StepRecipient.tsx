@@ -44,10 +44,10 @@ export default function StepRecipient({
 
   return (
     <div className="px-4 py-5 md:px-0 md:py-0">
-      <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">
+      <h1 className="mb-1.5 text-titreDEcran font-medium tracking-tight md:text-grandTitre">
         {t("step2.title")}
       </h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
+      <p className="mb-5 text-corps text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
         {t("step2.subtitle")}
       </p>
 
@@ -76,7 +76,7 @@ export default function StepRecipient({
                 value={draft.recipient.phonePrefix}
                 onChange={(e) => setRecipient({ phonePrefix: e.target.value })}
                 aria-label={t("step2.form.phonePrefix")}
-                className="h-11 w-[9.5rem] shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-900 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-11 w-[9.5rem] shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-corps text-slate-900 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 {PHONE_PREFIXES.map((c) => (
                   <option key={c.code} value={c.prefix}>
@@ -147,7 +147,7 @@ export default function StepRecipient({
           Même repliable que les « règles d'or » de l'étape 1 : un `<details>`
           natif, donc gratuit au clavier et pour un lecteur d'écran. */}
       <details className="group mt-5 border-t border-slate-200 pt-3 dark:border-slate-800">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-corps font-medium text-slate-700 dark:text-slate-200">
           <Lightbulb size={15} className="flex-shrink-0 text-teal-700" />
           <span className="flex-1">{t("step2.deliveryFlow.title")}</span>
           <ChevronDown
@@ -155,7 +155,7 @@ export default function StepRecipient({
             className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
           />
         </summary>
-        <ul className="mt-2.5 list-disc space-y-1 pl-10 text-[12.5px] leading-[1.7] text-slate-600 dark:text-slate-300">
+        <ul className="mt-2.5 list-disc space-y-1 pl-10 text-aide leading-[1.7] text-slate-600 dark:text-slate-300">
           {deliveryFlow.map((item, i) => (
             <li key={i}>
               <RenderBoldText text={item} />

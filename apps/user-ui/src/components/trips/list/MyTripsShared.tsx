@@ -105,7 +105,7 @@ export function OnboardingBanner({
     <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-500/10">
       <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-amber-700" />
       <div className="flex-1">
-        <p className="text-[13px] font-medium text-amber-800 dark:text-amber-300">
+        <p className="text-corps font-medium text-amber-800 dark:text-amber-300">
           {t("banner.title", { count: draftCount })}
         </p>
         <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">
@@ -215,7 +215,7 @@ export function ActionMenu({
                       setOpen(false);
                       onAction(a.key, trip);
                     }}
-                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors ${
+                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-corps transition-colors ${
                       a.danger
                         ? "text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                         : isHighlight
@@ -272,10 +272,10 @@ export function ConfirmModal({
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10">
             <AlertTriangle size={20} />
           </div>
-          <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-intertitre font-semibold text-slate-900 dark:text-white">
             {title}
           </h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-1.5 text-corps leading-relaxed text-slate-500 dark:text-slate-400">
             {message}
           </p>
         </div>
@@ -284,7 +284,7 @@ export function ConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="flex-1 rounded-lg border border-slate-200 py-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex-1 rounded-lg border border-slate-200 py-2.5 text-corps font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {t("modals.goBack")}
           </button>
@@ -292,7 +292,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 py-2.5 text-corps font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
           >
             {isLoading && <Loader2 size={14} className="animate-spin" />}
             {confirmLabel}

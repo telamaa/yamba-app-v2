@@ -20520,3 +20520,47 @@ produit — avec les chiffres en main.
 | 3 | écrire `text-[12px]` dans un composant | **refusé par une fiche** : le jeton existe |
 | 4 | écrire `text-[21px]` | **refusé** : valeur nouvelle hors échelle |
 | 5 | remplacer `text-[26px]` par `text-2xl` | **accepté** : la dette décroît |
+
+---
+
+# R40.2 / D313 — Les tailles du site portent le nom de ce qu'elles servent
+
+> PR **#à venir** · 13/12/2026 · registre **D313**
+
+## Le besoin
+
+R40 avait laissé **808 tailles écrites en dur** sur 15 valeurs, et posé la question : faut-il les
+réduire ? La mesure a répondu autrement — **ces valeurs viennent du mockup de référence du produit**,
+demi-unités comprises. Elles n'étaient donc pas fausses : elles étaient **anonymes**.
+
+## Les règles
+
+- **RG-313.1** — **Chaque taille du site porte le nom de ce qu'elle sert** : `corps` (le texte
+  courant), `aide`, `mention`, `puce`, `intertitre`, les quatre titres, et le `code` de livraison.
+- **RG-313.2** — **Aucune taille ne s'écrit en pixels** dans un composant. Le littéral n'existe plus
+  que dans le module qui déclare les rôles.
+- **RG-313.3** — **Une fiche qui lit une taille lit l'échelle**, pas une orthographe : littéral, pas
+  de l'outil ou rôle nommé sont équivalents pour elle.
+- **RG-313.4** — **Aucun pixel ne bouge** dans ce lot, et aucune règle métier n'est touchée.
+
+## Ce qui ne change pas
+
+**Rien, à l'œil.** L'empreinte des tailles rendues est identique avant et après, sur quatre écrans et
+deux largeurs. Le corps du site reste à 13 px, le code de livraison garde ses cinq tailles.
+
+## Ce qui devient visible, et qu'il te reste à arbitrer
+
+- le **corps** (13 px) et le **corps appuyé** (13,5 px) diffèrent d'un **demi-pixel** ;
+- l'**aide** (12,5) et la **mention** (11) servent deux rôles voisins ;
+- le **code de livraison** occupe **cinq** tailles.
+
+Fusionner deux rôles ne coûte désormais qu'**une constante**.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | n'importe quel écran, avant / après | **exactement les mêmes tailles rendues** |
+| 2 | lire un composant | la taille se **nomme** (`text-corps`), elle ne se chiffre plus |
+| 3 | écrire `text-[13px]` | **refusé par une fiche** : le rôle existe |
+| 4 | changer `corps` de 13 à 14 px dans le module | **tout le site suit**, et une fiche le dit |

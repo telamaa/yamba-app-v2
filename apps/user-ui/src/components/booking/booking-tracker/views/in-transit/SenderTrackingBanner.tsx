@@ -128,7 +128,7 @@ export default function SenderTrackingBanner({
         <div
           className={
             "font-semibold text-teal-950 dark:text-teal-100 " +
-            (variant === "flush" ? "text-[13px]" : "text-sm sm:text-[15px]")
+            (variant === "flush" ? "text-corps" : "text-sm sm:text-intertitre")
           }
         >
           {title}
@@ -136,7 +136,7 @@ export default function SenderTrackingBanner({
         <div
           className={
             "text-teal-800 dark:text-teal-300 " +
-            (variant === "flush" ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]")
+            (variant === "flush" ? "text-xs" : "mt-0.5 text-xs sm:text-corps")
           }
         >
           {sub}

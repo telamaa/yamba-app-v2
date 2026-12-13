@@ -253,11 +253,11 @@ export default function TripPublicPreview({
         {/* Row 2 (PER_KG) : prix au kilo + capacité + familles refusées */}
         {typeof draft.pricePerKg === "number" && draft.pricePerKg > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango-on-tint dark:text-mango-on-dark">
+            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-mention font-bold text-mango-on-tint dark:text-mango-on-dark">
               {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
-              <span className="inline-flex items-center rounded-full bg-teal-700/10 px-2 py-0.5 text-[10px] font-medium text-teal-700">
+              <span className="inline-flex items-center rounded-full bg-teal-700/10 px-2 py-0.5 text-puce font-medium text-teal-700">
                 {copy.availableKg(draft.capacityKg)}
               </span>
             )}
@@ -267,7 +267,7 @@ export default function TripPublicPreview({
               return (
                 <span
                   key={f.key}
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-puce font-medium ${
                     refused
                       ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                       : "bg-mango/[0.12] text-slate-900 dark:text-mango-on-dark"
@@ -291,7 +291,7 @@ export default function TripPublicPreview({
               return (
                 <span
                   key={catKey}
-                  className="inline-flex items-center gap-1 rounded-full bg-teal-700/10 px-2 py-0.5 text-[10px] font-medium text-teal-700"
+                  className="inline-flex items-center gap-1 rounded-full bg-teal-700/10 px-2 py-0.5 text-puce font-medium text-teal-700"
                 >
                   {opt.label}
                   {price && <span>{price}</span>}

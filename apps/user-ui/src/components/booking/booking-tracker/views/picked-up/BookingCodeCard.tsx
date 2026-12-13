@@ -100,7 +100,7 @@ export default function BookingCodeCard({
       <div className="mt-2 flex items-center justify-center gap-3 sm:gap-4">
         <div
           className={`font-black tabular-nums tracking-[0.12em] text-amber-950 dark:text-amber-50 ${
-            compact ? "text-[38px]" : "text-[44px] sm:text-[52px]"
+            compact ? "text-codeGrand" : "text-codeTresGrand sm:text-codeEnorme"
           }`}
           aria-label={code.split("").join(" ")}
         >
@@ -148,7 +148,7 @@ export default function BookingCodeCard({
       {/* Confirmation inline de régénération */}
       {confirmingRegen ? (
         <div className="mx-auto mt-3 max-w-md rounded-xl border border-amber-300 bg-white p-3.5 dark:border-amber-800 dark:bg-amber-950/60">
-          <div className="text-[13px] font-semibold text-amber-950 dark:text-amber-100">
+          <div className="text-corps font-semibold text-amber-950 dark:text-amber-100">
             {t("pickedUp.code.confirmTitle")}
           </div>
           <p className="mt-1 text-xs leading-snug text-amber-900/80 dark:text-amber-200/80">

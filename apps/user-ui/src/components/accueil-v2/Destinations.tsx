@@ -101,7 +101,7 @@ export default function Destinations() {
   return (
     <section className="bg-white py-12 dark:bg-slate-950 md:py-14">
       <div className="mx-auto max-w-5xl px-4 text-center">
-        <h2 className="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
+        <h2 className="text-grandTitre font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
           {vue.etat === 'vide' ? t("vide") : t("titre")}
         </h2>
 
@@ -123,7 +123,7 @@ export default function Destinations() {
           </Link>
         ) : (
           <>
-            <p className="mt-2 text-[13px] text-slate-600 dark:text-slate-400">{t("sousTitre")}</p>
+            <p className="mt-2 text-corps text-slate-600 dark:text-slate-400">{t("sousTitre")}</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               {vue.corridors.map((c) => (
                 <button

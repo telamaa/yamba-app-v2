@@ -238,7 +238,7 @@ export default function MobileSmartDatePicker({
                 type="button"
                 onClick={() => handleFlexChipClick(ft)}
                 className={[
-                  "rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors",
+                  "rounded-full border px-4 py-2 text-corps font-semibold transition-colors",
                   active
                     ? "border-mango bg-mango text-slate-950"
                     : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300",
@@ -264,7 +264,7 @@ export default function MobileSmartDatePicker({
         >
           <ChevronLeft size={18} strokeWidth={2.5} />
         </button>
-        <div className="text-[15px] font-semibold text-slate-900 dark:text-white">
+        <div className="text-intertitre font-semibold text-slate-900 dark:text-white">
           {capitalizeFirst(
             format.dateTime(displayMonth, { month: "long", year: "numeric" }),
             localeTag
@@ -313,7 +313,7 @@ export default function MobileSmartDatePicker({
           week: "grid grid-cols-7 gap-1 mt-1",
           day: "flex h-11 items-center justify-center p-0",
           day_button:
-            "h-11 w-11 rounded-xl text-[15px] font-medium text-slate-800 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors",
+            "h-11 w-11 rounded-xl text-intertitre font-medium text-slate-800 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors",
           selected:
             "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
           today:

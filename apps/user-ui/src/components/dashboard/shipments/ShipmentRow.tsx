@@ -382,7 +382,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
       {/* Route + sous-titre */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
+          <span className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
             {item.originCity}
             <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
             {item.destinationCity}

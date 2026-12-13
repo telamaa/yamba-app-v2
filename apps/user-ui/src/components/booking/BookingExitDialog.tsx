@@ -68,7 +68,7 @@ export default function BookingExitDialog({
         <div className="mb-1.5 flex items-start justify-between gap-3">
           <h2
             id="booking-exit-title"
-            className="text-[17px] font-semibold text-slate-900 dark:text-white"
+            className="text-titreDeBloc font-semibold text-slate-900 dark:text-white"
           >
             {t("title")}
           </h2>
@@ -81,7 +81,7 @@ export default function BookingExitDialog({
             <X size={18} />
           </button>
         </div>
-        <p className="mb-4 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="mb-4 text-corpsAppuye leading-relaxed text-slate-600 dark:text-slate-300">
           {t("body")}
         </p>
 
@@ -94,7 +94,7 @@ export default function BookingExitDialog({
               className="mt-0.5 h-4 w-4 flex-shrink-0 accent-mango"
             />
             <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-800 dark:text-slate-100">
+              <span className="flex items-center gap-1.5 text-corps font-medium text-slate-800 dark:text-slate-100">
                 <Heart size={13} className="flex-shrink-0 text-mango-deep" />
                 {t("favorite")}
               </span>
@@ -104,7 +104,7 @@ export default function BookingExitDialog({
             </span>
           </label>
         ) : (
-          <p className="mb-4 flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+          <p className="mb-4 flex items-center gap-1.5 text-aide text-slate-500 dark:text-slate-400">
             <Heart size={13} className="flex-shrink-0 text-mango-deep" fill={MANGO.repos} />
             {t("favoriteAlready")}
           </p>

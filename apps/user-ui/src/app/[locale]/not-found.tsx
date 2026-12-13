@@ -20,15 +20,15 @@ export default async function LocaleNotFound() {
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("title")}</h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t("message")}</p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Link href="/search" className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover">
+        <Link href="/search" className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover">
           <Compass size={14} aria-hidden />
           {t("search")}
         </Link>
-        <Link href="/trips/create" className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-[13px] font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+        <Link href="/trips/create" className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-corps font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
           <PlusCircle size={14} aria-hidden />
           {t("publish")}
         </Link>
-        <Link href="/" className="inline-flex items-center px-2 py-2.5 text-[13px] font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400">
+        <Link href="/" className="inline-flex items-center px-2 py-2.5 text-corps font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400">
           {t("home")}
         </Link>
       </div>

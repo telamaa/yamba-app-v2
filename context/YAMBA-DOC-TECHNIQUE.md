@@ -49928,3 +49928,112 @@ export function tailleEnPx(classes: string): number | null  // text-[13px] OU te
 | fiches | user-ui **1 407 → 1 416** (85 → **86** suites) |
 | contre-essais | **6** : 5 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R40.2 / D313 — L'échelle descend du mockup : on la nomme, et plus un seul littéral ne subsiste
+
+> PR **#à venir** · branche `fix/r40-2-l-echelle-nommee` · 13/12/2026
+> Registre : **D313** (gravée AVANT le code, `cac26e7d`).
+
+## La mesure a changé la question
+
+J'allais soumettre un arbitrage : « faut-il ramener `13 px` à `text-sm` ? ». Avant de poser la
+question, j'ai cherché si quelqu'un avait déjà dessiné l'échelle. **Oui** :
+
+```
+context/mockup-pricing-yamba.html → 9.5  10.5  11  11.5  12  12.5  13  13.5  14  15  16  19  24
+```
+
+**Les demi-unités du site viennent de la référence de design que ce dépôt suit.**
+
+> *Avant de proposer de réduire une échelle, chercher si quelqu'un l'a dessinée.*
+
+## Les quinze valeurs ont un rôle, et il se relève
+
+| px | emplois | rôle, relevé balise par balise |
+|---|---|---|
+| 10 | 39 | **puce** — pastilles, indices, numéros d'étape |
+| 11 | 35 | **mention** — mentions d'aide, indices d'un devis |
+| 12,5 | **140** | **aide** — aides et lignes secondaires |
+| 13 | **401** | **corps** — boutons, liens, paragraphes : *le corps du site* |
+| 13,5 | 49 | **corpsAppuye** — libellés de lieu |
+| 15 | 86 | **intertitre** — sous-titres, jalons, prix |
+| 17 · 19 · 22 · 26 | 16 · 12 · 19 · 5 | **titreDeBloc** `<h3>` · **titreDEcran** · **grandTitre** `<h2>` · **titreDePage** `<h1>` |
+| 28 · 32 · 38 · 44 · 52 | 2 · 2 · 1 · 1 · 1 | **le code de livraison**, lu à distance (D43) |
+
+> *Un rôle ne s'invente pas, il se relève.*
+
+## Et ce lot ne déplace aucun pixel — c'est ce qui le rend légitime sans arbitrage
+
+**809 littéraux → jetons nommés, dans 229 fichiers.** Les rôles sont déclarés dans
+`lib/texte/echelle-des-tailles.ts` et la configuration de Tailwind les **importe** — exactement ce
+que **D185** a fait pour la couleur (`charte-de-couleurs.ts` → `bg-mango`).
+
+**Preuve, par l'empreinte des tailles** (D312), sur 4 écrans × 2 largeurs :
+
+```
+diff avant après → IDENTIQUES — aucun pixel n'a bougé
+```
+
+> *Nommer n'est pas changer ; et nommer est ce qui rend un changement possible ensuite.*
+
+## Et l'adoption a cassé huit fiches — la vraie matière du lot
+
+| ce qui a rougi | pourquoi |
+|---|---|
+| les **six** fiches du plancher | `taillesSousLePlancher` cherchait `text-[Npx]` : plus un seul n'existe |
+| « BETA » et le libellé d'étape | elles épinglaient `'const betaSize = "text-[10px]"'` — **l'orthographe**, pas la valeur |
+| la fiche de D127 (deux fois) | son énumération listait les pas de Tailwind, pas les **rôles** |
+
+Le remède n'est pas de renoncer aux jetons, c'est **un lecteur unique** :
+
+```ts
+export const TAILLES_CONNUES = { ...PAS_DE_TAILWIND, ...rôles };     // les trois écritures
+export const MOTIF_DE_TAILLE = () => new RegExp(`text-(?:\\[(\\d+(?:\\.\\d+)?)px\\]|(${noms}))(?![\\w-])`, "g");
+export function tailleEnPx(classes: string): number | null            // littéral, pas, ou rôle
+```
+
+…que le plancher, le contraste et la fiche de D127 **consomment** au lieu de le recopier.
+
+> *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre — et c'est la garde qui
+> doit apprendre, pas le code qui doit renoncer.*
+
+**Et le contre-essai ④ le prouve** : retirer les rôles du lecteur unique rougit **13 fiches** dans
+trois fichiers. C'est lui qui porte l'édifice.
+
+## Et l'inventaire devient un invariant, pour la deuxième fois en deux lots
+
+La carte gelée de D312 (15 valeurs, 808 occurrences, « aucune valeur n'en gagne ») était l'outil
+d'une dette **qui décroît**. Elle est éteinte, donc la garde tient en une phrase :
+
+> *Aucune taille de texte du site ne s'écrit en littéral ; toutes sont des pas de l'échelle ou des
+> rôles nommés.*
+
+Et c'est la fiche **« aucune valeur du recensement n'est déjà réglée »** (D297) qui a **obligé** à ce
+changement de forme : elle refusait de rester verte avec un recensement périmé. *Un inventaire se
+périme ; un invariant se vérifie.*
+
+## Ce que la nomination rend visible — et qui reste à arbitrer (R40.3)
+
+- **`corps` 13 et `corpsAppuye` 13,5 sont à un demi-pixel** l'un de l'autre ;
+- **`aide` 12,5 et `mention` 11** pour deux rôles voisins ;
+- **cinq pas pour un seul code de livraison** (28 → 52).
+
+> *Une échelle à quinze pas dont deux diffèrent d'un demi-pixel n'est pas une échelle, c'est une
+> collection — mais on ne le voit qu'une fois les pas nommés.* Fusionner deux rôles ne coûte
+> désormais qu'**une constante**, et une fiche épingle les trois anomalies pour qu'elles ne se
+> perdent pas.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux de taille dans le code d'écran | **809 → 0** |
+| rôles nommés, relevés par l'usage | **15** |
+| fichiers touchés | **229** |
+| pixels déplacés | **0** — empreinte identique sur 8 couples écran/largeur |
+| fiches réparées pour lire l'échelle | **8**, dans **3** fichiers |
+| fiches | user-ui **1 416 → 1 415** (86 suites) — l'inventaire devient un invariant |
+| contre-essais | **5** : 4 rouges (dont un à **13 fiches**), **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

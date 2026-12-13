@@ -168,7 +168,7 @@ export default function FollowSidebar({ user }: Props) {
                 <MessageCircle size={13} />
                 {t("chatWith", { firstName: user.firstName })}
               </button>
-              <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+              <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-puce font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 <Sparkles size={8} />
                 {t("comingSoon")}
               </span>
@@ -220,7 +220,7 @@ export default function FollowSidebar({ user }: Props) {
            pas une lacune : le serveur ne le sert à personne (BLO-02). */}
       {relation === "bloque-par-moi" && (
         <div className="rounded-2xl border border-red-200 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-500/10">
-          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-red-800 dark:text-red-300">
+          <p className="flex items-center gap-1.5 text-aide font-semibold text-red-800 dark:text-red-300">
             <Ban size={13} />
             {tBlocage("etatBloque")}
           </p>

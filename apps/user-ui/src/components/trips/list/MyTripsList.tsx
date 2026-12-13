@@ -210,7 +210,7 @@ function TripRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
           <VilleEtPays ville={from} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
           <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
           <VilleEtPays ville={to} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
@@ -550,7 +550,7 @@ export default function MyTripsList() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-3 text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+          className="mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark"
           
         >
           {t("list.retry")}
@@ -623,7 +623,7 @@ export default function MyTripsList() {
             {t("title")}
           </h1>
           {totalCount > 0 && (
-            <p className="mt-0.5 truncate text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 truncate text-corps text-slate-500 dark:text-slate-400">
               {t("list.subtitle", {
                 actions: actions.length,
                 upcoming: grouped.upcoming.length,
@@ -634,7 +634,7 @@ export default function MyTripsList() {
         <button
           type="button"
           onClick={() => router.push("/trips/create")}
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-medium text-slate-900 transition-[filter] hover:brightness-95"
+          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-corps font-medium text-slate-900 transition-[filter] hover:brightness-95"
           style={{ backgroundColor: MANGO.repos }}
         >
           <Plus size={15} strokeWidth={2.5} />
@@ -674,16 +674,16 @@ export default function MyTripsList() {
             size={40}
             className="mx-auto text-slate-600 dark:text-slate-300"
           />
-          <p className="mt-3 text-[15px] font-medium text-slate-900 dark:text-white">
+          <p className="mt-3 text-intertitre font-medium text-slate-900 dark:text-white">
             {t("empty.title")}
           </p>
-          <p className="mx-auto mt-1 max-w-[300px] text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mx-auto mt-1 max-w-[300px] text-corps text-slate-500 dark:text-slate-400">
             {t("empty.subtitle")}
           </p>
           <button
             type="button"
             onClick={() => router.push("/trips/create")}
-            className="mt-4 rounded-lg px-5 py-2 text-[13px] font-medium text-slate-900"
+            className="mt-4 rounded-lg px-5 py-2 text-corps font-medium text-slate-900"
             style={{ backgroundColor: MANGO.repos }}
           >
             {t("empty.cta")}

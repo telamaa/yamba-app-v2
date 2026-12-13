@@ -47,7 +47,7 @@ export default function DealCarrierCharter({
     <div
       className={`rounded-2xl border-2 bg-amber-50 p-4 transition-colors dark:bg-amber-950/30 ${borderColor}`}
     >
-      <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-amber-900 dark:text-amber-200">
+      <div className="mb-1 flex items-center gap-2 text-corps font-semibold text-amber-900 dark:text-amber-200">
         <ScrollText size={16} className="text-amber-700 dark:text-amber-400" />
         <span>{t("charter.title")}</span>
       </div>
@@ -55,7 +55,7 @@ export default function DealCarrierCharter({
         {t("charter.subtitle")}
       </p>
 
-      <p className="mb-2 text-[13px] font-medium text-amber-900 dark:text-amber-100">
+      <p className="mb-2 text-corps font-medium text-amber-900 dark:text-amber-100">
         {t("charter.intro")}
       </p>
 
@@ -63,7 +63,7 @@ export default function DealCarrierCharter({
         {engagements.map((engagement, i) => (
           <li
             key={i}
-            className="flex items-start gap-2 text-[13px] leading-relaxed text-amber-900/90 dark:text-amber-200/90"
+            className="flex items-start gap-2 text-corps leading-relaxed text-amber-900/90 dark:text-amber-200/90"
           >
             <span className="mt-1.5 inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-700 dark:bg-amber-400" />
             <span>{parseBold(engagement)}</span>
@@ -85,7 +85,7 @@ export default function DealCarrierCharter({
         >
           {accepted && <Check size={13} className="text-white" strokeWidth={3} />}
         </span>
-        <span className="flex-1 text-[13px] leading-snug text-amber-900 dark:text-amber-100">
+        <span className="flex-1 text-corps leading-snug text-amber-900 dark:text-amber-100">
           {t("charter.acceptTitle")}
         </span>
         <input

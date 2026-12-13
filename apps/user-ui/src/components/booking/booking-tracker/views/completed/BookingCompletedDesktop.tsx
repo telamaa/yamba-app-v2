@@ -38,7 +38,7 @@ export default function BookingCompletedDesktop({ booking, onCloseAction }: Prop
             <button
               type="button"
               onClick={onCloseAction}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-mango px-6 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-mango px-6 py-2.5 text-corps font-bold text-slate-950 hover:bg-mango-hover"
             >
               {t("backToShipments")}
             </button>

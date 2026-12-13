@@ -87,7 +87,7 @@ export default function DealActionsFooter({
         type="button"
         onClick={onDeclineAction}
         disabled={isSubmitting}
-        className="w-full rounded-full border border-slate-300 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+        className="w-full rounded-full border border-slate-300 bg-white px-4 py-2.5 text-corps font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
       >
         {t("actions.decline")}
       </button>

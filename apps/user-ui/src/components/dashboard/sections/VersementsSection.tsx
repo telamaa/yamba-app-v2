@@ -184,7 +184,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
       <div>
         <SectionHeader section="payouts" subtitle={t("sousTitre")} />
         <div
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-[13px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-corps text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
           aria-busy="true"
         >
           <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -229,15 +229,15 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">{t(`etats.${cle}.titre`)}</h2>
-            <p className="mt-1 text-[13px] leading-relaxed opacity-90">
+            <h2 className="text-intertitre font-semibold">{t(`etats.${cle}.titre`)}</h2>
+            <p className="mt-1 text-corps leading-relaxed opacity-90">
               {t(`etats.${cle}.texte`)}
             </p>
             {/* Le NOMBRE d'exigences, jamais leur nom : ce sont des identifiants
                 techniques de Stripe que le membre ne doit pas lire (D83), et que
                 Stripe peut renommer sans nous prévenir. */}
             {exigences > 0 && (
-              <p className="mt-2 text-[12.5px] font-semibold">
+              <p className="mt-2 text-aide font-semibold">
                 {t("exigences.compte", { nombre: exigences })}
               </p>
             )}
@@ -246,7 +246,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
       </div>
 
       {message !== null && (
-        <p role="alert" className="mt-3 text-[13px] text-red-700 dark:text-red-400">
+        <p role="alert" className="mt-3 text-corps text-red-700 dark:text-red-400">
           {message}
         </p>
       )}
@@ -258,7 +258,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
             onClick={() => void ouvrirLeFormulaire()}
             disabled={occupe}
             aria-busy={occupe}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13px] font-semibold text-slate-900 transition-colors hover:bg-mango-hover disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-mango px-4 text-corps font-semibold text-slate-900 transition-colors hover:bg-mango-hover disabled:opacity-60"
           >
             {occupe ? t("ouverture.encours") : t(`gestes.${apparence.geste}`)}
           </button>
@@ -269,7 +269,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
             type="button"
             onClick={() => void ouvrirLeTableauDeBord()}
             disabled={occupe}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
           >
             <ExternalLink size={13} aria-hidden="true" />
             {t("gestes.tableauDeBord")}
@@ -282,7 +282,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           <button
             type="button"
             onClick={() => void relire()}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           >
             {t("reessayer")}
           </button>
@@ -294,7 +294,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           phrase nomme la raison, l'obligation légale, et ce que Yamba ne voit
           pas. *Un parcours de vérification sans sa raison se lit comme une
           intrusion.* */}
-      <p className="mt-8 max-w-prose text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="mt-8 max-w-prose text-aide leading-relaxed text-slate-500 dark:text-slate-400">
         {t("aQuoiCaSert")}
       </p>
     </div>

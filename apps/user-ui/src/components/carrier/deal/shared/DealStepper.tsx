@@ -130,7 +130,7 @@ export default function DealStepper({
                 <span
                   className={`text-center leading-tight ${
                     compact
-                      ? "max-w-[56px] text-[10px]"
+                      ? "max-w-[56px] text-puce"
                       : "max-w-[72px] text-xs"
                   } ${
                     isActive

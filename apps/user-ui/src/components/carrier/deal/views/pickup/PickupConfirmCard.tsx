@@ -102,7 +102,7 @@ export default function PickupConfirmCard({
           type="button"
           onClick={onRefuseAction}
           disabled={isSubmitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
         >
           <X size={13} aria-hidden="true" />
           {t("final.refuse")}
@@ -122,7 +122,7 @@ function ProgressRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center justify-between text-[13px]">
+    <div className="flex items-center justify-between text-corps">
       <div className="flex items-center gap-2">
         <span
           className={`flex h-4.5 w-4.5 h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full transition-colors ${

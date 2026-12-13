@@ -164,7 +164,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
       {open && (
         <div className="border-t border-slate-100 px-2 py-1.5 dark:border-slate-900">
           {trip.deals.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3 text-[12.5px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3 text-aide text-slate-500 dark:text-slate-400">
               <span>{t("trip.emptyDeals", { views: trip.viewsCount })}</span>
               <button
                 type="button"
@@ -245,7 +245,7 @@ export function TripHistoryRow({
         <Check size={15} strokeWidth={3} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           {t("historyRow.title", {
             origin: trip.originCity,
             destination: trip.destinationCity,

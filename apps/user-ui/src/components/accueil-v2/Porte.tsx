@@ -46,7 +46,7 @@ export default function Porte() {
   return (
     <section className="bg-gradient-to-b from-white to-mango-tint py-12 dark:from-slate-950 dark:to-slate-900 md:py-16">
       <div className="mx-auto max-w-4xl px-4">
-        <h2 className="mb-8 text-center text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
+        <h2 className="mb-8 text-center text-grandTitre font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
           {t("titre")}
         </h2>
 
@@ -60,11 +60,11 @@ export default function Porte() {
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-mango-on-tint dark:text-mango-on-dark dark:bg-orange-950/40">
                   {porte.icone}
                 </div>
-                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-titreDeBloc">
                   {t(`${porte.id}.titre`)}
                 </h3>
               </div>
-              <p className="mb-5 flex-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mb-5 flex-1 text-corps leading-relaxed text-slate-600 dark:text-slate-300">
                 {t(`${porte.id}.corps`)}
               </p>
               <Link

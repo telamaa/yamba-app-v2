@@ -135,7 +135,7 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
                 className="mb-1.5 flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
+                  <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
                     {demande.trip.originCity} → {demande.trip.destinationCity}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -152,12 +152,12 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
                  * information — et le pictogramme porte son propre libellé.
                  */}
                 {urgence === "bientot" ? (
-                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
+                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-mention font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
                     <AlertTriangle size={11} aria-hidden />
                     {isFr ? "Bientôt" : "Soon"}
                   </span>
                 ) : urgence === "aujourdhui" ? (
-                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-mention font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <Clock size={11} aria-hidden />
                     {isFr ? "Aujourd'hui" : "Today"}
                   </span>

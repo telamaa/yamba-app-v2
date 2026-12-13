@@ -37,7 +37,7 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
           <ArrowLeft size={14} />
           {t("back")}
         </button>
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+        <h1 className="text-grandTitre font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
           {t("title")}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -75,7 +75,7 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
             <button
               type="button"
               onClick={() => console.info("[tracking] report issue")}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+              className="inline-flex items-center gap-1.5 text-aide font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
             >
               <AlertTriangle size={13} aria-hidden="true" />
               {t("report")}

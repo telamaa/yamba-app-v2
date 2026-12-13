@@ -143,11 +143,11 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
         <Row label={s.email} description={user?.email ?? ""} action={s.change} onAction={() => start("email")} />
       </CardSection>
 
-      {msg && <p className={`mb-4 rounded-lg px-3 py-2 text-[12.5px] ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
+      {msg && <p className={`mb-4 rounded-lg px-3 py-2 text-aide ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
 
       {flow === "password" && (
         <CardSection>
-          <div className="space-y-3 text-[13px]">
+          <div className="space-y-3 text-corps">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{s.passwordTitle}</h3>
             <p className="text-slate-600 dark:text-slate-400">{s.passwordExplain}</p>
             {gate ? <SudoGate copy={copy.sudo} onVerifiedAction={retryAfterGate} onCancelAction={() => setGate(false)} /> : (
@@ -156,8 +156,8 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
                 <input type="password" autoComplete="new-password" value={pwd2} onChange={(e) => setPwd2(e.target.value)} placeholder={s.confirmPassword} className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
                 {pwd2 && pwd !== pwd2 && <p className="text-xs text-red-700">{s.passwordMismatch}</p>}
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy || !pwdOk} onClick={doPassword} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.passwordConfirm}</button>
-                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{s.cancel}</button>
+                  <button type="button" disabled={busy || !pwdOk} onClick={doPassword} className="rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.passwordConfirm}</button>
+                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{s.cancel}</button>
                 </div>
               </>
             )}
@@ -167,23 +167,23 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
 
       {flow === "email" && (
         <CardSection>
-          <div className="space-y-3 text-[13px]">
+          <div className="space-y-3 text-corps">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{s.emailTitle}</h3>
             <p className="text-slate-600 dark:text-slate-400">{s.emailExplain}</p>
             {gate ? <SudoGate copy={copy.sudo} onVerifiedAction={retryAfterGate} onCancelAction={() => setGate(false)} /> : !pending ? (
               <>
                 <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder={s.newEmail} className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy || !/^\S+@\S+\.\S+$/.test(newEmail)} onClick={doEmailRequest} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.emailSendCode}</button>
-                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{s.cancel}</button>
+                  <button type="button" disabled={busy || !/^\S+@\S+\.\S+$/.test(newEmail)} onClick={doEmailRequest} className="rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.emailSendCode}</button>
+                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{s.cancel}</button>
                 </div>
               </>
             ) : (
               <>
                 <input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" aria-label={s.emailCodeLabel} className="w-32 rounded-lg border border-slate-300 px-3 py-1.5 tracking-widest dark:border-slate-700 dark:bg-slate-900" />
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy || emailCode.length !== 6} onClick={doEmailConfirm} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.emailConfirm}</button>
-                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{s.cancel}</button>
+                  <button type="button" disabled={busy || emailCode.length !== 6} onClick={doEmailConfirm} className="rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{s.emailConfirm}</button>
+                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{s.cancel}</button>
                 </div>
               </>
             )}
@@ -195,23 +195,23 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
         <div className="flex items-start justify-between gap-3 px-1 py-1">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{copy.activeSessions}</h3>
-            <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{s.sessionsSub}</p>
+            <p className="text-aide text-slate-500 dark:text-slate-400">{s.sessionsSub}</p>
           </div>
           {sessions && sessions.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              {sessions.length > 1 && <button type="button" onClick={doRevokeOthers} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{s.revokeOthers}</button>}
-              <button type="button" onClick={doRevokeAll} title={s.revokeAllHint} className="rounded-lg border border-red-300 px-3 py-1.5 text-[12.5px] font-medium text-red-700 dark:border-red-800 dark:text-red-400">{s.revokeAll}</button>
+              {sessions.length > 1 && <button type="button" onClick={doRevokeOthers} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{s.revokeOthers}</button>}
+              <button type="button" onClick={doRevokeAll} title={s.revokeAllHint} className="rounded-lg border border-red-300 px-3 py-1.5 text-aide font-medium text-red-700 dark:border-red-800 dark:text-red-400">{s.revokeAll}</button>
             </div>
           )}
         </div>
         <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-          {!sessions ? <li className="py-2 text-[13px] text-slate-500">…</li> : sessions.map((sess) => (
-            <li key={sess.jti} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+          {!sessions ? <li className="py-2 text-corps text-slate-500">…</li> : sessions.map((sess) => (
+            <li key={sess.jti} className="flex items-center justify-between gap-3 py-2 text-corps">
               <div>
                 <p className="font-medium text-slate-900 dark:text-white">{sess.device}{sess.current ? ` · ${s.thisDevice}` : ""}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{s.lastActivity} {new Date(sess.lastActivityAt).toLocaleString()}{sess.ip ? ` · ${sess.ip}` : ""}{sess.rememberMe ? ` · ${s.remembered}` : ""}</p>
               </div>
-              <button type="button" onClick={() => doRevoke(sess)} className="text-[12.5px] text-red-700 underline dark:text-red-400">{sess.current ? s.logoutHere : s.revoke}</button>
+              <button type="button" onClick={() => doRevoke(sess)} className="text-aide text-red-700 underline dark:text-red-400">{sess.current ? s.logoutHere : s.revoke}</button>
             </li>
           ))}
         </ul>
@@ -232,10 +232,10 @@ function Row({ label, description, action, onAction }: { label: string; descript
   return (
     <div className="flex items-center justify-between gap-3 px-1 py-2">
       <div>
-        <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{label}</p>
+        <p className="text-corpsAppuye font-medium text-slate-900 dark:text-white">{label}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
       </div>
-      <button type="button" onClick={onAction} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium dark:border-slate-700">{action}</button>
+      <button type="button" onClick={onAction} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide font-medium dark:border-slate-700">{action}</button>
     </div>
   );
 }

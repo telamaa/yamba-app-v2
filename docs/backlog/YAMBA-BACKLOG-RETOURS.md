@@ -2942,11 +2942,43 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > punit celui qui adopte l'autre* — neuvième occurrence de « on vise un usage, jamais une
 > orthographe », et la première où l'orthographe fautive était **celle que la fiche exigeait**.
 
-- R40.2 **LES 808 OCCURRENCES HORS ÉCHELLE — arbitrage de design.** `13 px` **401 fois**, `12,5`
+- R40.2 🔵 **LES 808 OCCURRENCES HORS ÉCHELLE — et la mesure a changé la question (D313).** `13 px` **401 fois**, `12,5`
   140, `15` 86, `13,5` 49, `10` 39, `11` 34, puis neuf valeurs rares (`17`, `19`, `22`, `26`, `28`,
   `32`, `38`, `44`, `52`). Les réduire change l'apparence du produit sur un millier d'emplacements :
   **la décision t'appartient**, avec les chiffres en main. Le recensement est gelé et **ne peut que
   décroître** (`lib/texte/echelle-des-tailles.ts`).
+> **ET LA MESURE A CHANGÉ LA QUESTION (D313).** Avant de soumettre l'arbitrage, j'ai cherché si
+> quelqu'un avait dessiné l'échelle : **`context/mockup-pricing-yamba.html` — la référence de design
+> que ce dépôt suit — emploie treize tailles, demi-unités comprises** (9,5 · 10,5 · 11,5 · 12,5 ·
+> 13,5…). Les valeurs du site n'étaient pas des bricolages, elles étaient **anonymes**. *Avant de
+> proposer de réduire une échelle, chercher si quelqu'un l'a dessinée* — troisième fois dans cette
+> série qu'une recherche de dix secondes change la nature d'un lot.
+>
+> **FAIT (PR #à venir)** — **809 littéraux → 15 rôles nommés**, relevés balise par balise : `corps`
+> (13 px, **401 emplois**), `aide` (12,5 ×140), `intertitre` (15 ×86), `corpsAppuye` (13,5 ×49),
+> `puce` (10 ×39), `mention` (11 ×35), quatre titres, et **cinq pas pour le code de livraison**. Le
+> module les déclare, `tailwind.config.ts` les **importe** (patron de D185). **229 fichiers.**
+>
+> **ZÉRO PIXEL DÉPLACÉ**, prouvé par l'empreinte des tailles sur 4 écrans × 2 largeurs. *Nommer n'est
+> pas changer ; et nommer est ce qui rend un changement possible ensuite* — passer le corps de 13 à
+> 14 px coûtait 401 modifications, il coûte maintenant **une constante**.
+>
+> **ET L'ADOPTION A CASSÉ HUIT FICHES**, dans trois fichiers : les six du plancher, celle de « BETA »
+> et celle de D127 cherchaient `text-[Npx]`. *Une garde qui ne comprend qu'une écriture punit celui
+> qui adopte l'autre — et c'est la garde qui doit apprendre, pas le code qui doit renoncer.* D'où un
+> **lecteur unique** des trois écritures, que le plancher, le contraste et D127 consomment. Le
+> contre-essai qui le prive des rôles rougit **13 fiches** : c'est la signature d'une pièce porteuse.
+>
+> **ET L'INVENTAIRE DEVIENT UN INVARIANT, deuxième fois en deux lots** : la carte gelée de D312 est
+> éteinte, la garde tient en une phrase. C'est la fiche « aucune valeur du recensement n'est déjà
+> réglée » qui l'a imposé. *Un inventaire se périme ; un invariant se vérifie.*
+
+- R40.3 **CE QUE LA NOMINATION REND VISIBLE — à arbitrer.** `corps` (13) et `corpsAppuye` (13,5) sont
+  à un **demi-pixel** l'un de l'autre ; `aide` (12,5) et `mention` (11) servent deux rôles voisins ;
+  le **code de livraison occupe cinq pas** (28 · 32 · 38 · 44 · 52). *Une échelle à quinze pas dont
+  deux diffèrent d'un demi-pixel n'est pas une échelle, c'est une collection — mais on ne le voit
+  qu'une fois les pas nommés.* Une fiche épingle les trois anomalies ; fusionner deux rôles ne coûte
+  plus qu'une constante.
 
 
 

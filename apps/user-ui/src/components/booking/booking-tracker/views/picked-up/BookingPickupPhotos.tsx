@@ -48,7 +48,7 @@ export default function BookingPickupPhotos({ booking, compact = false }: Props)
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {compact

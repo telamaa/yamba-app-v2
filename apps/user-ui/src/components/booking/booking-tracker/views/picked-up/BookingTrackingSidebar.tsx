@@ -81,7 +81,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
         <span className="text-xs font-semibold text-blue-900 dark:text-blue-200">
           {t("pickedUp.tracking.estimatedLabel")}
         </span>
-        <span className="text-[13px] font-bold text-blue-900 dark:text-blue-100">
+        <span className="text-corps font-bold text-blue-900 dark:text-blue-100">
           {isArrivalToday
             ? t("pickedUp.tracking.estimatedTonight")
             : arrivalDate

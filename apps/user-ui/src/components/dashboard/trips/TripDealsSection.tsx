@@ -35,7 +35,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
     <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-5">
       <div className="mb-3 flex items-center gap-2">
         <Inbox size={15} className="text-slate-500 dark:text-slate-400" />
-        <h2 className="text-[13px] font-semibold text-slate-900 dark:text-white">
+        <h2 className="text-corps font-semibold text-slate-900 dark:text-white">
           {t("list.deals.title")}
         </h2>
         {pending > 0 && (
@@ -55,7 +55,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
           ))}
         </div>
       ) : deals.length === 0 ? (
-        <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t("list.deals.empty")}</p>
+        <p className="text-aide text-slate-500 dark:text-slate-400">{t("list.deals.empty")}</p>
       ) : (
         <div className="-mx-2">
           {deals.map((deal) => (

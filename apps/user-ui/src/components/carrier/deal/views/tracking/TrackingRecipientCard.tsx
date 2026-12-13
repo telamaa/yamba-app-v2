@@ -48,7 +48,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {compact
@@ -76,7 +76,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
         <button
           type="button"
           onClick={handleCall}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
         >
           <Phone size={13} aria-hidden="true" />
           <span className="truncate">{recipient.phone}</span>
@@ -84,7 +84,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
         <button
           type="button"
           onClick={handleWhatsApp}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
         >
           <MessageCircle size={13} aria-hidden="true" />
           {t("recipientCard.whatsapp")}

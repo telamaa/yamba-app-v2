@@ -55,7 +55,7 @@ export default function BookingPickedUpMobile({
 
       <div className="flex-1 space-y-4 px-4 pb-8 pt-4">
         <header>
-          <h2 className="text-[19px] font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-titreDEcran font-black tracking-tight text-slate-900 dark:text-white">
             {t("pickedUp.h1Short")}
           </h2>
         </header>

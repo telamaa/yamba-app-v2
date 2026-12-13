@@ -177,7 +177,7 @@ export function Accordion({
               {title}
             </div>
             {summary && (
-              <div className="mt-0.5 truncate text-[13px] text-slate-700 dark:text-slate-300">
+              <div className="mt-0.5 truncate text-corps text-slate-700 dark:text-slate-300">
                 {summary}
               </div>
             )}
@@ -251,7 +251,7 @@ export function SliderField({
               onChangeAction(v === "" ? "" : Number(v));
             }}
             className={[
-              "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-[15px] font-bold tabular-nums text-slate-900",
+              "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-intertitre font-bold tabular-nums text-slate-900",
               "focus:outline-none focus:ring-1 focus:ring-mango/20 dark:bg-slate-900 dark:text-white",
               error
                 ? "border-mango"
@@ -386,7 +386,7 @@ export function FairPriceGauge({
         <button
           type="button"
           onClick={() => onApplyAdvisedAction(advised)}
-          className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+          className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 px-3 text-corps font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
         >
           {labels.apply}
         </button>
@@ -438,7 +438,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           <IconBadge icon={Icon} muted={!accepted} />
           <span
             className={[
-              "min-w-0 flex-1 truncate text-[13px] font-semibold",
+              "min-w-0 flex-1 truncate text-corps font-semibold",
               accepted
                 ? "text-slate-800 dark:text-slate-200"
                 : "text-slate-500 line-through dark:text-slate-400",
@@ -448,7 +448,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           </span>
           {surcharged && (
             <span
-              className="flex-shrink-0 rounded-full bg-mango/10 px-2 py-0.5 text-[11px] font-bold text-slate-900 dark:text-mango-on-dark"
+              className="flex-shrink-0 rounded-full bg-mango/10 px-2 py-0.5 text-mention font-bold text-slate-900 dark:text-mango-on-dark"
             >
               +{condition.surchargePct} %
             </span>
@@ -544,7 +544,7 @@ export function BagFlatRateRow({
       >
         <IconBadge icon={Icon} muted={disabled} />
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{label}</div>
+          <div className="text-corps font-semibold text-slate-800 dark:text-slate-200">{label}</div>
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {disabled ? disabledReason : hint}
             {!disabled && equivalent && (
@@ -596,7 +596,7 @@ export function NetGainCard({ title, amount, sub }: { title: string; amount: num
       }}
     >
       <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</span>
-      <span className="text-[22px] font-bold tabular-nums dark:text-teal-400" style={{ color: TEAL }}>
+      <span className="text-grandTitre font-bold tabular-nums dark:text-teal-400" style={{ color: TEAL }}>
         {formatMoney(amount, tag)}
       </span>
       <span className="text-xs text-slate-500 dark:text-slate-400">{sub}</span>

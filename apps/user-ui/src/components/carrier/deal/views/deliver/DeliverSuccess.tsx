@@ -48,7 +48,7 @@ export default function DeliverSuccess({
           <Check size={38} strokeWidth={3} aria-hidden="true" />
         </div>
 
-        <h1 className="mt-6 text-[22px] font-bold tracking-tight text-slate-900 dark:text-white sm:text-[26px]">
+        <h1 className="mt-6 text-grandTitre font-bold tracking-tight text-slate-900 dark:text-white sm:text-titreDePage">
           {t("success.title")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -67,7 +67,7 @@ export default function DeliverSuccess({
               {t("success.payoutTitle")}
             </h2>
           </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-emerald-900/85 dark:text-emerald-200/85">
+          <p className="mt-1.5 text-corps leading-relaxed text-emerald-900/85 dark:text-emerald-200/85">
             {t("success.payoutText", { amount, date: dateStr })}
           </p>
         </div>
@@ -78,14 +78,14 @@ export default function DeliverSuccess({
           <button
             type="button"
             onClick={onBackToDealAction}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {t("success.backToDeal")}
           </button>
           <button
             type="button"
             onClick={onBackToDashboardAction}
-            className="inline-flex min-h-[42px] w-full items-center justify-center px-4 text-[12.5px] font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className="inline-flex min-h-[42px] w-full items-center justify-center px-4 text-aide font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             {t("success.backToDashboard")}
           </button>

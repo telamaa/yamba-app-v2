@@ -99,7 +99,7 @@ export default function TripsClient() {
     return (
       <>
         <SectionHeader section="trips" subtitle={" "} />
-        <div className="rounded-lg bg-white px-4 py-6 text-center text-[13px] text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+        <div className="rounded-lg bg-white px-4 py-6 text-center text-corps text-slate-500 dark:bg-slate-950 dark:text-slate-400">
           {t("loadError")}
         </div>
       </>
@@ -151,7 +151,7 @@ export default function TripsClient() {
           <h1 className="text-xl font-medium text-slate-900 dark:text-white">
             {t("title")}
           </h1>
-          <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">
             {t("subtitle", {
               upcoming: grouped.upcoming.length,
               actions: actions.length,
@@ -162,7 +162,7 @@ export default function TripsClient() {
         <button
           type="button"
           onClick={() => router.push("/dashboard/create")}
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-medium text-slate-900 transition-[filter] hover:brightness-95"
+          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-corps font-medium text-slate-900 transition-[filter] hover:brightness-95"
           style={{ backgroundColor: MANGO.repos }}
         >
           <Plus size={15} strokeWidth={2.5} />

@@ -40,7 +40,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
           <ArrowLeft size={14} />
           {t("back")}
         </button>
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+        <h1 className="text-grandTitre font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
           {t("title", { recipientFirstName })}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -53,10 +53,10 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
             <PlaneLanding size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-teal-950 dark:text-teal-100 sm:text-[15px]">
+            <div className="text-sm font-semibold text-teal-950 dark:text-teal-100 sm:text-intertitre">
               {t("banner.titleNoEvent")}
             </div>
-            <div className="mt-0.5 text-xs text-teal-800 dark:text-teal-300 sm:text-[13px]">
+            <div className="mt-0.5 text-xs text-teal-800 dark:text-teal-300 sm:text-corps">
               {t("banner.subtitleNoEvent", { recipientFirstName })}
             </div>
           </div>
@@ -66,7 +66,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
           {/* Main */}
           <div className="space-y-4">
             <header>
-              <h2 className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
+              <h2 className="text-titreDeBloc font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
                 {t("h1")}
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -104,7 +104,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
             <button
               type="button"
               onClick={() => console.info("[deliver] report issue")}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+              className="inline-flex items-center gap-1.5 text-aide font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
             >
               <AlertTriangle size={13} aria-hidden="true" />
               {t("report", { recipientFirstName })}
@@ -146,7 +146,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
                   {t("sidebar.payoutLabel")}
                 </h3>
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[13px] text-slate-700 dark:text-slate-300">
+                  <span className="text-corps text-slate-700 dark:text-slate-300">
                     {t("sidebar.netLabel")}
                   </span>
                   <span className="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">

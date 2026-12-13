@@ -58,14 +58,14 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
       <div className="min-w-0 flex-1">
         <div
           className={`font-semibold text-teal-950 dark:text-teal-100 ${
-            variant === "flush" ? "text-[13px]" : "text-sm sm:text-[15px]"
+            variant === "flush" ? "text-corps" : "text-sm sm:text-intertitre"
           }`}
         >
           {t("banner.title", { destinationCity: deal.trip.destinationCity })}
         </div>
         <div
           className={`text-teal-800 dark:text-teal-300 ${
-            variant === "flush" ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"
+            variant === "flush" ? "text-xs" : "mt-0.5 text-xs sm:text-corps"
           }`}
         >
           {variant === "flush"

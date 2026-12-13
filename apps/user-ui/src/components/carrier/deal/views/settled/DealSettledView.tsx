@@ -69,10 +69,10 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
         {status === "DISPUTED" ? <ShieldAlert size={compact ? 15 : 18} aria-hidden /> : status === "COMPLETED" ? <CheckCircle2 size={compact ? 15 : 18} aria-hidden /> : <PackageCheck size={compact ? 15 : 18} aria-hidden />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
+        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-corps" : "text-sm sm:text-intertitre"}`}>
           {t(`settled.${key}.bannerTitle`, { recipientFirstName, ticket: deal.disputeTicket ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-corps"}`}>
           {status === "DELIVERED"
             ? t("settled.delivered.bannerSub", { date: dateTime(deal.deliveredAt) })
             : status === "COMPLETED"
@@ -88,10 +88,10 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
   const main = (
     <div className={compact ? "space-y-3" : "space-y-5"}>
       <header>
-        <h2 className={`font-semibold tracking-tight text-slate-900 dark:text-white ${compact ? "text-[19px] font-black" : "text-[17px] sm:text-lg"}`}>
+        <h2 className={`font-semibold tracking-tight text-slate-900 dark:text-white ${compact ? "text-titreDEcran font-black" : "text-titreDeBloc sm:text-lg"}`}>
           {t(`settled.${key}.h1`)}
         </h2>
-        <p className={`text-slate-500 dark:text-slate-400 ${compact ? "mt-0.5 text-[13px]" : "mt-1 text-sm"}`}>
+        <p className={`text-slate-500 dark:text-slate-400 ${compact ? "mt-0.5 text-corps" : "mt-1 text-sm"}`}>
           {t(`settled.${key}.h1Subtitle`, { shipperFirstName })}
         </p>
       </header>
@@ -103,7 +103,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
       )}
 
       {status === "DELIVERED" && (
-        <p className="rounded-xl bg-slate-50 px-4 py-3 text-[12.5px] leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-aide leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
           {t("settled.delivered.verificationNote", { shipperFirstName, date: format.dateTime(new Date(deal.payoutDueAt ?? deal.deliveredAt ?? Date.now()), { day: "numeric", month: "long" }) })}
         </p>
       )}
@@ -129,7 +129,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
         type="button"
         onClick={onCloseAction}
         className={`inline-flex items-center justify-center rounded-full bg-mango font-bold text-slate-950 hover:bg-mango-hover ${
-          compact ? "min-h-[46px] w-full rounded-xl px-4 text-sm" : "min-h-[44px] px-6 py-2.5 text-[13px]"
+          compact ? "min-h-[46px] w-full rounded-xl px-4 text-sm" : "min-h-[44px] px-6 py-2.5 text-corps"
         }`}
       >
         {t("settled.backToTrips")}
@@ -180,19 +180,19 @@ function DisputedCard({ deal, compact }: { deal: DealRequest; compact: boolean }
     <section className={`rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("ticketLabel")}</span>
-        <span className="text-[15px] font-black tabular-nums text-slate-900 dark:text-white">{deal.disputeTicket ?? "—"}</span>
+        <span className="text-intertitre font-black tabular-nums text-slate-900 dark:text-white">{deal.disputeTicket ?? "—"}</span>
       </div>
       {label && (
         <div className="mt-2 flex items-baseline justify-between gap-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("categoryLabel")}</span>
-          <span className="text-[13px] font-medium text-slate-900 dark:text-white">{label}</span>
+          <span className="text-corps font-medium text-slate-900 dark:text-white">{label}</span>
         </div>
       )}
-      <p className="mt-3 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">{t("notADecision")}</p>
+      <p className="mt-3 text-corps leading-relaxed text-slate-700 dark:text-slate-300">{t("notADecision")}</p>
       <ol className="mt-3 space-y-1.5">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start gap-2 text-[12.5px] leading-snug text-slate-600 dark:text-slate-400">
-            <span className="mt-0.5 flex h-4.5 w-4.5 min-w-[18px] items-center justify-center rounded-full bg-slate-700 text-[10px] font-bold text-white dark:bg-slate-600">{i + 1}</span>
+          <li key={i} className="flex items-start gap-2 text-aide leading-snug text-slate-600 dark:text-slate-400">
+            <span className="mt-0.5 flex h-4.5 w-4.5 min-w-[18px] items-center justify-center rounded-full bg-slate-700 text-puce font-bold text-white dark:bg-slate-600">{i + 1}</span>
             <span>{step}</span>
           </li>
         ))}

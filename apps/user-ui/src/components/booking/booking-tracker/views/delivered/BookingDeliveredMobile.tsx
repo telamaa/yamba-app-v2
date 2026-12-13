@@ -64,7 +64,7 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
           </svg>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold text-emerald-950 dark:text-emerald-100">
+          <div className="text-corps font-semibold text-emerald-950 dark:text-emerald-100">
             {t("delivered.banner.title", { recipientFirstName })}
           </div>
           <div className="text-xs text-emerald-800 dark:text-emerald-300">
@@ -78,10 +78,10 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
 
       <div className="flex-1 space-y-3 px-4 pb-10 pt-4">
         <header>
-          <h2 className="text-[19px] font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-titreDEcran font-black tracking-tight text-slate-900 dark:text-white">
             {t("delivered.h1")}
           </h2>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
             {t("delivered.h1SubtitleShort")}
           </p>
         </header>

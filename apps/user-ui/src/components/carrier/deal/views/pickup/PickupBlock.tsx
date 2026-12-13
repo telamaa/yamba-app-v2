@@ -42,7 +42,7 @@ export default function PickupBlock({
       <div className={`flex items-start gap-3 ${compact ? "mb-2.5" : "mb-3.5"}`}>
         <div
           className={`flex flex-shrink-0 items-center justify-center rounded-full font-semibold transition-colors ${numClass} ${
-            compact ? "h-6 w-6 text-xs" : "h-7 w-7 text-[13px]"
+            compact ? "h-6 w-6 text-xs" : "h-7 w-7 text-corps"
           }`}
           aria-hidden="true"
         >
@@ -51,7 +51,7 @@ export default function PickupBlock({
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {title}

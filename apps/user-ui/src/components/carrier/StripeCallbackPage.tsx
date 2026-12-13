@@ -146,13 +146,13 @@ export default function StripeCallbackPage() {
             className="mx-auto text-amber-600 dark:text-amber-400"
             aria-hidden="true"
           />
-          <p className="mt-4 text-[13px] text-slate-600 dark:text-slate-400">
+          <p className="mt-4 text-corps text-slate-600 dark:text-slate-400">
             {t("ouverture.echec")}
           </p>
           <button
             type="button"
             onClick={() => router.replace(PAGE_DES_VERSEMENTS)}
-            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           >
             {t("titre")}
           </button>
@@ -165,7 +165,7 @@ export default function StripeCallbackPage() {
     <main className="flex min-h-[70vh] items-center justify-center px-4">
       <div className="text-center" aria-busy="true">
         <Loader2 size={32} className="mx-auto animate-spin text-mango-deep" aria-hidden="true" />
-        <p className="mt-4 text-[13px] text-slate-500 dark:text-slate-400">{t("chargement")}</p>
+        <p className="mt-4 text-corps text-slate-500 dark:text-slate-400">{t("chargement")}</p>
       </div>
     </main>
   );

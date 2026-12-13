@@ -122,7 +122,7 @@ export default function PickupPhotosGrid({
                   />
                 )}
                 {photo.label && (
-                  <div className="absolute inset-x-1.5 bottom-1.5 z-10 rounded bg-black/65 px-1.5 py-0.5 text-center text-[10px] font-medium text-white">
+                  <div className="absolute inset-x-1.5 bottom-1.5 z-10 rounded bg-black/65 px-1.5 py-0.5 text-center text-puce font-medium text-white">
                     {photo.label}
                   </div>
                 )}

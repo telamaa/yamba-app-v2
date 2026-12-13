@@ -45,7 +45,7 @@ export default function BookingAcceptedHeader({
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1 pr-11 text-center">
-          <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="truncate text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("title")}
           </div>
           <div className="truncate text-xs text-slate-500 dark:text-slate-400">

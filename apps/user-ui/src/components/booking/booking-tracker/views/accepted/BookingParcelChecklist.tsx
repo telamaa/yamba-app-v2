@@ -80,14 +80,14 @@ export default function BookingParcelChecklist({
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {t("parcelChecklist.title")}
           </h3>
           <p
             className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-              compact ? "text-xs" : "text-xs sm:text-[13px]"
+              compact ? "text-xs" : "text-xs sm:text-corps"
             }`}
           >
             {compact
@@ -133,7 +133,7 @@ export default function BookingParcelChecklist({
                 type="button"
                 onClick={() => toggleItem(item.id)}
                 className={`flex-1 text-left leading-snug transition-colors ${
-                  compact ? "text-xs" : "text-[13px] sm:text-sm"
+                  compact ? "text-xs" : "text-corps sm:text-sm"
                 } ${
                   isChecked
                     ? "text-slate-600 line-through dark:text-slate-400"

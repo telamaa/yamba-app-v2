@@ -135,7 +135,7 @@ export default function LocationCard({
           interrupteur n'y a plus d'objet — et *un contrôle à deux états dont
           un seul est jamais visible n'est pas un contrôle.* */}
       <div className="flex w-full items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white">
+        <span className="flex items-center gap-2 text-corps font-medium text-slate-900 dark:text-white">
           <Icon size={14} className="text-mango-deep" />
           {label}
         </span>

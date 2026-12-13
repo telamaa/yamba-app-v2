@@ -72,7 +72,7 @@ export default function DealAcceptedDesktop({ deal, onCloseAction }: Props) {
           {/* Main column */}
           <div className="space-y-5">
             <header>
-              <h2 className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
+              <h2 className="text-titreDeBloc font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
                 {t("h1")}
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
