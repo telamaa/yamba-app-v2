@@ -3910,7 +3910,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🟡 | 🟡 | 🟡 | 🟡 | — | — | en cours |
+| 🟡 **écran refait** | 🟡 **écran refait** | 🟡 **écran refait** | ✅ **refus aux deux portes** | PR à venir | ✅ deal **842 → 845** · mobile **4 371 → 4 401** (`protection-retiree.spec.ts`, 19) · i18n miroir · typecheck 11/11 | **la recette humaine** (rien n'a été vu à l'écran) · la décision ouverte « photos obligatoires pour tous ? » |
 
 > ### ⚠️ R41.12 → R41.15 — INSCRITS LE 13/12/2026 AU SOIR, APRÈS AVOIR ÉTÉ PERDUS UNE FOIS
 >

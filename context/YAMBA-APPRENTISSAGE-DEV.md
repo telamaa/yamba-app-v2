@@ -49852,3 +49852,120 @@ Ce n'est pas un doublon — mais *deux noms voisins sur deux mécanismes différ
 - TanStack Query : `focusManager`, `staleTime` **par observateur**, et pourquoi deux composants sur la même clé peuvent avoir deux politiques de fraîcheur.
 - Playwright : `getByRole` et l'option `exact` ; et le *strict mode*, qui échoue plutôt que de choisir au hasard — ce qui est exactement ce qu'on veut.
 - Dans ce dépôt : les six fichiers dupliqués à l'octet près, et la fiche qui compare chaque paire.
+
+---
+
+# Chapitre — R41.11 : retirer une offre sans retirer son type
+
+## 1. Le problème, en une phrase
+
+Le produit vendait une garantie qu'il ne pouvait pas payer. Il faut la retirer **des écrans**, la refuser **côté serveur**, et pourtant **garder** la valeur dans le schéma. Les trois en même temps, et c'est le sujet du chapitre.
+
+## 2. La notion : « type » et « offre » sont deux choses
+
+Un débutant retire la valeur de l'énumération — c'est le geste naturel :
+
+```ts
+// ❌ le réflexe
+export const ProtectionTierSchema = z.enum(["BASIC"]);
+```
+
+Et il casse deux choses d'un coup.
+
+**① Les données déjà écrites.** Le `Booking` porte un snapshot **immuable** (PRC-08) : une réservation passée contient `protection: "EXTENDED_500"`. Si le schéma ne connaît plus cette valeur, **toute lecture de cette réservation échoue à la validation** — fiche d'envoi, back-office, médiation, export. On n'a pas retiré une offre, on a cassé des archives.
+
+**② Le retour en arrière.** GAR-03 dit que la bascule vers une vraie assurance doit être « un changement de `provider`, pas de schéma ». Retirer le type oblige à une migration **le jour où l'assureur signe**, c'est-à-dire le jour où l'on veut aller vite.
+
+La solution est de séparer deux listes :
+
+```ts
+export const ProtectionTierSchema = z.enum(["BASIC", "EXTENDED_500"]); // ce qui EXISTE
+export const PROTECTION_TIERS_SOUSCRIPTIBLES = ["BASIC"] as const;      // ce qu'on OFFRE
+```
+
+**Généralisation, valable bien au-delà de ce lot** : dès qu'un type est persisté, son énumération décrit **l'histoire**, pas le catalogue. Statuts de commande, moyens de paiement, rôles, pays desservis — le jour où l'on arrête d'en proposer un, on ajoute une liste d'offre ; on ne touche pas au type.
+
+## 3. `?? "BASIC"` — l'absence n'est pas un refus
+
+```ts
+return (PROTECTION_TIERS_SOUSCRIPTIBLES as readonly string[]).includes(tier ?? "BASIC");
+```
+
+Le `?? "BASIC"` n'est pas une commodité : il reflète ce que fait le service (`protection: input.protection ?? "BASIC"`). **Si le garde refusait l'absence, il casserait toute requête qui ne nomme pas son niveau** — la majorité.
+
+C'est la famille de défauts que ce dépôt connaît par cœur : *« rien » et « on ne sait pas » ne sont pas le même « rien »* (D277 ②). Ici, « rien » veut dire « le défaut », et le défaut est offert.
+
+## 4. Refuser à la bonne porte
+
+Le garde est appelé **deux fois**, et l'ordre compte :
+
+```ts
+// porte ①, avant de créer l'empreinte de carte
+checkProtectionOfferte(input.protection);
+const quote = quoteOr400(trip, input, …);
+```
+
+*Refuser après avoir pré-autorisé une carte, c'est faire payer un refus* : l'Expéditeur verrait un blocage sur son relevé pour une demande rejetée.
+
+**Et comment teste-t-on une POSITION d'appel ?** Pas par un essai de sortie — il dirait que le refus marche, jamais **où** il se trouve. On lit la source :
+
+```ts
+const src = readFileSync(join(__dirname, "deal-request.service.ts"), "utf8");
+expect((src.match(/checkProtectionOfferte\(/g) ?? []).length).toBe(2);
+expect(src.indexOf("checkProtectionOfferte(input.protection)"))
+  .toBeLessThan(src.indexOf("quoteOr400(trip, input"));
+```
+
+**Le piège de cette technique, payé plusieurs fois dans ce dépôt** : `indexOf` rend `-1` quand il ne trouve rien, et `slice(-1, …)` ou `slice(a, -1)` produit une tranche silencieusement fausse — une fiche **verte pour la pire des raisons**. D'où le `expect(debut).toBeGreaterThan(-1)` **avant** toute découpe, et un `toContain` sur un repère connu après.
+
+## 5. Dépouiller les commentaires avant de chercher une chaîne
+
+La fiche vérifie qu'`EXTENDED_500` n'apparaît plus dans l'écran. Mais le commentaire qui **explique le retrait** cite forcément le palier retiré :
+
+```ts
+const sansCommentaires = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+```
+
+Sans cela, la fiche rougit **sur sa propre justification**. C'est la cinquième occurrence de ce défaut dans le dépôt — *on vise un USAGE, jamais une orthographe.*
+
+## 6. Ce que la suppression a révélé : trois résidus que le compilateur ne voyait pas
+
+Retirer une fonctionnalité laisse des traces que `tsc` accepte volontiers.
+
+| le résidu | pourquoi `tsc` se tait | comment il a été trouvé |
+|---|---|---|
+| `styles.exclusions` | un objet `StyleSheet` n'a pas de clé « morte » | la **fiche** qui interdit le mot dans le fichier |
+| `photosRequired = false` et sa branche | un ternaire sur une constante se type très bien | la fiche, puis D100 par analogie |
+| les clés `extended.*` des quatre dictionnaires | un gabarit i18n se type toujours, et le contrôle CI compare **FR et EN entre eux** : deux dictionnaires également morts sont un miroir parfait | une fiche qui lit les quatre fichiers |
+
+**La leçon** : après une suppression, `tsc` vert ne veut pas dire « propre ». Les trois angles morts sont les **objets de style**, les **branches sur constante** et les **clés calculées**. Ce sont exactement les trois endroits où le typage ne sait rien dire.
+
+## 7. Le cas qu'on oublie toujours : l'état PERSISTÉ
+
+Le brouillon du tunnel est enregistré sur l'appareil. Un Expéditeur qui avait choisi la Garantie **avant** la mise à jour rouvre son brouillon avec l'ancien palier dedans.
+
+Deux conséquences qu'il fallait traiter :
+
+1. **aucune règle ne doit plus exiger de photo** à cause de ce niveau — sinon il est bloqué par l'exigence d'une option qui n'existe plus ;
+2. **le refus serveur doit être traduit** sur les deux fronts, sinon il lit un message générique.
+
+```ts
+it('même un brouillon qui porte ENCORE l’ancien palier n’exige aucune photo', () => {
+  expect(validateContentStep(aDraft({ protection: 'EXTENDED_500', photos: [] }))).toEqual({});
+});
+```
+
+**Généralisation** : quand tu retires une option, demande-toi **où sa valeur a pu être écrite** — base de données, brouillon local, cache, URL partagée, e-mail déjà envoyé. *Le code se met à jour d'un coup ; les données, jamais.*
+
+## 8. Le balayage qui a rougi sans qu'on l'ait visé
+
+Deux fiches d'un autre lot (D244 3B) sont passées au rouge : elles comparent les **listes blanches** de codes d'erreur des deux fronts à la liste fermée du contrat. Un code ajouté au contrat et absent des listes serait un refus **illisible**.
+
+C'est la valeur d'un **balayage** par rapport à un test ponctuel : il connaît la règle (« tout code du contrat est nommé des deux côtés ») et il la fait respecter aux lots **futurs**, y compris celui qu'on écrit sans y penser. *Ce qui prévient la répétition est la structure, pas la mémoire.*
+
+## Pour aller plus loin
+
+- **Feature flags et « soft delete » de valeurs d'énumération** : le motif de ce chapitre est le même que celui d'un drapeau de fonctionnalité, avec une différence — ici la valeur est **persistée**, donc le drapeau ne peut pas vivre dans le type.
+- **JSON Schema / OpenAPI** : vérifie après coup ce que ton code **génère** (`npm run generate:openapi` puis `git status`). Un dry-run de dépendances dit ce qui sera installé, jamais ce que ton code écrira (D226 bis).
+- **CQS appliqué aux gardes** : `checkProtectionOfferte` ne rend rien et ne modifie rien — elle jette ou elle se tait. Une garde qui *corrige* la valeur au passage (« je remets BASIC pour toi ») serait une commande déguisée en question, et personne ne saurait que l'entrée était invalide.
