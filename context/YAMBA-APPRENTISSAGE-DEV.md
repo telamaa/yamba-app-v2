@@ -49622,3 +49622,134 @@ prochaine personne qui ajoute un motif légitime verra rouge, et désactivera la
   objets, deux prérequis, et c'est cette distinction qui a décidé du périmètre de ce lot.
 - Dans ce dépôt : `packages/libs/pricing/src/index.ts` pour `billableReason`, le précédent direct de
   `determinedBy`.
+
+---
+
+# R41.1 — Chercher l'appel avant d'écrire la règle (D319, PR #679)
+
+> Chapitre pour quelqu'un qui débute. La leçon centrale n'est pas « comment désactiver un bouton »,
+> c'est **comment on découvre qu'un travail est déjà à moitié fait**, et comment un contre-essai
+> trouve ce qu'une relecture ne trouve jamais.
+
+## 1. Le réflexe qui a divisé ce lot par trois
+
+Avant d'écrire une règle, on cherche si elle existe. Pas en relisant : en **greppant son nom métier**.
+
+```sh
+grep -rn 'franchise\|BAG_FRANCHISE\|bagActive' apps packages --include='*.ts' --include='*.tsx' | grep -v dist
+```
+
+Réponse : `bagActive` existait, dans un module **partagé et dupliqué à l'octet près** entre les deux fronts, sous un nom de règle métier (RG-B-29). Le lot est passé de « écrire une règle de capacité sur deux fronts » à « **appeler celle qui existe, avec l'autre argument** ».
+
+**Et la nuance qui compte** : la même fonction répondait déjà à une question *voisine mais différente*.
+
+| le moment | la question | le nombre |
+|---|---|---|
+| création du trajet | ce trajet peut-il **un jour** offrir ce bagage ? | `capacityKg` |
+| réservation | le peut-il **encore maintenant** ? | `remainingKg` |
+
+*Deux questions, deux nombres, un seul appel.* Une règle juste appelée avec le mauvais nombre est verte partout et fausse à l'écran.
+
+## 2. Vérifier avant d'annoncer un doublon
+
+Trois noms semblaient dire la même chose : `bagActive`, `isBagActive`, `forfaitActif`. La conclusion tentante — « une règle en trois exemplaires » — était **fausse** : les deux derniers sont des **adaptateurs** de trois lignes qui délèguent au premier, avec leur raison écrite (`""` contre `null`, parce qu'un champ de formulaire vide n'est pas `null`).
+
+*Avant d'annoncer un doublon, on lit ce que la fonction FAIT.* Annoncer une dette qui n'existe pas fait perdre autant de temps qu'en manquer une.
+
+## 3. Quand le typechecker trouve une donnée fantôme
+
+```
+TS2345: Argument of type '"PLANE" | "TRAIN" | "CAR" | "BUS" | null' …
+```
+
+`BUS` était déclaré dans le type du tunnel **et** dans les deux dictionnaires, mais **n'existait ni au contrat Zod ni au schéma de base**. Il était entré par un `as` dans un mapper — et c'est le rôle d'un `as` : **faire taire le compilateur**, donc laisser passer exactement ce genre de chose.
+
+Trois réactions possibles, et la troisième est la bonne :
+
+1. élargir le type du module partagé → on affaiblit un contrat pour un cas qui n'existe pas ;
+2. supprimer `BUS` → hors périmètre, non mesuré, et des dictionnaires le portent ;
+3. **rétrécir au point d'appel**, et nommer la dette.
+
+Ici la troisième donne en plus un résultat **juste et non un repli** : la doc du module dit qu'un mode inconnu rend le libellé **neutre**, « qui n'est jamais faux ». Pour un bus, neutre est le bon mot.
+
+## 4. Un hook posé par réflexe est un hook mal placé
+
+```tsx
+if (!trip) return <Chargement />;          // ← sortie anticipée
+…
+const f = useCallback(…, [trip]);          // ← ILLÉGAL : après la sortie
+```
+
+Les **règles des hooks** exigent que le nombre et l'ordre des hooks soient identiques à chaque rendu. Derrière une sortie anticipée, un hook est appelé certains rendus et pas d'autres : React désaligne son état interne.
+
+Le dépôt a un **balayage** pour ça (`hooks-avant-sortie.spec.ts`, D83) et il m'a rougi dessus. Deux enseignements :
+
+- *un garde-fou qui attrape son auteur vaut mieux qu'un garde-fou qu'on admire* ;
+- et surtout : **le hook n'avait aucune raison d'être**. La fonction est appelée dans le `.map` du rendu courant — mémoriser n'économise rien. `useCallback` ne sert qu'à **stabiliser une référence** passée à un enfant mémoïsé ou à un tableau de dépendances. Ailleurs, c'est du bruit qui crée des contraintes de placement.
+
+## 5. Les contre-essais trouvent ce qu'une relecture ne trouve pas
+
+Deux de mes sept contre-essais sont revenus **verts** alors qu'ils devaient rougir — deux **faux négatifs** de ma propre fiche.
+
+**① Une fenêtre de caractères attrape le voisinage.**
+
+```ts
+const appel = source.slice(source.indexOf("bagActive("));
+expect(appel.slice(0, 160)).toMatch(/remainingKg/);   // ← VERT même après sabotage
+```
+
+Le mot cherché était là — dans le **tableau de dépendances** du `useCallback`, vingt caractères plus loin. Remède : lire les **arguments** de l'appel, de sa parenthèse ouvrante à sa fermante, imbrication comprise.
+
+```ts
+function argumentsDe(source: string, appel: string): string {
+  const debut = source.indexOf(appel);
+  if (debut === -1) return "";
+  let profondeur = 0;
+  for (let i = debut + appel.length - 1; i < source.length; i += 1) {
+    if (source[i] === "(") profondeur += 1;
+    else if (source[i] === ")") { profondeur -= 1; if (profondeur === 0) return source.slice(debut + appel.length, i); }
+  }
+  return "";
+}
+```
+
+**② Une assertion qui cherche dans tout un fichier trouve le voisin.** `text-amber-700` existait aussi vingt lignes plus bas, et la clé du refus restait dans le `title=`. Remède : **compter**.
+
+```ts
+const occurrences = [...site.matchAll(/t\("step1\.product\.noRoom"\)/g)].length;
+expect(occurrences).toBeGreaterThanOrEqual(2);   // l'infobulle ET la ligne lisible
+```
+
+*Un compte ne se laisse pas satisfaire par un voisin.* Et la morale générale : **un détecteur qui rassure à tort est pire qu'un détecteur absent** — un trou laisse une question ouverte, un faux négatif la ferme.
+
+## 6. Deux `expect`, deux bibliothèques, deux signatures
+
+```
+Expect takes at most one argument.
+```
+
+`expect(valeur, "mon message")` est la signature de **Playwright**. **Jest la refuse.** Ce dépôt se sert des deux, sous le même nom importé — et rien ne le rappelle au moment d'écrire.
+
+L'idiome Jest équivalent est `it.each`, qui met le libellé dans le nom du **test** :
+
+```ts
+it.each([["site", SITE], ["téléphone", TELEPHONE]])(
+  "① %s appelle la règle partagée", (_nom, chemin) => { … }
+);
+```
+
+C'est mieux qu'un message d'assertion : le nom apparaît dans le rapport même quand le test passe.
+
+## 7. Quand deux écrans traitent différemment, écris pourquoi
+
+Le dépôt garde les facettes de recherche à zéro **estompées mais tapables** (D100), avec sa raison : *une facette à zéro est la porte de sortie d'un filtre qui ne rend rien*. Ici, j'ai **désactivé**.
+
+Deux traitements différents pour deux choses qui se ressemblent, c'est le début d'une incohérence de charte — **sauf si la raison est écrite**. Elle l'est : un bagage sans place n'est la sortie de rien, le taper ne défait aucun filtre.
+
+*Une justification de mise en page vaut pour le contexte qui l'a motivée* (D104) — et le corollaire pratique : **quand tu diverges d'un précédent du dépôt, cite-le et dis pourquoi il ne s'applique pas.** Sinon le prochain lecteur corrigera l'un des deux au hasard.
+
+## Pour aller plus loin
+
+- Les **Rules of Hooks** (react.dev) : pourquoi l'ordre compte, et pourquoi un `if` avant un hook suffit à tout casser.
+- `useCallback` : quand il sert (référence stable pour un enfant mémoïsé) et quand il ne sert à rien.
+- Dans ce dépôt : `apps/mobile/src/lib/hooks-avant-sortie.spec.ts` — un balayage de 200 lignes qui vaut mieux qu'une relecture.

@@ -3353,7 +3353,7 @@ réservation).
 
 ### Les neuf points
 
-- **R41.1** ⬜ **« Ce que tu envoies » : colis au kilo ou bagage entier.**
+- **R41.1** 🟡 **« Ce que tu envoies » : colis au kilo ou bagage entier — FAIT (D319, #679).**
   **Bug** : un bagage en soute de **23 kg** est proposé alors que le Voyageur n'a que **20,7 kg**
   disponibles. Un format dont la franchise nominale dépasse `remainingKg` ne doit **pas être
   proposé** (ou être **désactivé** avec la raison « Plus assez de place sur ce trajet »). Vérifier que
@@ -3365,6 +3365,68 @@ réservation).
   cas), avec son impact sur **PRC-04**, sur la création de trajet (**R14.2**, options adaptées au mode
   de transport) et sur **les données existantes**. Décision marquée **« à valider »** + entrée
   proposée au registre.
+
+> ### ▶︎ FAIT — D319, PR #679
+>
+> **LA RÈGLE EXISTAIT DÉJÀ, PARTAGÉE ET DUPLIQUÉE À L'OCTET PRÈS ; CE QUI MANQUAIT ÉTAIT SON APPEL.**
+> `bagActive` (RG-B-29, D228) était appelée à la **création** du trajet contre `capacityKg` — « ce
+> trajet peut-il un jour offrir ce bagage ? » — et **jamais** à la réservation contre `remainingKg` —
+> « le peut-il encore MAINTENANT ? ». *Deux questions, deux nombres, un seul appel.* **Ce lot n'écrit
+> aucune règle neuve** : il appelle celle qui existe, avec l'autre nombre. *Une source de vérité que
+> l'on n'importe pas est un commentaire* (D110).
+>
+> **ET CE QUI MANQUAIT N'ÉTAIT PAS LA RÈGLE MAIS L'AFFORDANCE** : le refus était déjà écrit sur **les
+> trois** (web, natif avec son code `NOT_ENOUGH_CAPACITY`, serveur avec la garde atomique de CAP-01).
+> *Un refus qui n'arrive qu'à la validation est un refus qu'on découvre trop tard.* **Zéro ligne
+> serveur.**
+>
+> **DÉSACTIVÉ, ET NON ESTOMPÉ-MAIS-TAPABLE — et la divergence est NOMMÉE.** D100 garde les facettes à
+> zéro tapables parce qu'*une facette à zéro est la porte de SORTIE d'un filtre*. **Un bagage sans
+> place n'est la sortie de rien.** *Une justification de mise en page vaut pour le contexte qui l'a
+> motivée* (D104). Et **le refus est ÉCRIT**, pas seulement survolé — un `title` ne se lit ni au doigt
+> ni au lecteur d'écran, d'où aussi `accessibilityState.disabled` sur la carte native.
+>
+> **SECOND DÉFAUT DU MÊME BLOC** : `bagLabelKey` (D228) n'était pas appelé ici non plus, donc le même
+> bagage portait **deux noms à deux écrans d'intervalle** — « Coffre (23 kg) » sur la fiche du trajet,
+> « Un bagage en soute 23 kg » dans le tunnel, sur un trajet en **voiture**. *Après avoir corrigé un
+> écran, grep son jumeau* (D97).
+>
+> **UN DÉFAUT COMMIS PUIS ATTRAPÉ** : mon `useCallback` était placé **après la sortie anticipée** de
+> l'écran natif — violation des règles des hooks, rougie par le balayage de D83, *exactement le défaut
+> qu'il existe pour attraper*. Et il n'avait aucune raison d'être un hook : retiré des deux côtés.
+>
+> **ET DEUX CONTRE-ESSAIS SONT REVENUS VERTS — deux FAUX NÉGATIFS de ma propre fiche.** ① Une fenêtre
+> de 160 caractères après `bagActive(` attrapait `remainingKg` dans le **tableau de dépendances** du
+> hook : saboter l'argument laissait vert. ③ `text-amber-700` et la clé du refus existent **chez le
+> voisin** : retirer la ligne écrite laissait vert. *Une assertion qui cherche une chaîne dans tout un
+> fichier trouve le voisin* (D281 ②) — on lit désormais les **arguments** jusqu'à la parenthèse
+> fermante, et on **COMPTE** les occurrences. *Un détecteur qui rassure à tort est pire qu'un
+> détecteur absent.*
+>
+> **SEPT CONTRE-ESSAIS APRÈS CORRECTION, DONT UN VERT.**
+>
+> **VU À L'ÉCRAN** — `WEB-RSV-R41-1`, vrai Chrome, sur le cas **réel** : à vide la franchise de 23 kg
+> tient (pastille active, libellé « Soute (23 kg) »), une demande consomme de la place, on rouvre, la
+> pastille est **désactivée** et la raison est à l'écran — le colis au kilo restant choisissable.
+> **VERT avec le correctif, ROUGE sans lui.**
+>
+> **⚠️ LA QUESTION DU BAGAGE CABINE EST TRANCHÉE, ET MA PREMIÈRE RÉPONSE ÉTAIT À MOITIÉ FAUSSE.** Il
+> est **conservé** (il est déjà opt-in : la pastille n'apparaît que si le Voyageur en a posé le prix),
+> **et il n'est PAS conditionné au mode de transport** — j'avais recommandé de le faire, et **D228 a
+> déjà mesuré et tranché** que la franchise de 12 kg existe sur les trois modes et que **seul le MOT
+> change** (« un trajet Toulouse → Lyon en voiture proposait “Soute 23 kg” », corrigé par le
+> vocabulaire). *Avant de créer une donnée, on vérifie si ce qui manque n'est pas un mot.* **Reste à
+> valider une seule chose** : les familles acceptables diffèrent en cabine (liquides, batteries), ce
+> que CAT-03 n'exprime pas.
+>
+> **⚠️ DETTE NOMMÉE, NON CORRIGÉE** : `booking.types.ts` déclare un mode **`BUS`** qui n'existe **ni au
+> contrat Zod ni au schéma Prisma** — entré par le `as` du mapper, et porté par les deux
+> dictionnaires. Entrée délibérément anticipée, laissée telle quelle. Dans le tunnel, un bus reçoit le
+> libellé **neutre** (« Bagage 23 kg »), que la doc du module qualifie de *« jamais faux »*.
+>
+> | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+> |---|---|---|---|---|---|---|
+> | ✅ | ✅ | ✅ | ➖ *(déjà juste)* | **#679** (D319) | `bagage-sans-place.spec.ts` **9 fiches** · cahier **WEB-RSV-R41-1** joué dans Chrome · user-ui 1 444 → **1 453** / 89 suites | les familles acceptables en **cabine** (à valider) · le mode fantôme **`BUS`** |
 
 - **R41.2** ⬜ **« Qu'est-ce que tu envoies ? » : catégories acceptées.**
   « Le voyageur choisit ce qu'il accepte de transporter » → **« [Prénom] accepte de transporter : »**.

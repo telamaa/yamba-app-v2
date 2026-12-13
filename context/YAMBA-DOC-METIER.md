@@ -21014,3 +21014,47 @@ Aucun prix, aucune capacité, aucune commission, aucune règle d'annulation, auc
 | 4 | une **saisie douanière** d'un colis non conforme, litige **gagné** | « Exclu — saisie douanière d'un colis non conforme » |
 | 5 | un litige sur une réservation en **Garantie incluse** (BASIC) | « Aucun plafond configuré pour ce niveau » · **mesuré à l'écran, ADM-MED-10** |
 | 6 | l'écran du médiateur | aucune clé technique visible · la phrase « plafond opposable, pas un montant dû » |
+
+---
+
+# R41.1 — Un bagage entier qu'on ne peut plus emporter (D319, PR #679)
+
+## Le besoin
+
+Tu l'as vu à l'écran : « **un bagage en soute de 23 kg est proposé alors que le voyageur n'a que 20,7 kg disponibles** ». Un format dont la franchise nominale dépasse la place restante ne doit pas être proposé — ou doit l'être **désactivé, avec sa raison**.
+
+## Ce qui se passait, et ce qui ne se passait pas
+
+Le serveur, lui, refusait correctement : la capacité est réservée **atomiquement** dès la demande (CAP-01), et une demande qui dépasse la place est rejetée. **Aucun colis n'a jamais pu être sur-réservé.**
+
+Ce qui manquait était en amont : l'Expéditeur **choisissait** un bagage, remplissait le reste du formulaire, et n'apprenait qu'au bouton « Continuer » qu'il n'y avait plus la place. *Un refus qui n'arrive qu'à la validation est un refus qu'on découvre trop tard.*
+
+## Les règles
+
+- **RG-B-30** — Un bagage entier n'est proposable que si la place **restante** du trajet peut contenir sa **franchise nominale** (23 kg ou 12 kg), et non seulement si le Voyageur en a posé le prix. La place restante tient compte des demandes déjà créées par d'autres (kilos réservés dès PENDING).
+- **RG-B-31** — Quand il ne tient plus, le format reste **visible mais désactivé**, avec la raison écrite à l'écran : « Plus assez de place sur ce trajet pour ce bagage ». On ferme une option, **jamais l'écran** : le colis au kilo reste choisissable.
+- **RG-B-32** — La raison est **lisible**, pas seulement survolée : elle s'affiche, et le contrôle l'annonce aussi aux lecteurs d'écran.
+- **RG-B-33** — Le nom d'une franchise suit le **mode de transport** du trajet, partout où elle est nommée — y compris dans le tunnel de réservation : « Soute (23 kg) » en avion, « Grande valise (23 kg) » en train, « **Coffre (23 kg)** » en voiture.
+
+## Ce qui ne change pas
+
+Aucun prix, aucune capacité, aucune commission. **Zéro ligne serveur** : la limite était déjà appliquée côté serveur, et le front ne fait que la refléter — conformément à la règle du projet (« toute limite est appliquée côté serveur, le front n'est qu'indicatif »).
+
+Et **le produit « bagage cabine » est conservé** : contrairement à ma première recommandation, il n'est pas conditionné au mode de transport, parce que D228 a mesuré et tranché que la franchise de 12 kg existe sur les trois modes et que **seul le mot change**.
+
+## ⚠️ Deux points signalés, non corrigés
+
+1. **`BUS` est un mode fantôme** : le tunnel le déclare dans son type et ses dictionnaires, alors qu'il n'existe **ni au contrat ni en base**. Entrée anticipée, laissée telle quelle, nommée comme dette. Dans le tunnel, un bus reçoit le libellé **neutre** (« Bagage 23 kg »), qui n'est jamais faux.
+2. **La question des familles acceptables en cabine** reste ouverte (liquides, batteries) : CAT-03 ne l'exprime pas. À valider.
+
+## Essais d'acceptation
+
+| | l'essai | le résultat attendu |
+|---|---|---|
+| 1 | trajet vide offrant 23 kg pour 23 kg de capacité | le bagage est **proposé** — la franchise tient exactement, et c'est correct |
+| 2 | une demande consomme de la place, puis on rouvre le tunnel | le bagage est **désactivé** · **mesuré à l'écran, WEB-RSV-R41-1** |
+| 3 | le même essai sans le correctif | le bagage reste proposé · **mesuré ROUGE**, c'est la preuve du défaut |
+| 4 | la raison | écrite à l'écran, pas seulement en infobulle, et annoncée aux lecteurs d'écran |
+| 5 | le colis au kilo pendant ce temps | reste choisissable |
+| 6 | un trajet en **voiture** offrant une franchise de 23 kg | « Coffre (23 kg) », jamais « soute » |
+| 7 | envoyer malgré tout une demande au-delà de la place | refus **serveur**, atomique, inchangé |

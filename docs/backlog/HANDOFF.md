@@ -6,8 +6,8 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (55)** — **tout est fusionné jusqu'à #677** (`c7aee07c`,
-D248 → **D318** + **A228**). **#678 — GAR-06 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
+**Dernière mise à jour : 13/12/2026 (56)** — **tout est fusionné jusqu'à #678** (`23b8fd24`,
+D248 → **D319** + **A228**). **#679 — R41.1 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
 branche.
 
 > ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
@@ -20,9 +20,8 @@ branche.
 >
 > ## CE QUI T'ATTEND, DANS L'ORDRE
 >
-> **① Fusionner #678** — `feat(R41.10)`, **GAR-06**. Confronter la CI par NOM
-> (`npm run attendre-ci -- 678`) avant de fusionner. **#677 est fusionnée** (`c7aee07c`, vérifiée par
-> le contenu).
+> **① Fusionner #679** — `fix(R41.1)`, le bagage dont la franchise ne tient plus. Confronter la CI
+> par NOM (`npm run attendre-ci -- 679`). **#677 et #678 sont fusionnées**, vérifiées par le contenu.
 >
 > **② DEUX DÉCISIONS T'ATTENDENT, et elles bloquent la suite de GAR-06** — aucune ne se tranche par du
 > code. **A : comment une indemnité est-elle PAYÉE ?** Vérifié dans l'interface de paiement : un
@@ -59,13 +58,22 @@ branche.
 >
 > | | |
 > |---|---|
-> | `dev` | **c7aee07c** — D248 → **D318** + **A228** (#677) |
-> | PR ouvertes | **une** : **#678** (`feat(R41.10)`), GAR-06 |
-> | Branches | **`dev`**, **`main`** et celle de #678 |
+> | `dev` | **23b8fd24** — D248 → **D319** + **A228** (#678) |
+> | PR ouvertes | **une** : **#679** (`fix(R41.1)`) |
+> | Branches | **`dev`**, **`main`** et celle de #679 |
 > | Fiches | **8 590 / 494 suites**, remesurées sans cache le 13/12, huit projets |
 > | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la session (§ 1 quater pour relancer) |
 >
 > ## CE QUE LA SESSION A FAIT
+>
+> **R41.1 / D319 — le tunnel demande enfin si la franchise tient ENCORE** (#679) : **la règle
+> existait**, partagée et dupliquée à l'octet près (`bagActive`/RG-B-29, D228), appelée à la
+> **création** contre `capacityKg` et **jamais** à la réservation contre `remainingKg`. *Deux
+> questions, deux nombres, un seul appel* — **zéro règle neuve, zéro ligne serveur.** Second défaut du
+> même bloc : `bagLabelKey` non plus, donc le même bagage portait **deux noms à deux écrans
+> d'intervalle**. Un `useCallback` placé **après une sortie anticipée** a été rougi par le balayage de
+> D83 (retiré des deux côtés), et **deux contre-essais sont revenus VERTS** — deux faux négatifs de ma
+> fiche, corrigés. **WEB-RSV-R41-1 joué dans Chrome**, vert avec, rouge sans.
 >
 > **R41.10 / D318 — GAR-06 existe, et le trou qu'il révèle est NOMMÉ plutôt que comblé** (#678) :
 > les 500 € de la Garantie avaient **deux consommateurs, tous deux d'affichage**, et aucun service ne
