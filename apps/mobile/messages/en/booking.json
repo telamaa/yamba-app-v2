@@ -69,7 +69,7 @@
     "weightDecrease": "Decrease weight",
     "weightIncrease": "Increase weight",
     "weightEdit": "Enter weight",
-    "capacityLeft": "{kg, number} kg left on this trip",
+    "capacityLeft": "{kg, number} kg left",
     "billed": {
       "FLOOR": "Billed at {kg, number} kg, this trip's minimum.",
       "SIZE_MIN": "Billed at {kg, number} kg, the space a {size} parcel takes."
@@ -78,7 +78,10 @@
     "weightLabel": "Weight",
     "weightFree": "No limit stated on this trip",
     "sizeIncluded": "No extra charge",
-    "sizeHintNoPrice": "It tells the Traveler whether your parcel fits in their bag."
+    "sizeHintNoPrice": "It tells the Traveler whether your parcel fits in their bag.",
+    "toSend": "Kg to send",
+    "capacityDropped": "{kg, number} kg have just been booked by someone else.",
+    "capacityDroppedBlocking": "There is no longer enough room for this parcel. Reduce the weight, or pick another trip."
   },
   "phases": {
     "parcel": "Parcel",

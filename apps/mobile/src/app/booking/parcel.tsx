@@ -33,7 +33,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useLocale, useTranslations } from 'use-intl';
@@ -42,6 +42,9 @@ import { useLocale, useTranslations } from 'use-intl';
 // l'une ni l'autre : *une source de vérité que l'on n'importe pas est un
 // commentaire* (D110).
 import { BAG_FRANCHISE_KG, bagActive, bagLabelKey, type BagProduct } from '@/lib/bag-products';
+// R41.3 — la place annoncée et ce qui a changé, règle pure dupliquée à l'octet
+// près avec le site.
+import { changementDeCapacite, placeAnnoncee } from '@/lib/capacite-restante';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
@@ -294,6 +297,17 @@ export default function BookingParcelScreen() {
   const franchiseTientEncore = (product: ParcelProduct): boolean =>
     product === 'PARCEL' ||
     bagActive(prixDuForfait(trip, product), BAG_FRANCHISE_KG[product as BagProduct], remainingKg);
+  /**
+   * R41.3 — **la place annoncée déduit le poids FACTURÉ** (D81), pas le poids
+   * saisi : un colis « demi-valise » d'1 kg réserve 6 kg. Soustraire le saisi
+   * annoncerait plus de place qu'il n'en reste.
+   */
+  const placeRestante = placeAnnoncee(remainingKg, capacityUsedKg);
+  /** Ce que l'écran a vu en s'ouvrant — un souvenir, pas un état qui rend. */
+  const placeALOuverture = useRef<number | null>(null);
+  if (placeALOuverture.current === null && remainingKg !== null) placeALOuverture.current = remainingKg;
+  const changement = changementDeCapacite(placeALOuverture.current, remainingKg, capacityUsedKg);
+
   // Le mode que le module partagé sait nommer ; tout autre rend le libellé
   // NEUTRE, « qui n'est jamais faux » (doc de `bagLabelKey`).
   const modeConnuDuModule =
@@ -428,7 +442,33 @@ export default function BookingParcelScreen() {
               des cadres imbriqués. Poids et taille partagent la carte parce
               qu'ils partagent le calcul (D81), et l'ordre suit A214. */}
           <View style={styles.parcelSection}>
-            <ThemedText type="subtitle">{t('parcel.cardTitle')}</ThemedText>
+            {/* R41.3 — le compteur passe À DROITE DU TITRE : sous le libellé
+                « Poids » il se lisait comme une contrainte du champ, alors
+                qu'il dit l'état du TRAJET. Déplacement, pas ajout. */}
+            <View style={styles.titreEtPlace}>
+              <ThemedText type="subtitle">{t('parcel.cardTitle')}</ThemedText>
+              {placeRestante !== null ? (
+                <ThemedText
+                  type="small"
+                  themeColor={capacityTight ? undefined : 'textSecondary'}
+                  style={capacityTight ? { color: Brand.mango } : undefined}>
+                  {t('parcel.capacityLeft', { kg: placeRestante })}
+                </ThemedText>
+              ) : null}
+            </View>
+
+            {/* Deux phrases, parce que ce sont deux faits : « c'est arrivé » et
+                « ça te concerne ». */}
+            {changement.aBaisse ? (
+              <ThemedText
+                type="small"
+                accessibilityRole="text"
+                themeColor={changement.neTientPlus ? undefined : 'textSecondary'}
+                style={changement.neTientPlus ? { color: Brand.mango } : undefined}>
+                {t('parcel.capacityDropped', { kg: changement.perduKg })}
+                {changement.neTientPlus ? ` ${t('parcel.capacityDroppedBlocking')}` : ''}
+              </ThemedText>
+            ) : null}
 
             <View style={[styles.optionCard, { borderColor: theme.backgroundElement }]}>
               {/* LE POIDS — modèle « Modifiez le nombre de voyageurs » : le
@@ -442,11 +482,9 @@ export default function BookingParcelScreen() {
                     type="small"
                     themeColor={capacityTight ? undefined : 'textSecondary'}
                     style={capacityTight ? { color: Brand.mango } : undefined}>
-                    {remainingKg === null
-                      ? t('parcel.weightFree')
-                      : t('parcel.capacityLeft', {
-                          kg: Math.max(0, Math.round((remainingKg - capacityUsedKg) * 10) / 10),
-                        })}
+                    {/* R41.3 — « Kg à envoyer » : sous un libellé « Poids », un
+                        compteur de place se lit comme une limite du champ. */}
+                    {remainingKg === null ? t('parcel.weightFree') : t('parcel.toSend')}
                   </ThemedText>
                 </View>
                 <View style={styles.stepper}>
@@ -814,6 +852,8 @@ function productPrice(
 }
 
 const styles = StyleSheet.create({
+  /** R41.3 — titre à gauche, place restante à droite, alignés sur leur base. */
+  titreEtPlace: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   centered: {
     flex: 1,
     alignItems: 'center',

@@ -51203,3 +51203,114 @@ on rouvre        → pastille DÉSACTIVÉE
 | fiches `mobile` | 4 371 | **4 371** *(inchangé — et le balayage de D83 l'a vérifié)* |
 
 Tests **8/8 projets**, typecheck **11/11**, aucune ligne serveur, aucune règle métier touchée.
+
+---
+
+# R41.3 — Les kilos restants, et le soustracteur n'est pas celui demandé (D320, PR #680)
+
+## Un déplacement, pas un ajout
+
+« X kg restants » existait déjà — **sous le libellé « Poids »**, c'est-à-dire à l'endroit où un nombre se lit comme une **contrainte du champ**. Il passe à droite du titre de la carte, où il dit ce qu'il est : l'état du **trajet**. Le champ dit désormais ce qu'on y saisit, « **Kg à envoyer** ».
+
+Et le compteur perd « sur ce trajet » : à côté du titre de la carte, la précision est redondante.
+
+## La demande proposait une formule fausse d'un cran
+
+> *« l'affichage = `remainingKg` serveur − poids que je suis en train de saisir »*
+
+Le bon soustracteur est le poids **FACTURÉ**. Depuis **D81**, la capacité se décompte sur
+`max(poids réel, plancher du trajet, minimum de la taille)` : un colis « demi-valise » d'1 kg réserve **6 kg**, parce que c'est la place qu'il prend (CAP-01).
+
+| tarif · colis | poids saisi | poids facturé | reste sur 23 kg, **formule demandée** | reste, **formule juste** |
+|---|---|---|---|---|
+| L, 1 kg | 1 | 6 | 22 | **17** |
+| M, 2 kg | 2 | 3 | 21 | **20** |
+| S, 1 kg | 1 | 2,3 | 22 | **20,7** |
+
+L'écart grandit **précisément sur les colis volumineux** — ceux où la place manque. *Un affichage qui se trompe dans le sens rassurant est pire qu'un affichage absent.* Le code faisait déjà juste (`capacityKgConsumed`) ; ce lot le **nomme** et l'empêche de dériver.
+
+## Et le « 20,7 kg » du rapport de recette est expliqué
+
+Mesuré à l'écran : **23 kg de capacité − 2,3 kg de plancher de facturation du propre colis en cours**. Ce n'était pas la réservation d'un tiers. *Un chiffre de rapport de recette se reproduit avant d'être interprété* — sans cette reproduction, on aurait cherché une course entre deux Expéditeurs là où il n'y en avait pas.
+
+## La règle devient pure et jumelle
+
+`capacite-restante.ts`, **zéro import**, **dupliqué à l'octet près** entre les deux fronts — **sixième** fichier du dépôt sous ce régime, après `pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`, `price-gauge.ts` et `bag-products.ts`.
+
+Avant, le calcul vivait en double, **écrit à la main des deux côtés** :
+
+```ts
+Math.max(0, Math.round((remainingKg - capacityUsedKg) * 10) / 10)
+```
+
+*Deux copies d'un même arrondi sont deux arrondis.* Et une fiche compare les deux copies.
+
+> **Un piège de nom évité** : le mobile portait déjà `capacite-bornee` (R14.1), qui vise les **bornes déclarables** à la création d'un trajet. Deux concepts, deux mots français distincts — et la distinction est écrite dans l'en-tête, parce que *deux noms voisins sur deux mécanismes différents durent plus longtemps que les deux fichiers* (D276 ②).
+
+## Deux faits, deux phrases
+
+```ts
+export type ChangementDeCapacite = {
+  aBaisse: boolean;      // « c'est arrivé »
+  perduKg: number;
+  neTientPlus: boolean;  // « ça te concerne »
+};
+```
+
+Les confondre produirait soit du bruit (alarmer quand le colis tient encore), soit un silence (ne rien dire quand il ne tient plus). *Un message qui ne distingue pas les deux apprend à l'utilisateur à ne plus le lire.*
+
+**Et la tolérance d'un dixième porte sa raison** : les kilos facturés sont des flottants (plancher 2,3 ; pas de 0,5), donc une égalité stricte ferait clignoter un avertissement pour un arrondi. *Un seuil sans raison écrite est un nombre magique ; avec sa raison, c'est une décision.*
+
+Deux cas que la fiche pin parce qu'ils sont faciles à casser : une **hausse** n'est pas une baisse (CAP-02 : un refus restitue les kilos, l'écran ne doit pas crier au vol), et un colis trop lourd **dès le départ** n'est pas « une baisse ».
+
+## Pas de minuteur — second challenge, et une option qui porte un motif
+
+La demande proposait « rafraîchie régulièrement ». L'instant qui compte est l'**envoi**, où le serveur revérifie atomiquement (CAP-01) : un sondage ajoute du trafic sans rien garantir de plus. On rafraîchit **au retour sur l'écran**.
+
+`usePublicTrip` a **trois appelants** et **un seul** a besoin d'une capacité fraîche. Abaisser `staleTime` pour tout le monde ferait re-demander le trajet à chaque retour d'onglet sur une fiche publique.
+
+```ts
+usePublicTrip(tripId, { surveillerLaCapacite: true })   // et non { staleTime: 0 }
+```
+
+*Une justification de fraîcheur vaut pour le contexte qui l'a motivée* (D104) ; et le nom dit **pourquoi**, pas **combien** — *les rôles se lisent dans les usages* (D185). Détail qui compte : les trois observateurs partagent la même clé de cache, donc le rafraîchissement demandé par le tunnel profite aux autres sans qu'aucun ne le réclame.
+
+## Deux défauts de scénario trouvés à l'écran — aucun n'était un défaut produit
+
+**① `getByRole({ name })` matche par SOUS-CHAÎNE.** « Ton colis » trouvait aussi le titre de page « **Décris** ton colis », d'où une *strict mode violation*. Remède : `exact: true`. *Un localisateur trop permissif trouve deux éléments le jour où le second apparaît.*
+
+**② TanStack Query écoute `visibilitychange`, pas `focus`.** Mon premier jet envoyait `window.dispatchEvent(new Event("focus"))` et **rien ne se rafraîchissait** — le scénario échouait en faisant croire que le produit ne marchait pas. *On envoie l'événement que la bibliothèque ÉCOUTE, pas celui dont le nom nous arrange.*
+
+C'est la même famille que le bundle périmé de R41.10 : **un échec de scénario n'accuse pas toujours le produit**, et la première question est « mon instrument parle-t-il la bonne langue ? ».
+
+## Les contre-essais
+
+Huit, tout restauré — **et le huitième est VERT**.
+
+| | l'essai | attendu | obtenu |
+|---|---|---|---|
+| ① | soustraire le poids **saisi** au lieu du facturé | rouge | **ROUGE** |
+| ② | le compteur retourne sous le libellé du poids | rouge | **ROUGE** |
+| ③ | un **minuteur** de sondage est posé sur le hook | rouge | **ROUGE** |
+| ④ | la fiche de trajet réclame la même fraîcheur | rouge | **ROUGE** |
+| ⑤ | la place annoncée peut devenir **négative** | rouge | **ROUGE** |
+| ⑥ | les deux copies du module divergent d'un octet | rouge | **ROUGE** |
+| ⑦ | le compteur reprend « sur ce trajet » | rouge | **ROUGE** |
+| ⑧ | un libellé de **plus** dans la carte | **vert** | **VERT** |
+
+## Vu à l'écran, dont la concurrence réelle
+
+**`WEB-RSV-R41-3`** — le compteur à droite du titre, « Kg à envoyer » sous « Poids », et plus aucun « sur ce trajet ».
+
+**`WEB-RSV-R41-3b`** — **deux Expéditeurs simultanés**, ce que la règle de concurrence exige pour être vue : Aminata ouvre le tunnel, **Joao réserve sur le même trajet**, Aminata revient sur son onglet et l'écran le lui dit. **VERT avec la fraîcheur demandée, ROUGE sans elle.**
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| implémentations du calcul de place restante | **2**, à la main | **1**, pure et jumelle |
+| appelants de `usePublicTrip` à fraîcheur courte | 0 | **1 sur 3** *(celui qui en a besoin)* |
+| fiches `user-ui` | 1 453 (89 suites) | **1 482** (91 suites) |
+| lignes serveur | — | **0** |
+
+Tests **8/8 projets**, typecheck **11/11**, i18n miroir parfait, build des deux fronts.

@@ -21058,3 +21058,53 @@ Et **le produit « bagage cabine » est conservé** : contrairement à ma premi�
 | 5 | le colis au kilo pendant ce temps | reste choisissable |
 | 6 | un trajet en **voiture** offrant une franchise de 23 kg | « Coffre (23 kg) », jamais « soute » |
 | 7 | envoyer malgré tout une demande au-delà de la place | refus **serveur**, atomique, inchangé |
+
+---
+
+# R41.3 — Savoir ce qu'il reste de place, pendant qu'on remplit (D320, PR #680)
+
+## Le besoin
+
+Tu demandais trois choses : le compteur « X kg restants » **à droite du titre « Ton colis »**, le champ **Poids** qui cesse de dire « X kg restants sur ce trajet » pour dire « **Kg à envoyer** », et une **règle de concurrence** claire entre deux Expéditeurs qui réservent le même trajet.
+
+## Deux points où je te challenge, et pourquoi
+
+**① Le soustracteur.** Tu écrivais : *« l'affichage = `remainingKg` serveur − poids que je suis en train de saisir »*. Le bon soustracteur est le poids **facturé**, pas le poids saisi.
+
+| le colis | saisi | facturé | ce que ta formule annoncerait sur 23 kg | ce qui reste vraiment |
+|---|---|---|---|---|
+| demi-valise (L), 1 kg | 1 kg | **6 kg** | 22 kg | **17 kg** |
+| boîte à chaussures (S), 1 kg | 1 kg | **2,3 kg** | 22 kg | **20,7 kg** |
+
+Un colis « demi-valise » d'1 kg **réserve 6 kg**, parce que c'est la place qu'il prend dans la valise (règle D81, décomptée sur la capacité par CAP-01). Ta formule annoncerait donc **plus de place qu'il n'en reste**, et l'écart est le plus grand précisément sur les colis volumineux — ceux où la place manque.
+
+**② « Rafraîchie régulièrement ».** Un sondage périodique ajoute du trafic sans rien garantir : **l'instant qui compte est l'envoi**, où le serveur revérifie de façon atomique et refuse proprement. Le produit rafraîchit donc **au retour sur l'écran**, et seul le tunnel de réservation le demande — les autres écrans gardent leur cache.
+
+## Et le « 20,7 kg » de ton rapport est expliqué
+
+C'est **23 kg de capacité moins le plancher de facturation de 2,3 kg de ton propre colis en cours**. Personne d'autre n'avait réservé. Mesuré à l'écran avant d'écrire une ligne.
+
+## Les règles
+
+- **RG-B-34** — La place annoncée est le `remainingKg` du **serveur** moins le poids **FACTURÉ** du colis en cours de saisie. Elle n'est jamais négative : un dépassement se dit par le refus du champ, pas par un nombre impossible.
+- **RG-B-35** — Elle s'affiche **à droite du titre de la carte du colis**, et non sous le champ Poids : un nombre placé sous un libellé se lit comme une contrainte de ce champ.
+- **RG-B-36** — Une saisie en cours chez un autre Expéditeur **ne réserve rien**. La référence est le serveur, qui décompte les kilos **dès qu'une demande est créée** (PENDING).
+- **RG-B-37** — La valeur est rafraîchie **au retour sur l'écran** (pas de sondage périodique). À l'envoi, le serveur revérifie **atomiquement** et refuse proprement si la place manque.
+- **RG-B-38** — Quand la place a **baissé** pendant que l'écran était ouvert, le produit le dit. Et il distingue **deux faits** : « des kilos viennent d'être réservés par quelqu'un d'autre » (information) et « il ne reste plus assez de place pour ce colis — réduis le poids, ou choisis un autre trajet » (action). Une baisse d'un dixième de kilo ou moins ne déclenche rien : c'est un arrondi.
+- **RG-B-39** — Une **hausse** de capacité n'est pas une baisse : un refus ou une expiration restitue les kilos (CAP-02), et l'écran ne doit rien signaler.
+
+## Ce qui ne change pas
+
+Aucun prix, aucune capacité, aucune commission. **Zéro ligne serveur** : la réservation atomique des kilos et le refus propre existaient déjà et sont inchangés.
+
+## Essais d'acceptation
+
+| | l'essai | le résultat attendu |
+|---|---|---|
+| 1 | ouvrir le tunnel sur un trajet à capacité déclarée | « X kg restants » **à droite du titre**, « Kg à envoyer » sous le champ · **mesuré à l'écran** |
+| 2 | choisir la taille **L** avec un colis léger | la place annoncée baisse de **6 kg**, pas du poids saisi |
+| 3 | un trajet **sans limite annoncée** | « Aucune limite annoncée sur ce trajet », pas « 0 kg restants » |
+| 4 | **deux Expéditeurs** : l'un remplit, l'autre réserve, le premier revient sur son onglet | « N kg viennent d'être réservés par quelqu'un d'autre » · **mesuré à l'écran** |
+| 5 | le même, quand le colis **ne tient plus** | la phrase d'action s'ajoute (réduire le poids, ou autre trajet) |
+| 6 | un refus qui **restitue** des kilos | aucun message : une hausse n'est pas une baisse |
+| 7 | envoyer malgré tout au-delà de la place | refus **serveur**, atomique, inchangé |

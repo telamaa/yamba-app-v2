@@ -3435,7 +3435,7 @@ réservation).
   Le prénom suit **l'utilitaire de formatage partagé (R07.5)**, et l'accord singulier/pluriel est géré
   **dans toutes les langues**.
 
-- **R41.3** ⬜ **« Ton colis » : kilos restants.**
+- **R41.3** 🟡 **« Ton colis » : kilos restants — FAIT (D320, #680), et deux points challengés.**
   Afficher à droite du titre : **« X kg restants »**, mis à jour selon le poids saisi.
   **Concurrence entre utilisateurs** — règle à appliquer (et à challenger) : la référence est le
   `remainingKg` **du serveur** (kilos réservés dès PENDING) ; l'affichage = `remainingKg` serveur
@@ -3444,6 +3444,56 @@ réservation).
   un message clair si elle a baissé ; à l'envoi, le serveur **revérifie atomiquement** et refuse
   proprement avec une proposition (réduire le poids, choisir un autre trajet).
   Champ **Poids** : « X kg restants sur ce trajet » → **« Kg à envoyer »**.
+
+> ### ▶︎ FAIT — D320, PR #680
+>
+> **UN DÉPLACEMENT, PAS UN AJOUT.** Le compteur vivait **sous le libellé « Poids »**, où un nombre se
+> lit comme une contrainte du CHAMP ; il passe à droite du titre de la carte, où il dit l'état du
+> TRAJET. Et il perd « sur ce trajet » : à côté du titre, c'est redondant.
+>
+> **① JE TE CHALLENGE SUR LA FORMULE, ET LE CODE AVAIT DÉJÀ RAISON.** Le bon soustracteur est le poids
+> **FACTURÉ**, pas le poids saisi : depuis **D81**, un colis « demi-valise » d'1 kg **réserve 6 kg**.
+>
+> | le colis | saisi | facturé | ta formule, sur 23 kg | ce qui reste vraiment |
+> |---|---|---|---|---|
+> | L, 1 kg | 1 | **6** | 22 | **17** |
+> | S, 1 kg | 1 | **2,3** | 22 | **20,7** |
+>
+> Cinq kilos d'écart, et toujours **dans le sens rassurant** — le pire sens. *Un affichage qui se
+> trompe dans le sens rassurant est pire qu'un affichage absent.*
+>
+> **② ET « RAFRAÎCHIE RÉGULIÈREMENT » DEVIENT « AU RETOUR SUR L'ÉCRAN ».** L'instant qui compte est
+> l'**envoi**, où le serveur revérifie atomiquement ; un sondage ajoute du trafic sans rien garantir.
+> L'option du hook porte un **MOTIF** et non un nombre (`surveillerLaCapacite`), parce que trois
+> écrans le consomment et qu'**un seul** en a besoin (D104, D185).
+>
+> **ET LE « 20,7 kg » DE TA DEMANDE EST EXPLIQUÉ** : mesuré à l'écran, c'est **23 kg de capacité moins
+> le plancher de facturation de 2,3 kg de TON PROPRE colis en cours**. Personne d'autre n'avait
+> réservé. *Un chiffre de rapport de recette se reproduit avant d'être interprété.*
+>
+> **LA RÈGLE DEVIENT PURE ET JUMELLE** (`capacite-restante.ts`, zéro import, dupliqué à l'octet près —
+> **sixième** du dépôt sous ce régime). Le calcul vivait en DOUBLE, écrit à la main des deux côtés :
+> *deux copies d'un même arrondi sont deux arrondis.*
+>
+> **DEUX FAITS, DEUX PHRASES** : « ça a baissé » et « ça te concerne ». Les confondre produirait du
+> bruit ou un silence. Tolérance d'un dixième, **avec sa raison écrite**. Et une **hausse** n'est pas
+> une baisse (CAP-02 restitue les kilos).
+>
+> **DEUX DÉFAUTS DE SCÉNARIO, AUCUN N'ÉTANT UN DÉFAUT PRODUIT** : `getByRole({ name })` matche par
+> **sous-chaîne** (« Ton colis » trouvait « Décris ton colis »), et **TanStack Query écoute
+> `visibilitychange`, pas `focus`** — mon scénario envoyait le mauvais événement et **concluait que le
+> produit ne se rafraîchissait pas**. *Avant d'accuser le produit, vérifier que l'instrument parle la
+> bonne langue.*
+>
+> **HUIT CONTRE-ESSAIS, DONT UN VERT.**
+>
+> **VU À L'ÉCRAN** — `WEB-RSV-R41-3` (le compteur au titre, « Kg à envoyer ») et surtout
+> **`WEB-RSV-R41-3b` : deux Expéditeurs simultanés**, Joao réserve pendant qu'Aminata remplit, elle
+> revient sur son onglet et l'écran le lui dit. **Vert avec la fraîcheur demandée, ROUGE sans elle.**
+>
+> | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+> |---|---|---|---|---|---|---|
+> | ✅ | ✅ | ✅ | ➖ *(déjà juste)* | **#680** (D320) | `capacite-restante.spec.ts` **16** + `kilos-restants.spec.ts` **13** · cahier **WEB-RSV-R41-3** et **-3b** joués dans Chrome · user-ui 1 453 → **1 482** / 91 suites | — |
 
 - **R41.4** ⬜ **Montant affiché à côté de la classe de taille.**
   Observé : « **L + 24,47 €** ». Expliquer **comment il est calculé** (classe L = ×1,25 sur le prix au

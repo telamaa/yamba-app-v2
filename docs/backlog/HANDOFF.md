@@ -6,8 +6,8 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (56)** — **tout est fusionné jusqu'à #678** (`23b8fd24`,
-D248 → **D319** + **A228**). **#679 — R41.1 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
+**Dernière mise à jour : 13/12/2026 (57)** — **tout est fusionné jusqu'à #679** (`5c321cdf`,
+D248 → **D320** + **A228**). **#680 — R41.3 — ATTEND LA CI**, et le dépôt n'a que `dev`, `main` et sa
 branche.
 
 > ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
@@ -20,8 +20,12 @@ branche.
 >
 > ## CE QUI T'ATTEND, DANS L'ORDRE
 >
-> **① Fusionner #679** — `fix(R41.1)`, le bagage dont la franchise ne tient plus. Confronter la CI
-> par NOM (`npm run attendre-ci -- 679`). **#677 et #678 sont fusionnées**, vérifiées par le contenu.
+> **① Fusionner #680** — `feat(R41.3)`, les kilos restants. Confronter la CI par NOM
+> (`npm run attendre-ci -- 680`). **#677, #678 et #679 sont fusionnées**, vérifiées par le contenu.
+>
+> **② LA SUITE DE TON ORDRE** : ④ **R41.6** (les documents juridiques — ⚠️ le lien de la charte rend
+> **404**, mesuré, et **aucune preuve de consentement n'existe en base**), puis ⑤ R41.2, R41.4, R41.5,
+> R41.8. **R41.9 reste un rapport** sauf GAR-06, que tu as validé et qui est livré.
 >
 > **② DEUX DÉCISIONS T'ATTENDENT, et elles bloquent la suite de GAR-06** — aucune ne se tranche par du
 > code. **A : comment une indemnité est-elle PAYÉE ?** Vérifié dans l'interface de paiement : un
@@ -58,13 +62,25 @@ branche.
 >
 > | | |
 > |---|---|
-> | `dev` | **23b8fd24** — D248 → **D319** + **A228** (#678) |
-> | PR ouvertes | **une** : **#679** (`fix(R41.1)`) |
-> | Branches | **`dev`**, **`main`** et celle de #679 |
+> | `dev` | **5c321cdf** — D248 → **D320** + **A228** (#679) |
+> | PR ouvertes | **une** : **#680** (`feat(R41.3)`) |
+> | Branches | **`dev`**, **`main`** et celle de #680 |
 > | Fiches | **8 590 / 494 suites**, remesurées sans cache le 13/12, huit projets |
 > | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la session (§ 1 quater pour relancer) |
 >
 > ## CE QUE LA SESSION A FAIT
+>
+> **R41.3 / D320 — les kilos restants, et le soustracteur n'était pas celui demandé** (#680) : le
+> compteur passe **sous le champ Poids → à droite du titre** (un nombre sous un libellé se lit comme
+> une contrainte du champ), et la formule de la demande était **fausse d'un cran** — le soustracteur
+> est le poids **FACTURÉ** (un colis « demi-valise » d'1 kg réserve 6 kg), donc elle annonçait jusqu'à
+> **5 kg de place en trop**, toujours dans le sens rassurant. Le **« 20,7 kg »** du rapport est
+> expliqué : 23 − 2,3 de **son propre colis**. Règle **pure et jumelle** (sixième fichier dupliqué à
+> l'octet). **Deux faits, deux phrases.** Pas de minuteur : au retour sur l'écran, et **un seul des
+> trois appelants** du hook le demande. Deux défauts de SCÉNARIO trouvés (`getByRole` matche par
+> sous-chaîne ; TanStack écoute `visibilitychange`, pas `focus`) — *avant d'accuser le produit,
+> vérifier que l'instrument parle la bonne langue.* **WEB-RSV-R41-3b joué dans Chrome avec DEUX
+> Expéditeurs simultanés.**
 >
 > **R41.1 / D319 — le tunnel demande enfin si la franchise tient ENCORE** (#679) : **la règle
 > existait**, partagée et dupliquée à l'octet près (`bagActive`/RG-B-29, D228), appelée à la

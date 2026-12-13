@@ -9,7 +9,7 @@ import {
   NAMESPACE_DES_INTERDITS,
   ligneDesInterdits,
 } from "@/lib/ce-qui-ne-voyage-pas";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { MAX_PARCEL_KG, MAX_PHOTOS, isPerKgTrip, parseWeight } from "../booking.config";
 import { quoteShipperPrice } from "@packages/pricing";
 import { PHOTO_MAX_SIZE_BYTES } from "@/hooks/useImageKitUpload";
@@ -22,6 +22,9 @@ import { intlTagFor } from "@/lib/number-format";
 // `capacityKg` ; la réservation pose la même question contre `remainingKg`.
 // *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
 import { BAG_FRANCHISE_KG, bagActive, bagLabelKey, type BagProduct } from "@/lib/bag-products";
+// R41.3 — la place annoncée et ce qui a changé : une règle pure, dupliquée à
+// l'octet près avec le téléphone (sixième du dépôt sous ce régime).
+import { changementDeCapacite, placeAnnoncee } from "@/lib/capacite-restante";
 import {
   FormField,
   FormInput,
@@ -280,6 +283,26 @@ export default function StepParcel({
 
   /** La place RÉSERVÉE : le poids facturé, pas le poids déclaré (D81). */
   const capacityUsedKg = currentQuote?.capacityKgConsumed ?? parseWeight(draft.weightKg) ?? 0;
+  /**
+   * R41.3 — **la place annoncée déduit le poids FACTURÉ** (`capacityKgConsumed`,
+   * D81) et non le poids saisi : un colis « demi-valise » d'1 kg réserve 6 kg.
+   * La demande proposait de soustraire le poids saisi — ce qui annoncerait
+   * **plus de place qu'il n'en reste**, et d'autant plus que le colis est
+   * volumineux. *Un affichage qui se trompe dans le sens rassurant est pire
+   * qu'un affichage absent.*
+   */
+  const placeRestante = placeAnnoncee(trip.remainingKg, capacityUsedKg);
+  /**
+   * **CE QUE L'ÉCRAN A VU EN S'OUVRANT.** La référence reste celle du serveur ;
+   * on ne mémorise ici qu'un point de comparaison, pour pouvoir DIRE qu'elle a
+   * baissé. `useRef` et non `useState` : ce n'est pas un état qui rend, c'est un
+   * souvenir.
+   */
+  const placeALOuverture = useRef<number | null>(null);
+  if (placeALOuverture.current === null && typeof trip.remainingKg === "number") {
+    placeALOuverture.current = trip.remainingKg;
+  }
+  const changement = changementDeCapacite(placeALOuverture.current, trip.remainingKg, capacityUsedKg);
   const capacityTight =
     typeof trip.remainingKg === "number" && capacityUsedKg > trip.remainingKg * 0.8;
 
@@ -479,12 +502,44 @@ export default function StepParcel({
     // blocs de même nature doivent avoir la même largeur et le même titre, sinon
     // la page donne l'impression de deux mises en page cousues ensemble.
     <div className="mb-4">
-      <SectionTitle>{t("step1.parcelCard.title")}</SectionTitle>
+      {/* R41.3 — LE COMPTEUR EST À DROITE DU TITRE, et c'est un DÉPLACEMENT, pas
+          un ajout : il vivait sous le libellé « Poids », où il se lisait comme
+          une contrainte du champ plutôt que comme l'état du trajet. Sous le
+          titre de la carte, il dit ce qu'il est — la place qui reste, pendant
+          qu'on remplit. */}
+      <div className="flex items-baseline justify-between gap-3">
+        <SectionTitle>{t("step1.parcelCard.title")}</SectionTitle>
+        {placeRestante !== null && (
+          <span
+            className={`shrink-0 text-xs tabular-nums ${
+              capacityTight ? "font-medium text-amber-700 dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            {t("step1.parcelCard.capacityLeft", { kg: placeRestante })}
+          </span>
+        )}
+      </div>
 
       {/* Une carte à filets fins : chaque ligne est « libellé gras · ligne grise ·
           contrôle à droite ». Pas de cadre dans un cadre — c'est le blanc qui
           fait la structure. */}
       <div className="rounded-2xl border border-slate-200 px-4 dark:border-slate-800">
+        {/* R41.3 — QUELQU'UN A RÉSERVÉ PENDANT QUE JE REMPLISSAIS. Deux phrases,
+            parce que ce sont deux faits : « c'est arrivé » et « ça te
+            concerne ». Les confondre apprend à ne plus les lire. */}
+        {changement.aBaisse && (
+          <div
+            className={`mt-3 rounded-lg px-3 py-2 text-xs ${
+              changement.neTientPlus
+                ? "bg-amber-50 font-medium text-amber-800 dark:bg-amber-500/10 dark:text-mango-on-dark"
+                : "text-slate-500 dark:text-slate-400"
+            }`}
+            role="status"
+          >
+            {t("step1.parcelCard.capacityDropped", { kg: changement.perduKg })}
+            {changement.neTientPlus ? ` ${t("step1.parcelCard.capacityDroppedBlocking")}` : ""}
+          </div>
+        )}
         {/* LE POIDS — le libellé et sa contrainte à gauche, le pas à droite. La
             contrainte se dit en MOTS et passe en mangue avant la limite : une
             phrase survit à n'importe quel écran, une jauge non. */}
@@ -498,10 +553,12 @@ export default function StepParcel({
                 capacityTight ? "font-medium text-amber-700 dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400"
               }`}
             >
+              {/* R41.3 — « Kg à envoyer », et non plus « X kg restants sur ce
+                  trajet » : sous un libellé « Poids », un compteur de place se
+                  lit comme une limite du champ. Ce que la ligne doit dire, c'est
+                  ce qu'on SAISIT ; la place qui reste est au titre. */}
               {typeof trip.remainingKg === "number"
-                ? t("step1.parcelCard.capacityLeft", {
-                    kg: Math.max(0, Math.round((trip.remainingKg - capacityUsedKg) * 10) / 10),
-                  })
+                ? t("step1.parcelCard.toSend")
                 : t("step1.parcelCard.weightFree")}
             </div>
           </div>

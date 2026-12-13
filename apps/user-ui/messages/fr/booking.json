@@ -75,11 +75,14 @@
       "title": "Ton colis",
       "decrease": "Diminuer le poids",
       "increase": "Augmenter le poids",
-      "capacityLeft": "{kg, number} kg restants sur ce trajet",
+      "capacityLeft": "{kg, number} kg restants",
       "billedFloor": "Facturé {kg, number} kg, le minimum de ce trajet.",
       "billedSizeMin": "Facturé {kg, number} kg, la place que prend un colis {size}.",
       "weightFree": "Aucune limite annoncée sur ce trajet",
-      "sizeIncluded": "Sans supplément"
+      "sizeIncluded": "Sans supplément",
+      "toSend": "Kg à envoyer",
+      "capacityDropped": "{kg, number} kg viennent d'être réservés par quelqu'un d'autre.",
+      "capacityDroppedBlocking": "Il ne reste plus assez de place pour ce colis. Réduis le poids, ou choisis un autre trajet."
     }
   },
   "insurance": {
