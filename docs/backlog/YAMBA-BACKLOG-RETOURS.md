@@ -4016,12 +4016,26 @@ réessayable, et le cron des empreintes orphelines.)
 >
 > Le retirer, ou dire **ce qu'il vérifie** : « **Compte de paiement vérifié** » (le KYC Stripe) ou
 > « **Billet vérifié par Yamba** » (`TripDocument.verifiedAt`, qui a un vrai écrivain admin) —
-> **jamais « identité vérifiée »**, qui promet plus que ce que quiconque a vérifié. Et la question du
-> recours à un service externe de vérification d'identité est traitée **en amont de ce lot**.
+> **jamais « identité vérifiée »**, qui promet plus que ce que quiconque a vérifié.
+>
+> ### ✅ TRANCHÉ LE 13/12/2026 — et la réponse ne coûte rien (R41.16, option 1)
+>
+> **Le badge devient « Compte de paiement vérifié », et son écrivain EXISTE DÉJÀ** : l'événement
+> `account.updated` arrive sur un point d'entrée branché depuis A87 ; il suffit d'en extraire
+> `individual.verification.status`, que `accountFlags` ne lit pas aujourd'hui (il s'arrête à
+> `charges_enabled`, `payouts_enabled`, `details_submitted`). **Aucun fournisseur nouveau, aucun coût,
+> aucune pièce d'identité stockée.**
+>
+> *Un champ sans écrivain n'avait pas besoin d'une vérification à acheter : il avait besoin qu'on LISE
+> ce que Stripe répondait déjà.*
+>
+> **Et les +3 points de classement deviennent LÉGITIMES** au lieu d'être morts : un Voyageur dont le
+> compte de paiement est vérifié est effectivement plus sûr qu'un inconnu — mais c'est **l'échelon 3**
+> de l'échelle (R41.16), pas « l'identité vérifiée », qui est l'échelon 4.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **une décision d'abord**, puis le retrait ou le renommage + le sort des +3 points |
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **décision prise (13/12)** : renommage « Compte de paiement vérifié » + écrivain par `account.updated` (`individual.verification.status`) · les +3 points sont CONSERVÉS et justifiés · **reste à vérifier si `isSuperCarrier` porte le même défaut** |
 
 - **R41.14** ⬜ **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
 
@@ -4108,6 +4122,110 @@ réessayable, et le cron des empreintes orphelines.)
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ⬜ | ⬜ | — | — | les quatre points · **le PDF `docs/YAMBA-PROCESSUS-ARGENT.pdf` sert de référence du circuit** |
+
+- **R41.16** ⬜ **L'ÉCHELLE D'IDENTITÉ À QUATRE BARREAUX — validée le 13/12/2026, et CNF-05 est RÉVISÉE.**
+
+> **Demande de l'utilisateur, 13/12/2026** : *« challenge le choix de vérification d'identité et fais
+> moi des propositions de solution et workflow cible »*, puis *« je valide l'échelle et l'option 1 »*.
+> Son constat, mot pour mot, et il est exact : *« il y a une vérification qui est faite par Stripe
+> mais uniquement celle du voyageur »* — et, mesuré, **uniquement pour le payer**.
+>
+> ### CE QUI A ÉTÉ CHALLENGÉ, ET POURQUOI — CNF-05 au pied de la lettre est ÉCARTÉE
+>
+> **CNF-05** écrit depuis juillet : *« Voyageur : KYC Stripe Connect (existant). Expéditeur : Stripe
+> Identity avant la première réservation. »* Trois objections, mesurées :
+>
+> **① LE MAUVAIS INSTRUMENT POUR LE RISQUE RÉEL.** Le seul risque Expéditeur irréversible est le
+> **rejet de débit** (capture à l'acceptation, versement à J+4, contestation possible ~120 jours : Yamba
+> paie le Voyageur et peut être débitée des mois plus tard). Mais ce risque a **trois instruments, dont
+> aucun n'est un contrôle d'identité** : la **carte volée** se traite par **3-D Secure**, qui transfère
+> la responsabilité à la banque émettrice dans l'EEE ; la **fraude amicale** (le vrai titulaire nie la
+> livraison) se traite par la **preuve de remise** — code à six chiffres, horodatage, photos, qui
+> existent ; le **multi-comptes** par les plafonds D71. *CNF-05 a choisi un instrument d'identité pour
+> un risque de paiement.*
+>
+> **⚠️ ET LE 3DS N'EST CONFIGURÉ NULLE PART** — mesuré le 13/12 : aucune occurrence de
+> `three_d_secure` dans le dépôt, le réglage par défaut de Stripe s'applique. *C'est un défaut par
+> défaut, pas une décision*, et c'est le remède le moins cher du dossier. (Les six occurrences de
+> `sca` trouvées au passage sont des `sessionCreatedAt` — *on vise un usage, jamais une orthographe*,
+> sixième fois ce mois-ci.)
+>
+> **② LE MAUVAIS CÔTÉ.** La règle verrouille celui qui **paie d'avance** et laisse non vérifié celui
+> qui **porte le colis**, jusqu'au moment où il demande à être payé. **Et R41.12 veut RECULER ce
+> moment** : déplacer le verrou d'enrôlement, c'est déplacer *la seule vérification d'identité qui
+> existe du côté qui transporte.* Personne ne l'avait nommé. **C'est l'argument décisif pour placer le
+> verrou de R41.12 à la PRISE EN CHARGE et non au versement.**
+>
+> **③ LE MAUVAIS DÉCLENCHEUR.** « Avant la première réservation » met la friction maximale au moment
+> de la première conversion, sur un produit à volume nul, et facture **par inscrit** au lieu de **par
+> transaction**. Le modèle qui marche vérifie **quand l'enjeu le justifie**.
+>
+> **Équité due à la règle** : CNF-05 a été écrite **avant** la capture manuelle, le code de remise, les
+> plafonds D71 et la médiation. *Ce n'était pas une erreur à l'époque ; c'est une règle que ses propres
+> remèdes ont rendue moins nécessaire.*
+>
+> ### LES TROIS TROUS MESURÉS LE 13/12/2026
+>
+> | signal | état |
+> |---|---|
+> | Téléphone du membre | `phoneE164` est stocké **sans aucun `phoneVerifiedAt`** — jamais vérifié |
+> | Statut de vérification Stripe | `account.updated` n'extrait que `charges_enabled`, `payouts_enabled`, `details_submitted` — **jamais `individual.verification.status`** |
+> | Identité dans le TrustScore | `TrustSignals` porte **dix signaux, tous comportementaux, zéro d'identité** |
+>
+> **Le troisième est le plus parlant** : le consommateur d'une vérification **existe déjà en forme** —
+> `checkCaps` lève ou abaisse des plafonds — il lui manque l'entrée. *On n'a pas besoin d'inventer à
+> quoi servirait une vérification : la place est creusée.*
+>
+> ### L'ÉCHELLE VALIDÉE — une échelle, pas un interrupteur
+>
+> | échelon | comment on y monte | ce que ça ouvre | coût |
+> |---|---|---|---|
+> | **1 · Compte confirmé** | e-mail OTP *(existe)* | naviguer, publier, réserver **sous plafonds D71** | 0 |
+> | **2 · Contact confirmé** | **téléphone OTP** *(à faire)* | un cran de plafond, badge « Contact confirmé » | ~0 |
+> | **3 · Paiement vérifié** | **KYC Stripe Connect** *(existe, statut enfin lu)* | **recevoir de l'argent**, badge « Compte de paiement vérifié », **+3 au classement** | 0 |
+> | **4 · Identité vérifiée** | **Stripe Identity, AU SEUIL** | valeur déclarée élevée, levée des plafonds, badge « Identité vérifiée » — **le seul badge qui ait le droit de porter ce mot** | ~1,50 €/contrôle |
+>
+> **Côté Voyageur** : publier = échelon 1 ; **prendre un colis en charge = échelon 3** (c'est là que va
+> le verrou de R41.12) ; au-delà d'un seuil de valeur transportée = échelon 4.
+> **Côté Expéditeur** : réserver = échelon 1 **+ 3DS** ; au-delà du plafond de valeur déclarée =
+> échelon 4. **Jamais à l'entrée.**
+>
+> **LA RÈGLE D'AFFICHAGE QUI TIENT LE TOUT** : un badge dit **ce qui a été vérifié et par qui**, jamais
+> un « vérifié » nu. *Trois badges distincts valent mieux qu'un seul mensonge.*
+>
+> ### OPTION 1 VALIDÉE — ce qui se fait, à coût ZÉRO
+>
+> - **R41.16.1** — extraire `individual.verification.status` de `account.updated` : cela donne enfin
+>   **un écrivain réel à `isVerified`** (voir R41.15), sur un point d'entrée **déjà branché** ;
+> - **R41.16.2** — **vérifier le téléphone du membre** (OTP SMS), échelon 2, aujourd'hui inexistant ;
+> - **R41.16.3** — **décider le 3DS** au lieu de le subir : mesurer ce qui s'applique réellement, puis
+>   l'inscrire explicitement. *Le transfert de responsabilité est le vrai remède au rejet de débit.*
+> - **R41.16.4** — donner au **TrustScore** son premier signal d'identité, et brancher les plafonds
+>   dessus (`checkCaps` existe).
+>
+> ### DIFFÉRÉ, NOMMÉ, PAS ABANDONNÉ
+>
+> **R41.16.5 — Stripe Identity à l'échelon 4**, déclenché **par seuil** et jamais à l'entrée.
+> `IDENTITY_REQUIRED_FROM` passe alors de **classe C à classe A** — ce pour quoi la clé a été conçue.
+> **Externe obligatoirement** : Stripe garde les pièces, *Yamba n'en stocke aucune* — c'est la raison
+> même de ne pas faire maison. **Seuil retenu : la valeur déclarée**, parce que c'est le seul des trois
+> candidats (valeur, volume, incident) qui soit connu **AVANT** le risque. *(À confirmer en recette.)*
+>
+> ### ⚠️ RÈGLE MÉTIER RÉVISÉE — signalée, non faite en silence
+>
+> **CNF-05 est révisée** : la vérification d'identité forte n'est plus « des deux côtés avant la
+> première réservation », mais **graduée par échelon et déclenchée par seuil**, l'échelon 3 devenant la
+> condition pour **transporter** (et non plus seulement pour être payé). **À graver au registre
+> (D322) AVANT la première ligne de code.**
+>
+> **Et une dérive est nommée au passage** : CNF-05 **a été implémentée**, sous son propre numéro, comme
+> une porte de **connexion** (`RG-C-12`, `BookingAuthGateModal`, A58/A60) — *« identité requise » est
+> devenu « connecte-toi »*. **Une règle appliquée sous son nom mais pas dans son sens est plus dure à
+> retrouver qu'une règle oubliée : elle a l'air faite.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **D322 au registre d'abord** · puis R41.16.1 → .4 (coût zéro) · R41.16.5 différé · **vérifier si `isSuperCarrier` a le même défaut d'écrivain** |
 
 ### Méthode imposée par la demande
 
