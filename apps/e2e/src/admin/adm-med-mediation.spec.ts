@@ -197,7 +197,8 @@ test.describe("ADM-MED — médiation (cahier 02-ADMIN § 5.9)", () => {
     await expect(page.getByRole("link", { name: "← À arbitrer" })).toHaveAttribute("href", "/disputes");
     await expect(page.getByText(/^Version du Voyageur attendue jusqu'au .+ — décision possible dès sa réponse ou à l'échéance\.$/)).toBeVisible();
     const titres = (await page.locator("section h2").allInnerTexts()).map((t) => t.trim().toLowerCase());
-    for (const attendu of ["chronologie", "argent", "expéditeur", "voyageur", "colis déclaré", "prise en charge ·", "signalement yam-2041 · contenu manquant"]) {
+    // R41.10 — « garantie du colis » s'ajoute à l'inventaire : le dossier porte désormais le plafond GAR-06.
+    for (const attendu of ["chronologie", "argent", "garantie du colis", "expéditeur", "voyageur", "colis déclaré", "prise en charge ·", "signalement yam-2041 · contenu manquant"]) {
       expect(titres.some((t) => t.startsWith(attendu)), `bloc « ${attendu} » (vus : ${titres.join(" | ")})`).toBe(true);
     }
     /* Écarts documentaires (le code fait foi) : avant l'échéance, « Trancher » cède la place à la date de décision ; « Jalons
@@ -552,6 +553,54 @@ test.describe("ADM-MED — médiation (cahier 02-ADMIN § 5.9)", () => {
     } finally {
       await poserDelai(sup.contexte, 72);
       new JeuEssai().rejouer();
+    }
+  });
+
+  /* ══ R41.10 — GAR-06 : le plafond que la Garantie oppose au médiateur ══════════════════════ */
+
+  /**
+   * **Ce scénario montre un TROU, et c'est son intérêt.** `bzv-disputed` porte une protection
+   * `BASIC` — le niveau par défaut de toute réservation — et **BASIC n'a aucun plafond
+   * configuré** (le catalogue ne porte que celui de la Garantie étendue ; la table §13 des règles
+   * métier écrit `PROTECTION_BASIC_CAP` « à fixer » depuis le 16/07/2026).
+   *
+   * L'écran doit donc dire « **Aucun plafond configuré pour ce niveau** » — et surtout PAS un
+   * montant. *Un trou de configuration qui s'affiche comme une décision est un trou qu'on ne
+   * comblera jamais.*
+   *
+   * Il doit aussi dire que ce plafond **n'est pas un montant dû** : aucune indemnité n'est versée
+   * automatiquement, parce qu'aucun rail ne le permet (un Expéditeur n'a pas de compte Connect, et
+   * un remboursement est plafonné par la charge d'origine).
+   */
+  test("ADM-MED-10 · le plafond d'indemnisation GAR-06 figure au dossier, et dit ce qui le borne", async ({
+    navigateurAdmin,
+    jeuEssai,
+  }) => {
+    test.setTimeout(5 * 60_000);
+    const med = await navigateurAdmin("mediateur");
+    const id = jeuEssai.deal("bzv-disputed").id;
+    const { page } = med;
+    await page.goto(`${bo()}/disputes/${id}`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "YAM-2041", exact: true })).toBeVisible({ timeout: 60_000 });
+
+    const carte = page.locator("section").filter({ has: page.getByRole("heading", { name: "Garantie du colis (GAR-06)" }) });
+    await expect(carte).toBeVisible();
+
+    // La valeur déclarée du seed : 80,00 €. Elle est au dossier, à côté du plafond qui la borne.
+    await expect(carte.getByText("80,00 €")).toBeVisible();
+
+    // ⚠️ LE POINT DU SCÉNARIO : BASIC n'a aucun plafond, et l'écran le DIT.
+    await expect(carte.getByText("Non configuré")).toBeVisible();
+    await expect(carte.getByText("Aucun plafond configuré pour ce niveau")).toBeVisible();
+    await expect(carte.getByText("Garantie incluse")).toBeVisible();
+
+    // Et il ne laisse pas croire qu'un montant est dû.
+    await expect(carte.getByText(/Plafond opposable, pas un montant dû/)).toBeVisible();
+
+    // Aucune clé technique ne doit atteindre l'écran (D83).
+    const texte = (await carte.innerText()).toUpperCase();
+    for (const cle of ["NO_CAP_CONFIGURED", "OUTCOME_NOT_IN_SHIPPER_FAVOUR", "EXCLUDED_CUSTOMS_SEIZURE", "DECLARED_VALUE", "TIER_CAP"]) {
+      expect(texte, `la clé ${cle} ne doit jamais s'afficher`).not.toContain(cle);
     }
   });
 });

@@ -320,6 +320,30 @@ export const RESOLUTION_LABEL: Record<string, string> = {
 };
 
 /** § 5.10 — la disposition d'une retenue d'annulation tardive, lisible (le code reste au survol et dans l'API). */
+/**
+ * **GAR-06 (R41.10) — les mots du médiateur.** Jamais une clé technique à
+ * l'écran : un code affiché tel quel fait lire un identifiant à un humain
+ * (le défaut D83).
+ */
+export const GARANTIE_TIER_LABEL: Record<string, string> = {
+  BASIC: "Garantie incluse",
+  EXTENDED_500: "Garantie étendue",
+};
+
+/** Lequel des trois minimums a borné le plafond — un booléen ne l'expliquerait pas (D81). */
+export const GARANTIE_DETERMINE_LABEL: Record<string, string> = {
+  DECLARED_VALUE: "borné par la valeur déclarée",
+  TIER_CAP: "borné par le plafond du niveau",
+  JUSTIFIED_VALUE: "borné par la valeur justifiée",
+};
+
+/** Pourquoi rien n'est dû — distinct du précédent : un trou de configuration n'est pas une décision. */
+export const GARANTIE_BLOCAGE_LABEL: Record<string, string> = {
+  OUTCOME_NOT_IN_SHIPPER_FAVOUR: "Rien dû — litige non tranché en faveur de l'Expéditeur",
+  NO_CAP_CONFIGURED: "Aucun plafond configuré pour ce niveau",
+  EXCLUDED_CUSTOMS_SEIZURE: "Exclu — saisie douanière d'un colis non conforme",
+};
+
 export const RETENTION_DISPOSITION_LABEL: Record<string, string> = {
   HELD_FOR_MEDIATION: "en attente d'arbitrage",
   CARRIER: "compensation versée au Voyageur",

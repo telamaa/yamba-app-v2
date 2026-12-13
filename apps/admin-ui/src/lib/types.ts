@@ -80,6 +80,14 @@ export type AdminDisputeFile = {
     retentionCents: number | null;
     retentionDisposition: string | null;
   };
+  /** GAR-06 (R41.10) — ce que la Garantie plafonne, et ce qui l'a déterminé. Ne verse rien. */
+  garantie: {
+    tier: "BASIC" | "EXTENDED_500";
+    capCents: number | null;
+    ceilingCents: number;
+    determinedBy: "DECLARED_VALUE" | "TIER_CAP" | "JUSTIFIED_VALUE" | null;
+    blockedBy: "OUTCOME_NOT_IN_SHIPPER_FAVOUR" | "NO_CAP_CONFIGURED" | "EXCLUDED_CUSTOMS_SEIZURE" | null;
+  };
   shipper: Party;
   carrier: Party;
   pickup: { confirmedAt: string; photoUrls: string[]; checklist: string[]; notes: string | null } | null;

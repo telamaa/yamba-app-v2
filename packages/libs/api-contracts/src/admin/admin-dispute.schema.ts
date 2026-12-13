@@ -90,6 +90,26 @@ export const AdminDisputeFileSchema = z
       retentionCents: z.number().int().nullable(),
       retentionDisposition: z.string().nullable(),
     }),
+    /**
+     * **GAR-06 — le plafond d'indemnisation, servi au médiateur (R41.10).**
+     *
+     * Il ne VERSE rien : il dit ce que la Garantie plafonne, et **ce qui l'a
+     * déterminé**. Avant ce bloc, le médiateur voyait la prime encaissée
+     * (`money.premiumCents`) et la valeur déclarée (`parcel.declaredValueCents`)
+     * **sans jamais voir le plafond** — c'est-à-dire sans le seul chiffre que
+     * GAR-06 lui oppose.
+     *
+     * `blockedBy` est distinct de `determinedBy` à dessein : « 0 parce que
+     * rien n'est configuré pour ce niveau » et « 0 parce que la valeur
+     * déclarée est 0 » sont deux faits différents.
+     */
+    garantie: z.object({
+      tier: z.enum(["BASIC", "EXTENDED_500"]),
+      capCents: z.number().int().nullable().meta({ description: "Cap of the subscribed tier; null = none configured" }),
+      ceilingCents: z.number().int(),
+      determinedBy: z.enum(["DECLARED_VALUE", "TIER_CAP", "JUSTIFIED_VALUE"]).nullable(),
+      blockedBy: z.enum(["OUTCOME_NOT_IN_SHIPPER_FAVOUR", "NO_CAP_CONFIGURED", "EXCLUDED_CUSTOMS_SEIZURE"]).nullable(),
+    }),
     shipper: PartySchema,
     carrier: PartySchema,
     pickup: z
