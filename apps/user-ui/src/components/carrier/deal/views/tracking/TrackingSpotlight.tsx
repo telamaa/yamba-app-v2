@@ -128,14 +128,14 @@ export default function TrackingSpotlight({
           <div className="min-w-0 flex-1">
             <h3
               className={`font-bold text-emerald-950 dark:text-emerald-100 ${
-                compact ? "text-[15px]" : "text-base"
+                compact ? "text-intertitre" : "text-base"
               }`}
             >
               {t("spotlight.DELIVER.title", { recipientFirstName })}
             </h3>
             <p
               className={`mt-1 leading-snug text-emerald-900/85 dark:text-emerald-200/85 ${
-                compact ? "text-xs" : "text-[13px]"
+                compact ? "text-xs" : "text-corps"
               }`}
             >
               {compact
@@ -175,14 +175,14 @@ export default function TrackingSpotlight({
         <div className="min-w-0 flex-1">
           <h3
             className={`font-bold text-amber-950 dark:text-amber-100 ${
-              compact ? "text-[15px]" : "text-base"
+              compact ? "text-intertitre" : "text-base"
             }`}
           >
             {t(`spotlight.${next}.title`)}
           </h3>
           <p
             className={`mt-1 leading-snug text-amber-900/85 dark:text-amber-200/85 ${
-              compact ? "text-xs" : "text-[13px]"
+              compact ? "text-xs" : "text-corps"
             }`}
           >
             {compact
@@ -200,7 +200,7 @@ export default function TrackingSpotlight({
       <button
         type="button"
         onClick={() => handleConfirmEvent(next)}
-        className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 text-[13.5px] font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
+        className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 text-corpsAppuye font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
       >
         <Check size={14} strokeWidth={3} aria-hidden="true" />
         {t(`spotlight.${next}.button`)}
@@ -210,7 +210,7 @@ export default function TrackingSpotlight({
           obligatoires pour atteindre l'écran du code. Le chemin direct reste toujours ouvert. */}
       <p
         className={`mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-slate-600 dark:text-slate-400 ${
-          compact ? "text-xs" : "text-[12.5px]"
+          compact ? "text-xs" : "text-aide"
         }`}
       >
         <span>{t("spotlight.deliverEarly", { recipientFirstName })}</span>

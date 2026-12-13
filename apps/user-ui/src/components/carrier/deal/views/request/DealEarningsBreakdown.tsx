@@ -60,7 +60,7 @@ export default function DealEarningsBreakdown({
           {t("earnings.hero")}
         </div>
         <div className="mt-1.5 flex items-baseline gap-0.5">
-          <span className="text-[32px] font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
+          <span className="text-codeMoyen font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
             {formatAmountNoUnit(earnings.netForCarrier, locale)}
           </span>
           <span className="text-base font-bold text-emerald-700 dark:text-emerald-300">

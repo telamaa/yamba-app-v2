@@ -93,7 +93,7 @@ export default function DealDeclineModal({
         </div>
 
         <div className="px-5 py-4">
-          <p className="mb-4 text-[13px] text-slate-600 dark:text-slate-400">
+          <p className="mb-4 text-corps text-slate-600 dark:text-slate-400">
             {t("decline.dialogIntro", { shipperFirstName })}
           </p>
 
@@ -113,7 +113,7 @@ export default function DealDeclineModal({
                   onChange={() => setReason(r)}
                   className="h-4 w-4 accent-mango"
                 />
-                <span className="text-[13px] text-slate-800 dark:text-slate-200">
+                <span className="text-corps text-slate-800 dark:text-slate-200">
                   {t(`decline.reasonOption.${r}`)}
                 </span>
               </label>
@@ -131,7 +131,7 @@ export default function DealDeclineModal({
             type="button"
             onClick={onCloseAction}
             disabled={isSubmitting}
-            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-corps font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {t("decline.cancel")}
           </button>
@@ -140,7 +140,7 @@ export default function DealDeclineModal({
             type="button"
             onClick={() => onConfirmAction({ reason })}
             disabled={isSubmitting}
-            className="flex-1 rounded-full bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+            className="flex-1 rounded-full bg-slate-900 px-4 py-2.5 text-corps font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
           >
             {isSubmitting ? t("decline.submitting") : t("decline.confirmDecline")}
           </button>

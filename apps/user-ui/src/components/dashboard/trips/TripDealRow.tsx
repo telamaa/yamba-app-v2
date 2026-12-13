@@ -166,7 +166,7 @@ export default function TripDealRow({
 
   const isEngaged = ENGAGED_STATUSES.includes(deal.status);
   const moneyClass =
-    "flex-none text-[13px] font-medium " +
+    "flex-none text-corps font-medium " +
     (isEngaged
       ? "text-emerald-700 dark:text-emerald-300"
       : "text-slate-500 dark:text-slate-400");
@@ -181,11 +181,11 @@ export default function TripDealRow({
       href={"/carrier/deals/" + deal.id}
       className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:hover:bg-slate-100 dark:hover:bg-slate-800/60"
     >
-      <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-teal-700 text-[11px] font-bold text-white">
+      <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-teal-700 text-mention font-bold text-white">
         {initials.toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           {line}
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">

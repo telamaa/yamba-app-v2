@@ -303,14 +303,14 @@ function EmptyState({
       <h3 className="text-base font-semibold text-slate-900 dark:text-white">
         {t("emptyState.title")}
       </h3>
-      <p className="mt-1 max-w-md text-[13px] text-slate-500 dark:text-slate-400">
+      <p className="mt-1 max-w-md text-corps text-slate-500 dark:text-slate-400">
         {hasFilters ? t("emptyState.withFilters") : t("emptyState.noResults")}
       </p>
       {hasFilters && (
         <button
           type="button"
           onClick={onClearFilters}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-mango px-4 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-mango px-4 py-2 text-corps font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("filters.clearAll")}
         </button>
@@ -327,13 +327,13 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
       <h3 className="text-base font-semibold text-red-900 dark:text-red-200">
         {t("errorState.title")}
       </h3>
-      <p className="mt-1 max-w-md text-[13px] text-red-700 dark:text-red-300">
+      <p className="mt-1 max-w-md text-corps text-red-700 dark:text-red-300">
         {t("errorState.description")}
       </p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-red-700"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-corps font-semibold text-white transition-colors hover:bg-red-700"
       >
         {t("errorState.retry")}
       </button>
@@ -660,7 +660,7 @@ export default function SearchResultsView() {
               {dynamicTitle}
             </h1>
             {showHint && (
-              <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">
+              <p className="mt-1.5 text-corps text-slate-500 dark:text-slate-400">
                 {t("subtitleHint")}
               </p>
             )}

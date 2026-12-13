@@ -92,7 +92,7 @@ export default function CancelShipmentModal({
         </div>
 
         <div className="px-5 py-4">
-          <p className="text-[13px] text-slate-600 dark:text-slate-400">
+          <p className="text-corps text-slate-600 dark:text-slate-400">
             {t("cancel.dialogIntro", {
               route: item.originCity + " → " + item.destinationCity,
               carrierFirstName: item.carrier.firstName,
@@ -101,7 +101,7 @@ export default function CancelShipmentModal({
 
           {preview && (
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
-              <div className="flex items-center justify-between text-[13px]">
+              <div className="flex items-center justify-between text-corps">
                 <span className="text-slate-600 dark:text-slate-400">
                   {t("cancel.refundLabel")}
                 </span>
@@ -139,7 +139,7 @@ export default function CancelShipmentModal({
             type="button"
             onClick={onCloseAction}
             disabled={isSubmitting}
-            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-corps font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {t("cancel.keep")}
           </button>
@@ -147,7 +147,7 @@ export default function CancelShipmentModal({
             type="button"
             onClick={() => onConfirmAction(item)}
             disabled={isSubmitting}
-            className="flex-1 rounded-full bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+            className="flex-1 rounded-full bg-slate-900 px-4 py-2.5 text-corps font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
           >
             {isSubmitting ? t("cancel.submitting") : t("cancel.confirm")}
           </button>

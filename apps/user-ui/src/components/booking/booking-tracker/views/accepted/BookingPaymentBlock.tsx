@@ -85,7 +85,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
       </h3>
 
       <div className="flex items-baseline justify-between">
-        <span className="text-[13px] text-slate-700 dark:text-slate-300">
+        <span className="text-corps text-slate-700 dark:text-slate-300">
           {t("payment.debitedLabel")}
         </span>
         <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">

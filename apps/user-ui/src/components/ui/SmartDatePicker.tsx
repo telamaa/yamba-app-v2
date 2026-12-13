@@ -348,7 +348,7 @@ export default function SmartDatePicker({
                 type="button"
                 onClick={() => handleModeChange("exact")}
                 className={[
-                  "flex-1 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                  "flex-1 rounded-lg px-3 py-1.5 text-corps font-semibold transition-colors",
                   mode === "exact"
                     ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
                     : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200",
@@ -360,7 +360,7 @@ export default function SmartDatePicker({
                 type="button"
                 onClick={() => handleModeChange("flex")}
                 className={[
-                  "flex-1 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                  "flex-1 rounded-lg px-3 py-1.5 text-corps font-semibold transition-colors",
                   mode === "flex"
                     ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
                     : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200",
@@ -463,7 +463,7 @@ export default function SmartDatePicker({
                 week: "grid grid-cols-7 gap-0.5 mt-1",
                 day: "flex h-9 items-center justify-center p-0",
                 day_button:
-                  "h-9 w-9 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango/40",
+                  "h-9 w-9 rounded-lg text-corps font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango/40",
                 selected:
                   "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button]:shadow-sm [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
                 today:
@@ -492,7 +492,7 @@ export default function SmartDatePicker({
             <button
               type="button"
               onClick={handleApply}
-              className="rounded-lg bg-mango px-5 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
+              className="rounded-lg bg-mango px-5 py-2 text-corps font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
             >
               {t("datePicker.apply")}
             </button>

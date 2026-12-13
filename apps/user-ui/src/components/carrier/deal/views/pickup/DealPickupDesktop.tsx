@@ -51,7 +51,7 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
             <ArrowLeft size={14} />
             {t("back")}
           </button>
-          <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+          <h1 className="text-grandTitre font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             {t("title")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -74,7 +74,7 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
             {/* Colonne principale : les actions */}
             <div className="space-y-5">
               <header>
-                <h2 className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
+                <h2 className="text-titreDeBloc font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">
                   {t("sectionTitle")}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

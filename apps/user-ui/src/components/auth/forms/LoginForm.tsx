@@ -467,7 +467,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/30"
         >
           <CheckCircle2 size={18} className="mt-0.5 flex-shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-          <p className="text-[13px] text-emerald-900 dark:text-emerald-100">{t("notices.accountVerified")}</p>
+          <p className="text-corps text-emerald-900 dark:text-emerald-100">{t("notices.accountVerified")}</p>
         </div>
       )}
 
@@ -646,7 +646,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           onClick={onDemanderUnCode}
           disabled={codePending}
           aria-busy={codePending}
-          className="mx-auto block text-[13px] font-medium text-teal-700 hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
+          className="mx-auto block text-corps font-medium text-teal-700 hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
         >
           {codePending ? t("codeSending") : t("codeEntry")}
         </button>
@@ -689,7 +689,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
       {step === "identifier" ? identifierStep : passwordStep}
 
       {/* Pied d'écran — le gabarit de D95 6A : 13 px, graisse de corps, mangue. */}
-      <p className="mt-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
+      <p className="mt-5 text-center text-corps text-slate-500 dark:text-slate-400">
         {t("noAccount")}{" "}
         <Link
           href={registerHref}

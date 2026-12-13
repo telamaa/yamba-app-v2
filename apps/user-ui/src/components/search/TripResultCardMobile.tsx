@@ -96,7 +96,7 @@ export default function YambaTripResultCardMobile({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {showRemainingAlert && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] text-red-700 dark:bg-red-950/40 dark:text-red-400">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-mention text-red-700 dark:bg-red-950/40 dark:text-red-400">
                 <AlertCircle size={9} strokeWidth={2.5} />
                 {t("card.remainingSlots", { count: item.remainingSlots! })}
               </span>
@@ -176,7 +176,7 @@ export default function YambaTripResultCardMobile({
               <div className="mt-0.5 text-xs leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.arrivalTime ?? ""}
                 {item.nextDay && (
-                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[10px] font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
+                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-puce font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
                     +1
                   </sup>
                 )}
@@ -270,7 +270,7 @@ export default function YambaTripResultCardMobile({
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Avatar item={item} />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-semibold leading-tight text-slate-900 dark:text-white">
+              <div className="truncate text-corps font-semibold leading-tight text-slate-900 dark:text-white">
                 {item.travelerFirstName}{" "}
                 {item.travelerLastName?.charAt(0)}.
               </div>
@@ -296,7 +296,7 @@ export default function YambaTripResultCardMobile({
             {/* D5 / C-PR6 — signal de popularité : pastille « n vues », « Populaire » à partir de 20 vues */}
             {/* D100 4A — même seuil que la carte large et que le téléphone. */}
             {showsViews(item.viewsCount) && (
-              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-puce font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                 <Eye size={10} strokeWidth={2.5} />
                 {isPopular(item.viewsCount) ? t("badges.popular") : item.viewsCount}
               </span>
@@ -339,7 +339,7 @@ function Avatar({ item }: { item: YambaTripResult }) {
           }}
         />
       )}
-      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-[10px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-puce font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
         {item.travelerAvatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

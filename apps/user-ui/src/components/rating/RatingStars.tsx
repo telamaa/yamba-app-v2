@@ -45,7 +45,7 @@ export default function RatingStars({
         className="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-center dark:border-slate-800 dark:bg-slate-950"
         onMouseLeave={() => setHovered(0)}
       >
-        <div className="mb-4 text-[13px] font-semibold text-slate-700 dark:text-slate-300">
+        <div className="mb-4 text-corps font-semibold text-slate-700 dark:text-slate-300">
           {t("stars.label")}
         </div>
         <div
@@ -81,7 +81,7 @@ export default function RatingStars({
           })}
         </div>
         <div
-          className="mt-3 min-h-[18px] text-[13px] font-semibold text-amber-700 dark:text-amber-400"
+          className="mt-3 min-h-[18px] text-corps font-semibold text-amber-700 dark:text-amber-400"
           aria-live="polite"
         >
           {label}
@@ -97,7 +97,7 @@ export default function RatingStars({
         className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950"
         onMouseLeave={() => setHovered(0)}
       >
-        <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
+        <span className="text-corps font-semibold text-slate-700 dark:text-slate-300">
           {t("stars.label")}
         </span>
         <div className="flex items-center gap-3">
@@ -134,7 +134,7 @@ export default function RatingStars({
             })}
           </div>
           <span
-            className="min-w-[76px] text-right text-[12.5px] font-semibold text-amber-700 dark:text-amber-400"
+            className="min-w-[76px] text-right text-aide font-semibold text-amber-700 dark:text-amber-400"
             aria-live="polite"
           >
             {label}
@@ -153,7 +153,7 @@ export default function RatingStars({
       <div
         className={
           "mb-3 text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-xs" : "text-[13px]")
+          (compact ? "text-xs" : "text-corps")
         }
       >
         {t("stars.label")}
@@ -198,7 +198,7 @@ export default function RatingStars({
       <div
         className={
           "mt-2.5 min-h-[18px] font-semibold text-amber-700 dark:text-amber-400 " +
-          (compact ? "text-xs" : "text-[13px]")
+          (compact ? "text-xs" : "text-corps")
         }
         aria-live="polite"
       >

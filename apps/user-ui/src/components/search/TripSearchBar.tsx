@@ -69,7 +69,7 @@ const HEADER_HEIGHT = HAUTEUR_D_EN_TETE;
 const CITY_AUTOCOMPLETE_NORMAL_CLASSES =
   "[&_input]:h-6 [&_input]:text-sm [&_input]:leading-6";
 const CITY_AUTOCOMPLETE_COMPACT_CLASSES =
-  "[&_input]:h-5 [&_input]:text-[13px] [&_input]:leading-5";
+  "[&_input]:h-5 [&_input]:text-corps [&_input]:leading-5";
 
 export default function TripSearchBar({
                                         mode = "expanded",
@@ -307,7 +307,7 @@ export default function TripSearchBar({
                     "hover:bg-mango-hover active:bg-mango-active",
                     "transition-all duration-300 ease-out",
                     "focus:outline-none focus-visible:ring-2 focus-visible:ring-mango/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950",
-                    isCompact ? "h-8 px-3 text-xs" : "h-11 px-4 text-[13px]",
+                    isCompact ? "h-8 px-3 text-xs" : "h-11 px-4 text-corps",
                   ].join(" ")}
                 >
                   <Search size={isCompact ? 13 : 16} strokeWidth={2.5} />

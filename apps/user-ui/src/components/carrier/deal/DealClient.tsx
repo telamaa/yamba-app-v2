@@ -126,7 +126,7 @@ function DealError({ onBackAction }: { onBackAction: () => void }) {
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
+          className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-corps font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("back")}
         </button>
@@ -150,10 +150,10 @@ function DealClosed({
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 dark:bg-slate-950">
       <div className="max-w-sm text-center">
-        <p className="text-[15px] font-semibold text-slate-900 dark:text-white">
+        <p className="text-intertitre font-semibold text-slate-900 dark:text-white">
           {t(`closed.${status}` as Parameters<typeof t>[0])}
         </p>
-        <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">
+        <p className="mt-1.5 text-corps text-slate-500 dark:text-slate-400">
           {t("closed.hint")}
         </p>
         {lateCancel && deal.retentionDisposition === "CARRIER" && (
@@ -175,14 +175,14 @@ function DealClosed({
           </div>
         )}
         {lateCancel && deal.retentionDisposition === "HELD_FOR_MEDIATION" && (
-          <p className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-left text-[12.5px] leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+          <p className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-left text-aide leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
             {t("closed.retentionHeld")}
           </p>
         )}
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-4 inline-flex items-center justify-center rounded-full border border-slate-300 px-5 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="mt-4 inline-flex items-center justify-center rounded-full border border-slate-300 px-5 py-2 text-corps font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           {t("back")}
         </button>

@@ -51,7 +51,7 @@ function Greeting({ subtitle }: { subtitle: string }) {
       <h1 className="text-xl font-medium text-slate-900 dark:text-white">
         {firstName ? t("greeting", { firstName }) : t("greetingAnonymous")}
       </h1>
-      <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">
         {subtitle}
       </p>
     </div>
@@ -106,10 +106,10 @@ function EmptyInbox() {
         size={36}
         className="mx-auto text-emerald-700 dark:text-emerald-500"
       />
-      <p className="mt-3 text-[15px] font-medium text-slate-900 dark:text-white">
+      <p className="mt-3 text-intertitre font-medium text-slate-900 dark:text-white">
         {t("empty.title")}
       </p>
-      <p className="mx-auto mt-1 max-w-[340px] text-[13px] text-slate-500 dark:text-slate-400">
+      <p className="mx-auto mt-1 max-w-[340px] text-corps text-slate-500 dark:text-slate-400">
         {t("empty.subtitle")}
       </p>
     </div>
@@ -278,7 +278,7 @@ function LiveActionRow({
         <Icon size={18} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
           {content.title}
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -286,7 +286,7 @@ function LiveActionRow({
         </div>
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">
-        <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 sm:inline-flex dark:bg-amber-900/30 dark:text-amber-300">
+        <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-mention font-medium text-amber-800 sm:inline-flex dark:bg-amber-900/30 dark:text-amber-300">
           {content.pulse && (
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
           )}

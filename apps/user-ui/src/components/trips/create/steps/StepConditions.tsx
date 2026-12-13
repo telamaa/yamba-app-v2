@@ -209,7 +209,7 @@ export default function StepConditions({
       {/* ═══ TON OFFRE : prix · capacité · gain ═══ */}
       <SectionLabel first>{copy.yourOffer}</SectionLabel>
 
-      <div className="mb-1.5 flex items-center gap-1 text-[13px] font-medium text-slate-700 dark:text-slate-300">
+      <div className="mb-1.5 flex items-center gap-1 text-corps font-medium text-slate-700 dark:text-slate-300">
         {copy.pricePerKg}
         <InfoHint label={copy.pricePerKg}>{copy.priceHint}</InfoHint>
       </div>
@@ -296,7 +296,7 @@ export default function StepConditions({
         {copy.minParcelPrice(BILLING_FLOOR_KG)}
       </p>
 
-      <div className="mb-1.5 mt-5 flex items-center gap-1 text-[13px] font-medium text-slate-700 dark:text-slate-300">
+      <div className="mb-1.5 mt-5 flex items-center gap-1 text-corps font-medium text-slate-700 dark:text-slate-300">
         {copy.capacity}
         <InfoHint label={copy.capacity}>{copy.capacityHint}</InfoHint>
       </div>
@@ -431,7 +431,7 @@ export default function StepConditions({
             placeholder={copy.notesPlaceholder}
             rows={2}
             maxLength={2000}
-            className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-corps text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
           />
         </Accordion>
       </div>

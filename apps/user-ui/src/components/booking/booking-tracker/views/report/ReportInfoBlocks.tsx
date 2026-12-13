@@ -53,7 +53,7 @@ export function ReportProcessInfo({
         <h3
           className={
             "font-semibold text-blue-900 dark:text-blue-200 " +
-            (compact ? "text-[13px]" : "text-sm")
+            (compact ? "text-corps" : "text-sm")
           }
         >
           {compact ? t("report.process.titleShort") : t("report.process.title")}
@@ -65,11 +65,11 @@ export function ReportProcessInfo({
             key={i}
             className={
               "flex items-start gap-2.5 leading-relaxed text-blue-800 dark:text-blue-300 " +
-              (compact ? "text-xs" : "text-[12.5px]")
+              (compact ? "text-xs" : "text-aide")
             }
           >
             <span
-              className="mt-0.5 flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-[10px] font-semibold text-white dark:bg-blue-600"
+              className="mt-0.5 flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-puce font-semibold text-white dark:bg-blue-600"
               aria-hidden="true"
             >
               {i + 1}
@@ -108,7 +108,7 @@ export function ReportPledge({
       : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950");
   const textClass =
     "leading-relaxed " +
-    (compact ? "text-[12.5px]" : "text-[13px]") +
+    (compact ? "text-aide" : "text-corps") +
     " " +
     (checked
       ? "text-emerald-950 dark:text-emerald-100"

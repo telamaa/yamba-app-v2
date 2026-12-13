@@ -277,7 +277,7 @@ export default function SearchFiltersSidebar({
           {/* D100 7A — le panneau contient le tri, la confiance, le poids et les
               familles : il s'intitulait « Trier par », c'est-à-dire par une de
               ses quatre parties. */}
-          <h2 className="text-[13px] font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-corps font-bold tracking-tight text-slate-900 dark:text-white">
             {t("filters.title")}
           </h2>
           {hasActiveFilters && (
@@ -325,7 +325,7 @@ export default function SearchFiltersSidebar({
                   <CustomRadio checked={isActive} />
                   <span
                     className={[
-                      "min-w-0 text-[13px]",
+                      "min-w-0 text-corps",
                       isActive
                         ? "font-semibold text-slate-900 dark:text-white"
                         : "font-medium text-slate-700 dark:text-slate-300",
@@ -389,7 +389,7 @@ export default function SearchFiltersSidebar({
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <CustomCheckbox checked={option.checked} />
-                    <span className="truncate text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                    <span className="truncate text-corps font-medium text-slate-700 dark:text-slate-300">
                       {option.label}
                     </span>
                   </span>
@@ -455,7 +455,7 @@ export default function SearchFiltersSidebar({
                 en dur : « 1,5 kg » s'affichait jusque dans l'interface
                 anglaise. Troisième occurrence du motif de D99 1A, sur un
                 autre nombre que le prix. */}
-            <span className="text-[13px] font-bold tabular-nums text-slate-900 dark:text-white">
+            <span className="text-corps font-bold tabular-nums text-slate-900 dark:text-white">
               {formatParcelKg(weightKg ?? exempleKg, localeTag)} kg
             </span>
           </div>

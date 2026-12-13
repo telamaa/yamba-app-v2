@@ -24,7 +24,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CLASSE_DU_PAYS, SEPARATEUR_VILLE_PAYS, libelleVilleEtPays } from "./ville-et-pays";
-import { tailleEnPx } from "./texte/echelle-des-tailles";
+import { MOTIF_DE_TAILLE, pixelsDe, tailleEnPx } from "./texte/echelle-des-tailles";
 
 const RACINE = join(__dirname, "..", "..");  /* = apps/user-ui, comme directive-client.spec.ts et alias.spec.ts */
 const lire = (chemin: string) => readFileSync(join(RACINE, chemin), "utf-8");
@@ -240,9 +240,11 @@ describe("D127 — le pays qualifie la ville, il ne la concurrence pas", () => {
     for (const surface of ["src/components/search/TripResultCard.tsx", "src/components/trips/list/MyTripsList.tsx"]) {
       const src = lire(surface);
       const avant = src.slice(0, src.indexOf("<VilleEtPays"));
-      const tailles = [...avant.matchAll(/(?<![\w:-])text-(?:\[\d+(?:\.\d+)?px\]|xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)]
-        .map((m) => tailleEnPx(m[0]))
-        .filter((t): t is number => t !== null);
+      /* **ON EMPLOIE LE MOTIF DU MODULE, PAS UNE ÉNUMÉRATION À NOUS** : le mien
+         listait les pas de Tailwind et a été aveugle aux RÔLES nommés par D313
+         (`text-intertitre`…). *Deux copies d'un critère finissent par classer deux
+         choses différentes* (D301). */
+      const tailles = [...avant.matchAll(MOTIF_DE_TAILLE())].map((m) => pixelsDe(m));
       const tailleDeLaVille = tailles[tailles.length - 1];
       expect({ surface, tailleDeLaVille: tailleDeLaVille > 0 }).toEqual({ surface, tailleDeLaVille: true });
       expect({ surface, pays: tailleDuPays, ville: tailleDeLaVille, plusPetit: tailleDuPays < tailleDeLaVille })

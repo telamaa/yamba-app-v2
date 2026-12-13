@@ -126,7 +126,7 @@ function FooterMobile(): ReactNode {
     <div className="border-t border-slate-200 px-5 py-7 dark:border-slate-800/60">
       {/* Brand block — centré, app-feel */}
       <div className="flex flex-col items-center text-center">
-        <p className="max-w-xs text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="max-w-xs text-corps leading-relaxed text-slate-600 dark:text-slate-400">
           {t("tagline")}
         </p>
         <div className="mt-4 flex items-center gap-3">
@@ -248,7 +248,7 @@ function FooterColumnMobile({
             <li key={link.href} className="flex items-center gap-3">
               <Link
                 href={link.href}
-                className="text-[13px] text-slate-700 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                className="text-corps text-slate-700 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               >
                 {t(`${labelGroup}.${link.labelKey}`)}
               </Link>
@@ -274,7 +274,7 @@ function FooterColumnMobile({
           <li key={link.href}>
             <Link
               href={link.href}
-              className="text-[13px] text-slate-700 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              className="text-corps text-slate-700 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             >
               {t(`${labelGroup}.${link.labelKey}`)}
             </Link>

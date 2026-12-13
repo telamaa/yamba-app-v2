@@ -110,7 +110,7 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
         <h1 className="mt-5 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
           {t(`${key}.title`)}
         </h1>
-        <p className="mt-1 text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-corps font-semibold text-slate-500 dark:text-slate-400">
           {booking.trip.originCity} → {booking.trip.destinationCity} ·{" "}
           {booking.parcel.weightKg} kg
         </p>
@@ -124,24 +124,24 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
             0 et `null` ne disent pas la même chose — on n'affiche que ce qui
             a vraiment été rendu. */}
         {typeof booking.refundAmountCents === "number" && booking.refundAmountCents > 0 ? (
-          <p className="mt-2 text-[13px] font-bold text-slate-700 dark:text-slate-300">
+          <p className="mt-2 text-corps font-bold text-slate-700 dark:text-slate-300">
             {t("refundLine", { amount: formatCents(booking.refundAmountCents) })}
           </p>
         ) : null}
         {typeof booking.retentionCents === "number" && booking.retentionCents > 0 ? (
-          <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-corps text-slate-600 dark:text-slate-400">
             {t("retainedLine", { amount: formatCents(booking.retentionCents) })}
           </p>
         ) : null}
         {/* Le motif du refus : le Voyageur l'a écrit, l'Expéditeur ne le
             voyait nulle part. Il explique une fin qui, sans lui, est muette. */}
         {booking.pickupRefusalReason || booking.declineReason ? (
-          <p className="mt-2 text-[13px] text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-corps text-slate-600 dark:text-slate-400">
             {t("reasonLine", { reason: booking.pickupRefusalReason ?? booking.declineReason ?? "" })}
           </p>
         ) : null}
         {status === "DISPUTED" && booking.disputeTicket ? (
-          <p className="mt-2 text-[13px] font-bold text-slate-700 dark:text-slate-300">
+          <p className="mt-2 text-corps font-bold text-slate-700 dark:text-slate-300">
             {t("ticketLine", { ticket: booking.disputeTicket })}
           </p>
         ) : null}
@@ -161,7 +161,7 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-mango px-6 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
+          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-mango px-6 py-2.5 text-corps font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("backToShipments")}
         </button>

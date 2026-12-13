@@ -43,7 +43,7 @@ export default function TrustSection() {
               <div className={`mb-4 grid h-11 w-11 place-items-center rounded-xl ${item.accent}`}>
                 {item.icon}
               </div>
-              <h3 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+              <h3 className="text-intertitre font-bold tracking-tight text-slate-900 dark:text-white">
                 {t(`items.${item.id}.title`)}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -55,7 +55,7 @@ export default function TrustSection() {
 
         {/* La promesse de prix, en une ligne : pas de grille de commission en page d'accueil */}
         <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-slate-100 bg-slate-50 px-6 py-5 text-center dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-[15px] font-bold text-slate-900 dark:text-white">
+          <p className="text-intertitre font-bold text-slate-900 dark:text-white">
             {t("pricing.promise")}
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">

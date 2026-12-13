@@ -48337,3 +48337,119 @@ première où l'orthographe fautive était **celle que la fiche exigeait**.
   couleurs.
 - Ce qui reste nommé : **808 occurrences sur 15 valeurs hors échelle**, dont `13 px` employé 401
   fois. C'est un arbitrage de design, pas une mesure.
+
+---
+
+# Chapitre R40.2 / D313 — Chercher qui a dessiné l'échelle avant de proposer de la réduire
+
+> Lot : l'échelle nommée · 13/12/2026 · `fix/r40-2-l-echelle-nommee`
+
+## 1. La question que je m'apprêtais à poser n'était pas la bonne
+
+J'avais préparé un arbitrage : trois options pour réduire 15 valeurs à une échelle. Avant de le
+soumettre, une recherche :
+
+```sh
+grep -rn "font-size" context/*.html
+# → mockup-pricing-yamba.html : 9.5 10.5 11 11.5 12 12.5 13 13.5 14 15 16 19 24
+```
+
+**La référence de design du produit emploie elle-même treize tailles, demi-unités comprises.** Les
+valeurs du site n'étaient pas des bricolages : elles étaient **anonymes**.
+
+> *Avant de proposer de réduire une échelle, chercher si quelqu'un l'a dessinée.* C'est la troisième
+> fois dans cette série qu'une recherche de dix secondes change la nature d'un lot — après D309
+> (l'arbitrage des tons déjà rendu sur le téléphone) et D307 (les deux jetons de mangue qui
+> existaient déjà).
+
+## 2. Relever un rôle, ne pas l'inventer
+
+```python
+for m in re.finditer(r"text-\[(\d+(?:\.\d+)?)px\]", s):
+    fin = s.find(">", m.end())                      # la balise et le contenu
+    print(bal.group(1), s[fin+1:fin+70])            # <p> {t("booking")} …
+```
+
+Le relevé donne les noms : `13 px` sert les boutons, les liens et les paragraphes — c'est **le
+corps** ; `17 px` ne sert que des `<h3>` ; `28 → 52 px` ne servent qu'un seul objet, **le code de
+livraison**.
+
+> *Un rôle ne s'invente pas, il se relève* — et un nom relevé résiste à la relecture, parce qu'il
+> décrit un usage que n'importe qui peut vérifier.
+
+## 3. Nommer est un acte neutre, et c'est sa force
+
+809 remplacements, 229 fichiers, **zéro pixel déplacé** — prouvé par l'empreinte. Cela rend le lot
+**non négociable** : il n'y a rien à arbitrer dans « employer un nom au lieu d'un chiffre ».
+
+Et cela **prépare** l'arbitrage : changer le corps de 13 à 14 px coûtait 401 modifications, il coûte
+maintenant **une constante**.
+
+> *Nommer n'est pas changer ; et nommer est ce qui rend un changement possible ensuite.*
+
+## 4. Adopter une échelle casse les gardes qui lisaient des chiffres
+
+**Huit fiches ont rougi d'un coup** — les six du plancher, celle de « BETA », celle de D127 — parce
+qu'elles cherchaient `text-[Npx]`. Deux réactions possibles :
+
+- renoncer aux jetons pour que les fiches restent vertes ;
+- **apprendre aux fiches à lire l'échelle.**
+
+```ts
+export const TAILLES_CONNUES = { ...PAS_DE_TAILWIND, ...rôles };
+export function tailleEnPx(classes: string): number | null   // littéral | pas | rôle
+```
+
+> *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre — et c'est la garde qui
+> doit apprendre, pas le code qui doit renoncer.*
+
+**Et le lecteur doit être UNIQUE.** J'avais d'abord recopié la table dans le module du plancher ;
+corrigé aussitôt — *deux copies d'un critère finissent par classer deux choses différentes* (D301).
+Le contre-essai ④ le prouve : retirer les rôles du lecteur rougit **13 fiches dans trois fichiers**.
+C'est la signature d'une pièce porteuse.
+
+## 4 bis. Et c'est la CI qui a trouvé les trois dernières — sur l'AUTRE front
+
+Ma batterie locale était verte : `typecheck` 11/11, `nx test user-ui` 1 415/1 415, build compilé.
+**`Tests unitaires (mobile)` a échoué.** Trois **fiches de parité** du téléphone lisent le source du
+SITE avec `readFileSync` (jamais un `import` — D93 : *un import à travers une frontière de projet est
+une dépendance de build*) et y cherchaient `text-[13px]`.
+
+> *Une garde de parité qui épingle l'orthographe du front voisin lui interdit de progresser.*
+
+Le remède garde la frontière : un lecteur **côté téléphone** (`lib/echelle-du-site.ts`) qui **extrait
+la table du module du site depuis son source** — *la table n'a qu'un domicile, et c'est celui du
+site* ; la dupliquer recréerait la divergence que D133 a payée sur les tons de statut.
+
+**Et la leçon de méthode** : une batterie locale qui ne joue qu'un projet ne voit pas les fiches de
+l'autre. *Un changement qui touche un front peut rougir sur l'autre, et c'est la CI qui le dit.*
+
+## 5. L'inventaire devient un invariant — deuxième fois en deux lots
+
+| | D312 | D313 |
+|---|---|---|
+| l'outil | carte gelée : 15 valeurs, 808 occurrences | **une phrase** : aucun littéral ne subsiste |
+| ce qui l'a imposé | la dette décroissait | **la dette est éteinte** |
+
+Et dans les deux cas, c'est la fiche **« aucune valeur du recensement n'est déjà réglée »** (D297)
+qui a refusé de rester verte avec un inventaire périmé. *Un inventaire se périme ; un invariant se
+vérifie.*
+
+## 6. Et la nomination rend la prochaine décision visible
+
+```ts
+expect(px("corpsAppuye") - px("corps")).toBe(0.5);                      // deux rôles, un demi-pixel
+expect(Object.keys(ROLES).filter((r) => r.startsWith("code"))).toHaveLength(5);
+```
+
+Ces deux lignes ne corrigent rien : elles **épinglent une anomalie** pour qu'elle ne se perde pas.
+
+> *Une échelle à quinze pas dont deux diffèrent d'un demi-pixel n'est pas une échelle, c'est une
+> collection — mais on ne le voit qu'une fois les pas nommés.*
+
+## Pour aller plus loin
+
+- **D185** pour le même patron appliqué à la couleur, **D312** pour la part qui se remboursait sans
+  arbitrage, **D311** pour le premier passage d'un inventaire à un invariant.
+- **R40.3**, ce qui reste : fusionner `corps`/`corpsAppuye`, `aide`/`mention`, et réduire les cinq
+  pas du code de livraison. Une constante par décision.

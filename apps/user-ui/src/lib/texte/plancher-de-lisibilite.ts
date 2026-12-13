@@ -1,7 +1,19 @@
 /**
  * plancher-de-lisibilite.ts — la plus petite taille de texte du site (R33.8, D298)
  * ==================================================================================
- * **Pur, zéro import** : frontière A224.
+ * **Pur, un seul import — son jumeau `echelle-des-tailles`** : frontière A224
+ * (aucune infrastructure).
+ *
+ * ── R40.2 / D313 — LA RÈGLE LIT L'ÉCHELLE, PLUS DES LITTÉRAUX ───────────────
+ * Ce module cherchait `text-[Npx]`. Depuis que les 809 littéraux du site sont
+ * devenus des **jetons nommés** (`text-corps`, `text-puce`…), un balayage qui ne
+ * connaît que le littéral ne voit **plus rien** : les six fiches du plancher ont
+ * rougi d'un coup, pour une adoption et non pour un défaut.
+ *
+ * *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre* —
+ * c'est la leçon payée par la fiche de D127, ici à l'échelle du dépôt. La lecture
+ * résout donc **les trois formes** : le littéral, le pas de Tailwind, le rôle
+ * nommé.
  *
  * ── POURQUOI CE FICHIER EXISTE ALORS QUE LA RÈGLE EXISTAIT DÉJÀ ──────────────
  * `PLANCHER_DE_TEXTE_PX = 12` vivait dans `lib/accueil/regles-de-l-accueil.ts`
@@ -24,6 +36,8 @@
  * taille pour rien. Les exceptions ont donc leur propre plancher, et il est
  * écrit ici.
  */
+
+import { MOTIF_DE_TAILLE, pixelsDe } from "@/lib/texte/echelle-des-tailles";
 
 /**
  * **La plus petite taille d'un texte que l'on doit lire.** 12 px, c'est-à-dire
@@ -126,8 +140,8 @@ export function litterauxSousLePlancher(
   source: string
 ): { px: number; classes: string; condition: string }[] {
   const trouves: { px: number; classes: string; condition: string }[] = [];
-  for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
-    const px = Number(m[1]);
+  for (const m of source.matchAll(MOTIF_DE_TAILLE())) {
+    const px = pixelsDe(m);
     if (!tailleInterdite(px)) continue;
     const i = m.index ?? 0;
     const deb = Math.max(
@@ -158,8 +172,8 @@ export function litterauxSousLePlancher(
 }
 
 export function taillesSousLePlancher(source: string): number[] {
-  return [...source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)]
-    .map((m) => Number(m[1]))
+  return [...source.matchAll(MOTIF_DE_TAILLE())]
+    .map((m) => pixelsDe(m))
     .filter((px) => tailleInterdite(px));
 }
 
@@ -212,8 +226,8 @@ export function libellesQuOnPresseSousLePlancher(
   source: string
 ): { px: number; classes: string }[] {
   const fautifs: { px: number; classes: string }[] = [];
-  for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
-    const px = Number(m[1]);
+  for (const m of source.matchAll(MOTIF_DE_TAILLE())) {
+    const px = pixelsDe(m);
     if (!tailleInterdite(px)) continue;
     if (!estUnLibelleQuOnPresse(source, m.index ?? 0)) continue;
     fautifs.push({ px, classes: "" });

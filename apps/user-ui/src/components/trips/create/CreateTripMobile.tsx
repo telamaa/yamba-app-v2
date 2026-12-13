@@ -272,7 +272,7 @@ export default function CreateTripMobile() {
           {step > 1 ? <ChevronLeft size={22} /> : <X size={22} />}
         </button>
         <div className="text-center">
-          <div className="text-[13px] font-medium text-slate-900 dark:text-white">
+          <div className="text-corps font-medium text-slate-900 dark:text-white">
             {isEditMode ? (isFr ? "Modifier le trajet" : "Edit trip") : copy.steps[step - 1]}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">{step}/3</div>
@@ -338,10 +338,10 @@ export default function CreateTripMobile() {
           <div className="w-full rounded-t-2xl bg-white px-6 pb-8 pt-6 dark:bg-slate-900">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
             <h3 className="text-base font-medium text-slate-900 dark:text-white">{copy.almostDone}</h3>
-            <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{copy.almostDoneSub}</p>
+            <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{copy.almostDoneSub}</p>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => { setShowExitGuard(false); revenir(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>
-              <button type="button" onClick={() => setShowExitGuard(false)} className="flex-1 rounded-lg py-3 text-[13px] font-medium text-slate-900" style={{ backgroundColor: MANGO.repos }}>{copy.stayAndFinish}</button>
+              <button type="button" onClick={() => { setShowExitGuard(false); revenir(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-corps text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>
+              <button type="button" onClick={() => setShowExitGuard(false)} className="flex-1 rounded-lg py-3 text-corps font-medium text-slate-900" style={{ backgroundColor: MANGO.repos }}>{copy.stayAndFinish}</button>
             </div>
           </div>
         </div>

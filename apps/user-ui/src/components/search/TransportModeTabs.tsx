@@ -78,7 +78,7 @@ export default function TransportModeTabs({
               onClick={() => onChange(tab.key)}
               style={isEmpty ? { opacity: EMPTY_FACET_OPACITY } : undefined}
               className={[
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-corps font-semibold transition-colors",
                 // Actif = mango (charte) : lisible sur fond clair ET sombre
                 isActive
                   ? "border border-mango/50 bg-mango-tint text-slate-950 shadow-sm dark:border-mango/40 dark:bg-mango/15 dark:text-mango-on-dark"
@@ -89,7 +89,7 @@ export default function TransportModeTabs({
               <span>{tab.label}</span>
               <span
                 className={[
-                  "inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums",
+                  "inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-mention font-bold tabular-nums",
                   isActive
                     ? "bg-mango/20 text-mango-on-tint dark:bg-mango/25 dark:text-mango-on-dark"
                     : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",

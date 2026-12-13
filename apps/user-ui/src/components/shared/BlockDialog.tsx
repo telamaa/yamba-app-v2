@@ -81,7 +81,7 @@ export default function BlockDialog({
         <div className="flex items-start justify-between gap-3">
           <h2
             id="block-dialog-title"
-            className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 dark:text-white"
+            className="flex items-center gap-2 text-intertitre font-semibold text-slate-900 dark:text-white"
           >
             <Ban size={15} className="text-red-600" />
             {t("titre", { prenom: firstName })}
@@ -96,7 +96,7 @@ export default function BlockDialog({
           </button>
         </div>
 
-        <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400">{t("invite")}</p>
+        <p className="mt-2 text-aide leading-relaxed text-slate-600 dark:text-slate-400">{t("invite")}</p>
 
         <Moitie titre={t("ceQuiChange")}>
           {faites.map((c) => (
@@ -116,20 +116,20 @@ export default function BlockDialog({
           ))}
         </Moitie>
 
-        {error && <p className="mt-3 text-[12.5px] text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="mt-3 text-aide text-red-600 dark:text-red-400">{error}</p>}
 
         <div className="mt-4 flex gap-2">
           <button
             type="button"
             onClick={onCloseAction}
-            className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+            className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-corps font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
           >
             {t("annuler")}
           </button>
           <button
             type="submit"
             aria-busy={busy}
-            className="flex-1 rounded-lg bg-red-600 px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-70"
+            className="flex-1 rounded-lg bg-red-600 px-3 py-2 text-corps font-semibold text-white disabled:opacity-70"
             disabled={busy}
           >
             {busy ? t("enCours") : t("bloquer")}
@@ -149,7 +149,7 @@ function Moitie({ titre, children }: { titre: string; children: React.ReactNode 
   return (
     <div className="mt-3">
       <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titre}</p>
-      <ul className="mt-1.5 space-y-1.5 text-[12.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+      <ul className="mt-1.5 space-y-1.5 text-aide leading-relaxed text-slate-700 dark:text-slate-300">
         {children}
       </ul>
     </div>

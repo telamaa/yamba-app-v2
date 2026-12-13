@@ -51,7 +51,7 @@ export default function HeroSection() {
             <div className="mt-4 md:mt-5">
               <Link
                 href="/carrier/onboarding"
-                className="text-[13px] font-semibold text-slate-600 underline-offset-4 transition-colors hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-white"
+                className="text-corps font-semibold text-slate-600 underline-offset-4 transition-colors hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-white"
               >
                 {t("travelerLink")} →
               </Link>

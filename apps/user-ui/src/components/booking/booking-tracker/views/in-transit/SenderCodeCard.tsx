@@ -113,7 +113,7 @@ export default function SenderCodeCard({
           <div
             className={
               "font-semibold text-slate-900 dark:text-white " +
-              (compact ? "text-sm" : "text-sm sm:text-[15px]")
+              (compact ? "text-sm" : "text-sm sm:text-intertitre")
             }
           >
             {t("senderTracking.code.title")}
@@ -144,7 +144,7 @@ export default function SenderCodeCard({
             <span
               className={
                 "font-black tabular-nums tracking-[0.15em] text-amber-950 dark:text-amber-50 " +
-                (compact ? "text-[28px]" : "text-[32px]")
+                (compact ? "text-code" : "text-codeMoyen")
               }
             >
               {formattedCode}
@@ -154,7 +154,7 @@ export default function SenderCodeCard({
           {/* Confirmation inline régénération */}
           {confirmingRegen ? (
             <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800 dark:bg-amber-950/40">
-              <div className="text-[13px] font-semibold text-amber-950 dark:text-amber-100">
+              <div className="text-corps font-semibold text-amber-950 dark:text-amber-100">
                 {t("pickedUp.code.confirmTitle")}
               </div>
               <p className="mt-1 text-xs leading-snug text-amber-900/80 dark:text-amber-200/80">
@@ -191,7 +191,7 @@ export default function SenderCodeCard({
                 <button
                   type="button"
                   onClick={handleReshare}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
                 >
                   <Share2 size={13} aria-hidden="true" />
                   {compact
@@ -204,7 +204,7 @@ export default function SenderCodeCard({
                   type="button"
                   onClick={() => setConfirmingRegen(true)}
                   disabled={regenerationsLeft <= 0}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
                 >
                   <RefreshCw size={13} aria-hidden="true" />
                   {t("senderTracking.code.regenerate")}

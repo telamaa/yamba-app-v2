@@ -43,10 +43,10 @@ export default function DealPickupMobile(props: DealPickupViewProps) {
 
         <div className="flex-1 space-y-3 px-4 pb-44 pt-4">
           <header>
-            <h2 className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="text-titreDeBloc font-semibold tracking-tight text-slate-900 dark:text-white">
               {t("titleShort")}
             </h2>
-            <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
               {t("subtitleShort")}
             </p>
           </header>

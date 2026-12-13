@@ -63,7 +63,7 @@ export default function Parcours() {
   return (
     <section className="bg-slate-50 py-12 dark:bg-slate-900 md:py-16">
       <div className="mx-auto max-w-6xl px-4">
-        <h2 className="mx-auto mb-7 max-w-xl text-center text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
+        <h2 className="mx-auto mb-7 max-w-xl text-center text-grandTitre font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
           {t("titre")}
         </h2>
 
@@ -82,7 +82,7 @@ export default function Parcours() {
                 aria-selected={face === id}
                 aria-controls={`${base}-panneau-${id}`}
                 onClick={() => setFace(id)}
-                className={`rounded-full px-5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango ${
+                className={`rounded-full px-5 py-2 text-corps font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango ${
                   face === id
                     ? "bg-mango text-slate-950"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
@@ -115,10 +115,10 @@ export default function Parcours() {
                   {rang + 1}/4
                 </span>
               </div>
-              <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+              <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-titreDeBloc">
                 {t(`${face}.${etape.id}.titre`)}
               </h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 text-corps leading-relaxed text-slate-600 dark:text-slate-400">
                 {t(`${face}.${etape.id}.corps`)}
               </p>
             </div>

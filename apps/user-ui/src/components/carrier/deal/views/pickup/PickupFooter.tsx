@@ -54,7 +54,7 @@ export default function PickupFooter({
             type="button"
             onClick={onRefuseAction}
             disabled={isSubmitting}
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-corps font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
           >
             {t("final.refuseShort")}
           </button>
@@ -62,7 +62,7 @@ export default function PickupFooter({
             type="button"
             onClick={onConfirmAction}
             disabled={!canConfirm || isSubmitting}
-            className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-mango px-4 py-3.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+            className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-mango px-4 py-3.5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
           >
             <Check size={15} strokeWidth={3} aria-hidden="true" />
             {isSubmitting ? t("final.submitting") : t("final.confirm")}

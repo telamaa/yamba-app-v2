@@ -73,7 +73,7 @@ export function TripPublishedPanel({
           lirait un bégaiement. */}
       {route !== null && (
         <div aria-hidden className="mx-auto mb-5 flex items-center justify-center gap-3">
-          <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-corps font-semibold text-slate-500 dark:text-slate-400">
             {route.from}
           </span>
           <span className="h-[2px] w-[180px] overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
@@ -88,7 +88,7 @@ export function TripPublishedPanel({
               }
             />
           </span>
-          <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-corps font-semibold text-slate-500 dark:text-slate-400">
             {route.to}
           </span>
         </div>
@@ -102,16 +102,16 @@ export function TripPublishedPanel({
 
       {canPublishReturn && (
         <div className="mx-auto mt-6 max-w-md rounded-2xl border border-slate-200 p-5 text-left dark:border-slate-800">
-          <p className="text-[15px] font-semibold text-slate-900 dark:text-white">
+          <p className="text-intertitre font-semibold text-slate-900 dark:text-white">
             {copy.publishedReturnTitle}
           </p>
-          <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">
             {copy.publishedReturnBody}
           </p>
           <button
             type="button"
             onClick={onPublishReturnAction}
-            className="mt-4 h-11 w-full rounded-xl text-[15px] font-semibold text-slate-900 transition-opacity hover:opacity-90"
+            className="mt-4 h-11 w-full rounded-xl text-intertitre font-semibold text-slate-900 transition-opacity hover:opacity-90"
             style={{ backgroundColor: MANGO.repos }}
           >
             {copy.publishedReturnCta}
@@ -122,7 +122,7 @@ export function TripPublishedPanel({
       <button
         type="button"
         onClick={onSeeTripsAction}
-        className="mx-auto mt-6 block h-11 rounded-xl border border-slate-200 px-6 text-[15px] font-semibold text-slate-900 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:text-white dark:hover:bg-slate-800"
+        className="mx-auto mt-6 block h-11 rounded-xl border border-slate-200 px-6 text-intertitre font-semibold text-slate-900 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:text-white dark:hover:bg-slate-800"
       >
         {copy.publishedTripsCta}
       </button>

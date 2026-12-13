@@ -6,9 +6,38 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (44)** — **tout est fusionné jusqu'à #666** (`468364cf`,
-D248 → **D311** + **A228**). **UNE PR attend ta fusion** : **#667** (R40, **D312** — le site
-n'avait pas d'échelle, et 513 de ses tailles en dur étaient déjà des jetons).
+**Dernière mise à jour : 13/12/2026 (45)** — **tout est fusionné jusqu'à #667** (`037caf1e`,
+D248 → **D312** + **A228**). **UNE PR attend ta fusion** : **#668** (R40.2, **D313** — l'échelle
+descend du mockup, alors on la nomme : plus un seul littéral de taille dans le site).
+
+> **R40.2 : LA MESURE A CHANGÉ LA QUESTION.** J'allais te soumettre « faut-il ramener 13 px à
+> `text-sm` ? ». Avant, j'ai cherché si quelqu'un avait dessiné l'échelle :
+> **`context/mockup-pricing-yamba.html` — la référence de design que ce dépôt suit — emploie treize
+> tailles, demi-unités comprises.** Les valeurs du site n'étaient pas des bricolages, elles étaient
+> **anonymes**. *Avant de proposer de réduire une échelle, chercher si quelqu'un l'a dessinée* —
+> troisième fois dans cette série qu'une recherche de dix secondes change la nature d'un lot.
+>
+> **809 LITTÉRAUX → 15 RÔLES NOMMÉS, relevés balise par balise** : `corps` (13 px, **401 emplois** —
+> boutons, liens, paragraphes), `aide` (12,5 ×140), `intertitre` (15 ×86), `corpsAppuye` (13,5 ×49),
+> `puce` (10 ×39), `mention` (11 ×35), quatre titres, et cinq pas pour le **code de livraison**.
+> **229 fichiers.** *Un rôle ne s'invente pas, il se relève.*
+>
+> **ZÉRO PIXEL DÉPLACÉ**, prouvé par l'empreinte des tailles (4 écrans × 2 largeurs, identiques).
+> *Nommer n'est pas changer ; et nommer est ce qui rend un changement possible ensuite* — passer le
+> corps de 13 à 14 px coûtait 401 modifications, il coûte maintenant **une constante**.
+>
+> **ET L'ADOPTION A CASSÉ HUIT FICHES** dans trois fichiers (les six du plancher, « BETA », D127) :
+> elles cherchaient `text-[Npx]`. *Une garde qui ne comprend qu'une écriture punit celui qui adopte
+> l'autre — et c'est la garde qui doit apprendre, pas le code qui doit renoncer.* D'où un **lecteur
+> unique** des trois écritures (littéral, pas de Tailwind, rôle nommé), que le plancher, le contraste
+> et D127 **consomment** au lieu de le recopier. Le contre-essai qui le prive des rôles rougit
+> **13 fiches** : la signature d'une pièce porteuse.
+>
+> **ET L'INVENTAIRE DEVIENT UN INVARIANT, pour la deuxième fois en deux lots.**
+>
+> **CE QUI RESTE EST POUR TOI (R40.3)** : `corps` 13 et `corpsAppuye` 13,5 à un **demi-pixel** l'un
+> de l'autre, `aide` 12,5 et `mention` 11 pour deux rôles voisins, et **cinq pas pour un seul code de
+> livraison**. Une fiche épingle les trois ; fusionner deux rôles ne coûte plus qu'une constante.
 
 > **R40 : LA DETTE ÉTAIT MAL NOMMÉE, ET C'EST MOI QUI L'AVAIS NOMMÉE.** D304 l'avait inscrite comme
 > « 204 tailles à la demi-unité », au motif qu'*« une taille à la demi-unité n'a pas été choisie, elle

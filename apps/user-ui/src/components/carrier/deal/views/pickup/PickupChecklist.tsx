@@ -77,7 +77,7 @@ export default function PickupChecklist({
           « j'ai vu et identifié CHAQUE article » — et rien ne le disait, ni à
           l'Expéditeur qui emballe, ni au Voyageur qui coche. Ce n'est PAS une
           sixième case : la checklist est validée 5/5 côté serveur (B3). */}
-      <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-corps text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
         {tInterdits(CLE_COLIS_OUVERT_VOYAGEUR)}
       </p>
 
@@ -108,7 +108,7 @@ export default function PickupChecklist({
                 </span>
                 <span
                   className={`leading-relaxed ${
-                    compact ? "text-[13px]" : "text-[13px] sm:text-sm"
+                    compact ? "text-corps" : "text-corps sm:text-sm"
                   } ${
                     isChecked
                       ? "text-emerald-950 dark:text-emerald-100"

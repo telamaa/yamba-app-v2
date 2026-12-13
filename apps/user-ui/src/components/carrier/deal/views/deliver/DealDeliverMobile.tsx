@@ -36,7 +36,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="truncate text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("title", { recipientFirstName })}
           </div>
           <div className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -59,7 +59,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <PlaneLanding size={14} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold text-teal-950 dark:text-teal-100">
+          <div className="text-corps font-semibold text-teal-950 dark:text-teal-100">
             {t("banner.titleNoEvent")}
           </div>
           <div className="text-xs text-teal-800 dark:text-teal-300">
@@ -70,10 +70,10 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
 
       <div className="flex-1 space-y-3 px-4 pb-10 pt-4">
         <header>
-          <h2 className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-titreDeBloc font-semibold tracking-tight text-slate-900 dark:text-white">
             {t("h1")}
           </h2>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
             {t("h1SubtitleShort", { recipientFirstName })}
           </p>
         </header>
@@ -114,7 +114,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <button
             type="button"
             onClick={() => console.info("[deliver] report issue")}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
+            className="inline-flex items-center gap-1.5 text-aide font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
           >
             <AlertTriangle size={13} aria-hidden="true" />
             {t("reportShort")}

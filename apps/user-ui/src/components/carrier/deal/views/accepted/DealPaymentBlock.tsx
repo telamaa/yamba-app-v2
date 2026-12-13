@@ -32,7 +32,7 @@ export default function DealPaymentBlock({
     return (
       <section className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/50">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] text-slate-700 dark:text-slate-300">
+          <span className="text-corps text-slate-700 dark:text-slate-300">
             {t("payment.netLabel")}
           </span>
           <span className="text-lg font-black tabular-nums text-emerald-700 dark:text-emerald-400">
@@ -61,7 +61,7 @@ export default function DealPaymentBlock({
       </h3>
 
       <div className="flex items-baseline justify-between">
-        <span className="text-[13px] text-slate-700 dark:text-slate-300">
+        <span className="text-corps text-slate-700 dark:text-slate-300">
           {t("payment.netLabel")}
         </span>
         <span className="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">

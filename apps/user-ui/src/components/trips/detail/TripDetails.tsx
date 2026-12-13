@@ -186,7 +186,7 @@ function useArchiveTrip() {
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-      <div className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Icon size={16} className="text-slate-500 dark:text-slate-400" />{title}</div>
+      <div className="mb-4 flex items-center gap-2 text-corps font-semibold text-slate-900 dark:text-white"><Icon size={16} className="text-slate-500 dark:text-slate-400" />{title}</div>
       {children}
     </div>
   );
@@ -194,8 +194,8 @@ function Section({ icon: Icon, title, children }: { icon: React.ElementType; tit
 function InfoRow({ label, value, sub }: { label: string; value: string | React.ReactNode; sub?: string }) {
   return (
     <div className="flex items-start justify-between py-2">
-      <span className="text-[13px] text-slate-500 dark:text-slate-400">{label}</span>
-      <div className="text-right"><span className="text-[13px] font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-xs text-slate-500 dark:text-slate-400">{sub}</div>}</div>
+      <span className="text-corps text-slate-500 dark:text-slate-400">{label}</span>
+      <div className="text-right"><span className="text-corps font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-xs text-slate-500 dark:text-slate-400">{sub}</div>}</div>
     </div>
   );
 }
@@ -207,7 +207,7 @@ function StatusBadge({ status }: { status: TripStatus }) {
 function ActionButton({ icon: Icon, label, onClick, variant = "default", loading = false, disabled = false }: {
   icon: React.ElementType; label: string; onClick: () => void; variant?: "default" | "primary" | "activate" | "danger"; loading?: boolean; disabled?: boolean;
 }) {
-  const base = "flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition-colors disabled:opacity-50";
+  const base = "flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-corps font-medium transition-colors disabled:opacity-50";
   const styles = {
     default: `${base} border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800`,
     primary: `${base} text-slate-900`,
@@ -227,12 +227,12 @@ function ConfirmModal({ open, title, message, confirmLabel, isLoading, onConfirm
       <div onClick={(e) => e.stopPropagation()} className="mx-4 w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" style={{ animation: "scaleIn 0.2s ease" }}>
         <div className="p-6">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10"><AlertTriangle size={20} /></div>
-          <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">{title}</h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">{message}</p>
+          <h3 className="text-intertitre font-semibold text-slate-900 dark:text-white">{title}</h3>
+          <p className="mt-1.5 text-corps leading-relaxed text-slate-500 dark:text-slate-400">{message}</p>
         </div>
         <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
-          <button type="button" onClick={onCancel} disabled={isLoading} className="flex-1 rounded-lg border border-slate-200 py-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{t("modals.goBack")}</button>
-          <button type="button" onClick={onConfirm} disabled={isLoading} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">{isLoading && <Loader2 size={14} className="animate-spin" />}{confirmLabel}</button>
+          <button type="button" onClick={onCancel} disabled={isLoading} className="flex-1 rounded-lg border border-slate-200 py-2.5 text-corps font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{t("modals.goBack")}</button>
+          <button type="button" onClick={onConfirm} disabled={isLoading} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 py-2.5 text-corps font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">{isLoading && <Loader2 size={14} className="animate-spin" />}{confirmLabel}</button>
         </div>
       </div>
     </div>
@@ -262,7 +262,7 @@ function LocationRow({
       <div className="flex items-start gap-2.5">
         <KindIcon size={14} className="mt-0.5 flex-shrink-0 text-mango-deep" />
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-medium text-slate-900 dark:text-white">
+          <div className="text-corps font-medium text-slate-900 dark:text-white">
             {kindLabel}
           </div>
           {location.details && (
@@ -386,7 +386,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
   if (isError || !trip) return (
     <div className="py-20 text-center">
       <p className="text-sm text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
-      <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark" >{t("list.retry")}</button>
+      <button type="button" onClick={() => refetch()} className="mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark" >{t("list.retry")}</button>
     </div>
   );
 
@@ -438,16 +438,16 @@ export default function TripDetails({ tripId }: { tripId: string }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <button type="button" onClick={() => router.push("/dashboard/trips")} className="mb-4 flex items-center gap-1.5 text-[13px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"><ArrowLeft size={16} />{t("detail.back")}</button>
+      <button type="button" onClick={() => router.push("/dashboard/trips")} className="mb-4 flex items-center gap-1.5 text-corps text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"><ArrowLeft size={16} />{t("detail.back")}</button>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white">{originCity} <span className="text-slate-600 dark:text-slate-300">→</span> {destCity}</h1>
+        <h1 className="text-grandTitre font-semibold tracking-tight text-slate-900 dark:text-white">{originCity} <span className="text-slate-600 dark:text-slate-300">→</span> {destCity}</h1>
         <StatusBadge status={status} />
       </div>
 
       {/* C-PR4 (D57 3A) — masqué par Yamba : distinct de la pause, réversible, réservations en cours préservées */}
       {trip.hiddenByAdminAt && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-corps text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
           <p className="font-semibold">{t("detail.hiddenByAdmin.title")}</p>
           <p className="mt-0.5">{t("detail.hiddenByAdmin.body")}</p>
         </div>
@@ -496,10 +496,10 @@ export default function TripDetails({ tripId }: { tripId: string }) {
               <div className="space-y-2">
                 {typeof trip.pricePerKgCents === "number" && trip.pricePerKgCents > 0 && (
                   <div className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                    <span className="text-[13px] font-medium text-slate-900 dark:text-white">
+                    <span className="text-corps font-medium text-slate-900 dark:text-white">
                       €/kg{typeof trip.capacityKg === "number" ? ` · ${trip.capacityKg} kg` : ""}
                     </span>
-                    <span className="text-[13px] font-semibold text-mango-on-tint dark:text-mango-on-dark" >
+                    <span className="text-corps font-semibold text-mango-on-tint dark:text-mango-on-dark" >
                       {formatPerKg(trip.pricePerKgCents / 100, tag)}
                     </span>
                   </div>
@@ -508,8 +508,8 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   const price = typeof c.priceAmountCents === "number" ? formatMoneyFromCents(c.priceAmountCents, tag) : "—";
                   return (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                      <span className="text-[13px] font-medium text-slate-900 dark:text-white">{categoryLabel(t, c.category)}</span>
-                      <span className="text-[13px] font-semibold text-mango-on-tint dark:text-mango-on-dark" >{price}</span>
+                      <span className="text-corps font-medium text-slate-900 dark:text-white">{categoryLabel(t, c.category)}</span>
+                      <span className="text-corps font-semibold text-mango-on-tint dark:text-mango-on-dark" >{price}</span>
                     </div>
                   );
                 })}
@@ -565,7 +565,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
               lorsqu'elle vaut « rejeté » : un billet redéposé rend le rejet caduc,
               et c'est le serveur qui le sait (D129 1A). */}
           {trip.ticketVerificationStatus === "REJECTED" && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-[13px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-corps text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
               <p className="font-semibold">{t("detail.ticketRefused.title")}</p>
               <p className="mt-1">{t(cleDuMotifDeRefus(trip.ticketRejectionReason))}</p>
               <p className="mt-1.5 text-amber-800 dark:text-amber-200/90">{t("detail.ticketRefused.consequence")}</p>
@@ -583,13 +583,13 @@ export default function TripDetails({ tripId }: { tripId: string }) {
             />
           </Section>
 
-          {trip.notes && <Section icon={StickyNote} title={t("detail.notesTitle")}><p className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{trip.notes}</p></Section>}
+          {trip.notes && <Section icon={StickyNote} title={t("detail.notesTitle")}><p className="whitespace-pre-wrap text-corps leading-relaxed text-slate-600 dark:text-slate-300">{trip.notes}</p></Section>}
         </div>
 
         {/* RIGHT */}
         <div className="flex flex-col gap-5">
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-4 text-[13px] font-semibold text-slate-900 dark:text-white">{t("detail.actionsTitle")}</div>
+            <div className="mb-4 text-corps font-semibold text-slate-900 dark:text-white">{t("detail.actionsTitle")}</div>
             <div className="flex flex-col gap-2">
               {status === "DRAFT" && !pastDeparture && (
                 <ActionButton icon={Zap} label={t("actionsMenu.activate")} variant="activate" loading={activateTrip.isPending} onClick={handleActivate} />
@@ -623,16 +623,16 @@ export default function TripDetails({ tripId }: { tripId: string }) {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Package size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.requestsTitle")}</div>
-            <div className="flex flex-col items-center py-6 text-center"><Package size={28} className="text-slate-600 dark:text-slate-300" /><p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{t("detail.requestsEmpty")}</p></div>
+            <div className="mb-3 flex items-center gap-2 text-corps font-semibold text-slate-900 dark:text-white"><Package size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.requestsTitle")}</div>
+            <div className="flex flex-col items-center py-6 text-center"><Package size={28} className="text-slate-600 dark:text-slate-300" /><p className="mt-2 text-corps text-slate-500 dark:text-slate-400">{t("detail.requestsEmpty")}</p></div>
           </div>
 
           {["PUBLISHED", "PAUSED", "COMPLETED"].includes(status) && (
-            <button type="button" onClick={() => window.open(`/trips/${tripId}`, "_blank")} className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-slate-800"><ExternalLink size={14} />{t("detail.viewAsShipper")}</button>
+            <button type="button" onClick={() => window.open(`/trips/${tripId}`, "_blank")} className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-corps text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-slate-800"><ExternalLink size={14} />{t("detail.viewAsShipper")}</button>
           )}
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-3 text-[13px] font-semibold text-slate-900 dark:text-white">{t("detail.optionsTitle")}</div>
+            <div className="mb-3 text-corps font-semibold text-slate-900 dark:text-white">{t("detail.optionsTitle")}</div>
             <div className="space-y-0 divide-y divide-slate-100 dark:divide-slate-800">
               <InfoRow label={t("detail.handDelivery")} value={<span style={{ color: trip.handDeliveryOnly ? "#10b981" : "#64748b" }}>{trip.handDeliveryOnly ? t("detail.yes") : t("detail.no")}</span>} />
               <InfoRow label={t("detail.instantBooking")} value={<span style={{ color: trip.instantBooking ? "#10b981" : "#64748b" }}>{trip.instantBooking ? t("detail.yes") : t("detail.no")}</span>} />
@@ -641,7 +641,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Info size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.infoTitle")}</div>
+            <div className="mb-3 flex items-center gap-2 text-corps font-semibold text-slate-900 dark:text-white"><Info size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.infoTitle")}</div>
             <div className="space-y-0 divide-y divide-slate-100 text-xs dark:divide-slate-800">
               <InfoRow label={t("detail.createdAt")} value={formatTripDate(trip.createdAt?.slice(0, 10), locale)} />
               {trip.publishedAt && <InfoRow label={t("detail.publishedAt")} value={formatTripDate(trip.publishedAt.slice(0, 10), locale)} />}

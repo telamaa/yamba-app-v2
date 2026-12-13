@@ -61,8 +61,8 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
   if (respondedAt) {
     return (
       <section className={`rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/25 ${pad}`}>
-        <h3 className="text-[13.5px] font-bold text-emerald-950 dark:text-emerald-100">{t("sentTitle")}</h3>
-        <p className="mt-1 text-[12.5px] leading-snug text-emerald-900/85 dark:text-emerald-200/85">
+        <h3 className="text-corpsAppuye font-bold text-emerald-950 dark:text-emerald-100">{t("sentTitle")}</h3>
+        <p className="mt-1 text-aide leading-snug text-emerald-900/85 dark:text-emerald-200/85">
           {t("sentText", { date: format.dateTime(new Date(respondedAt), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}
         </p>
       </section>
@@ -72,7 +72,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
   if (!dispute.canRespond) {
     return (
       <section className={`rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${pad}`}>
-        <p className="text-[12.5px] leading-snug text-slate-600 dark:text-slate-400">{t("closedText")}</p>
+        <p className="text-aide leading-snug text-slate-600 dark:text-slate-400">{t("closedText")}</p>
       </section>
     );
   }
@@ -100,15 +100,15 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
     <section className={`rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/25 ${pad}`}>
       <div className="flex items-center gap-2">
         <MessageSquareText size={16} className="text-amber-800 dark:text-amber-300" aria-hidden="true" />
-        <h3 className="text-[13.5px] font-bold text-amber-950 dark:text-amber-100">{t("title")}</h3>
+        <h3 className="text-corpsAppuye font-bold text-amber-950 dark:text-amber-100">{t("title")}</h3>
       </div>
-      <p className="mt-1 text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">{t("intro", { deadline })}</p>
+      <p className="mt-1 text-aide leading-snug text-amber-900/85 dark:text-amber-200/85">{t("intro", { deadline })}</p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, MAX_LENGTH))}
         rows={compact ? 5 : 6}
         placeholder={t("placeholder")}
-        className="mt-3 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:outline-none dark:border-amber-900/40 dark:bg-slate-950 dark:text-white"
+        className="mt-3 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-corps leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:outline-none dark:border-amber-900/40 dark:bg-slate-950 dark:text-white"
       />
       <div className="mt-1 flex justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>{text.trim().length < MIN_LENGTH ? t("minHint", { min: MIN_LENGTH }) : ""}</span>
@@ -123,7 +123,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.previewUrl} alt="" className={`h-full w-full object-cover ${p.uploading || p.error ? "opacity-50" : ""}`} />
               {p.uploading && <Loader2 size={16} className="absolute inset-0 m-auto animate-spin text-slate-700" aria-hidden="true" />}
-              {p.error && <span className="absolute inset-x-0 bottom-0 bg-red-600 px-1 text-[10px] font-semibold text-white">{t("uploadError")}</span>}
+              {p.error && <span className="absolute inset-x-0 bottom-0 bg-red-600 px-1 text-puce font-semibold text-white">{t("uploadError")}</span>}
               <button type="button" onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== p.id))} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-slate-700" aria-label={t("removePhoto")}>
                 <X size={11} />
               </button>
@@ -142,7 +142,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
         type="button"
         onClick={submit}
         disabled={!canSubmit}
-        className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-mango px-4 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? t("sending") : t("cta")}
       </button>

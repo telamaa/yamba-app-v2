@@ -271,7 +271,7 @@ export default function CreateTripWizard() {
               <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 {isEditMode ? (isFr ? "Modifier le trajet" : "Edit trip") : copy.title}
               </h1>
-              <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
                 {isEditMode
                   ? (isFr ? "Modifie les informations de ton trajet" : "Update your trip information")
                   : copy.subtitle}
@@ -337,7 +337,7 @@ export default function CreateTripWizard() {
                   <button
                     type="button"
                     onClick={prevStep}
-                    className="rounded-lg border border-slate-200 px-5 py-2.5 text-[13px] text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="rounded-lg border border-slate-200 px-5 py-2.5 text-corps text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
                   >
                     {copy.back}
                   </button>
@@ -346,7 +346,7 @@ export default function CreateTripWizard() {
                   <button
                     type="button"
                     onClick={handleSaveDraft}
-                    className="rounded-lg border border-slate-200 px-4 py-2.5 text-[13px] text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="rounded-lg border border-slate-200 px-4 py-2.5 text-corps text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
                   >
                     {copy.saveDraft}
                   </button>
@@ -356,7 +356,7 @@ export default function CreateTripWizard() {
                 <button
                   type="button"
                   onClick={nextStep}
-                  className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-slate-900 transition-colors"
+                  className="rounded-lg px-6 py-2.5 text-corps font-medium text-slate-900 transition-colors"
                   style={{ backgroundColor: MANGO.repos }}
                 >
                   {copy.continue}
@@ -366,7 +366,7 @@ export default function CreateTripWizard() {
                   type="button"
                   onClick={handlePublish}
                   disabled={isPublishing}
-                  className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-white transition-colors disabled:opacity-50"
+                  className="rounded-lg px-6 py-2.5 text-corps font-medium text-white transition-colors disabled:opacity-50"
                   style={{ backgroundColor: TEAL }}
                 >
                   {isPublishing

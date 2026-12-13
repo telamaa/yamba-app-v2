@@ -39,7 +39,7 @@ export default function RatingMobile(props: RatingViewProps) {
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="truncate text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("title")}
           </div>
           <div className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -60,12 +60,12 @@ export default function RatingMobile(props: RatingViewProps) {
 
       <div className="flex-1 space-y-4 px-4 pb-32 pt-5">
         <header className="text-center">
-          <h2 className="text-[19px] font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-titreDEcran font-black tracking-tight text-slate-900 dark:text-white">
             {isCarrier
               ? t("h1.CARRIER", { firstName })
               : t("h1.SHIPPER", { firstName })}
           </h2>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
             {isCarrier ? t("h1Subtitle.CARRIER") : t("h1Subtitle.SHIPPER")}
           </p>
         </header>
@@ -101,7 +101,7 @@ export default function RatingMobile(props: RatingViewProps) {
           <button
             type="button"
             onClick={props.onBackAction}
-            className="inline-flex min-h-[46px] items-center justify-center rounded-xl px-4 text-[12.5px] font-semibold text-slate-500 dark:text-slate-400"
+            className="inline-flex min-h-[46px] items-center justify-center rounded-xl px-4 text-aide font-semibold text-slate-500 dark:text-slate-400"
           >
             {t("cta.later")}
           </button>

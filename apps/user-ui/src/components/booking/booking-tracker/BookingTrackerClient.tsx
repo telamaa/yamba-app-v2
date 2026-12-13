@@ -176,7 +176,7 @@ function BookingTrackerError({ onBackAction }: { onBackAction: () => void }) {
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
+          className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-corps font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("back")}
         </button>

@@ -51,7 +51,7 @@ export default function Promesse() {
             {t("titre")} <span className="yamba-grad-text">{t("titreAccent")}</span>
             {t("titreFin")}
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-[15px] text-slate-600 dark:text-slate-300 md:text-base">
+          <p className="mx-auto mt-4 max-w-xl text-intertitre text-slate-600 dark:text-slate-300 md:text-base">
             {t("sousTitre")}
           </p>
 
@@ -62,7 +62,7 @@ export default function Promesse() {
            * Les quatre mécanismes sont dits en entier plus bas, à trois écrans
            * d'ici : *une redite se mesure en distance, pas en occurrences.*
            */}
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-[13px] font-medium text-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-corps font-medium text-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
             <ShieldCheck size={15} aria-hidden />
             {t("preuve")}
           </p>
@@ -122,7 +122,7 @@ export function AncrageDePrix() {
     <div className={conteneurDePage("mt-5 flex flex-col items-center gap-3 md:mt-6")}>
       {depuis === null ? null : (
         <div className="text-center">
-          <p className="text-[15px] font-semibold text-slate-900 dark:text-white">
+          <p className="text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("prixDepuis", {
               prix: formatMoney(depuis, locale, "EUR"),
               kg: POIDS_DE_REFERENCE_KG,
@@ -142,7 +142,7 @@ export function AncrageDePrix() {
        */}
       <Link
         href="/carrier/onboarding"
-        className="group inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:border-mango hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-700 dark:text-slate-200 dark:hover:border-mango dark:hover:text-white"
+        className="group inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-corps font-semibold text-slate-700 transition-colors hover:border-mango hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-700 dark:text-slate-200 dark:hover:border-mango dark:hover:text-white"
       >
         <span className="text-slate-500 dark:text-slate-400">{t("voyageur")}</span>
         {t("voyageurAction")}

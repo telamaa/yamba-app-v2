@@ -148,7 +148,7 @@ export default function ShipmentsClient({
     return (
       <>
         {header}
-        <div className="rounded-lg bg-white px-4 py-6 text-center text-[13px] text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+        <div className="rounded-lg bg-white px-4 py-6 text-center text-corps text-slate-500 dark:bg-slate-950 dark:text-slate-400">
           {t("loadError")}
         </div>
       </>

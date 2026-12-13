@@ -102,7 +102,7 @@ export default function StepReview({
   return (
     <div>
       <SectionLabel first>{copy.step3Title}</SectionLabel>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400">
+      <p className="mb-5 text-corps text-slate-500 dark:text-slate-400">
         {copy.step3Sub}
       </p>
 
@@ -220,12 +220,12 @@ export default function StepReview({
               {formatPerKg(draft.pricePerKg, tag)}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
-              <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
+              <span className="text-corps font-medium text-slate-700 dark:text-slate-300">
                 {copy.availableKg(draft.capacityKg)}
               </span>
             )}
             {estimateNetGain(draft) > 0 && (
-              <span className="text-[13px] font-semibold text-teal-700 dark:text-teal-400">
+              <span className="text-corps font-semibold text-teal-700 dark:text-teal-400">
                 {copy.netGain} {formatMoney(estimateNetGain(draft), tag)}
               </span>
             )}
@@ -239,7 +239,7 @@ export default function StepReview({
                 return (
                   <span
                     key={f.key}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-mention font-medium ${
                       refused
                         ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                         : "bg-mango/10 text-slate-900 dark:text-mango-on-dark"
@@ -288,12 +288,12 @@ export default function StepReview({
                 key={catKey}
                 className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 dark:bg-slate-800"
               >
-                <span className="text-[13px] font-medium text-slate-900 dark:text-white">
+                <span className="text-corps font-medium text-slate-900 dark:text-white">
                   {opt.label}
                 </span>
                 {condition && condition.priceAmount !== "" && (
                   <span
-                    className="text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+                    className="text-corps font-medium text-mango-on-tint dark:text-mango-on-dark"
                     
                   >
                     {formatMoney(Number(condition.priceAmount), tag)}

@@ -73,7 +73,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
 
                 {/* Cercle d'étape */}
                 <div
-                  className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                  className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-puce font-bold ${
                     isCompleted
                       ? "bg-emerald-500 text-white dark:bg-emerald-600"
                       : isActive

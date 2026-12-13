@@ -45,7 +45,7 @@ export default function PickupHeader({
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="truncate text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("titleShort")}
           </div>
           <div className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -77,7 +77,7 @@ export default function PickupHeader({
           <ArrowLeft size={18} />
         </button>
         <div>
-          <div className="text-[15px] font-semibold text-slate-900 dark:text-white">
+          <div className="text-intertitre font-semibold text-slate-900 dark:text-white">
             {t("title")}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">

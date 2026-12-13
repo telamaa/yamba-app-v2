@@ -46,7 +46,7 @@ export default function DashboardSidebar() {
         key={item.key}
         href={`/dashboard/${getNavItemPath(item)}`}
         className={[
-          "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
+          "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-corpsAppuye transition-colors",
           isActive
             ? "font-medium text-slate-900 bg-slate-100 dark:text-mango-on-dark dark:bg-mango/10"
             : "text-slate-500 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/50",
@@ -61,7 +61,7 @@ export default function DashboardSidebar() {
         </span>
         {badge !== undefined && badge > 0 && (
           <span
-            className="ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-medium text-slate-900"
+            className="ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center text-mention font-medium text-slate-900"
             style={{ backgroundColor: MANGO.repos }}
           >
             {badge}

@@ -17,6 +17,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { tailleEnPx } from "@/lib/texte/echelle-des-tailles";
 import {
   CLASSE_DU_PLANCHER,
   estUnePastille,
@@ -142,7 +143,13 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
    */
   it("« BETA » est la seule exception, et elle est au plancher des pastilles", () => {
     const logo = lire("components/layout/header/HeaderLogo.tsx");
-    expect(logo).toContain('const betaSize = "text-[10px]"');
+    // **R40.2 / D313 — ON ÉPINGLE LA VALEUR, PAS SON ÉCRITURE.** Cette ligne
+    // disait `text-[10px]` ; le littéral est devenu le rôle `text-puce`, qui vaut
+    // le même pixel. *Une garde qui ne comprend qu'une écriture punit celui qui
+    // adopte l'autre* — la fiche lit donc l'échelle, comme le module.
+    expect(tailleEnPx(/const betaSize = "([^"]+)"/.exec(logo)?.[1] ?? "")).toBe(
+      PLANCHER_DES_PASTILLES_PX
+    );
     expect(logo).not.toContain("text-[8px]");
     // Une seule taille sous le plancher dans tout le chrome, et c'est celle-là.
     expect(taillesSousLePlancher(logo)).toEqual([10]);
@@ -398,8 +405,13 @@ describe("la dette des petits textes ne peut que décroître", () => {
    */
   it("le libellé d’étape n’est petit QUE dans la variante compacte", () => {
     const stepper = lire("components/carrier/deal/shared/DealStepper.tsx");
-    expect(stepper).toContain('? "max-w-[56px] text-[10px]"');
-    expect(stepper).toContain(': "max-w-[72px] text-xs"');
+    // Même raison : la valeur, jamais l'orthographe (R40.2, D313).
+    expect(stepper).toContain('max-w-[56px]');
+    expect(stepper).toContain('max-w-[72px]');
+    const compacte = /\? "max-w-\[56px\] ([^"]+)"/.exec(stepper)?.[1] ?? "";
+    const large = /: "max-w-\[72px\] ([^"]+)"/.exec(stepper)?.[1] ?? "";
+    expect(tailleEnPx(compacte)).toBe(PLANCHER_DES_PASTILLES_PX);
+    expect(tailleEnPx(large)).toBe(PLANCHER_DE_TEXTE_PX);
   });
 
   /**

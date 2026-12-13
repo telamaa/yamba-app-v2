@@ -55,7 +55,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
         />
       </div>
 
-      <div className="border-t border-slate-100 pt-3 text-[12.5px] leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
+      <div className="border-t border-slate-100 pt-3 text-aide leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
         {deal.parcel.description}
       </div>
 
@@ -79,7 +79,7 @@ function Field({ label, value }: { label: string; value: string }) {
       <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {label}
       </div>
-      <div className="mt-0.5 text-[13px] font-semibold text-slate-900 dark:text-white">
+      <div className="mt-0.5 text-corps font-semibold text-slate-900 dark:text-white">
         {value}
       </div>
     </div>

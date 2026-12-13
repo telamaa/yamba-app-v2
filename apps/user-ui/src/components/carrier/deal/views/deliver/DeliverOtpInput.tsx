@@ -163,8 +163,8 @@ export default function DeliverOtpInput({
               aria-label={`Chiffre ${i + 1}`}
               className={`rounded-xl border-2 bg-white text-center font-black tabular-nums text-slate-900 transition-colors focus:outline-none disabled:opacity-40 dark:bg-slate-900 dark:text-white ${
                 compact
-                  ? "h-12 w-10 text-[22px]"
-                  : "h-14 w-11 text-[26px] sm:h-16 sm:w-12 sm:text-3xl"
+                  ? "h-12 w-10 text-grandTitre"
+                  : "h-14 w-11 text-titreDePage sm:h-16 sm:w-12 sm:text-3xl"
               } ${
                 errorMessage
                   ? "border-red-300 focus:border-red-500 dark:border-red-800"
@@ -180,7 +180,7 @@ export default function DeliverOtpInput({
       {/* Erreur / verrouillage / compteur */}
       {isLocked ? (
         <div className="mt-3 text-center">
-          <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">
+          <p className="text-aide font-semibold text-red-700 dark:text-red-400">
             {t("otp.locked", { minutes: 15 })}
           </p>
           {lockCountdown && (
@@ -191,7 +191,7 @@ export default function DeliverOtpInput({
         </div>
       ) : erreurVisible ? (
         <div className="mt-3 text-center">
-          <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">
+          <p className="text-aide font-semibold text-red-700 dark:text-red-400">
             {errorMessage}
           </p>
           {/* ANO-WEB-61 (recette 5.18) : « {n} tentatives restantes » / « Dernière tentative » existait au

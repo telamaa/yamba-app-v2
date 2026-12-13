@@ -30,10 +30,10 @@ export function DisputedBanner({ booking, compact = false }: { booking: Booking;
         <ShieldAlert size={compact ? 15 : 18} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
+        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-corps" : "text-sm sm:text-intertitre"}`}>
           {t("banner.title", { ticket: booking.disputeTicket ?? booking.dispute?.ticketNumber ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-corps"}`}>
           {date ? t("banner.openedAt", { date }) : t("banner.openedNoDate")}
         </div>
       </div>
@@ -54,7 +54,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
         {t("disputed.file.label")}
       </h3>
       {!file ? (
-        <p className="mt-2 text-[13px] text-slate-600 dark:text-slate-400">{t("disputed.file.unavailable")}</p>
+        <p className="mt-2 text-corps text-slate-600 dark:text-slate-400">{t("disputed.file.unavailable")}</p>
       ) : (
         <div className="mt-3 space-y-3">
           <Row label={t("disputed.file.ticket")} value={file.ticketNumber} strong />
@@ -64,7 +64,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
           />
           <div>
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("disputed.file.description")}</div>
-            <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800 dark:text-slate-200">{file.description}</p>
+            <p className="mt-1 whitespace-pre-wrap text-corps leading-relaxed text-slate-800 dark:text-slate-200">{file.description}</p>
           </div>
           {file.desiredOutcome && (
             <Row
@@ -107,7 +107,7 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
   return (
     <div className="flex items-baseline justify-between gap-3">
       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</span>
-      <span className={`text-right text-[13px] text-slate-900 dark:text-white ${strong ? "font-black tabular-nums" : "font-medium"}`}>{value}</span>
+      <span className={`text-right text-corps text-slate-900 dark:text-white ${strong ? "font-black tabular-nums" : "font-medium"}`}>{value}</span>
     </div>
   );
 }
@@ -118,15 +118,15 @@ export function DisputeProcessCard({ booking, compact = false }: { booking: Book
   const steps = [1, 2, 3, 4].map((n) => t(`report.process.step${n}${compact ? "Short" : ""}`, { carrierFirstName }));
   return (
     <section className={`rounded-2xl border border-blue-200 bg-blue-50 dark:border-blue-900/40 dark:bg-blue-950/25 ${compact ? "p-4" : "p-5"}`}>
-      <h3 className="text-[13.5px] font-bold text-blue-950 dark:text-blue-100">{t("disputed.process.title")}</h3>
+      <h3 className="text-corpsAppuye font-bold text-blue-950 dark:text-blue-100">{t("disputed.process.title")}</h3>
       {/* C-PR2 (D55) — la version du Voyageur : reçue ou attendue (jamais son contenu). */}
       <p className="mt-1.5 text-xs font-semibold text-blue-900 dark:text-blue-200">
         {booking.dispute?.carrierRespondedAt ? t("disputed.carrierSide.received", { carrierFirstName }) : t("disputed.carrierSide.pending", { carrierFirstName })}
       </p>
       <ol className="mt-2.5 space-y-2">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-[12.5px] leading-snug text-blue-900 dark:text-blue-200">
-            <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-[10px] font-bold text-white dark:bg-blue-600">
+          <li key={i} className="flex items-start gap-2.5 text-aide leading-snug text-blue-900 dark:text-blue-200">
+            <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-puce font-bold text-white dark:bg-blue-600">
               {i + 1}
             </span>
             <span dangerouslySetInnerHTML={{ __html: bold(step) }} />
@@ -149,13 +149,13 @@ export function DisputeSupportCard({ booking, compact = false }: { booking: Book
   return (
     <section className={`rounded-2xl border border-slate-200 bg-slate-50 text-center dark:border-slate-800 dark:bg-slate-900 ${compact ? "p-4" : "p-5"}`}>
       <LifeBuoy size={18} className="mx-auto text-slate-500 dark:text-slate-400" aria-hidden="true" />
-      <h3 className="mt-2 text-[13.5px] font-bold text-slate-900 dark:text-white">{t("support.title")}</h3>
+      <h3 className="mt-2 text-corpsAppuye font-bold text-slate-900 dark:text-white">{t("support.title")}</h3>
       <p className="mx-auto mt-1 max-w-xs text-xs leading-snug text-slate-600 dark:text-slate-400">
         {t("support.text", { ticket })}
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-aide font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
       >
         {SUPPORT_EMAIL}
       </a>
@@ -171,7 +171,7 @@ export function DisputedPaymentCard({ booking, compact = false }: { booking: Boo
     <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("payment.title")}</h3>
       <div className="flex items-baseline justify-between">
-        <span className="text-[13px] text-slate-700 dark:text-slate-300">{t("payment.debitedLabel")}</span>
+        <span className="text-corps text-slate-700 dark:text-slate-300">{t("payment.debitedLabel")}</span>
         <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{total}</span>
       </div>
       <div className="my-3 border-t border-slate-100 dark:border-slate-800" />

@@ -64,11 +64,11 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
     return (
       <section className={`rounded-2xl border border-amber-200 bg-amber-50 text-center dark:border-amber-900/40 dark:bg-amber-950/25 ${pad}`}>
         <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">{t("promptTitle", { name: counterpartFirstName })}</h3>
-        <p className="mx-auto mt-1 max-w-sm text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">{windowEnd ? t("promptText", { date: windowEnd }) : t("promptTextNoDate")}</p>
+        <p className="mx-auto mt-1 max-w-sm text-aide leading-snug text-amber-900/85 dark:text-amber-200/85">{windowEnd ? t("promptText", { date: windowEnd }) : t("promptTextNoDate")}</p>
         <button
           type="button"
           onClick={() => router.push(rateHref)}
-          className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-mango px-5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-mango px-5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <Star size={14} aria-hidden="true" />
           {t("promptCta", { name: counterpartFirstName })}
@@ -83,23 +83,23 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
         <h3 className={CLASSE_DU_TITRE_DE_SECTION}>{t("revealedTitle")}</h3>
         <div className="mt-2 space-y-2">
           {ctx?.myRating ? (
-            <div className="flex items-center justify-between gap-3 text-[13px]">
+            <div className="flex items-center justify-between gap-3 text-corps">
               <span className="text-slate-600 dark:text-slate-400">{t("mine", { name: counterpartFirstName })}</span>
               <Stars value={ctx.myRating.rating} />
             </div>
           ) : (
-            <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t("mineMissing")}</p>
+            <p className="text-aide text-slate-500 dark:text-slate-400">{t("mineMissing")}</p>
           )}
           {ctx?.counterpartRating ? (
-            <div className="flex items-center justify-between gap-3 text-[13px]">
+            <div className="flex items-center justify-between gap-3 text-corps">
               <span className="text-slate-600 dark:text-slate-400">{t("theirs", { name: counterpartFirstName })}</span>
               <Stars value={ctx.counterpartRating.rating} />
             </div>
           ) : (
-            <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t("theirsMissing", { name: counterpartFirstName })}</p>
+            <p className="text-aide text-slate-500 dark:text-slate-400">{t("theirsMissing", { name: counterpartFirstName })}</p>
           )}
           {ctx?.counterpartRating?.comment && (
-            <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12.5px] leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-aide leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
               « {ctx.counterpartRating.comment} »
             </p>
           )}
@@ -112,10 +112,10 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
     return (
       <section className={`rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${pad}`}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[13.5px] font-bold text-slate-900 dark:text-white">{t("sentTitle")}</h3>
+          <h3 className="text-corpsAppuye font-bold text-slate-900 dark:text-white">{t("sentTitle")}</h3>
           {ctx?.myRating && <Stars value={ctx.myRating.rating} />}
         </div>
-        <p className="mt-1 text-[12.5px] leading-snug text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-aide leading-snug text-slate-600 dark:text-slate-400">
           {rating.counterpartHasRated ? t("sentTextBoth") : t("sentText", { name: counterpartFirstName, date: windowEnd })}
         </p>
       </section>

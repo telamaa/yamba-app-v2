@@ -48,7 +48,7 @@ export default function TripStepper({
 
               <span
                 className={[
-                  "hidden text-[13px] sm:block",
+                  "hidden text-corps sm:block",
                   isActive
                     ? "font-medium text-slate-900 dark:text-white"
                     : isDone

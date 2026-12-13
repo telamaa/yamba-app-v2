@@ -40,14 +40,14 @@ export default function DealPickupCta({ dealId, shipperFirstName, compact = fals
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {t("accessCta.title")}
           </h3>
           <p
             className={`mt-0.5 leading-snug text-slate-500 dark:text-slate-400 ${
-              compact ? "text-xs" : "text-xs sm:text-[13px]"
+              compact ? "text-xs" : "text-xs sm:text-corps"
             }`}
           >
             {t("accessCta.subtitle", { shipperFirstName })}
@@ -57,7 +57,7 @@ export default function DealPickupCta({ dealId, shipperFirstName, compact = fals
       <button
         type="button"
         onClick={() => router.push(`/carrier/deals/${dealId}/pickup`)}
-        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover active:bg-[#D97F00] sm:text-sm"
+        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover active:bg-[#D97F00] sm:text-sm"
       >
         <PackageCheck size={15} aria-hidden="true" />
         {t("accessCta.button")}

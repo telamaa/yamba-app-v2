@@ -123,7 +123,7 @@ function RecapCard({
         <>
           <div className="mx-5 mb-4 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <div
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[13px] font-medium text-white"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-corps font-medium text-white"
               style={{ background: DEGRADE_DE_L_AVATAR }}
             >
               {initials}
@@ -170,7 +170,7 @@ function RecapCard({
       {/* ANO-WEB-37 (recette 5.12) — devis indisponible (poids vide, taille manquante…) : l'indice, JAMAIS « 0 € » */}
       {price.quote === null && price.quoteError ? (
         <div className="px-5">
-          <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
+          <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-mention text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
             {t(`summary.quoteHint.${price.quoteError}`)}
           </div>
         </div>
@@ -190,7 +190,7 @@ function RecapCard({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
+            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-mention text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}
@@ -209,7 +209,7 @@ function RecapCard({
           <PriceRow label={t("summary.insurance500")} amount={price.insurance} locale={locale} />
         )}
         <div className="mt-2 flex justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-          <span className="text-[15px] font-medium text-slate-900 dark:text-white">
+          <span className="text-intertitre font-medium text-slate-900 dark:text-white">
             {t("summary.total")}
           </span>
           <span className="text-lg font-black tabular-nums text-slate-900 dark:text-white">
@@ -237,7 +237,7 @@ function RecapCard({
           <button
             type="button"
             onClick={onBackAction}
-            className="flex w-full items-center justify-center gap-1 rounded-full px-4 py-2 text-[13px] text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="flex w-full items-center justify-center gap-1 rounded-full px-4 py-2 text-corps text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
           >
             <ArrowLeft size={13} />
             <span>{t("previousStep")}</span>
@@ -271,7 +271,7 @@ function PriceRow({
   locale: string;
 }) {
   return (
-    <div className="flex justify-between py-1 text-[13px] text-slate-600 dark:text-slate-400">
+    <div className="flex justify-between py-1 text-corps text-slate-600 dark:text-slate-400">
       <span>{label}</span>
       <span className="tabular-nums">{formatPrice(amount, locale)}</span>
     </div>

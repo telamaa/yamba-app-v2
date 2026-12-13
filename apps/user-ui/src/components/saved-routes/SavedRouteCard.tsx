@@ -92,7 +92,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
       {/* Badge expiration */}
       {(expired || expiringSoon) && (
         <div
-          className={`absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+          className={`absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-puce font-bold uppercase tracking-wide ${
             expired
               ? "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               : "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
@@ -164,7 +164,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
         </button>
         )}
         {savedRoute.includeNearby && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-mention font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
             {t("nearbyOn")}
           </span>
         )}

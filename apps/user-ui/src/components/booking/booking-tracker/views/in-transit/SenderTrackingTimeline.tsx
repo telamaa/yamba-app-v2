@@ -237,7 +237,7 @@ export default function SenderTrackingTimeline({
                 <span
                   className={
                     "font-semibold " +
-                    (compact ? "text-[13.5px]" : "text-sm") +
+                    (compact ? "text-corpsAppuye" : "text-sm") +
                     " " +
                     (step.state === "upcoming"
                       ? "text-slate-500 dark:text-slate-400"

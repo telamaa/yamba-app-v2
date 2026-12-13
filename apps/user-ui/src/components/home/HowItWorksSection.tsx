@@ -61,7 +61,7 @@ export default function HowItWorksSection() {
                 type="button"
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={`rounded-full px-5 py-2 text-[13px] font-semibold transition-colors ${
+                className={`rounded-full px-5 py-2 text-corps font-semibold transition-colors ${
                   tab === id
                     ? "bg-mango text-slate-950"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
@@ -87,7 +87,7 @@ export default function HowItWorksSection() {
                   0{i + 1}
                 </span>
               </div>
-              <h3 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+              <h3 className="text-intertitre font-bold tracking-tight text-slate-900 dark:text-white">
                 {t(`${tab}.${step.id}.title`)}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">

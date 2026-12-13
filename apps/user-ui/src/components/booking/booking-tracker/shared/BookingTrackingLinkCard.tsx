@@ -97,7 +97,7 @@ export default function BookingTrackingLinkCard({
     }
   }
 
-  const btn = "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
+  const btn = "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-aide font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
   /**
    * D135 2A — `sansCadre` : le bloc vit DANS celui du partage du code quand il
    * y a un code (état « pris en charge »), et seul quand il n'y en a pas encore
@@ -109,7 +109,7 @@ export default function BookingTrackingLinkCard({
   return (
     <Cadre className={sansCadre ? "" : `rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Link2 size={15} className="text-teal-700" />{t("title", { recipientFirstName })}</div>
-      <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">{t("subtitle", { recipientFirstName })}</p>{/* ANO-WEB-54 : sans la variable, next-intl rendait la clé brute */}
+      <p className="mt-1 text-aide text-slate-500 dark:text-slate-400">{t("subtitle", { recipientFirstName })}</p>{/* ANO-WEB-54 : sans la variable, next-intl rendait la clé brute */}
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => share("whatsapp")} className={btn}><MessageCircle size={13} />{t("whatsapp")}</button>
         <button type="button" disabled={busy} onClick={() => share("sms")} className={btn}><MessageSquare size={13} />{t("sms")}</button>

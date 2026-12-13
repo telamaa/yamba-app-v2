@@ -63,7 +63,7 @@ export default function DealAcceptTip({ shipperFirstName, compact = false }: Pro
 
   return (
     <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/40 dark:bg-blue-950/30">
-      <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-blue-900 dark:text-blue-200">
+      <div className="mb-3 flex items-center gap-2 text-corps font-semibold text-blue-900 dark:text-blue-200">
         <Info size={15} className="text-blue-600 dark:text-blue-400" />
         <span>{t("acceptTip.title")}</span>
       </div>
@@ -71,7 +71,7 @@ export default function DealAcceptTip({ shipperFirstName, compact = false }: Pro
         {items.map((item, i) => (
           <li
             key={i}
-            className="flex items-start gap-2 text-[13px] leading-relaxed text-blue-900/90 dark:text-blue-200/90"
+            className="flex items-start gap-2 text-corps leading-relaxed text-blue-900/90 dark:text-blue-200/90"
           >
             <CheckCircle2
               size={14}

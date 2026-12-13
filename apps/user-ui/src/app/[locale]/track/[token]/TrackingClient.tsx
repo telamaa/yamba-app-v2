@@ -63,7 +63,7 @@ export default function TrackingClient({ token }: { token: string }) {
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("title", vars)}</h1>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t("subtitle", vars)}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
+      <div className="mt-4 grid grid-cols-2 gap-3 text-corps">
         <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><div className="text-slate-500">{t("departure")}</div><div className="font-medium text-slate-900 dark:text-white">{fmt(v.departureAt)}</div></div>
         <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><div className="text-slate-500">{t("arrival")}</div><div className="font-medium text-slate-900 dark:text-white">{fmt(v.arrivalAt)}</div></div>
       </div>
@@ -73,8 +73,8 @@ export default function TrackingClient({ token }: { token: string }) {
         <div className="mt-2 flex items-center gap-3">
           <div className={`grid h-11 w-11 place-items-center rounded-full ${closed ? "bg-slate-200 text-slate-600" : "bg-teal-700 text-white"}`}><CurrentIcon size={20} /></div>
           <div>
-            <div className="text-[15px] font-semibold text-slate-900 dark:text-white">{t(`milestones.${v.milestone}`, vars)}</div>
-            <div className="text-[12.5px] text-slate-600 dark:text-slate-400">{t(`hints.${v.milestone}`, vars)}</div>
+            <div className="text-intertitre font-semibold text-slate-900 dark:text-white">{t(`milestones.${v.milestone}`, vars)}</div>
+            <div className="text-aide text-slate-600 dark:text-slate-400">{t(`hints.${v.milestone}`, vars)}</div>
           </div>
         </div>
         {!closed && (
@@ -83,7 +83,7 @@ export default function TrackingClient({ token }: { token: string }) {
               const at = reached.get(key);
               const Icon = ICON[key];
               return (
-                <li key={key} className={`flex items-center gap-3 text-[13px] ${at ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                <li key={key} className={`flex items-center gap-3 text-corps ${at ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
                   <span className={`grid h-7 w-7 place-items-center rounded-full ${at ? "bg-teal-700/10 text-teal-700" : "bg-slate-100 dark:bg-slate-800"}`}><Icon size={14} /></span>
                   <span className="flex-1">{t(`milestones.${key}`, vars)}</span>
                   {at && <span className="text-xs text-slate-500">{fmt(at, true)}</span>}
@@ -108,10 +108,10 @@ function Acquisition() {
   return (
     <section className="mt-10 rounded-2xl bg-mango/10 p-5">
       <h2 className="text-base font-bold text-slate-900 dark:text-white">{t("title")}</h2>
-      <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">{t("text")}</p>
+      <p className="mt-1 text-corps text-slate-700 dark:text-slate-300">{t("text")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link href="/search" className="rounded-full bg-mango px-4 py-2 text-[13px] font-bold text-slate-950">{t("send")}</Link>
-        <Link href="/carrier/onboarding" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">{t("carry")}</Link>
+        <Link href="/search" className="rounded-full bg-mango px-4 py-2 text-corps font-bold text-slate-950">{t("send")}</Link>
+        <Link href="/carrier/onboarding" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-corps font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">{t("carry")}</Link>
       </div>
     </section>
   );

@@ -227,10 +227,10 @@ export default function DealPickupClient({ dealId }: Props) {
   if (loadError || !deal)
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <p className="text-[15px] font-semibold text-slate-900 dark:text-white">
+        <p className="text-intertitre font-semibold text-slate-900 dark:text-white">
           {t("errors.loadTitle")}
         </p>
-        <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">
           {t("errors.loadBody")}
         </p>
         <button

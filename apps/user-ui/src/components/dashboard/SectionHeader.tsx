@@ -43,7 +43,7 @@ export default function SectionHeader({ section, subtitle }: Props) {
       <h1 className="text-xl font-medium text-slate-900 dark:text-white">
         {t(`sections.${section}`)}
       </h1>
-      <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{subtitle}</p>
+      <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{subtitle}</p>
     </div>
   );
 }

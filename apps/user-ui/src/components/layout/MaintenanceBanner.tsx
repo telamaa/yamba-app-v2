@@ -48,7 +48,7 @@ export default function MaintenanceBanner() {
   if (!state.enabled && !scheduled) return null;
   const custom = locale === "en" ? state.message.en || state.message.fr : state.message.fr || state.message.en;
   return (
-    <div role="status" className={`px-4 py-2 text-center text-[13px] ${state.enabled ? "bg-red-600 text-white" : "bg-amber-400 text-slate-950"}`}>
+    <div role="status" className={`px-4 py-2 text-center text-corps ${state.enabled ? "bg-red-600 text-white" : "bg-amber-400 text-slate-950"}`}>
       {state.enabled ? t("readOnly") : t("scheduled", { date: new Date(state.scheduledAt as string).toLocaleString(locale === "en" ? "en-GB" : "fr-FR", { dateStyle: "medium", timeStyle: "short" }) })}
       {custom ? ` ${custom}` : ""}
     </div>

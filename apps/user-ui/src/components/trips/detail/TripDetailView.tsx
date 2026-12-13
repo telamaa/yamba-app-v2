@@ -113,14 +113,14 @@ export default function TripDetailView({ trip }: Props) {
           {((typeof trip.viewsCount === "number" && trip.viewsCount > 0) || trip.ticketVerified) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {typeof trip.viewsCount === "number" && trip.viewsCount > 0 && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isPopular(trip.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-mention font-semibold ${isPopular(trip.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   <Eye size={12} strokeWidth={2.5} />
                   {t("views", { count: trip.viewsCount })}
-                  {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-mango px-1.5 text-[10px] text-white">{t("badges.popular")}</span>}
+                  {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-mango px-1.5 text-puce text-white">{t("badges.popular")}</span>}
                 </span>
               )}
               {trip.ticketVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-mention font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                   <Ticket size={12} strokeWidth={2.5} />
                   {t("badges.verifiedTicket")}
                 </span>
@@ -213,7 +213,7 @@ function OwnerCard({ tripId, compact }: { tripId: string; compact?: boolean }) {
   if (compact) {
     return (
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1 text-[13px] font-semibold text-slate-900 dark:text-white">
+        <div className="min-w-0 flex-1 text-corps font-semibold text-slate-900 dark:text-white">
           {t("owner.title")}
         </div>
         <button
@@ -230,7 +230,7 @@ function OwnerCard({ tripId, compact }: { tripId: string; compact?: boolean }) {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-mango/30 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] dark:border-mango/25 dark:bg-slate-950">
-      <div className="text-[13px] font-semibold text-slate-900 dark:text-white">{t("owner.title")}</div>
+      <div className="text-corps font-semibold text-slate-900 dark:text-white">{t("owner.title")}</div>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("owner.subtitle")}</p>
       <button
         type="button"

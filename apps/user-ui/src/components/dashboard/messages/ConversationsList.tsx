@@ -37,8 +37,8 @@ export default function ConversationsList({
     return (
       <div className="p-6 text-center">
         <MessageSquare size={22} className="mx-auto text-slate-600 dark:text-slate-300" />
-        <p className="mt-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{t("list.emptyTitle")}</p>
-        <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">{t("list.emptyBody")}</p>
+        <p className="mt-2 text-corps font-semibold text-slate-700 dark:text-slate-200">{t("list.emptyTitle")}</p>
+        <p className="mt-1 text-aide text-slate-500 dark:text-slate-400">{t("list.emptyBody")}</p>
       </div>
     );
   }
@@ -55,27 +55,27 @@ export default function ConversationsList({
                 selected ? "bg-slate-50 dark:bg-slate-800/60" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
               }`}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-corps font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {c.counterpart.firstName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-[13.5px] font-semibold text-slate-900 dark:text-white">{c.counterpart.firstName}</p>
+                  <p className="truncate text-corpsAppuye font-semibold text-slate-900 dark:text-white">{c.counterpart.firstName}</p>
                   {c.lastMessage && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
                 </div>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                   {c.corridor.originCity} → {c.corridor.destinationCity}
                 </p>
                 {c.lastMessage ? (
-                  <p className="mt-0.5 truncate text-[12.5px] text-slate-600 dark:text-slate-300">
+                  <p className="mt-0.5 truncate text-aide text-slate-600 dark:text-slate-300">
                     {c.lastMessage.authorRole === c.role ? `${t("list.you")} ` : ""}
                     {c.lastMessage.body}
                   </p>
                 ) : (
-                  <p className="mt-0.5 truncate text-[12.5px] italic text-slate-500 dark:text-slate-400">{t("list.noMessage")}</p>
+                  <p className="mt-0.5 truncate text-aide italic text-slate-500 dark:text-slate-400">{t("list.noMessage")}</p>
                 )}
                 {c.nextMeetup && (
-                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-mention text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     <CalendarClock size={10} />
                     {new Date(c.nextMeetup.startAt).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                     {c.nextMeetup.status === "PROPOSED" ? ` · ${t("list.toConfirm")}` : ""}
@@ -83,7 +83,7 @@ export default function ConversationsList({
                 )}
               </div>
               {c.unreadCount > 0 && (
-                <span className="mt-1 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-mango px-1.5 text-[11px] font-bold text-slate-950">
+                <span className="mt-1 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-mango px-1.5 text-mention font-bold text-slate-950">
                   {c.unreadCount}
                 </span>
               )}

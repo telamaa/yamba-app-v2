@@ -18,6 +18,10 @@ import defaultTheme from "tailwindcss/defaultTheme";
 // classe. Tailwind 3.3+ accepte une configuration TypeScript — `postcss.config.js`
 // pointe désormais sur ce fichier.
 import { JETONS_DU_MANGUE, NOTATION } from "./src/lib/charte-de-couleurs";
+// R40.2 / D313 — les quinze pas que le site emploie hors de l'échelle de
+// Tailwind, nommés par leur usage. Même patron que la couleur (D185) : le
+// littéral n'existe plus QUE dans le module, et la configuration l'IMPORTE.
+import { ROLES_DE_TAILLE } from "./src/lib/texte/echelle-des-tailles";
 
 const config: Config = {
   darkMode: "class",
@@ -63,6 +67,7 @@ const config: Config = {
        * existait depuis D213 ; il lui manquait une classe.
        */
       colors: { mango: JETONS_DU_MANGUE, etoile: NOTATION.etoile },
+      fontSize: ROLES_DE_TAILLE,
     },
   },
   // `@tailwindcss/line-clamp` est intégré à Tailwind ≥ 3.3 (le plugin avertissait à chaque démarrage)

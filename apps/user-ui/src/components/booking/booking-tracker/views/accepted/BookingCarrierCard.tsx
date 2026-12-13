@@ -63,14 +63,14 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-sm" : "text-sm sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-intertitre"
             }`}
           >
             {t("carrierCard.title")}
           </h3>
           <p
             className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-              compact ? "text-xs" : "text-xs sm:text-[13px]"
+              compact ? "text-xs" : "text-xs sm:text-corps"
             }`}
           >
             {compact
@@ -83,7 +83,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
       <div className="flex items-center gap-3">
         <div
           className={`flex flex-shrink-0 items-center justify-center rounded-full text-white ${
-            compact ? "h-10 w-10 text-xs" : "h-11 w-11 text-[13px]"
+            compact ? "h-10 w-10 text-xs" : "h-11 w-11 text-corps"
           }`}
           style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
@@ -93,7 +93,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
         <div className="min-w-0 flex-1">
           <div
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-[13px]" : "text-sm"
+              compact ? "text-corps" : "text-sm"
             }`}
           >
             {carrierFullName}
@@ -127,7 +127,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
         type="button"
         onClick={handleMessage}
         disabled={thread.isPending}
-        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800 disabled:opacity-60 sm:text-sm"
+        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800 disabled:opacity-60 sm:text-sm"
       >
         <MessageSquare size={14} aria-hidden="true" />
         <span>

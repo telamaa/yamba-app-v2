@@ -37,7 +37,7 @@ export default function ReportBlock({
                                     }: Props) {
   const numBase =
     "flex flex-shrink-0 items-center justify-center rounded-full font-semibold " +
-    (compact ? "h-6 w-6 text-xs" : "h-7 w-7 text-[13px]");
+    (compact ? "h-6 w-6 text-xs" : "h-7 w-7 text-corps");
   const numClass =
     numBase +
     " " +
@@ -71,7 +71,7 @@ export default function ReportBlock({
             <h3
               className={
                 "font-semibold text-slate-900 dark:text-white " +
-                (compact ? "text-sm" : "text-[15px]")
+                (compact ? "text-sm" : "text-intertitre")
               }
             >
               {title}

@@ -30,7 +30,7 @@ export default function RatingSuccess({ ratedFirstName, revealed, windowEndsAt, 
           <Star size={36} fill="currentColor" aria-hidden="true" />
         </div>
 
-        <h1 className="mt-6 text-[26px] font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+        <h1 className="mt-6 text-titreDePage font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           {t("success.title")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -38,7 +38,7 @@ export default function RatingSuccess({ ratedFirstName, revealed, windowEndsAt, 
         </p>
 
         <div className="mt-6 rounded-2xl bg-slate-100 px-5 py-4 text-left dark:bg-slate-900">
-          <p className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="text-aide leading-relaxed text-slate-600 dark:text-slate-400">
             {revealed ? t("success.revealedNow", { firstName: ratedFirstName }) : t("success.reciprocity", { firstName: ratedFirstName, date: windowEnd })}
           </p>
         </div>

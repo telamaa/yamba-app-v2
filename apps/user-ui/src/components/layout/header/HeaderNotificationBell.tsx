@@ -108,7 +108,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
           className="absolute right-0 top-11 z-50 w-[360px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
-            <span className="text-[13px] font-bold text-slate-900 dark:text-white">{tn("bellTitle")}</span>
+            <span className="text-corps font-bold text-slate-900 dark:text-white">{tn("bellTitle")}</span>
             {count > 0 && (
               <button
                 type="button"
@@ -122,7 +122,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
             )}
           </div>
           {items.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[13px] text-slate-500 dark:text-slate-400">{tn("empty.title")}</p>
+            <p className="px-4 py-6 text-center text-corps text-slate-500 dark:text-slate-400">{tn("empty.title")}</p>
           ) : (
             <ul className="max-h-[360px] overflow-y-auto">
               {items.map((item) => {
@@ -155,7 +155,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate text-[13px] font-semibold text-slate-900 dark:text-white">{copy.title}</span>
+                          <span className="truncate text-corps font-semibold text-slate-900 dark:text-white">{copy.title}</span>
                           {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
                         </span>
                         {copy.line && <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">{copy.line}</span>}
@@ -170,7 +170,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
           <Link
             href="/dashboard/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-slate-100 px-4 py-2.5 text-center text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="block border-t border-slate-100 px-4 py-2.5 text-center text-aide font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
           >
             {tn("viewAll")}
           </Link>

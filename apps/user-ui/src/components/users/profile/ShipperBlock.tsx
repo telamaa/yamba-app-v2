@@ -131,7 +131,7 @@ function ShipperReviewCard({ review }: { review: PublicReview }) {
   return (
     <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-900/40">
       <div className="mb-2 flex items-center gap-2.5">
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-900 dark:bg-teal-500/20 dark:text-teal-300">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-100 text-puce font-bold text-teal-900 dark:bg-teal-500/20 dark:text-teal-300">
           {initials}
         </div>
         <div className="flex-1">
@@ -182,7 +182,7 @@ function ReviewCriteriaChips({ criteria }: { criteria: PublicReview["criteria"] 
       {entries.map(([key, value]) => (
         <span
           key={key}
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-puce font-medium ${
             value === "UP"
               ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
               : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
@@ -216,7 +216,7 @@ function ReputationFacts({ reputation }: { reputation: PublicReputation }) {
   const nextKey = reputation.level === "NEW" ? "nextConfirmed" : reputation.level === "CONFIRMED" ? "nextTop" : null;
   return (
     <div className="mb-5 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
-      <p className="text-[12.5px] text-slate-700 dark:text-slate-300">
+      <p className="text-aide text-slate-700 dark:text-slate-300">
         {t("facts", {
           deals: reputation.completedDealsCount,
           avg: reputation.ratingsCount > 0 ? formatRating(reputation.ratingsAvg, intlTagFor(locale)) : "—",

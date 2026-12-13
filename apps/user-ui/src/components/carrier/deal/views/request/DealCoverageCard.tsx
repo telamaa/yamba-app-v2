@@ -41,7 +41,7 @@ export default function DealCoverageCard({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
+      <div className="flex items-center gap-2 text-corps font-semibold text-emerald-700 dark:text-emerald-400">
         {isExtended ? <ShieldCheck size={15} /> : <Shield size={15} />}
         <span>{isExtended ? t("coverage.extended") : t("coverage.basic")}</span>
       </div>

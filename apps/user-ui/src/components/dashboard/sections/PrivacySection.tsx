@@ -170,11 +170,11 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
       <CardSection>
         <div className="px-4 py-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.title}</h3>
-          <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">{p.sub}</p>
+          <p className="mt-0.5 text-aide text-slate-500 dark:text-slate-400">{p.sub}</p>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
-            <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.reminders}</p>
+            <p className="text-corpsAppuye font-medium text-slate-900 dark:text-white">{p.reminders}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.remindersSub}</p>
           </div>
           <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className={`relative h-6 w-11 shrink-0 rounded-full transition ${reminders ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
@@ -186,7 +186,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
         {(
           <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
             <div>
-              <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.analytics}</p>
+              <p className="text-corpsAppuye font-medium text-slate-900 dark:text-white">{p.analytics}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{p.analyticsSub}</p>
             </div>
             <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className={`relative h-6 w-11 shrink-0 rounded-full transition ${analytics ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
@@ -209,37 +209,37 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
             pire qu'un contrôle sans valeur* (D99 3C). */}
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
-            <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{tBlocage("reglages.rangee")}</p>
+            <p className="text-corpsAppuye font-medium text-slate-900 dark:text-white">{tBlocage("reglages.rangee")}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{tBlocage("liste.description")}</p>
           </div>
           <Link
             href="/dashboard/blocked"
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium dark:border-slate-700"
+            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-aide font-medium dark:border-slate-700"
           >
             {tBlocage("liste.titre")}
           </Link>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
-            <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.export}</p>
+            <p className="text-corpsAppuye font-medium text-slate-900 dark:text-white">{p.export}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.exportSub}</p>
           </div>
-          <button type="button" onClick={() => start("export")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium dark:border-slate-700">{p.exportAction}</button>
+          <button type="button" onClick={() => start("export")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide font-medium dark:border-slate-700">{p.exportAction}</button>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
-            <p className="text-[13.5px] font-medium text-red-700 dark:text-red-400">{p.erase}</p>
+            <p className="text-corpsAppuye font-medium text-red-700 dark:text-red-400">{p.erase}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.eraseSub}</p>
           </div>
-          <button type="button" onClick={() => start("erase")} className="rounded-lg border border-red-300 px-3 py-1.5 text-[12.5px] font-medium text-red-700 dark:border-red-800 dark:text-red-400">{p.eraseAction}</button>
+          <button type="button" onClick={() => start("erase")} className="rounded-lg border border-red-300 px-3 py-1.5 text-aide font-medium text-red-700 dark:border-red-800 dark:text-red-400">{p.eraseAction}</button>
         </div>
       </CardSection>
 
-      {msg && <p className={`rounded-lg px-3 py-2 text-[12.5px] ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
+      {msg && <p className={`rounded-lg px-3 py-2 text-aide ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
 
       {flow !== "idle" && (
         <CardSection>
-          <div className="space-y-3 px-4 py-4 text-[13px]">
+          <div className="space-y-3 px-4 py-4 text-corps">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{flow === "export" ? p.export : p.erase}</h3>
             {flow === "erase" && (
               <>
@@ -273,19 +273,19 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
                       type="button"
                       disabled={gesteDuBouton(etatDeLExport) !== "demander"}
                       onClick={runExport}
-                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
+                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
                     >
                       {attente === null
                         ? p.exportConfirm
                         : p.exportRateLimitedIn.replace("{delai}", texteDuDelai(attente, locale === "fr"))}
                     </button>
                   )}
-                  {flow === "erase" && <button type="button" disabled={busy || confirmation !== "SUPPRIMER"} onClick={runErase} className="rounded-lg bg-red-700 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40">{p.eraseConfirm}</button>}
-                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{p.cancel}</button>
+                  {flow === "erase" && <button type="button" disabled={busy || confirmation !== "SUPPRIMER"} onClick={runErase} className="rounded-lg bg-red-700 px-3 py-1.5 text-aide font-semibold text-white disabled:opacity-40">{p.eraseConfirm}</button>}
+                  <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{p.cancel}</button>
                 </div>
               </>
             )}
-            {blocked && <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{p.cancel}</button>}
+            {blocked && <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-aide dark:border-slate-700">{p.cancel}</button>}
           </div>
         </CardSection>
       )}

@@ -36,7 +36,7 @@ export default function BookingHeader({ subtitle, onCloseAction }: Props) {
   return (
     <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 md:px-6 md:py-4 dark:border-slate-800">
       <div>
-        <div className="text-sm font-medium md:text-[15px]">
+        <div className="text-sm font-medium md:text-intertitre">
           {t("title")}
         </div>
         {subtitle && (

@@ -351,7 +351,7 @@ export default function StepParcel({
       {acceptedFamilies.length > 0 ? (
         <div className="flex flex-wrap gap-2">{acceptedFamilies.map((f) => familyChip(f, false))}</div>
       ) : (
-        <p className="text-[12.5px] text-amber-700 dark:text-mango-on-dark">
+        <p className="text-aide text-amber-700 dark:text-mango-on-dark">
           {t("step1.family.noneAccepted", { carrierFirstName: trip.carrier.firstName })}
         </p>
       )}
@@ -438,7 +438,7 @@ export default function StepParcel({
                 value={draft.weightKg}
                 onChange={(e) => setDraftAction((prev) => ({ ...prev, weightKg: e.target.value }))}
                 aria-label={t("step1.parcelDetails.weightLabel")}
-                className="w-10 border-0 bg-transparent p-0 text-center text-[17px] font-bold text-slate-900 outline-none dark:text-white"
+                className="w-10 border-0 bg-transparent p-0 text-center text-titreDeBloc font-bold text-slate-900 outline-none dark:text-white"
               />
               <span className="text-xs text-slate-500 dark:text-slate-400">kg</span>
             </div>
@@ -554,13 +554,13 @@ export default function StepParcel({
               onChange={(e) => setDraftAction((prev) => ({ ...prev, declaredValueEur: e.target.value }))}
               placeholder="150"
               aria-label={t("step1.parcelDetails.valueLabel")}
-              className={`w-16 border-b bg-transparent pb-0.5 text-right text-[17px] font-bold outline-none ${
+              className={`w-16 border-b bg-transparent pb-0.5 text-right text-titreDeBloc font-bold outline-none ${
                 errors.declaredValueEur
                   ? "border-mango text-amber-700 dark:text-mango-on-dark"
                   : "border-slate-200 text-slate-900 focus:border-slate-400 dark:border-slate-700 dark:text-white dark:focus:border-slate-500"
               }`}
             />
-            <span className="text-[13px] text-slate-500 dark:text-slate-400">€</span>
+            <span className="text-corps text-slate-500 dark:text-slate-400">€</span>
           </div>
         </div>
       </div>
@@ -722,7 +722,7 @@ export default function StepParcel({
    *  quoi replier, et un encadré teinté vivait dans un encadré bordé. */
   const goldenRulesBlock = (
     <details className="group mb-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-corps font-medium text-slate-700 dark:text-slate-200">
         <Lightbulb size={15} className="flex-shrink-0 text-teal-700" />
         <span className="flex-1">{t("step1.goldenRules.title")}</span>
         <ChevronDown
@@ -730,7 +730,7 @@ export default function StepParcel({
           className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
         />
       </summary>
-      <ul className="mt-2.5 list-disc space-y-1 pl-10 text-[12.5px] leading-[1.7] text-slate-600 dark:text-slate-300">
+      <ul className="mt-2.5 list-disc space-y-1 pl-10 text-aide leading-[1.7] text-slate-600 dark:text-slate-300">
         {goldenRules.map((rule, i) => (
           <li key={i}>
             <RenderBoldText text={rule} />
@@ -775,10 +775,10 @@ export default function StepParcel({
   // ouvraient une page intitulée « Décris ton colis » — on les a remis à leur place.
   return (
     <div className="px-4 py-5 md:px-0 md:py-0">
-      <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">
+      <h1 className="mb-1.5 text-titreDEcran font-medium tracking-tight md:text-grandTitre">
         {t("step1.title")}
       </h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
+      <p className="mb-5 text-corps text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
         {t("step1.subtitle")}
       </p>
 
@@ -852,7 +852,7 @@ function FormFieldWithTooltip({
     <div className="mb-4 min-w-0">
       {/* `relative` : c'est le LABEL qui ancre l'infobulle (pleine largeur du
           champ), pas l'icône — voir InfoTooltip dans BookingFormUi. */}
-      <label className="relative mb-1.5 flex items-center text-[13px] font-medium text-slate-600 dark:text-slate-300">
+      <label className="relative mb-1.5 flex items-center text-corps font-medium text-slate-600 dark:text-slate-300">
         <span>{label}</span>
         <InfoTooltip content={tooltip} />
       </label>

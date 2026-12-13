@@ -70,7 +70,7 @@ export default function RatingComment({
         rows={compact ? 3 : 4}
         className={
           "w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none focus:ring-2 focus:ring-mango/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 " +
-          (compact ? "text-[13px]" : "text-sm")
+          (compact ? "text-corps" : "text-sm")
         }
       />
       <div className={counterClass} aria-live="polite">

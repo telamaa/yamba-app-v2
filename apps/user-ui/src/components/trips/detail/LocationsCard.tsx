@@ -47,7 +47,7 @@ function LocationItem({
       <div className="flex items-start gap-2.5">
         <Icon size={14} className="mt-0.5 flex-shrink-0 text-mango-deep" />
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-medium text-slate-900 dark:text-white">
+          <div className="text-corps font-medium text-slate-900 dark:text-white">
             {kindLabel}
           </div>
           {location.details && (
@@ -84,7 +84,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
   return (
     <section className="px-5 py-5">
       <div className="mb-4">
-        <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-intertitre font-bold tracking-tight text-slate-900 dark:text-white">
           {isFr ? "Lieux de remise & livraison" : "Pickup & delivery"}
         </h2>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
