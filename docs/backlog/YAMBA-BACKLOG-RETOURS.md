@@ -2973,12 +2973,62 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > éteinte, la garde tient en une phrase. C'est la fiche « aucune valeur du recensement n'est déjà
 > réglée » qui l'a imposé. *Un inventaire se périme ; un invariant se vérifie.*
 
-- R40.3 **CE QUE LA NOMINATION REND VISIBLE — à arbitrer.** `corps` (13) et `corpsAppuye` (13,5) sont
-  à un **demi-pixel** l'un de l'autre ; `aide` (12,5) et `mention` (11) servent deux rôles voisins ;
-  le **code de livraison occupe cinq pas** (28 · 32 · 38 · 44 · 52). *Une échelle à quinze pas dont
-  deux diffèrent d'un demi-pixel n'est pas une échelle, c'est une collection — mais on ne le voit
-  qu'une fois les pas nommés.* Une fiche épingle les trois anomalies ; fusionner deux rôles ne coûte
-  plus qu'une constante.
+- R40.3 🔵 **LES TROIS ANOMALIES DE L'ÉCHELLE — et deux des trois étaient MES NOMS (D314).** D313
+  avait laissé trois choses visibles : cinq pas pour un code, `aide` et `mention` qui se ressemblent,
+  et `corps`/`corpsAppuye` à un demi-pixel. **Le relevé d'usage en a dissous deux.**
+> **ET LA RÈGLE QUE J'AVAIS ENFREINTE EST ÉCRITE DANS CE DÉPÔT DEPUIS D185** : *« `mango600` aurait
+> été un nuancier, c'est-à-dire une invitation à inventer `mango650`. Les rôles, eux, se lisent dans
+> les usages. »* Et j'avais écrit `codeMoyen`, `codeGrand`, `codeTresGrand`, `codeEnorme` — **un
+> nuancier de tailles**, exactement ce que la charte interdit pour les couleurs et `lib/icones.ts`
+> pour les icônes (D143). *Une règle qu'on applique à un domaine et qu'on oublie dans le domaine
+> voisin n'est pas apprise.*
+>
+> | ce que D313 a cru voir | ce que l'usage dit, mesuré le 13/12/2026 |
+> |---|---|
+> | « cinq pas pour UN rôle » | **deux rôles** — le code qu'on se **rappelle** (`SenderCodeCard`, replié dans un bloc qu'on déplie, 28 → 32) et le code qu'on **montre** (`BookingCodeCard`, l'objet de l'écran, copier/partager, un `aria-label` qui **épelle les chiffres**, 38 → 44 → 52) — **plus deux réemplois** : un n° de dossier (28) et un **montant** (32) |
+> | « `aide` et `mention` se ressemblent » | `badge` = le texte **DANS** une pastille (**34 sur 34**), `secondaire` = la ligne d'aide (**3 sur 140** en pastille). Deux rôles, aucune fusion |
+> | « `corps` et `corpsAppuye` à un demi-pixel » | **la seule vraie**, et elle t'appartenait |
+>
+> **TON ARBITRAGE, RENDU : « 13 px — c'est le gras qui hiérarchise ».** `corpsAppuye` (13,5 px, 49
+> emplois) rejoint `corps` et **garde sa graisse** — **37 de ses 49 emplois portaient déjà
+> `font-bold`/`semibold`/`medium`**. Les deux autres options étaient chiffrées : 15 px (une vraie
+> marche, mais 49 titres grandissent de 1,5 px avec un risque de débordement à 390) et garder 13,5 en
+> renommant (zéro pixel). *Une hiérarchie d'un demi-pixel n'est pas une hiérarchie* — écho de D99 5C.
+>
+> **FAIT (PR #___)** — **16 rôles** (et non 14 : la question d'arbitrage annonçait « 15 → 14 », juste
+> pour la fusion seule ; les deux réemplois reçoivent un nom propre, donc 15 − 1 + 2 = 16), **100
+> fichiers**, 228 lignes. `mention` → `badge`, `aide` → `secondaire`, `code*` → `codeRappel*` /
+> `codeAMontrer*`, plus `reference` et `montantEnAvant`. *Deux rôles peuvent partager une valeur ; ce
+> qui compte est que le nom dise le rôle — sans quoi changer l'un change l'autre par accident.*
+>
+> **ET CE LOT DÉPLACE DES PIXELS, pour la première fois de la série — donc l'empreinte doit
+> DIFFÉRER, et seulement de cela.** Mesuré sur **6 écrans × 2 largeurs** : `13,5 px → 13 px` sur les
+> **12 relevés**, **229 éléments**, **tous les totaux identiques**. *Une preuve de neutralité devient
+> une preuve de PORTÉE quand on a choisi de changer quelque chose.* Un relevé avait d'abord donné 42
+> éléments contre 113 : *une mesure qui contredit onze de ses douze sœurs est un problème de mesure
+> avant d'être un problème de produit* — 3,5 s d'attente au lieu de 1,2 s.
+>
+> **ET DEUX CONTRE-ESSAIS ONT ÉCRIT LA GARDE, PAS UN RAISONNEMENT.** La fiche « chaque rôle dit ce
+> qu'il sert » a d'abord été **verte** en retirant la phrase de `titreDePage` — elle empruntait celle
+> du voisin ; puis **rouge** sur les trois pas légitimes d'un code quand j'ai exigé une phrase collée.
+> Le critère juste n'est ni l'un ni l'autre : **leur radical commun doit être lui-même un rôle**
+> (`codeAMontrer` l'est, `titreD` ne l'est pas). *Un contre-essai vert vérifie qu'on a compris la
+> GRANULARITÉ de sa garde.*
+>
+> **DETTE NOMMÉE, NON CORRIGÉE — le SECOND demi-pixel.** `secondaire` (12,5 ×140) et `corps`
+> (13 ×452) sont eux aussi à un demi-pixel, et **la couleur ne porte pas la distinction** : 54 des
+> 140 emplois de `secondaire` sont atténués contre 109 des 451 de `corps`, soit 39 % contre 24 %. Ni
+> la taille ni la couleur ne hiérarchise ces deux rôles. *Un lot n'arbitre qu'une fois à ta place* —
+> c'est donc écrit, avec une fiche qui rougira le jour où l'écart bougera.
+
+- R40.3 ➖ **CE QUE LA NOMINATION REND VISIBLE — à arbitrer. TRAITÉ CI-DESSUS, et deux des trois
+  anomalies n'en étaient pas.** ~~`corps` (13) et `corpsAppuye` (13,5) sont à un **demi-pixel** l'un
+  de l'autre ; `aide` (12,5) et `mention` (11) servent deux rôles voisins ; le **code de livraison
+  occupe cinq pas** (28 · 32 · 38 · 44 · 52).~~ Le relevé d'usage a montré que les cinq pas sont
+  **deux rôles plus deux réemplois**, et que `aide`/`mention` servent le texte secondaire et le texte
+  d'une pastille — **deux rôles nommés par leur TAILLE plutôt que par leur rôle, de ma main.** Seule
+  la troisième était réelle, et elle a été arbitrée. *Une anomalie qui disparaît quand on regarde les
+  usages n'était pas dans le code : elle était dans le nom qu'on lui avait donné.* Voir R40.3 (D314).
 
 
 
