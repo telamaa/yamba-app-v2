@@ -3219,7 +3219,251 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   la troisième était réelle, et elle a été arbitrée. *Une anomalie qui disparaît quand on regarde les
   usages n'était pas dans le code : elle était dans le nom qu'on lui avait donné.* Voir R40.3 (D314).
 
+- R40.7 🟡 **LES BOUTONS ENTRE LES DEUX HAUTEURS — leur taille ne vient que de leur padding.**
 
+> **Demande de l'utilisateur, 13/12/2026** : « les 15 boutons entre les deux hauteurs » — la dette ①
+> nommée par R40.6 (D317), choisie parmi les trois suites proposées (la recette, ce lot, l'élagage du
+> HANDOFF).
+>
+> **CE QUE R40.6 A LAISSÉ, ET POURQUOI IL L'A LAISSÉ.** D317 a ramené à deux les hauteurs qu'un bouton
+> **déclare** — 44 px pour une action, 36 px pour une commande compacte — en normalisant 40 `min-h` et
+> 25 carrés. Mais **15 boutons sont rendus à 38, 40 ou 42 px sans rien déclarer du tout** : ni `min-h`,
+> ni carré. Leur hauteur est la somme d'un `py-` et d'une taille de police, et ils font partie des
+> **206 boutons dans ce cas** (137 « action », 69 `rounded-full`).
+>
+> **ET LA RAISON DE L'AJOURNEMENT EST UNE PROPRIÉTÉ DU SOURCE, PAS UN MANQUE DE TEMPS.** `rounded-full`
+> sert aussi bien à une pastille de filtre (36 px) qu'au bouton primaire du tunnel (44 px) : *le source
+> ne permet pas de les classer.* **Les trancher demande l'écran, pas une expression régulière** —
+> c'est-à-dire un relevé dans le DOM qui NOMME chaque bouton, son écran et son libellé, puis un
+> arbitrage par rôle.
+>
+> ⚠️ **ET « 15 » EST UN CHIFFRE À RE-MESURER, PAS À REPRENDRE.** Il a été relevé le 13/12 **avant** la
+> normalisation de D317, sur 13 écrans à 390 px. *Un chiffre dans un document de gouvernance porte sa
+> date, ou il ment* (D225) — et celui-ci porte la date d'un dépôt qui a changé depuis.
+>
+> **CE QUE CE LOT DOIT RENDRE** : ① le relevé, dans le DOM, des boutons rendus **strictement entre 36
+> et 44 px**, chacun avec son écran, son libellé et son fichier ; ② un **rôle** par bouton — action ou
+> commande compacte — tranché sur ce que le bouton FAIT, pas sur ce qu'il porte comme classe ;
+> ③ la correction, et ④ une garde qui empêche la troisième valeur de revenir par le padding.
+>
+> ---
+>
+> ## ▶︎ LE RELEVÉ EST FAIT (13/12/2026) — ET IL RÉFUTE DEUX CHIFFRES, DONT UN DES MIENS
+>
+> **Mesuré dans Chrome, 25 écrans à 390 px, 173 `<button>` visibles et non `inert`.** Le relevé
+> précédent (D317) en visitait **13**. *Une garde n'est jamais plus large que sa liste d'écrans* — et
+> c'est le vrai constat de ce relevé, plus important que les boutons qu'il a trouvés.
+>
+> | | annoncé par D317 | mesuré sur 25 écrans |
+> |---|---|---|
+> | boutons rendus **entre 36 et 44 px** (strict) | 15 | **21** |
+> | boutons rendus **sous 36 px** | **0** | **15** |
+> | boutons rendus **sous 24 px** (le minimum opposable) | 0 | **2** |
+>
+> **① LES DEUX BOUTONS À 35,5 px ÉTAIENT COMPTÉS À 36 — par un arrondi.** L'instrument de D317 lit
+> `Math.round(b.height)`, et **`Math.round(35.5) === 36`** : le segment « J'envoie un colis / Je
+> voyage » de l'accueil est rendu à **35,5 px**, donc **sous le plancher de la charte**, et il était
+> compté comme le tenant. *Un demi-pixel sous un plancher est exactement ce qu'un arrondi au plus
+> proche fait disparaître* — c'est la famille des demi-pixels de R40.3 et R40.4, cette fois dans
+> l'INSTRUMENT et non dans le produit. Le relevé mesure désormais au dixième.
+>
+> **② LES TREIZE AUTRES VIVENT SUR DES ÉCRANS QUE LA GARDE NE VISITE PAS.** `publier un trajet`
+> (trois pastilles de mode à 35,5 px), `itinéraires enregistrés` (**24 · 28 · 30 · 32 px**), le
+> `tunnel de réservation` (deux pas de poids à 34 px) et `accueil-v2`. Aucun de ces quatre écrans
+> n'est dans les 13 de `WEB-CIB-2`, ni dans les 22 de R40.5. *Un chiffre vrai sur sa liste et faux sur
+> le produit n'est pas un chiffre faux : c'est une liste trop courte* — et c'est la forme générale du
+> défaut, pas un oubli de frappe.
+>
+> **③ ET LES DEUX SOUS 24 px SONT PROBABLEMENT ABSOUS — à vérifier, pas à corriger d'office.**
+> « Ce qui n'est pas couvert » (**18,6 px**) et « Voir la liste complète » (**22,1 px**), tous deux
+> dans le tunnel de réservation, sont des liens **soulignés posés dans une phrase** : c'est
+> littéralement l'exception **« Inline »** de WCAG 2.5.8, que le module sait déjà lire
+> (`estDansUnePhrase`). *Une exception lue dans sa doc est une réponse, pas une tolérance* (D317) —
+> mais elle se vérifie sur l'écran, et elle ne l'a pas été.
+>
+> ### Les 21 boutons, et l'écran les classe sans ambiguïté
+>
+> | rôle tranché | hauteur cible | les boutons |
+> |---|---|---|
+> | **commande compacte** | **36 px** | les **12** pastilles de mode de transport (« Tout · Avion · Train · Voiture » à **37,5 px**, sur `recherche`, `tous les trajets` et `devenir expéditeur`) · « **Brouillon** » (41,5 px, publier un trajet) |
+> | **action** | **44 px** | « Continuer avec e-mail et mot de passe » (40) · « Recevoir un code par e-mail » (42) · « Continuer avec Facebook » (42, **deux écrans**) · « Créer mon compte » (40) · « Continuer » (39,5, publier un trajet) · « Discuter avec … » (38) · « Ajouter aux favoris » (40) |
+>
+> *C'est exactement ce que R40.6 annonçait : le source ne les classait pas, l'écran les classe en une
+> lecture.* « Créer mon compte » est LE bouton primaire d'un écran d'inscription ; « Tout 7 » est une
+> pastille dans une rangée dense. Aucune des deux n'est lisible depuis `rounded-full`.
+>
+> ### ⚠️ CE QUI RESTE, ET LE LOT S'ARRÊTE ICI SANS LE FAIRE
+>
+> **La correction n'est pas appliquée** : l'utilisateur a ouvert le chantier **R41** (parcours de
+> réservation) pendant ce relevé, et *un lot qui mesure et consigne vaut mieux qu'un lot qu'on
+> interrompt à moitié appliqué.* Restent ① les 21 boutons à porter aux deux hauteurs selon le tableau
+> ci-dessus ; ② les 13 boutons sous 36 px à trancher de la même façon ; ③ les deux « Inline » à
+> vérifier à l'écran ; ④ **élargir la liste d'écrans de `WEB-CIB-1/2` aux 25**, qui est la correction
+> qui empêche le défaut de revenir ; ⑤ le segment de l'accueil existe **en deux copies**
+> (`home/HowItWorksSection.tsx` et `accueil-v2/Parcours.tsx`, même chaîne de classes) — *un contrôle
+> recopié est une décision qui n'a pas de domicile* (D110), comme l'interrupteur en trois copies de la
+> dette ② de R40.6.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🟡 | ➖ | — | relevé DOM, 25 écrans, 173 boutons | **la correction** : 21 boutons à porter à 36 ou 44 px, 13 autres sous 36 px à trancher, la liste d'écrans de la garde à élargir de 13 à 25 |
+
+
+
+
+## R41 — Parcours de réservation d'un colis (13/12/2026)
+
+> **Demande de l'utilisateur, 13/12/2026.** Audit et refonte du tunnel de réservation côté
+> Expéditeur, sur **iOS, Android et web**, avec composants natifs et pages épurées. Rôle attendu :
+> expert métier Yamba **et** expert UX/UI (HIG iOS, Material Design 3, bonnes pratiques web) —
+> challenger les demandes quand il y a mieux, justifier, puis appliquer.
+
+> ### ⚠️ L'IDENTIFIANT DEMANDÉ ÉTAIT « R19 », ET IL EST PRIS — écrit plutôt que tu
+>
+> La demande disait « ajoute ce chantier sous l'identifiant **R19** ». **`R19` est attribué depuis le
+> 10/12/2026** : « Audit et correction des e-mails transactionnels », **R19.1 → R19.15**, cinq lots
+> fusionnés (D266 → D272) et le **cahier de recette n° 7** (47 scénarios). L'inscrire sous R19 aurait
+> écrasé un chantier livré et rendu illisibles les commits qui le citent.
+>
+> **Et la règle était déjà écrite, dans le journal de ce fichier, pour ce même R19** : *« Pris sous
+> R19 et non R18 : `R18` et `R18.1` sont déjà attribués — **on ne réaffecte jamais un
+> identifiant** »*. Le chantier prend donc **R41** (R00 → R40 relevés, R41 libre), et la
+> correspondance est conservée ici pour que rien ne se perde :
+>
+> | demandé | inscrit |
+> |---|---|
+> | R19.1 → R19.9 | **R41.1 → R41.9**, dans le même ordre |
+
+### Référentiel métier à respecter (cité par la demande)
+
+`YAMBA-REGLES-METIER-V2` et le registre des décisions (version la plus récente), notamment :
+**PRC-01 / D13** (prix du transport = tarif €/kg du Voyageur × poids × coefficient de classe
+S/M/L ×1,0 / ×1,1 / ×1,25) · **PRC-04** (bagages entiers : soute 23 kg, cabine 12 kg, forfaits qui
+consomment leur franchise nominale de la capacité) · **PRC-05 / PRC-09 / PRC-10** (suggestion de prix
+par corridor, forfait bagage suggéré, express comme ancre **et plafond**) · **CAP-01 / CAP-02 / D19**
+(kilos réservés **atomiquement dès PENDING**, libérés sur DECLINED / EXPIRED / CANCELLED,
+`remainingKg` dérivé **côté serveur**) · **D20** (toute demande passe par l'acceptation du Voyageur,
+badge « Réponse sous 24 h », expiration à `expiresAt`) · **COM** (commission côté Expéditeur,
+plancher, affichage en deux lignes) · **PRC-08 / D17** (snapshot de prix **immuable** dans la
+réservation).
+
+> **Incohérence à signaler, nommée par la demande elle-même** : le taux de commission — **15 %** dans
+> la description du projet, **12 % avec un plancher de 3 €** dans le registre. À trancher dans
+> l'audit, pas dans le code.
+
+### Les neuf points
+
+- **R41.1** ⬜ **« Ce que tu envoies » : colis au kilo ou bagage entier.**
+  **Bug** : un bagage en soute de **23 kg** est proposé alors que le Voyageur n'a que **20,7 kg**
+  disponibles. Un format dont la franchise nominale dépasse `remainingKg` ne doit **pas être
+  proposé** (ou être **désactivé** avec la raison « Plus assez de place sur ce trajet »). Vérifier que
+  le serveur refuse bien la demande (**CAP-01**) et corriger l'affichage.
+  **Question métier — le bagage cabine 12 kg** : il n'apparaît pas. Dans la réalité un Voyageur peut
+  difficilement vendre sa franchise cabine (il en a besoin, et les règles varient selon les
+  compagnies). *Faut-il ne proposer que la soute à la création du trajet ?* → **recommandation
+  argumentée attendue** (supprimer la cabine, la garder désactivée par défaut, la réserver à certains
+  cas), avec son impact sur **PRC-04**, sur la création de trajet (**R14.2**, options adaptées au mode
+  de transport) et sur **les données existantes**. Décision marquée **« à valider »** + entrée
+  proposée au registre.
+
+- **R41.2** ⬜ **« Qu'est-ce que tu envoies ? » : catégories acceptées.**
+  « Le voyageur choisit ce qu'il accepte de transporter » → **« [Prénom] accepte de transporter : »**.
+  **3 premières** familles affichées, les autres dans un **accordéon** (« Voir les X autres »).
+  « 1 famille refusée par Thomas » → **« [Prénom] refuse de transporter : »** suivi de la liste.
+  Le prénom suit **l'utilitaire de formatage partagé (R07.5)**, et l'accord singulier/pluriel est géré
+  **dans toutes les langues**.
+
+- **R41.3** ⬜ **« Ton colis » : kilos restants.**
+  Afficher à droite du titre : **« X kg restants »**, mis à jour selon le poids saisi.
+  **Concurrence entre utilisateurs** — règle à appliquer (et à challenger) : la référence est le
+  `remainingKg` **du serveur** (kilos réservés dès PENDING) ; l'affichage = `remainingKg` serveur
+  **moins** le poids en cours de saisie ; une saisie en cours chez un autre **ne réserve rien** tant
+  que sa demande n'est pas créée ; valeur **rafraîchie** régulièrement et au retour sur l'écran, avec
+  un message clair si elle a baissé ; à l'envoi, le serveur **revérifie atomiquement** et refuse
+  proprement avec une proposition (réduire le poids, choisir un autre trajet).
+  Champ **Poids** : « X kg restants sur ce trajet » → **« Kg à envoyer »**.
+
+- **R41.4** ⬜ **Montant affiché à côté de la classe de taille.**
+  Observé : « **L + 24,47 €** ». Expliquer **comment il est calculé** (classe L = ×1,25 sur le prix au
+  kilo d'après **PRC-03** ? surcharge de famille **CAT-03** ?) et **s'il dépend du corridor** — rappel :
+  le corridor influence le **prix suggéré** au Voyageur (**PRC-05**), mais le prix appliqué est **le
+  tarif €/kg fixé par le Voyageur**. Rendre le montant **compréhensible** : libellé explicite
+  (« Grand format (L) : +24,47 € ») et **détail du calcul accessible** (tarif × poids, majoration de
+  taille, surcharge éventuelle, puis « Transport » + « Service & protection » = Total, **COM-03**).
+
+- **R41.5** ⬜ **« Le rendez-vous » : lieux proposés par le Voyageur.**
+  « Tu peux remettre le colis » → **tous les lieux de dépôt** saisis à la création (principal +
+  alternatif, **R14.3**), l'Expéditeur en choisit un. « Le destinataire récupère le colis » → **tous
+  les lieux de retrait**, même chose. **Confidentialité** : zone approximative **avant** acceptation,
+  adresse précise **seulement après** une réservation acceptée.
+
+- **R41.6** ⬜ **« Engagement » : liens et documents.**
+  Vérifier que **« Voir la charte complète et les produits interdits »** fonctionne sur les trois
+  plateformes (bonne URL, bonne langue, ouverture native **sans perdre la saisie** du parcours).
+  **Le bouton fait accepter des documents que l'utilisateur ne peut pas consulter** : seule la charte
+  expéditeur est affichée. Rendre consultables depuis cette page les **CGV**, le **contrat de
+  transport**, la **charte complète** et la **liste des produits interdits** (liens ou sections
+  dépliables, versions à jour, dans la langue de l'utilisateur). **Enregistrer côté serveur la
+  VERSION de chaque document acceptée, avec la date, dans la réservation** (preuve de consentement).
+  **Signaler les documents qui n'existent pas encore.**
+
+- **R41.7** ⬜ **Après validation du paiement : retour en arrière interdit.**
+  **Bug** : après validation, on peut revenir sur la page de paiement précédente. La pile de
+  navigation doit être **remplacée** (ni bouton retour, ni geste de balayage, ni historique du
+  navigateur) ; un retour mène à la réservation ou à l'accueil. Vérifier la protection contre le
+  **double paiement** : **idempotence côté serveur**, bouton désactivé pendant le traitement,
+  **rechargement de page sans nouveau débit**.
+
+- **R41.8** ⬜ **« En attente du voyageur » : compte à rebours de réponse.**
+  Sur « Réponse attendue », ajouter un **compte à rebours** jusqu'à l'expiration (**24 h**,
+  `expiresAt` **renvoyé par le serveur**), ex. « Réponse attendue sous 23 h 12 min », avec un
+  indicateur visuel de progression. Expliquer **ce qui se passe à l'expiration** (demande expirée,
+  **remboursement intégral automatique**, kilos libérés) et proposer les actions utiles (relancer par
+  message, chercher un autre trajet, annuler). Calculé **à partir d'`expiresAt`** et **recalculé au
+  retour d'arrière-plan**, jamais depuis un minuteur local.
+
+- **R41.9** ⬜ **Points importants à revoir — AUDIT ET PROPOSITIONS, SANS IMPLÉMENTER.**
+  Pour chacun : état des lieux (ce qui existe dans le code, ce que disent les règles, ce qui manque)
+  **et** un plan. ① **Assurance / protection du colis** (**GAR, D22**) : souscription, prime séparée
+  dans le snapshot, affichage, déclenchement en cas de litige. ② **Validation d'identité** (KYC du
+  Voyageur, vérifications de l'Expéditeur) : parcours actuel, articulation avec la vérification
+  Stripe, cas d'échec. ③ **Tunnel de paiement** : la demande l'appelle « tunnel PayPal », les règles
+  prévoient **Stripe (Connect)** — dire **ce qui est réellement en place**, si **PayPal** existe
+  quelque part dans le code ou est proposé comme moyen de paiement, et recommander la cible.
+  ⚠️ **Ne pas brancher PayPal sans accord.** ④ **Cohérence des prix par rapport à la distance** :
+  vérifier sur plusieurs corridors que les prix suggérés (**PRC-05, PRC-09**) et les prix affichés
+  sont cohérents avec la distance et le marché GP, et que le **plafond express (PRC-10)** est
+  respecté — **tableau d'exemples** et anomalies signalées.
+
+### Méthode imposée par la demande
+
+1. **Audit sans modifier un fichier** : les écrans du parcours sur iOS, Android et web, les calculs de
+   prix et de capacité, les documents juridiques disponibles, et les réponses aux questions de
+   **R41.1, R41.3, R41.4, R41.9**. Fichiers et règles métier **cités**.
+2. **Proposition** : écrans revus, libellés, règles proposées (**« à valider »** quand elles changent
+   le référentiel), et **les points où la demande est challengée**.
+3. **Implémentation en PR petites et indépendantes**, chacune couvrant **iOS, Android et web**, dans
+   **cet ordre** : ① **R41.7** (retour arrière + double paiement) ② **R41.1** (bug du bagage trop
+   lourd) ③ **R41.3** (kilos restants) ④ **R41.6** (documents juridiques) ⑤ **R41.2, R41.4, R41.5,
+   R41.8**. **R41.9 reste un rapport** tant qu'il n'est pas validé.
+4. **Tests et recette** : format bagage masqué ou désactivé quand `remainingKg` est insuffisant +
+   refus serveur · **deux utilisateurs qui réservent en même temps** sur le même trajet (la seconde
+   demande refusée proprement) · calcul et détail du montant de classe · lieux de dépôt et de retrait
+   affichés et choisis · documents consultables et **version enregistrée** · **impossibilité de
+   revenir au paiement** et absence de double débit · compte à rebours et comportement à l'expiration ·
+   **checklist de recette manuelle séparée pour iOS, Android et web**.
+
+### Règles rappelées par la demande
+
+Conventions du projet (i18n, design system, callbacks `*Action`, **aucune couleur en dur**), thèmes
+clair et sombre, accessibilité, **aucune perte de focus à la saisie** · **toute limite est appliquée
+côté serveur, le front n'est qu'indicatif** · montants **en centimes entiers, jamais de flottant** ·
+ne pas modifier les règles métier (prix, capacité, commission, annulation, paiement) sans le
+signaler · **migrations additives et réversibles uniquement**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **tout** : l'audit (étape 1) n'est pas encore rendu |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
