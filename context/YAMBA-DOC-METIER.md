@@ -20807,7 +20807,7 @@ Sur les onze écrans relevés, **deux boutons grandissent et rien d'autre ne bou
 
 ---
 
-# R40.6 — Un bouton n'a que deux hauteurs (D317, PR #___)
+# R40.6 — Un bouton n'a que deux hauteurs (D317, PR #672)
 
 ## Le besoin
 

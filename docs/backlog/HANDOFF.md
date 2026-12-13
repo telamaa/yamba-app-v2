@@ -6,54 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (49)** — **tout est fusionné jusqu'à #671** (`27021607`,
-D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
+**Dernière mise à jour : 13/12/2026 (50)** — **tout est fusionné jusqu'à #671** (`27021607`,
+D248 → **D316** + **A228**). **LA PR #672 (R40.6, D317) ATTEND TA FUSION — CI 21/21 verts.**
 
-> # ▶︎ AU REDÉMARRAGE : TERMINER R40.6 AVANT TOUTE AUTRE CHOSE
+> # ✅ R40.6 EST LIVRÉ — PR #672, CI 21/21, **EN ATTENTE DE TA FUSION**
 >
-> **Consigne de l'utilisateur, 13/12/2026 : « termine le lot au redémarrage ».** Rien d'autre ne
-> commence tant que ce lot n'est pas fusionnable.
->
-> ```sh
-> git checkout fix/r40-6-les-82-boutons    # déjà poussée, arbre propre à ba2909f1
-> npx nx test user-ui                      # doit dire 1 439 fiches / 87 suites
-> ```
->
-> Puis les **cinq étapes ci-dessous, dans l'ordre**. Les chiffres nécessaires aux documents sont
-> **déjà mesurés et écrits dans ce fichier** : il n'y a rien à remesurer pour rédiger.
->
-> ## ⏳ R40.6 EST EN COURS, SUR LA BRANCHE `fix/r40-6-les-82-boutons` (`ac2e8dcb`, poussée)
->
-> **Le code est posé, mesuré et vert. Il manque les contre-essais, les trois documents cumulatifs,
-> l'entrée de backlog et la PR.** Commité exprès pour ne rien perdre : *un travail qui n'est pas
-> versionné n'est pas un travail.*
->
-> **Et la mesure « avant » se refait sans le brouillon de session** — il ne survit pas à un
-> redémarrage, le dépôt si :
+> **La fusion te revient** (consigne permanente). Rien d'autre n'est en cours.
 >
 > ```sh
-> git diff 3a0739bb..ac2e8dcb -- apps/user-ui > /tmp/r406.patch   # la rustine du lot
-> git apply -R /tmp/r406.patch   # état AVANT → on mesure
-> git apply /tmp/r406.patch      # état APRÈS → on mesure
+> npm run attendre-ci -- 672   # déjà joué : 21/21 requis VERTS, confrontés par nom
 > ```
 >
-> `3a0739bb` est le commit de gravure de D317, **juste avant la première ligne de code**. *Un
-> avant/après dont le « avant » vient de la mémoire n'est pas une mesure* (D315).
+> Les deux contrôles non requis joués sont bien les deux attendus : `Branches sans PR` et
+> `Tests unitaires (api-gateway)`. État de la PR : **OPEN · MERGEABLE · CLEAN**.
 >
-> **CE QUE TU AS TRANCHÉ** (question posée avec trois options chiffrées) : **deux hauteurs de bouton,
-> nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de filtre,
-> bouton à icône). Les deux autres options étaient : une seule hauteur (44 partout, **+141 px** de
-> hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px, mais la même question serait
-> revenue).
+> ## CE QUE LE LOT A FAIT, ET POURQUOI LE DIAGNOSTIC A CHANGÉ
 >
-> **CE QUE LE RELEVÉ AVAIT TROUVÉ, ET QUI CHANGE LE DIAGNOSTIC DE D316.** La dette était nommée
-> « 82 boutons sous 44 px qui **déclarent** une hauteur, donc un choix ». Faux : `min-h-[Npx]` était
-> porté par **69 `<button>` sur NEUF valeurs** (32 · 36 · 38 · 40 ×9 · 42 ×12 · 44 ×26 · 46 ×9 ·
-> 48 ×8 · 50), et **69 boutons CARRÉS sur neuf tailles** (20 ×6 · 24 · 28 · 32 ×13 · 36 ×18 · 40 ×9 ·
-> 44 ×17 · 48 · 64). *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de
-> règle* — **D105 à l'échelle de tous les boutons.**
+> **TON ARBITRAGE, APPLIQUÉ** (question posée avec trois options chiffrées) : **deux hauteurs de
+> bouton, nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de
+> filtre, bouton à icône). Les deux autres options étaient : une seule hauteur (44 partout,
+> **+141 px** de hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px, mais la même
+> question serait revenue).
 >
-> **FAIT, ET MESURÉ** (aller-retour de la rustine, 13 écrans à 390 px) :
+> **LE RELEVÉ A RÉFUTÉ LE DIAGNOSTIC DE R40.5.** La dette était nommée « 82 boutons sous 44 px qui
+> **déclarent** une hauteur, donc un choix ». Remesuré avec l'instrument du lot :
+>
+> ```
+> MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
+> CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
+> ```
+>
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle* — **D105 à
+> l'échelle de tous les boutons.** Et **une dette mal énoncée est pire qu'une dette tue : elle
+> oriente le lot suivant vers la mauvaise question.**
+>
+> **MESURÉ** (aller-retour de la rustine, 13 écrans à 390 px) :
 >
 > | | avant | après |
 > |---|---|---|
@@ -66,48 +53,29 @@ D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
 > **ET UNE CIBLE N'EST PAS UN VISUEL.** Six ronds de **20 px** — sous le minimum opposable — surmontent
 > une vignette : les grandir l'aurait couverte. Leur cible passe à 36 px **autour** d'un rond resté à
 > 20, et le survol passe par `group-hover` pour que **toute** la cible réagisse. Même remède pour les
-> **trois interrupteurs** de 24 × 44 : la pastille garde sa forme, la cible fait 36 px.
+> **trois interrupteurs** de 24 × 44.
 >
 > **TROIS EXCEPTIONS NOMMÉES** : les cinq étoiles de la notation (la taille EST le contrôle, D310) ;
 > le carré de 64 px d'une pièce jointe de litige (une vignette) ; et le rond de 20 px d'une case à
 > cocher, par l'exception **« Equivalent »** du critère — son libellé voisin bascule le même élément
 > et fait 44 px depuis R40.5.
 >
-> ### CE QU'IL RESTE À FAIRE SUR CE LOT, DANS CET ORDRE
+> **CINQ CONTRE-ESSAIS, DONT UN VERT**, module et fiche restaurés **à l'octet près** : ① la liste des
+> hauteurs devient `[36, 40, 44]` ② un bouton reprend `min-h-[42px]` ③ un carré repasse à `h-8 w-8`
+> ④ on retire l'exception des étoiles — la fiche rougit **en nommant** `RatingStars.tsx:59 — 48px`
+> ⑤ **VERT** : un carré passe de `h-9 w-9` à `h-11 w-11`, et **rien ne rougit**. *Une garde qui
+> interdit aussi le mouvement permis n'est pas une charte, c'est un gel.*
 >
-> **① Cinq contre-essais, dont un attendu VERT.** Cible : `apps/user-ui/src/lib/boutons/cible-tactile.ts`,
-> fiche `cible-tactile.spec.ts` (describe ⑤). Module restauré **à l'octet près** après chaque
-> injection (`cp` avant, `diff -q` après). Les cinq proposés :
+> **TROUVÉ EN RÉDIGEANT, ET CORRIGÉ** : la section « 🔵 LIVRÉ MAIS JAMAIS VU » du backlog **n'avait
+> aucune ligne R40** — cinq points marqués 🔵 dans le corps n'y figuraient pas, c'est-à-dire exactement
+> le trou que cette section existe pour boucher. Une ligne est ajoutée pour R40.1 → R40.5 aussi, avec
+> l'écran et le geste.
 >
-> | | injection | fiche qui doit rougir |
-> |---|---|---|
-> | ① | `HAUTEURS_DE_BOUTON = [36, 40, 44]` | « les deux hauteurs sont celles que le dépôt employait déjà » |
-> | ② | un bouton reprend `min-h-[42px]` | « aucun bouton ne déclare une autre hauteur minimale » |
-> | ③ | un carré repasse à `h-8 w-8` | « un bouton carré fait 36 ou 44 px » |
-> | ④ | on retire l'exception des étoiles | « un bouton carré fait 36 ou 44 px », en nommant `RatingStars` |
-> | ⑤ | **VERT** — un bouton carré passe de `h-9 w-9` à `h-11 w-11` | **aucune** : les deux valeurs sont permises |
+> **CHIFFRES** : 60 fichiers de composants · 49 fichiers importent le module (42 avant) · user-ui
+> **1 434 → 1 439 fiches** (87 suites) · typecheck **11/11** · `nx build user-ui` vert · aucune règle
+> métier touchée.
 >
-> **② Les trois documents cumulatifs**, en **AJOUT SEUL** — `git diff --numstat context/` doit montrer
-> **0 suppression** sur les trois. Le plan est déjà écrit ci-dessus : le relevé (9 valeurs × 2
-> familles), l'arbitrage et ses trois options chiffrées, le tableau avant/après, « une cible n'est pas
-> un visuel », les trois exceptions, et les deux dettes laissées.
->
-> **③ L'entrée R40.6 du backlog** — la section R40 se termine par **R40.5** (ligne ~3095 de
-> `YAMBA-BACKLOG-RETOURS.md`). Marquer aussi la dette ① de R40.5 comme traitée, **avec sa raison** :
-> le diagnostic « un choix » était faux.
->
-> **④ La PR**, puis `npm run attendre-ci -- <n>` : sortie 0 **seulement** si les **21 contextes requis
-> sont verts, confrontés par nom**. Les deux non requis attendus sont `Branches sans PR` et
-> `Tests unitaires (api-gateway)`.
->
-> **⑤ Reporter le numéro de la PR** dans les quatre documents (backlog, ce fichier, DOC-TECHNIQUE,
-> DOC-METIER) et le committer à part.
->
-> ⚠️ **Rappels de la maison, payés plusieurs fois dans cette série** : `nx build user-ui` **réécrit**
-> `apps/user-ui/next-env.d.ts` (remettre `./.next/dev/types/`) ; jamais de `git add apps/<app>` nu ;
-> la fusion revient à l'utilisateur.
->
-> ### LA DETTE QUE CE LOT LAISSE, MESURÉE
+> ### CE QUE CE LOT LAISSE, MESURÉ — le prochain sujet si tu veux l'enchaîner
 > **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la charte**.
 > Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de leur **padding seul**, et ils font partie
 > des **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). *Et le source ne permet PAS de
@@ -116,6 +84,10 @@ D248 → **D316** + **A228**). **AUCUNE PR n'attend ta fusion.**
 >
 > **Et l'interrupteur vit en TROIS copies** (`Profile`, `PrivacySection` ×2) — *un contrôle recopié
 > trois fois est une décision qui n'a pas de domicile* (D110). Un composant partagé est un lot à part.
+>
+> **Et la taille du libellé d'un bouton reste sans règle** (dette ② de R40.5, inchangée) : quatre
+> tailles rendues, le primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton
+> partagé**.
 
 > **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un
 > goût ou une conformité, on paie la conformité d'abord.*

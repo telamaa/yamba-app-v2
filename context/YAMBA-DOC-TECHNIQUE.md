@@ -50605,7 +50605,7 @@ Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.
 
 ---
 
-# R40.6 — Deux hauteurs nommées, et les neuf valeurs disparaissent (D317, PR #___)
+# R40.6 — Deux hauteurs nommées, et les neuf valeurs disparaissent (D317, PR #672)
 
 ## Le diagnostic du lot précédent était faux, et c'est le relevé qui l'a dit
 
