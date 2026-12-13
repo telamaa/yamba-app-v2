@@ -113,7 +113,7 @@ export default function SenderCodeCard({
           <div
             className={
               "font-semibold text-slate-900 dark:text-white " +
-              (compact ? "text-[14px]" : "text-[14px] sm:text-[15px]")
+              (compact ? "text-sm" : "text-sm sm:text-[15px]")
             }
           >
             {t("senderTracking.code.title")}
@@ -121,7 +121,7 @@ export default function SenderCodeCard({
           <div
             className={
               "text-slate-500 dark:text-slate-400 " +
-              (compact ? "text-xs" : "text-[12px]")
+              (compact ? "text-xs" : "text-xs")
             }
           >
             {t("senderTracking.code.sub", { recipientFirstName })}
@@ -157,7 +157,7 @@ export default function SenderCodeCard({
               <div className="text-[13px] font-semibold text-amber-950 dark:text-amber-100">
                 {t("pickedUp.code.confirmTitle")}
               </div>
-              <p className="mt-1 text-[12px] leading-snug text-amber-900/80 dark:text-amber-200/80">
+              <p className="mt-1 text-xs leading-snug text-amber-900/80 dark:text-amber-200/80">
                 {t("pickedUp.code.confirmText", { recipientFirstName })} ·{" "}
                 {t("pickedUp.code.regenerationsLeft", {
                   count: regenerationsLeft,
@@ -168,7 +168,7 @@ export default function SenderCodeCard({
                   type="button"
                   onClick={() => setConfirmingRegen(false)}
                   disabled={isRegenerating}
-                  className="flex-1 rounded-full border border-amber-300 bg-white px-3 py-2 text-[12px] font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
+                  className="flex-1 rounded-full border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
                 >
                   {t("pickedUp.code.confirmCancel")}
                 </button>
@@ -176,7 +176,7 @@ export default function SenderCodeCard({
                   type="button"
                   onClick={handleRegenerate}
                   disabled={isRegenerating}
-                  className="flex-1 rounded-full bg-amber-600 px-3 py-2 text-[12px] font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                  className="flex-1 rounded-full bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
                 >
                   {isRegenerating
                     ? t("pickedUp.code.regenerating")

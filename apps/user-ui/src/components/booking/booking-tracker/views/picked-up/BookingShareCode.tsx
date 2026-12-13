@@ -113,14 +113,14 @@ export default function BookingShareCode({ booking, compact = false }: Props) {
     >
       <h3
         className={`font-semibold text-slate-900 dark:text-white ${
-          compact ? "text-[14px]" : "text-[14px] sm:text-[15px]"
+          compact ? "text-sm" : "text-sm sm:text-[15px]"
         }`}
       >
         {t("pickedUp.share.title", { recipientFirstName })}
       </h3>
       <p
         className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-          compact ? "text-xs" : "text-[12px] sm:text-[13px]"
+          compact ? "text-xs" : "text-xs sm:text-[13px]"
         }`}
       >
         {t("pickedUp.share.subtitle")}

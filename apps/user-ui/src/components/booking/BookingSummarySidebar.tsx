@@ -129,7 +129,7 @@ function RecapCard({
               {initials}
             </div>
             <div>
-              <div className="text-[14px] font-medium text-slate-900 dark:text-white">
+              <div className="text-sm font-medium text-slate-900 dark:text-white">
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
@@ -143,7 +143,7 @@ function RecapCard({
             </div>
           </div>
 
-          <div className="mx-5 mb-4 space-y-2 border-b border-slate-100 pb-4 text-[12px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="mx-5 mb-4 space-y-2 border-b border-slate-100 pb-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <Row icon={<TravelIcon size={13} />}>
               {/* Drapeaux decoratifs (aria-hidden) : la ville porte deja le sens,
                   et un lecteur d'ecran annoncerait « drapeau de la France » pour rien. */}
@@ -212,7 +212,7 @@ function RecapCard({
           <span className="text-[15px] font-medium text-slate-900 dark:text-white">
             {t("summary.total")}
           </span>
-          <span className="text-[18px] font-black tabular-nums text-slate-900 dark:text-white">
+          <span className="text-lg font-black tabular-nums text-slate-900 dark:text-white">
             {formatPrice(price.total, locale)}
           </span>
         </div>
@@ -227,7 +227,7 @@ function RecapCard({
           type="button"
           onClick={onCtaPrimaryAction}
           disabled={ctaPrimaryDisabled}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-mango px-4 py-3 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
         >
           {ctaIsLock && <Lock size={14} />}
           <span>{ctaPrimaryLabel}</span>

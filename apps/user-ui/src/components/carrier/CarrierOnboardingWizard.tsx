@@ -141,7 +141,7 @@ function buildCopy(isFr: boolean) {
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-mango-on-tint dark:text-mango-on-dark">
+    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-mango-on-tint dark:text-mango-on-dark">
       <AlertCircle size={12} className="flex-shrink-0" />
       <span>{message}</span>
     </div>

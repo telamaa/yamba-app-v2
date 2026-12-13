@@ -107,14 +107,14 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
         >
           <Icon className="h-7 w-7" aria-hidden />
         </div>
-        <h1 className="mt-5 text-[20px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="mt-5 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
           {t(`${key}.title`)}
         </h1>
         <p className="mt-1 text-[13px] font-semibold text-slate-500 dark:text-slate-400">
           {booking.trip.originCity} → {booking.trip.destinationCity} ·{" "}
           {booking.parcel.weightKg} kg
         </p>
-        <p className="mt-3 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {t(`${key}.message`)}
           {date ? " " + t(`${key}.dateLine`, { date }) : ""}
         </p>

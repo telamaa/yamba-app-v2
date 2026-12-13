@@ -150,10 +150,10 @@ export default function PickupRefuseDialog({
             <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
           </div>
           <div className="px-5 pb-2 pt-1">
-            <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
               {t("refuse.dialogTitle")}
             </h2>
-            <p className="mt-1 text-[12px] text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               {t("refuse.dialogIntro", { shipperFirstName })}
             </p>
           </div>
@@ -182,7 +182,7 @@ export default function PickupRefuseDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-          <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
             {t("refuse.dialogTitle")}
           </h2>
           <button

@@ -51,7 +51,7 @@ export function DeliveredPaymentCard({
         <span className="text-[13px] text-slate-700 dark:text-slate-300">
           {t("payment.debitedLabel")}
         </span>
-        <span className="text-[20px] font-black tabular-nums text-slate-900 dark:text-white">
+        <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
           {formatMoney(payment.totalPaidEur, intlTagFor(locale))}
         </span>
       </div>
@@ -60,7 +60,7 @@ export function DeliveredPaymentCard({
 
       <div className="space-y-1.5">
         {paymentMode && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("payment.modeLabel")}
             </span>
@@ -69,7 +69,7 @@ export function DeliveredPaymentCard({
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("delivered.payment.stateLabel")}
           </span>

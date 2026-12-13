@@ -26,14 +26,14 @@ export function SenderParcelCard({ booking }: { booking: Booking }) {
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("senderTracking.sidebar.parcelLabel")}
       </h3>
-      <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+      <div className="text-sm font-semibold text-slate-900 dark:text-white">
         {t("senderTracking.sidebar.parcelSummary", {
           category: tBooking("categories." + booking.parcel.category),
           weight: formatNumber(booking.parcel.weightKg, locale),
           value: formatMoney(booking.parcel.declaredValueEur, intlTagFor(locale)),
         })}
       </div>
-      <p className="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
         {booking.parcel.description}
       </p>
       {booking.parcel.photos.length > 0 && (
@@ -65,13 +65,13 @@ export function SenderPaymentCard({ booking }: { booking: Booking }) {
         <span className="text-[13px] text-slate-700 dark:text-slate-300">
           {t("senderTracking.sidebar.debitedLabel")}
         </span>
-        <span className="text-[20px] font-black tabular-nums text-slate-900 dark:text-white">
+        <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
           {formatMoney(booking.payment.totalPaidEur, intlTagFor(locale))}
         </span>
       </div>
       <div className="my-3 border-t border-slate-100 dark:border-slate-800" />
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("senderTracking.sidebar.stateLabel")}
           </span>
@@ -79,7 +79,7 @@ export function SenderPaymentCard({ booking }: { booking: Booking }) {
             {t("senderTracking.sidebar.stateBlocked")}
           </span>
         </div>
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("senderTracking.sidebar.insuranceLabel")}
           </span>
@@ -117,7 +117,7 @@ export function SenderCoverageCard({ booking }: { booking: Booking }) {
           amount: formatMoney(insuredAmount, intlTagFor(locale)),
         })}
       </div>
-      <p className="mt-1.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">
+      <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
         {t("senderTracking.sidebar.coverageNote")}
       </p>
     </section>

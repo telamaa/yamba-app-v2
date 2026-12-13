@@ -87,7 +87,7 @@ export default function PayoutCountdownCard({ booking, compact = false }: Props)
         </span>
         <span
           className={`font-bold tabular-nums text-slate-900 dark:text-white ${
-            compact ? "text-[13px]" : "text-[14px]"
+            compact ? "text-[13px]" : "text-sm"
           }`}
         >
           {t("delivered.countdown.value", {

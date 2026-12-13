@@ -199,7 +199,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={closeSheet}
-            className="text-[14px] font-medium text-slate-600 dark:text-slate-400"
+            className="text-sm font-medium text-slate-600 dark:text-slate-400"
           >
             {tCommon("actions.cancel")}
           </button>
@@ -209,7 +209,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleClearAll}
-            className="text-[14px] font-semibold text-mango-on-tint dark:text-mango-on-dark"
+            className="text-sm font-semibold text-mango-on-tint dark:text-mango-on-dark"
           >
             {tSearch("filters.clearAll")}
           </button>
@@ -374,10 +374,10 @@ export default function MobileSearchExperience({
               className="shrink-0 text-slate-500 dark:text-slate-400"
             />
             <div className="min-w-0">
-              <div className="truncate text-[14px] font-semibold text-slate-900 dark:text-white">
+              <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                 {summaryRoute}
               </div>
-              <div className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+              <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {dateValue ? dateLabel : tCommon("datePicker.selectDate")}
               </div>
             </div>
@@ -388,7 +388,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={onOpenFilters}
-            className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[22px] border border-slate-200 bg-white px-4 text-[14px] font-semibold text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+            className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[22px] border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white"
           >
             <SlidersHorizontal size={18} />
             {tSearch("filters.title")}

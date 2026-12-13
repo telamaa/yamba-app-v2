@@ -48,7 +48,7 @@ export function SenderCarrierContact({ booking }: { booking: Booking }) {
           {initials}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+          <div className="text-sm font-semibold text-slate-900 dark:text-white">
             {carrier.firstName} {carrier.lastInitial}.
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -97,7 +97,7 @@ export function SenderRecipientContact({ booking }: { booking: Booking }) {
           {initials}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+          <div className="text-sm font-semibold text-slate-900 dark:text-white">
             {recipient.firstName} {recipient.lastName}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">

@@ -38,7 +38,7 @@ export default function HeroSection() {
         <div className="grid items-center gap-5 md:grid-cols-2 md:gap-8">
           {/* Colonne texte — alignée à gauche */}
           <div className="pb-2 text-center md:pb-10 md:text-left">
-            <h1 className="text-[24px] font-extrabold leading-[1.12] tracking-tight text-slate-900 dark:text-white md:text-3xl lg:text-4xl">
+            <h1 className="text-2xl font-extrabold leading-[1.12] tracking-tight text-slate-900 dark:text-white md:text-3xl lg:text-4xl">
               {t("titleLine1")}{" "}
               <span className="yamba-grad-text">{t("titleHighlight")}</span>
               {t("titleEnd")}

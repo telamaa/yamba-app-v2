@@ -166,7 +166,7 @@ function TripRow({
   } else if (group === "upcoming" && demands > 0) {
     cta = (
       <span
-        className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline-flex text-mango-on-tint dark:text-mango-on-dark"
+        className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium sm:inline-flex text-mango-on-tint dark:text-mango-on-dark"
         style={{ background: "rgba(255,153,0,0.10)" }}
       >
         {t("list.demands", { count: demands })}
@@ -183,7 +183,7 @@ function TripRow({
           setDealsOpen((v) => !v);
         }}
         aria-expanded={dealsOpen}
-        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
       >
         {t("list.deals.toggle", { count: deals.length })}
         <ChevronDown
@@ -544,7 +544,7 @@ export default function MyTripsList() {
   if (isError)
     return (
       <div className="py-20 text-center">
-        <p className="text-[14px] text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           {t("list.errorTitle")}
         </p>
         <button

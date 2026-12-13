@@ -130,7 +130,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
 
   const initial = (profile?.firstName ?? user?.firstName ?? "U").charAt(0).toUpperCase();
   const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-[13.5px] dark:border-slate-700 dark:bg-slate-900";
-  const err = (k: string) => errors[k] ? <p className="mt-1 text-[12px] text-red-700 dark:text-red-400">{c.errors[errors[k]] ?? errors[k]}</p> : null;
+  const err = (k: string) => errors[k] ? <p className="mt-1 text-xs text-red-700 dark:text-red-400">{c.errors[errors[k]] ?? errors[k]}</p> : null;
 
   // Skeleton fidèle tant que le profil charge : avant, la page rendait le VRAI
   // layout avec des « — » et des champs vides qui se remplissaient d'un coup.
@@ -326,7 +326,7 @@ function ToggleLine({ label, description, on, onToggleAction }: { label: string;
     <div className="flex items-center justify-between gap-3 px-1 py-2">
       <div>
         <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{label}</p>
-        <p className="text-[12px] text-slate-500 dark:text-slate-400">{description}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
       </div>
       <button type="button" role="switch" aria-checked={on} onClick={onToggleAction} className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${on ? "left-[22px]" : "left-0.5"}`} />

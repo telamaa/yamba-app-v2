@@ -96,12 +96,12 @@ export function FormField({ label, hint, error, children, badge }: FormFieldProp
       </label>
       {children}
       {hint && !error && (
-        <div className="mt-1.5 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+        <div className="mt-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
           {hint}
         </div>
       )}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >
+        <div className="mt-1.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark" >
           {error}
         </div>
       )}
@@ -349,7 +349,7 @@ export function CharterBlock({
           <div className="text-[15px] font-medium text-[#633806] dark:text-mango-on-dark">
             {title}
           </div>
-          <div className="mt-0.5 text-[12px] text-mango-on-tint dark:text-slate-400">
+          <div className="mt-0.5 text-xs text-mango-on-tint dark:text-slate-400">
             {subtitle}
           </div>
         </div>
@@ -433,9 +433,9 @@ export function CharterCheckbox({
           onChange={(e) => onChangeAction(e.target.checked)}
           className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 cursor-pointer accent-mango"
         />
-        <span className="text-[14px] font-medium">{title}</span>
+        <span className="text-sm font-medium">{title}</span>
       </label>
-      <div className="mt-1 pl-[30px] text-[12px] leading-[1.5] text-slate-500 dark:text-slate-400">
+      <div className="mt-1 pl-[30px] text-xs leading-[1.5] text-slate-500 dark:text-slate-400">
         {descPrefix}
         <a
           href={cgvHref}
@@ -515,7 +515,7 @@ export function InsuranceOption({
       </span>
       <div className="flex-1">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-[14px] font-medium text-slate-900 dark:text-white">
+          <span className="text-sm font-medium text-slate-900 dark:text-white">
             {title}
           </span>
           <span
@@ -529,7 +529,7 @@ export function InsuranceOption({
             {price}
           </span>
         </div>
-        <div className="text-[12px] leading-[1.55] text-slate-600 dark:text-slate-400">
+        <div className="text-xs leading-[1.55] text-slate-600 dark:text-slate-400">
           {description}
           {extraLink && (
             <>
@@ -623,7 +623,7 @@ export function LocationOption({
           {location.label}
         </span>
         {location.subLabel && (
-          <span className="mt-0.5 block truncate text-[12px] text-slate-500 dark:text-slate-400">
+          <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
             {location.subLabel}
           </span>
         )}
@@ -699,7 +699,7 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
           {location.label}
         </div>
         {location.subLabel && (
-          <div className="mt-0.5 truncate text-[12px] text-slate-500 dark:text-slate-400">
+          <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
             {location.subLabel}
           </div>
         )}
@@ -870,7 +870,7 @@ export function PhotoGrid({
 
 export function TrustBadge({ message }: { message: string }) {
   return (
-    <div className="mt-3 flex items-center gap-2.5 rounded-lg bg-slate-50 px-4 py-3 text-[12px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+    <div className="mt-3 flex items-center gap-2.5 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
       <ShieldCheck size={16} className="flex-shrink-0" style={{ color: TEAL_DONE }} />
       <span>{message}</span>
     </div>
@@ -883,7 +883,7 @@ export function TrustBadge({ message }: { message: string }) {
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2.5 mt-5 text-[14px] font-medium text-slate-900 first:mt-0 dark:text-white">
+    <h2 className="mb-2.5 mt-5 text-sm font-medium text-slate-900 first:mt-0 dark:text-white">
       {children}
     </h2>
   );
@@ -906,7 +906,7 @@ export function PrimaryButton({ children, onClickAction, disabled, type = "butto
       type={type}
       onClick={onClickAction}
       disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-lg px-6 py-2.5 text-[14px] font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
       style={{ backgroundColor: disabled ? "#A8A8A2" : MANGO.repos }}
     >
       {children}
@@ -920,7 +920,7 @@ export function SecondaryButton({ children, onClickAction, disabled, type = "but
       type={type}
       onClick={onClickAction}
       disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-transparent px-5 py-2.5 text-[14px] text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-transparent px-5 py-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
     >
       {children}
     </button>

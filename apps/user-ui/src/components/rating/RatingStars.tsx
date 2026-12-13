@@ -153,7 +153,7 @@ export default function RatingStars({
       <div
         className={
           "mb-3 text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-[12px]" : "text-[13px]")
+          (compact ? "text-xs" : "text-[13px]")
         }
       >
         {t("stars.label")}
@@ -198,7 +198,7 @@ export default function RatingStars({
       <div
         className={
           "mt-2.5 min-h-[18px] font-semibold text-amber-700 dark:text-amber-400 " +
-          (compact ? "text-[12px]" : "text-[13px]")
+          (compact ? "text-xs" : "text-[13px]")
         }
         aria-live="polite"
       >

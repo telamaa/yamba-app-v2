@@ -50,7 +50,7 @@ export default function StepCharter({ draft, setDraftAction, errors }: Props) {
       <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">
         {t("step3.title")}
       </h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-[14px] md:mb-6">
+      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
         {t("step3.subtitle")}
       </p>
 
@@ -88,7 +88,7 @@ export default function StepCharter({ draft, setDraftAction, errors }: Props) {
 
       {hasError && (
         <div
-          className="mt-2 text-[12px] font-medium"
+          className="mt-2 text-xs font-medium"
         >
           {errors.charterAccepted ?? errors.termsAccepted}
         </div>

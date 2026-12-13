@@ -186,7 +186,7 @@ export default function StepReview({
             {draft.tripDocuments.map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center gap-2 text-[12px] text-slate-600 dark:text-slate-400"
+                className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"
               >
                 <FileText
                   size={13}
@@ -216,7 +216,7 @@ export default function StepReview({
           editLabel={copy.edit}
         >
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="text-[18px] font-extrabold tabular-nums text-mango-on-tint dark:text-mango-on-dark" >
+            <span className="text-lg font-extrabold tabular-nums text-mango-on-tint dark:text-mango-on-dark" >
               {formatPerKg(draft.pricePerKg, tag)}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
@@ -255,7 +255,7 @@ export default function StepReview({
 
           {(isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ||
             isBagActive(draft.cabinBag12Price, CABIN_BAG_KG, draft.capacityKg)) && (
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] text-slate-600 dark:text-slate-400">
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-600 dark:text-slate-400">
               {/* D228 — le récapitulatif dit les MÊMES mots que l'étape qui les a
                   réglés : un libellé qui change entre l'écran de saisie et son
                   récapitulatif est une divergence de plus, pas une nuance. */}
@@ -317,7 +317,7 @@ export default function StepReview({
             <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {copy.pickupLocations}
             </div>
-            <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">
+            <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
               {pickupSummary}
             </div>
           </div>
@@ -325,7 +325,7 @@ export default function StepReview({
             <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {copy.deliveryLocations}
             </div>
-            <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">
+            <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
               {deliverySummary}
             </div>
           </div>
@@ -382,7 +382,7 @@ export default function StepReview({
             limitHint={copy.docLimitReached(5)}
           />
         </div>
-        <p className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           {isFr
             ? "Il débloque le badge « Voyage vérifié »."
             : "It unlocks the “Verified trip” badge."}

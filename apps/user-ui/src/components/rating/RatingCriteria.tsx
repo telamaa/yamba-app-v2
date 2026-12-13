@@ -77,7 +77,7 @@ export default function RatingCriteria({
                 <div
                   className={
                     "font-semibold text-slate-900 dark:text-white " +
-                    (compact ? "text-[13px]" : "text-[14px]")
+                    (compact ? "text-[13px]" : "text-sm")
                   }
                 >
                   {item.name}

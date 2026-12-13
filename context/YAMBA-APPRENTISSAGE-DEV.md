@@ -48238,3 +48238,102 @@ dit où regarder.*
   exception et une habitude.
 - Ce qui reste nommé après cette clôture : **202 tailles à la demi-unité** (D304), les **sept
   lecteurs de `details.code`**, et la parité de l'encre du libellé actif entre les deux fronts (D308).
+
+---
+
+# Chapitre R40 / D312 — Compter une dette par ce qui n'a pas de nom
+
+> Lot : l'échelle des tailles · 13/12/2026 · `fix/r40-l-echelle-des-tailles`
+
+## 1. J'avais nommé la dette par la valeur qui choque
+
+D304 : « 204 tailles à la demi-unité ». La demi-unité **choque** — elle a l'air d'un bricolage. Mais
+en comptant :
+
+```
+12.5 : 140    13.5 : 49    11.5 : 1    14.5 : 1
+```
+
+**Une valeur employée 140 fois a été choisie.** Mon motif (« elle a été ajustée pour faire tenir
+quelque chose ») ne décrivait que les deux singletons.
+
+> *On ne compte pas une dette par la valeur qui choque, on la compte par ce qui n'a pas de nom.*
+
+Et en changeant la question — « combien de tailles ce site emploie-t-il, et combien ont un nom ? » —
+la vraie dette apparaît : **24 valeurs, 1 323 occurrences, aucune nommée.**
+
+## 2. Chercher la part qui se rembourse sans arbitrage
+
+Sur 1 323 occurrences, **513 valaient exactement un pas de l'échelle de Tailwind**. Les remplacer
+n'est pas une décision de design : c'est employer un jeton qui existait.
+
+> *Une valeur arbitraire qui vaut exactement un jeton n'est pas un choix, c'est un jeton qu'on n'a
+> pas employé.*
+
+**Technique de découpage, transposable** : devant une grosse dette, séparer
+① ce qui se corrige **par une propriété** (ici : l'égalité exacte à un jeton) de
+② ce qui demande un **arbitrage** (ici : les 808 valeurs sans équivalent).
+Faire ①, mesurer et nommer ②. *Un lot qui mesure une dette et en rembourse la part sans risque vaut
+mieux qu'un lot qui arbitre à la place de son propriétaire.*
+
+## 3. Une équivalence de taille ne se déduit pas, elle se mesure
+
+`text-xs` vaut `0.75rem`. **En pixels, cela dépend de la racine.** Avant de remplacer 513
+occurrences, j'ai mesuré dans le navigateur :
+
+```ts
+const racine = getComputedStyle(document.documentElement).fontSize;   // "16px"
+sonde.className = "text-xs";
+getComputedStyle(sonde).fontSize;                                      // "12px"
+```
+
+Le dépôt a d'ailleurs un `font-size: 10px !important` dans son CSS global (l'attribution Leaflet) :
+*la racine n'est jamais une évidence dans un projet réel.*
+
+## 4. L'empreinte : prouver qu'un refactor est neutre
+
+```ts
+const compte: Record<string, number> = {};
+for (const el of feuilles) compte[getComputedStyle(el).fontSize] ??= 0, compte[...]++;
+```
+
+Le **multiensemble des tailles rendues** par écran, relevé avant et après, puis `diff` :
+
+```
+IDENTIQUES — aucun pixel n'a bougé
+```
+
+**C'est la forme générale d'une preuve de neutralité** : au lieu de vérifier 516 remplacements un par
+un, on vérifie une **signature** du résultat. Transposable à un renommage de couleurs, à un
+remplacement d'espacements, à une migration de classes.
+
+## 5. Adopter une échelle casse les fiches qui lisent des littéraux
+
+```ts
+// ville-et-pays.spec.ts, D127
+const tailleDuPays = Number(/text-\[(\d+(?:\.\d+)?)px\]/.exec(CLASSE_DU_PAYS)?.[1]);
+```
+
+`CLASSE_DU_PAYS` est devenu `text-xs` : même pixel, et la fiche devient **aveugle** (NaN). Le remède
+est au bon endroit — le module expose `tailleEnPx(classes)` qui lit **les deux formes** :
+
+```ts
+for (const m of classes.matchAll(/(?<![\w:-])text-(?:\[(\d+(?:\.\d+)?)px\]|(xs|sm|base|lg|xl|…))(?![\w-])/g))
+  trouvee = m[1] !== undefined ? Number(m[1]) : PAS_DE_TAILWIND[m[2]];
+```
+
+> *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre.* Et la division du
+> travail est propre : la fiche métier accepte les deux formes, la garde d'échelle **interdit** le
+> littéral équivalent. Chacune dit une chose.
+
+C'est la neuvième occurrence de « on vise un usage, jamais une orthographe » dans ce dépôt — et la
+première où l'orthographe fautive était **celle que la fiche exigeait**.
+
+## Pour aller plus loin
+
+- **D298 → D311** pour la série du plancher, dont ce lot reprend l'architecture (module pur, carte
+  gelée asymétrique, balayage qui prouve qu'il voit).
+- **D306** pour la table de contrastes recalculée depuis Tailwind — même principe appliqué aux
+  couleurs.
+- Ce qui reste nommé : **808 occurrences sur 15 valeurs hors échelle**, dont `13 px` employé 401
+  fois. C'est un arbitrage de design, pas une mesure.

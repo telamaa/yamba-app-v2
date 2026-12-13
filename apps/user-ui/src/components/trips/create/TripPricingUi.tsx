@@ -133,7 +133,7 @@ export function InfoHint({ label, children }: { label: string; children: React.R
             id={id}
             role="tooltip"
             style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width }}
-            className="z-[500] block rounded-xl border border-slate-200 bg-white p-3 text-[12px] font-normal normal-case tracking-normal leading-relaxed text-slate-600 shadow-lg animate-[fadeSlide_0.15s_ease] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="z-[500] block rounded-xl border border-slate-200 bg-white p-3 text-xs font-normal normal-case tracking-normal leading-relaxed text-slate-600 shadow-lg animate-[fadeSlide_0.15s_ease] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
           >
             {children}
           </span>,
@@ -182,7 +182,7 @@ export function Accordion({
               </div>
             )}
           </div>
-          <span className="flex flex-shrink-0 items-center gap-1 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >
+          <span className="flex flex-shrink-0 items-center gap-1 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark" >
             {open ? "" : actionLabel}
             <ChevronDown
               size={16}
@@ -258,7 +258,7 @@ export function SliderField({
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
-          <span className="min-w-[34px] text-[12px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="min-w-[34px] text-xs font-semibold text-slate-500 dark:text-slate-400">
             {unit}
           </span>
         </div>
@@ -363,21 +363,21 @@ export function FairPriceGauge({
       <div className="mt-6 flex min-h-[28px] flex-wrap items-center gap-2">
         {verdict && (
           <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold ${verdictClass}`}
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${verdictClass}`}
             style={verdictBg ? { backgroundColor: verdictBg } : undefined}
           >
             {labels.zone}
           </span>
         )}
         {!suggestion.precise && (
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-[12px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {labels.estimate}
           </span>
         )}
       </div>
 
       {verdict && (
-        <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">{labels.advice}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{labels.advice}</p>
       )}
 
       {/* Le bouton disparaît quand il ne ferait RIEN : un bouton toujours
@@ -471,7 +471,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           <button
             type="button"
             onClick={() => onChangeAction({ ...condition, mode: "SURCHARGE" })}
-            className="ml-11 min-h-[36px] text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+            className="ml-11 min-h-[36px] text-xs font-medium text-mango-on-tint dark:text-mango-on-dark"
             
           >
             + {labels.addSurcharge}
@@ -568,14 +568,14 @@ export function BagFlatRateRow({
               onChangeAction(v === "" ? "" : Number(v));
             }}
             className={[
-              "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-[14px] font-semibold text-slate-900",
+              "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-sm font-semibold text-slate-900",
               "focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-800",
               error
                 ? "border-mango"
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
-          <span className="text-[12px] text-slate-500 dark:text-slate-400">€</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">€</span>
         </div>
       </div>
       <FieldError error={error} />
@@ -595,7 +595,7 @@ export function NetGainCard({ title, amount, sub }: { title: string; amount: num
           "linear-gradient(135deg, rgba(15,118,110,0.08) 0%, rgba(255,153,0,0.06) 100%)",
       }}
     >
-      <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{title}</span>
+      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</span>
       <span className="text-[22px] font-bold tabular-nums dark:text-teal-400" style={{ color: TEAL }}>
         {formatMoney(amount, tag)}
       </span>

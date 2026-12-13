@@ -151,7 +151,7 @@ export default function PickupPhotosGrid({
         })}
       </div>
       {!compact && (
-        <p className="mt-2.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">
+        <p className="mt-2.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
           {t("photos.hint")}
         </p>
       )}

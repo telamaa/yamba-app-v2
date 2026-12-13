@@ -77,7 +77,7 @@ export default function MeetingPoints({ trip, draft, setDraftAction, errors }: P
                 ))}
               </LocationList>
               {errors.pickupLocationId && (
-                <div className="mt-1 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+                <div className="mt-1 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
                   {errors.pickupLocationId}
                 </div>
               )}
@@ -109,7 +109,7 @@ export default function MeetingPoints({ trip, draft, setDraftAction, errors }: P
                 ))}
               </LocationList>
               {errors.deliveryLocationId && (
-                <div className="mt-1 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+                <div className="mt-1 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
                   {errors.deliveryLocationId}
                 </div>
               )}

@@ -76,7 +76,7 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
   return (
     <div className="px-4 py-5 md:px-0 md:py-0">
       <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">{t("step4.title")}</h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:mb-6 md:text-[14px]">{t("step4.subtitle")}</p>
+      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:mb-6 md:text-sm">{t("step4.subtitle")}</p>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         {intentError || elementError ? (

@@ -33,7 +33,7 @@ export default function PayoutBlockedBanner() {
         <AlertTriangle size={17} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-bold text-amber-950 dark:text-amber-100">{t("title", { amount, count: blocked.length })}</div>
+        <div className="text-sm font-bold text-amber-950 dark:text-amber-100">{t("title", { amount, count: blocked.length })}</div>
         <p className="mt-0.5 text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">{t("text")}</p>
       </div>
       <button

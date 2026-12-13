@@ -53,10 +53,10 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
             <PlaneLanding size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-semibold text-teal-950 dark:text-teal-100 sm:text-[15px]">
+            <div className="text-sm font-semibold text-teal-950 dark:text-teal-100 sm:text-[15px]">
               {t("banner.titleNoEvent")}
             </div>
-            <div className="mt-0.5 text-[12px] text-teal-800 dark:text-teal-300 sm:text-[13px]">
+            <div className="mt-0.5 text-xs text-teal-800 dark:text-teal-300 sm:text-[13px]">
               {t("banner.subtitleNoEvent", { recipientFirstName })}
             </div>
           </div>
@@ -119,13 +119,13 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("sidebar.parcelLabel")}
                 </h3>
-                <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
                   {t("sidebar.parcelSummary", {
                     category: tBooking("categories." + deal.parcel.category),
                     weight: formatNumber(deal.parcel.weightKg, locale),
                   })}
                 </div>
-                <p className="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
                   {deal.parcel.description}
                 </p>
                 {deal.pickup && deal.pickup.photos.length > 0 && (
@@ -149,12 +149,12 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
                   <span className="text-[13px] text-slate-700 dark:text-slate-300">
                     {t("sidebar.netLabel")}
                   </span>
-                  <span className="text-[20px] font-black tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">
                     {formatMoney(deal.earnings.netForCarrier, intlTagFor(locale))}
                   </span>
                 </div>
                 <div className="my-3 border-t border-slate-100 dark:border-slate-800" />
-                <div className="flex items-center justify-between text-[12px]">
+                <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-600 dark:text-slate-400">
                     {t("sidebar.paidAtLabel")}
                   </span>

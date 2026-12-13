@@ -65,7 +65,7 @@ export default function BookingStepperDesktop({
               aria-current={isActive ? "step" : undefined}
             >
               <span
-                className="flex h-7 w-7 items-center justify-center rounded-full border text-[12px] font-medium transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-full border text-xs font-medium transition-colors"
                 style={{
                   backgroundColor: isActive
                     ? MANGO.repos

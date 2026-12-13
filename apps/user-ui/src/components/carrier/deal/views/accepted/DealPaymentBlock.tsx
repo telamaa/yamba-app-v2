@@ -35,12 +35,12 @@ export default function DealPaymentBlock({
           <span className="text-[13px] text-slate-700 dark:text-slate-300">
             {t("payment.netLabel")}
           </span>
-          <span className="text-[18px] font-black tabular-nums text-emerald-700 dark:text-emerald-400">
+          <span className="text-lg font-black tabular-nums text-emerald-700 dark:text-emerald-400">
             {formatMoney(netForCarrier, intlTagFor(locale))}
           </span>
         </div>
         <div className="mt-2.5 border-t border-slate-200 pt-2.5 dark:border-slate-700">
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("payment.payoutAtLabel")}
             </span>
@@ -64,7 +64,7 @@ export default function DealPaymentBlock({
         <span className="text-[13px] text-slate-700 dark:text-slate-300">
           {t("payment.netLabel")}
         </span>
-        <span className="text-[20px] font-black tabular-nums text-emerald-700 dark:text-emerald-400">
+        <span className="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">
           {formatMoney(netForCarrier, intlTagFor(locale))}
         </span>
       </div>
@@ -72,7 +72,7 @@ export default function DealPaymentBlock({
       <div className="my-3 border-t border-slate-100 dark:border-slate-800" />
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("payment.payoutAtLabel")}
           </span>
@@ -80,7 +80,7 @@ export default function DealPaymentBlock({
             {t("payment.payoutAtValue", { days: payoutDelayDays })}
           </span>
         </div>
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("payment.payoutViaLabel")}
           </span>

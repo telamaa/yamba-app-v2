@@ -214,14 +214,14 @@ export default function TripPublicPreview({
             />
           ) : (
             <span
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-medium text-white"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
               style={{ backgroundColor: MANGO.repos }}
             >
               {initials}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-medium text-slate-900 dark:text-white">
+            <div className="truncate text-sm font-medium text-slate-900 dark:text-white">
               {route}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">

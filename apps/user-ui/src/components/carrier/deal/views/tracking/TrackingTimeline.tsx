@@ -154,7 +154,7 @@ export default function TrackingTimeline({
 
               {/* Dot */}
               <span
-                className={`relative z-10 flex h-[27px] w-[27px] flex-shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
+                className={`relative z-10 flex h-[27px] w-[27px] flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                   step.state === "done"
                     ? "bg-emerald-700 text-white dark:bg-emerald-600"
                     : step.state === "active"
@@ -175,7 +175,7 @@ export default function TrackingTimeline({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`font-semibold ${
-                      compact ? "text-[13.5px]" : "text-[14px]"
+                      compact ? "text-[13.5px]" : "text-sm"
                     } ${
                       step.state === "upcoming"
                         ? "text-slate-500 dark:text-slate-400"
@@ -193,7 +193,7 @@ export default function TrackingTimeline({
                 {step.sub && (
                   <div
                     className={`mt-0.5 leading-snug ${
-                      compact ? "text-xs" : "text-[12px]"
+                      compact ? "text-xs" : "text-xs"
                     } ${
                       step.state === "done"
                         ? "text-emerald-700 dark:text-emerald-400"

@@ -37,7 +37,7 @@ export default function BookingTripSidebar({ booking }: Props) {
         {t("trip.title")}
       </h3>
 
-      <div className="mb-3 flex items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-white">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
         <Plane size={14} aria-hidden="true" />
         <span>
           {t("trip.route", {
@@ -48,7 +48,7 @@ export default function BookingTripSidebar({ booking }: Props) {
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("trip.departureLabel")}
           </span>
@@ -57,7 +57,7 @@ export default function BookingTripSidebar({ booking }: Props) {
           </span>
         </div>
         {arrivalDate && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("trip.arrivalLabel")}
             </span>
@@ -67,7 +67,7 @@ export default function BookingTripSidebar({ booking }: Props) {
           </div>
         )}
         {isExtendedInsurance && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               Assurance
             </span>

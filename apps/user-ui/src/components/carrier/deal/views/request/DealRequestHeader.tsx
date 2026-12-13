@@ -28,7 +28,7 @@ export default function DealRequestHeader({
         <ArrowLeft size={18} />
       </IconButton>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[14px] font-medium">{t("title")}</div>
+        <div className="truncate text-sm font-medium">{t("title")}</div>
         <div className="text-xs text-slate-500 dark:text-slate-400">
           {t("receivedAgo", { time: receivedAgo })}
         </div>

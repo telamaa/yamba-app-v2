@@ -18,7 +18,7 @@ export default async function LocaleNotFound() {
         <SearchX size={24} aria-hidden />
       </div>
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("title")}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">{t("message")}</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t("message")}</p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Link href="/search" className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover">
           <Compass size={14} aria-hidden />

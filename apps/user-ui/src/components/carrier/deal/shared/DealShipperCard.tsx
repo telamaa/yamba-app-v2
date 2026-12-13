@@ -46,7 +46,7 @@ export default function DealShipperCard({
       <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
         <div className="flex items-center gap-3">
           <div
-            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full text-[14px] font-medium text-white"
+            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium text-white"
             style={{ background: DEGRADE_DE_L_AVATAR }}
           >
             {initials}
@@ -54,7 +54,7 @@ export default function DealShipperCard({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[14px] font-medium text-slate-900 dark:text-white md:text-[15px]">
+              <span className="text-sm font-medium text-slate-900 dark:text-white md:text-[15px]">
                 {shipper.firstName} {shipper.lastInitial}.
               </span>
               {shipper.isVerified && (
@@ -65,7 +65,7 @@ export default function DealShipperCard({
               )}
             </div>
             {(hasStats || (showMemberSince && memberSinceLabel)) && (
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 md:text-[12px]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 md:text-xs">
                 {shipper.rating != null && (
                   <span className="flex items-center gap-1">
                     <Star size={11} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
@@ -92,7 +92,7 @@ export default function DealShipperCard({
             <button
               type="button"
               onClick={onViewProfileAction}
-              className="flex items-center gap-0.5 text-[12px] font-medium text-[#185FA5] hover:underline dark:text-blue-400"
+              className="flex items-center gap-0.5 text-xs font-medium text-[#185FA5] hover:underline dark:text-blue-400"
             >
               <span>{t("shipperCard.viewProfile")}</span>
               <ChevronRight size={13} />

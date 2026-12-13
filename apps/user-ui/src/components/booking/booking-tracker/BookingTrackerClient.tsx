@@ -170,7 +170,7 @@ function BookingTrackerError({ onBackAction }: { onBackAction: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 dark:bg-slate-950">
       <div className="max-w-sm text-center">
-        <p className="text-[14px] text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           {t("error.notFound")}
         </p>
         <button

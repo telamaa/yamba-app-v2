@@ -189,7 +189,6 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/carrier/deal/shared/DealShipperCard.tsx": 1,
   "components/carrier/deal/shared/DealStepper.tsx": 1,
   "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupDeclaredCard.tsx": 1,
   "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 1,
   "components/carrier/deal/views/settled/DealSettledView.tsx": 1,
   "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 1,
@@ -226,8 +225,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 74;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 44;
+const TOTAL_AU_12_12 = 73;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 43;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   /**

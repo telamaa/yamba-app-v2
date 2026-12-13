@@ -102,7 +102,7 @@ export default function DealStepper({
                   ) : (
                     <span
                       className={`font-semibold ${
-                        compact ? "text-xs" : "text-[12px]"
+                        compact ? "text-xs" : "text-xs"
                       }`}
                     >
                       {stepNumber}

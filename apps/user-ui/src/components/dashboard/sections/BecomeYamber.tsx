@@ -142,7 +142,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
               <div className="flex items-start gap-3">
                 <CreditCard size={20} className="mt-0.5 flex-shrink-0 text-amber-700" />
                 <div className="flex-1">
-                  <p className="text-[14px] font-medium text-amber-800 dark:text-amber-300">
+                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                     {isFr
                       ? "Configure Stripe pour recevoir tes paiements"
                       : "Configure Stripe to receive payments"}

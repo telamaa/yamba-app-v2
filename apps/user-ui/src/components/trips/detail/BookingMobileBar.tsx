@@ -78,14 +78,14 @@ export default function BookingMobileBar({ trip }: Props) {
              Le détail des conséquences reste sur la page du membre — une barre
              de 56 px n'est pas l'endroit pour six lignes. */
           <div className="flex-1 text-right">
-            <p className="flex items-center justify-end gap-1.5 text-[12px] font-semibold text-red-700 dark:text-red-300">
+            <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-red-700 dark:text-red-300">
               <Ban size={12} />
               {tBlocage("etatBloque")}
             </p>
             {trip.tripper.publicSlug && (
               <Link
                 href={`/u/${trip.tripper.publicSlug}`}
-                className="text-[12px] font-semibold text-teal-700 dark:text-teal-400"
+                className="text-xs font-semibold text-teal-700 dark:text-teal-400"
               >
                 {tBlocage("debloquer")}
               </Link>

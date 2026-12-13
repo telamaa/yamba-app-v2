@@ -34,7 +34,7 @@ export default function DealAcceptTip({ shipperFirstName, compact = false }: Pro
         <div className="flex items-start gap-2.5">
           <Info size={14} className="mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400" />
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-blue-900 dark:text-blue-200">
+            <div className="text-xs font-semibold text-blue-900 dark:text-blue-200">
               {t("acceptTip.titleShort")}
             </div>
             <ul className="mt-1.5 space-y-1">

@@ -2898,6 +2898,58 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > conserver les offsets**, donc imprimait un contexte faux. *Un script jetable mérite les mêmes
 > règles qu'un script gardé — parce que c'est lui qui vous dit où regarder.*
 
+## R40 — L'échelle des tailles de texte (13/12/2026, D312)
+
+> **Demande de l'utilisateur, 13/12/2026** : « enchaîne sur les demi-unités » — la dette nommée par
+> D304 et entamée par R38.7.
+
+- R40.1 🔵 **ET LA DETTE ÉTAIT MAL NOMMÉE, PAR MOI.** D304 l'avait inscrite comme « 204 tailles à la
+  demi-unité », avec ce motif : *« une taille à la demi-unité n'a pas été choisie, elle a été
+  ajustée pour faire tenir quelque chose »*. **Mesuré : c'est faux pour 189 des 191.**
+  `text-[12.5px]` est employé **140 fois**, `text-[13.5px]` **49 fois** — *une valeur employée 140
+  fois n'est pas un ajustement, c'est une convention que personne n'a nommée.* Le motif ne vaut que
+  pour les **deux** singletons (`11.5`, `14.5`), et là il est juste.
+> **LE VRAI CONSTAT : LE SITE N'A PAS D'ÉCHELLE.** **24 tailles distinctes en dur, 1 323
+> occurrences**, l'échelle de Tailwind contournée presque partout. *On ne compte pas une dette par la
+> valeur qui choque, on la compte par ce qui n'a pas de nom.*
+>
+> **ET 513 DE CES 1 323 SONT EXACTEMENT L'ÉCHELLE DE TAILWIND** : `12px` ×302, `14px` ×163, `16px`
+> ×21, `18px` ×10, `20px` ×11, `24px` ×2, `30px` ×4. **Vérifié dans le navigateur** — racine 16 px,
+> `text-xs` = 12 px, `sm` 14, `base` 16, `lg` 18, `xl` 20, `2xl` 24, `3xl` 30. Les remplacer est un
+> **changement nul à l'œil**. *Une valeur arbitraire qui vaut exactement un jeton n'est pas un choix,
+> c'est un jeton qu'on n'a pas employé.*
+>
+> **CE QUI RESTE EST UNE QUESTION D'ARBITRAGE** : les **810** autres n'ont aucun équivalent — `13`
+> (**401 !**), `12.5` (140), `15` (86), `13.5` (49), `11` (34), `10` (39), `17`, `19`, `22`, `26`,
+> `28`, `32`, `38`, `44`, `52`. Réduire cette liste change l'apparence du produit sur un millier
+> d'emplacements : **ce lot ne le fait pas**, il la nomme et la compte. *Un lot qui mesure une dette
+> et en rembourse la part sans risque vaut mieux qu'un lot qui arbitre à la place de son
+> propriétaire.*
+>
+> **FAIT (PR #667)** — **516 occurrences** passées au jeton dans **183 fichiers**, les deux
+> singletons rangés. Les tailles en dur passent de **1 323 à 808**, de **24 à 15** valeurs.
+>
+> **ET LA PREUVE QUE RIEN N'A BOUGÉ : L'EMPREINTE DES TAILLES.** Pour chaque écran, le
+> **multiensemble des `font-size` réellement rendus**, relevé avant et après sur 4 écrans × 2
+> largeurs : **identiques**. *Une équivalence annoncée se prouve dans le rendu, pas dans la table* —
+> et c'est la forme générale d'une preuve de neutralité : au lieu de vérifier 516 remplacements un
+> par un, on vérifie une **signature** du résultat.
+>
+> **ET L'ADOPTION DE L'ÉCHELLE A CASSÉ UNE FICHE — la bonne leçon du lot.** `ville-et-pays.spec.ts`
+> (D127) comparait la taille du pays à celle de la ville en lisant `text-[Npx]` ; `CLASSE_DU_PAYS`
+> est devenu `text-xs` (même pixel) et la fiche est devenue **aveugle**. Le module expose désormais
+> `tailleEnPx(classes)`, qui lit **les deux formes**. *Une garde qui ne comprend qu'une écriture
+> punit celui qui adopte l'autre* — neuvième occurrence de « on vise un usage, jamais une
+> orthographe », et la première où l'orthographe fautive était **celle que la fiche exigeait**.
+
+- R40.2 **LES 808 OCCURRENCES HORS ÉCHELLE — arbitrage de design.** `13 px` **401 fois**, `12,5`
+  140, `15` 86, `13,5` 49, `10` 39, `11` 34, puis neuf valeurs rares (`17`, `19`, `22`, `26`, `28`,
+  `32`, `38`, `44`, `52`). Les réduire change l'apparence du produit sur un millier d'emplacements :
+  **la décision t'appartient**, avec les chiffres en main. Le recensement est gelé et **ne peut que
+  décroître** (`lib/texte/echelle-des-tailles.ts`).
+
+
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

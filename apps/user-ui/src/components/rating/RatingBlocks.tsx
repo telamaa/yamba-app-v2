@@ -74,7 +74,7 @@ export function RatingBanner({
         <div
           className={
             "font-semibold text-amber-950 dark:text-amber-100 " +
-            (variant === "inset" ? "text-[14px] sm:text-[15px]" : "text-[13px]")
+            (variant === "inset" ? "text-sm sm:text-[15px]" : "text-[13px]")
           }
         >
           {title}
@@ -83,7 +83,7 @@ export function RatingBanner({
           className={
             "text-amber-800 dark:text-amber-300 " +
             (variant === "inset"
-              ? "mt-0.5 text-[12px] sm:text-[13px]"
+              ? "mt-0.5 text-xs sm:text-[13px]"
               : "text-xs")
           }
         >
@@ -114,7 +114,7 @@ export function RatingPersonCard({
 
   const avatarSize = compact
     ? "h-14 w-14 text-[17px]"
-    : "h-16 w-16 text-[20px]";
+    : "h-16 w-16 text-xl";
 
   return (
     <section
@@ -136,7 +136,7 @@ export function RatingPersonCard({
       <div
         className={
           "font-semibold text-slate-900 dark:text-white " +
-          (compact ? "text-[15px]" : "text-[16px]")
+          (compact ? "text-[15px]" : "text-base")
         }
       >
         {person.firstName} {person.lastInitial}.
@@ -208,16 +208,16 @@ export function RatingPersonDealCard({ context }: { context: RatingContext }) {
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
       <div className="flex flex-col items-center gap-2 text-center">
         <div
-          className="flex h-16 w-16 items-center justify-center rounded-full text-[20px] font-semibold text-white"
+          className="flex h-16 w-16 items-center justify-center rounded-full text-xl font-semibold text-white"
           style={{ background: gradient }}
           aria-hidden="true"
         >
           {initials}
         </div>
-        <div className="text-[16px] font-semibold text-slate-900 dark:text-white">
+        <div className="text-base font-semibold text-slate-900 dark:text-white">
           {person.firstName} {person.lastInitial}.
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {isCarrier ? t("person.roleCARRIER") : t("person.roleSHIPPER")}
           </span>
@@ -266,7 +266,7 @@ export function RatingPublishCard({
         {t("sidebar.publishLabel")}
       </h3>
 
-      <div className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+      <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         <Eye
           size={14}
           className="mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400"

@@ -30,10 +30,10 @@ export function DisputedBanner({ booking, compact = false }: { booking: Booking;
         <ShieldAlert size={compact ? 15 : 18} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-[14px] sm:text-[15px]"}`}>
+        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           {t("banner.title", { ticket: booking.disputeTicket ?? booking.dispute?.ticketNumber ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"}`}>
           {date ? t("banner.openedAt", { date }) : t("banner.openedNoDate")}
         </div>
       </div>
@@ -120,7 +120,7 @@ export function DisputeProcessCard({ booking, compact = false }: { booking: Book
     <section className={`rounded-2xl border border-blue-200 bg-blue-50 dark:border-blue-900/40 dark:bg-blue-950/25 ${compact ? "p-4" : "p-5"}`}>
       <h3 className="text-[13.5px] font-bold text-blue-950 dark:text-blue-100">{t("disputed.process.title")}</h3>
       {/* C-PR2 (D55) — la version du Voyageur : reçue ou attendue (jamais son contenu). */}
-      <p className="mt-1.5 text-[12px] font-semibold text-blue-900 dark:text-blue-200">
+      <p className="mt-1.5 text-xs font-semibold text-blue-900 dark:text-blue-200">
         {booking.dispute?.carrierRespondedAt ? t("disputed.carrierSide.received", { carrierFirstName }) : t("disputed.carrierSide.pending", { carrierFirstName })}
       </p>
       <ol className="mt-2.5 space-y-2">
@@ -150,7 +150,7 @@ export function DisputeSupportCard({ booking, compact = false }: { booking: Book
     <section className={`rounded-2xl border border-slate-200 bg-slate-50 text-center dark:border-slate-800 dark:bg-slate-900 ${compact ? "p-4" : "p-5"}`}>
       <LifeBuoy size={18} className="mx-auto text-slate-500 dark:text-slate-400" aria-hidden="true" />
       <h3 className="mt-2 text-[13.5px] font-bold text-slate-900 dark:text-white">{t("support.title")}</h3>
-      <p className="mx-auto mt-1 max-w-xs text-[12px] leading-snug text-slate-600 dark:text-slate-400">
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-snug text-slate-600 dark:text-slate-400">
         {t("support.text", { ticket })}
       </p>
       <a
@@ -172,10 +172,10 @@ export function DisputedPaymentCard({ booking, compact = false }: { booking: Boo
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("payment.title")}</h3>
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] text-slate-700 dark:text-slate-300">{t("payment.debitedLabel")}</span>
-        <span className="text-[20px] font-black tabular-nums text-slate-900 dark:text-white">{total}</span>
+        <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{total}</span>
       </div>
       <div className="my-3 border-t border-slate-100 dark:border-slate-800" />
-      <div className="flex items-center justify-between text-[12px]">
+      <div className="flex items-center justify-between text-xs">
         <span className="text-slate-600 dark:text-slate-400">{t("delivered.payment.stateLabel")}</span>
         <span className="font-semibold text-slate-700 dark:text-slate-300">{t("disputed.payment.stateFrozen")}</span>
       </div>

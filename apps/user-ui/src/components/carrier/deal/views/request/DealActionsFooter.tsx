@@ -55,7 +55,7 @@ export default function DealActionsFooter({
             type="button"
             onClick={onDeclineAction}
             disabled={isSubmitting}
-            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-3 text-[14px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {t("actions.decline")}
           </button>
@@ -63,7 +63,7 @@ export default function DealActionsFooter({
             type="button"
             onClick={onAcceptAction}
             disabled={isSubmitting}
-            className="flex-[1.5] rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
+            className="flex-[1.5] rounded-full bg-mango px-4 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
           >
             {isSubmitting ? t("accept.submitting") : t("actions.acceptConfirm")}
           </button>
@@ -79,7 +79,7 @@ export default function DealActionsFooter({
         type="button"
         onClick={onAcceptAction}
         disabled={isSubmitting}
-        className="w-full rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
+        className="w-full rounded-full bg-mango px-4 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
       >
         {isSubmitting ? t("accept.submitting") : t("actions.acceptConfirm")}
       </button>

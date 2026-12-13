@@ -92,7 +92,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-slate-900 dark:text-white">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
             <span className="truncate">
               {trip.originCity}
               {trip.originDetail ? " (" + trip.originDetail + ")" : ""}
@@ -114,7 +114,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
         {/* KPIs */}
         <div className="hidden flex-shrink-0 items-center gap-5 sm:flex">
           <div className="text-right">
-            <div className="text-[14px] font-medium text-slate-900 dark:text-white">
+            <div className="text-sm font-medium text-slate-900 dark:text-white">
               {engagedCount}
               {pendingCount > 0 && (
                 <span className="ml-1 text-amber-600 dark:text-amber-400">
@@ -133,7 +133,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
           <div className="text-right">
             <div
               className={
-                "text-[14px] font-medium " +
+                "text-sm font-medium " +
                 (earnings > 0
                   ? "text-emerald-700 dark:text-emerald-300"
                   : "text-slate-500 dark:text-slate-400")

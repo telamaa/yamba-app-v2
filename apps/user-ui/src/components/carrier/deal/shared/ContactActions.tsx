@@ -55,7 +55,7 @@ export default function ContactActions({
         onClick={onMessageAction}
         disabled={disabled}
         aria-label={`${messageLabel} ${contactFirstName}`}
-        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:text-[14px] ${primaryClass}`}
+        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:text-sm ${primaryClass}`}
       >
         <MessageSquare size={14} aria-hidden="true" />
         <span>{messageLabel}</span>
@@ -65,7 +65,7 @@ export default function ContactActions({
         onClick={onCallAction}
         disabled={disabled}
         aria-label={`${callLabel} ${contactFirstName}`}
-        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:text-[14px] ${secondaryClass}`}
+        className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:text-sm ${secondaryClass}`}
       >
         <Phone size={14} aria-hidden="true" />
         <span>{callLabel}</span>

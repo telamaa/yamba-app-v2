@@ -278,7 +278,7 @@ export default function TripDocumentsManager({
           {isUploading ? (
             <>
               <Loader2 size={16} className="animate-spin text-mango-deep" />
-              <p className="mt-1.5 text-[12px] font-medium text-slate-700 dark:text-slate-300">
+              <p className="mt-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                 {progress}%
               </p>
               <div className="mt-1.5 h-1 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -288,7 +288,7 @@ export default function TripDocumentsManager({
           ) : (
             <>
               <Upload size={16} className="text-slate-500 dark:text-slate-400" />
-              <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                 {isFr ? "Ajouter un billet ou justificatif" : "Add a ticket or proof"}
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -359,7 +359,7 @@ export default function TripDocumentsManager({
                     className="block max-w-full text-left"
                   >
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[12px] font-medium text-slate-900 hover:text-mango dark:text-white">
+                      <p className="truncate text-xs font-medium text-slate-900 hover:text-mango dark:text-white">
                         {doc.originalName ?? "Document"}
                       </p>
                       {status === "VERIFIED" && (
@@ -421,7 +421,7 @@ export default function TripDocumentsManager({
         </div>
       ) : (
         !canAddMore && (
-          <p className="text-[12px] text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {isFr ? "Aucun document" : "No documents"}
           </p>
         )

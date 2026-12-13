@@ -53,7 +53,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-[13.5px] font-bold text-slate-900 dark:text-white">{t("photos.title")}</h3>
-          <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
             {compact ? t("photos.subShort") : t("photos.sub")}
           </p>
         </div>
@@ -108,7 +108,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
           );
         })}
       </div>
-      <p className={`mt-2.5 leading-snug text-slate-500 dark:text-slate-400 ${compact ? "text-xs" : "text-[12px]"}`}>
+      <p className={`mt-2.5 leading-snug text-slate-500 dark:text-slate-400 ${compact ? "text-xs" : "text-xs"}`}>
         {t("photos.hint", { max: DELIVERY_PHOTOS_MAX })}
       </p>
     </section>

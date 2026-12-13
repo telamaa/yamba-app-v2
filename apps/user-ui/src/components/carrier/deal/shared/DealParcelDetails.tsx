@@ -57,7 +57,7 @@ export default function DealParcelDetails({
           <div className="mb-1 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t("parcelDetails.descriptionLabel")}
           </div>
-          <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300 md:text-[14px]">
+          <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300 md:text-sm">
             {description}
           </p>
         </div>
@@ -72,7 +72,7 @@ function Field({ label, value }: { label: string; value: string }) {
       <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 md:text-xs">
         {label}
       </div>
-      <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white md:text-[15px]">
+      <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white md:text-[15px]">
         {value}
       </div>
     </div>

@@ -97,7 +97,7 @@ export default function DealCarrierCharter({
       </label>
 
       {hasError && errorMessage && (
-        <div className="mt-2.5 flex items-center gap-1.5 text-[12px] text-red-700 dark:text-red-400">
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400">
           <AlertTriangle size={12} />
           <span>{errorMessage}</span>
         </div>

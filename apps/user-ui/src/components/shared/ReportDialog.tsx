@@ -83,7 +83,7 @@ export default function ReportDialog({
         {state.done ? (
           <>
             <p className="mt-3 text-[13px] text-emerald-700 dark:text-emerald-300">{t("done")}</p>
-            <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">{t("doneHint")}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("doneHint")}</p>
             {/* D245 — un membre se bloque, une annonce non. */}
             {target.type === "USER" && onAlsoBlockAction && (
               <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
@@ -94,7 +94,7 @@ export default function ReportDialog({
                 >
                   {tBlocage("signalerEtBloquer")}
                 </button>
-                <p className="mt-1 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {tBlocage("signalerEtBloquerAide")}
                 </p>
               </div>
@@ -106,7 +106,7 @@ export default function ReportDialog({
         ) : (
           <>
             <p className="mt-3 text-[12.5px] text-slate-500 dark:text-slate-400">{t("intro")}</p>
-            <label className="mt-3 block text-[12px] text-slate-600 dark:text-slate-300">
+            <label className="mt-3 block text-xs text-slate-600 dark:text-slate-300">
               {t("reason")}
               <select value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900">
                 {reasons.map((r) => (
@@ -116,7 +116,7 @@ export default function ReportDialog({
                 ))}
               </select>
             </label>
-            <label className="mt-2 block text-[12px] text-slate-600 dark:text-slate-300">
+            <label className="mt-2 block text-xs text-slate-600 dark:text-slate-300">
               {t("details")}
               <textarea value={details} onChange={(e) => setDetails(e.target.value.slice(0, 500))} rows={2} placeholder={t("detailsPlaceholder")} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900" />
             </label>

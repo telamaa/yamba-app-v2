@@ -63,7 +63,7 @@ export default function DealExpiryBanner({
         role={isUrgent ? "alert" : undefined}
       >
         <Clock size={14} className={`flex-shrink-0 ${styles.icon}`} />
-        <span className={`text-[12px] font-medium ${styles.label}`}>{label}</span>
+        <span className={`text-xs font-medium ${styles.label}`}>{label}</span>
         {!isExpired && (
           <span className={`text-[13px] font-bold tabular-nums ${styles.time}`}>
             {timeText}
@@ -79,7 +79,7 @@ export default function DealExpiryBanner({
       role={isUrgent ? "alert" : undefined}
     >
       <Clock size={13} className={`flex-shrink-0 ${styles.icon}`} />
-      <span className={`text-[12px] font-medium ${styles.label}`}>{label}</span>
+      <span className={`text-xs font-medium ${styles.label}`}>{label}</span>
       {!isExpired && (
         <span className={`text-[13px] font-bold tabular-nums ${styles.time}`}>
           {timeText}

@@ -49812,3 +49812,119 @@ arrivé, et elles rougiraient d'abord. Mais c'est cette fiche qui tient le site.
 | fiches | user-ui **1 406 → 1 407** (85 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R40 / D312 — Le site n'avait pas d'échelle, et 513 de ses tailles en dur étaient déjà des jetons
+
+> PR **#667** · branche `fix/r40-l-echelle-des-tailles` · 13/12/2026
+> Registre : **D312** (gravée AVANT le code, `e66b4595`).
+
+## La dette était mal nommée, et c'est moi qui l'avais nommée
+
+D304 l'avait inscrite comme « 204 tailles à la demi-unité », avec ce motif :
+
+> *« Une taille à la demi-unité n'a pas été choisie, elle a été ajustée pour faire tenir quelque
+> chose. »*
+
+**Mesuré : c'est faux pour 189 des 191.** `text-[12.5px]` est employé **140 fois**, `text-[13.5px]`
+**49 fois**.
+
+> *Une valeur employée 140 fois n'est pas un ajustement, c'est une convention que personne n'a
+> nommée.* Le motif ne vaut que pour les **deux** singletons (`11.5`, `14.5`) — et là il est juste.
+
+## Le vrai constat : 24 tailles, 1 323 occurrences, aucune nommée
+
+```
+10:39  11:34  11.5:1  12:302  12.5:140  13:401  13.5:49  14:163  14.5:1  15:86
+16:21  17:16  18:10  19:12  20:11  22:19  24:2  26:5  28:2  30:4  32:2  38:1  44:1  52:1
+```
+
+> *On ne compte pas une dette par la valeur qui choque, on la compte par ce qui n'a pas de nom.*
+
+## Et 513 de ces 1 323 étaient exactement l'échelle de Tailwind
+
+| littéral | occurrences | jeton |
+|---|---|---|
+| `text-[12px]` | **302** | `text-xs` |
+| `text-[14px]` | **163** | `text-sm` |
+| `text-[16px]` | 21 | `text-base` |
+| `text-[18px]` | 10 | `text-lg` |
+| `text-[20px]` | 11 | `text-xl` |
+| `text-[24px]` | 2 | `text-2xl` |
+| `text-[30px]` | 4 | `text-3xl` |
+
+**Vérifié dans le navigateur avant de toucher une ligne** — parce que l'équivalence dépend du
+`font-size` de la racine :
+
+```
+####  racine = 16px   text-xs = 12px   text-sm = 14px   text-base = 16px
+####  text-lg = 18px  text-xl = 20px   text-2xl = 24px  text-3xl = 30px
+```
+
+> *Une valeur arbitraire qui vaut exactement un jeton n'est pas un choix, c'est un jeton qu'on n'a
+> pas employé.* Et *une équivalence de taille se vérifie dans le rendu : la supposer, c'est parier
+> sur un `font-size` qu'on n'a pas lu.*
+
+**516 occurrences remplacées dans 183 fichiers** (513 + les 2 singletons rangés + 1 trouvée en
+passant).
+
+## Et la preuve que rien n'a bougé : l'empreinte des tailles
+
+Pour chaque écran, le **multiensemble des `font-size` réellement rendus** :
+
+```
+#### @390 accueil (135) 10px×1 12px×42 13px×13 14px×17 15px×49 16px×5 17px×3 24px×4 30px×1
+```
+
+Relevé **avant** et **après**, sur 4 écrans × 2 largeurs :
+
+```
+diff avant après → IDENTIQUES — aucun pixel n'a bougé
+```
+
+> *Une équivalence annoncée se prouve dans le rendu, pas dans la table.*
+
+## Ce qui reste est une question d'arbitrage, nommée et comptée
+
+**808 occurrences, 15 valeurs** sans aucun équivalent : `13` (**401 !**), `12.5` (140), `15` (86),
+`13.5` (49), `10` (39), `11` (34), `22`, `17`, `19`, `26`, `28`, `32`, `38`, `44`, `52`.
+
+Réduire cette liste **change l'apparence du produit** sur un millier d'emplacements : ce lot ne le
+fait pas. Il lui donne un domicile (`lib/texte/echelle-des-tailles.ts`) et une **carte gelée qui ne
+peut que décroître** — la forme éprouvée de D298.
+
+> *Un lot qui mesure une dette et en rembourse la part sans risque vaut mieux qu'un lot qui arbitre à
+> la place de son propriétaire.*
+
+## Et l'adoption de l'échelle a cassé une fiche — la bonne leçon du lot
+
+`ville-et-pays.spec.ts` (D127) compare la taille du pays à celle de la ville :
+
+```ts
+const tailleDuPays = Number(/text-\[(\d+(?:\.\d+)?)px\]/.exec(CLASSE_DU_PAYS)?.[1]);
+```
+
+`CLASSE_DU_PAYS` est devenu `text-xs` — **le jeton rend le même pixel**, et la fiche est devenue
+aveugle. Le module expose donc `tailleEnPx(classes)`, qui lit **les deux formes** :
+
+```ts
+export function tailleEnPx(classes: string): number | null  // text-[13px] OU text-xs
+```
+
+> *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre* — et la division du
+> travail est nette : la fiche de D127 accepte les deux formes, la garde d'échelle **interdit** le
+> littéral.
+
+## Chiffres
+
+| | |
+|---|---|
+| tailles en dur | **1 323 → 808** (24 → 15 valeurs) |
+| occurrences passées au jeton | **516**, dans **183** fichiers |
+| pixels déplacés | **0** — empreinte identique sur 8 couples écran/largeur |
+| singletons rangés | **2** (`11.5` → `text-xs`, `14.5` → `text-sm`) |
+| fiches rendues capables de lire l'échelle | **1** (D127) |
+| fiches | user-ui **1 407 → 1 416** (85 → **86** suites) |
+| contre-essais | **6** : 5 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

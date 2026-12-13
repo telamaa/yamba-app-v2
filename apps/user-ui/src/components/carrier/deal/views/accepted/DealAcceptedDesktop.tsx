@@ -115,7 +115,7 @@ export default function DealAcceptedDesktop({ deal, onCloseAction }: Props) {
                 {/* ANO-WEB-70 : même bouton mort côté Voyageur — vers « Mes trajets ». */}
                 <Link
                   href="/dashboard/trips"
-                  className="text-[12px] font-semibold text-[#185FA5] hover:text-[#0C447C] dark:text-blue-400 dark:hover:text-blue-300"
+                  className="text-xs font-semibold text-[#185FA5] hover:text-[#0C447C] dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   {t("dashboardLink")}
                 </Link>

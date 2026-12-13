@@ -143,7 +143,7 @@ export default function BlockedMembersList() {
                 poser. Elle rend "" sur une date illisible (A224 lot 4), donc
                 la ligne DISPARAÎT au lieu d'écrire « undefined NaN ». */}
             {formatShortDate(member.createdAt, locale) && (
-              <p className="text-[12px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t("liste.bloqueLe", { date: formatShortDate(member.createdAt, locale) })}
               </p>
             )}
@@ -153,7 +153,7 @@ export default function BlockedMembersList() {
             onClick={() => void unblock(member.userSlug)}
             aria-busy={busySlug === member.userSlug}
             disabled={busySlug !== null}
-            className="shrink-0 rounded-full border border-slate-300 px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="shrink-0 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
           >
             {busySlug === member.userSlug ? t("enCours") : t("debloquer")}
           </button>

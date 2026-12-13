@@ -47,7 +47,7 @@ export default function StepRecipient({
       <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">
         {t("step2.title")}
       </h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-[14px] md:mb-6">
+      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
         {t("step2.subtitle")}
       </p>
 

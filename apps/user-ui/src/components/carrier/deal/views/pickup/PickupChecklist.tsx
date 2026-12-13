@@ -108,7 +108,7 @@ export default function PickupChecklist({
                 </span>
                 <span
                   className={`leading-relaxed ${
-                    compact ? "text-[13px]" : "text-[13px] sm:text-[14px]"
+                    compact ? "text-[13px]" : "text-[13px] sm:text-sm"
                   } ${
                     isChecked
                       ? "text-emerald-950 dark:text-emerald-100"
@@ -125,7 +125,7 @@ export default function PickupChecklist({
                   responsabilité. La liste vient de sa source, et elle est la
                   même sur les deux fronts. */}
               {id === "NO_FORBIDDEN" && (
-                <p className="mt-1 pl-[2.25rem] text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="mt-1 pl-[2.25rem] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {ligneDesInterdits(tInterdits)}
                 </p>
               )}

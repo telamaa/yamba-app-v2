@@ -42,7 +42,7 @@ export default function MessagesPreview() {
             className="mb-1.5 flex items-center gap-3 rounded-lg bg-white px-4 py-3 transition-colors hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800/60"
           >
             <div
-              className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full text-[12px] font-bold text-white"
+              className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full text-xs font-bold text-white"
               style={{ backgroundColor: conv.bg }}
             >
               {conv.initials}

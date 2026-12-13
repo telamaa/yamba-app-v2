@@ -20473,3 +20473,50 @@ savoir où elle s'arrête — et le prouver, plutôt que de l'annoncer.
 | 3 | n'importe quel écran du site | tout texte ≥ 12 px, hors pastilles et deux exceptions |
 | 4 | les pastilles d'état, partout | **inchangées**, et jamais sous 10 px |
 | 5 | le parcours Voyageur, variante compacte | le libellé d'étape reste à 10 px — **exception mesurée** |
+
+---
+
+# R40 / D312 — Les tailles de texte du site ont une échelle, et elle a un domicile
+
+> PR **#667** · 13/12/2026 · registre **D312**
+
+## Le besoin
+
+Le site écrivait ses tailles de texte **en dur**, 1 323 fois, sur **24 valeurs différentes** — sans
+jamais employer l'échelle que son outil de style fournit déjà. Conséquence pratique : deux écrans
+voisins pouvaient porter 12, 12,5 et 13 px pour le même rôle, et personne ne pouvait dire lequel
+était juste.
+
+## Les règles
+
+- **RG-312.1** — **Une taille qui vaut exactement un pas de l'échelle s'écrit avec son jeton.**
+  `text-xs` et non `text-[12px]`.
+- **RG-312.2** — **L'équivalence se vérifie dans le rendu**, parce qu'elle dépend de la taille de
+  police de la racine (mesurée : 16 px).
+- **RG-312.3** — **Aucune valeur nouvelle hors échelle** ne peut apparaître, et le recensement des
+  15 valeurs restantes **ne peut que décroître**.
+- **RG-312.4** — **Une fiche qui lit une taille lit l'échelle**, pas une orthographe : les deux
+  formes sont équivalentes pour elle.
+- **RG-312.5** — **Aucun pixel ne bouge** dans ce lot, et aucune règle métier n'est touchée.
+
+## Ce qui ne change pas
+
+**Rien, à l'œil.** L'empreinte des tailles rendues — le multiensemble des `font-size` de chaque
+écran — est **identique** avant et après, sur quatre écrans et deux largeurs.
+
+## Dette nommée, comptée, laissée à l'arbitrage
+
+**808 occurrences sur 15 valeurs** n'ont aucun équivalent dans l'échelle : `13 px` **401 fois**,
+`12,5` 140, `15` 86, `13,5` 49, `10` 39, `11` 34, puis neuf valeurs rares. Les réduire **change
+l'apparence du produit** : c'est une décision de design, et elle appartient au propriétaire du
+produit — avec les chiffres en main.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | n'importe quel écran, avant / après | **exactement les mêmes tailles rendues** |
+| 2 | la fiche publique d'un trajet, 390 et 1440 px | empreinte identique |
+| 3 | écrire `text-[12px]` dans un composant | **refusé par une fiche** : le jeton existe |
+| 4 | écrire `text-[21px]` | **refusé** : valeur nouvelle hors échelle |
+| 5 | remplacer `text-[26px]` par `text-2xl` | **accepté** : la dette décroît |

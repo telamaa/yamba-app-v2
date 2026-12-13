@@ -202,7 +202,7 @@ function InfoRow({ label, value, sub }: { label: string; value: string | React.R
 function StatusBadge({ status }: { status: TripStatus }) {
   const t = useTranslations("myTrips");
   const c = STATUS_CONFIG[status]; if (!c) return null;
-  return <span style={{ background: c.bg, color: c.text }} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold tracking-wide"><span style={{ background: c.dot }} className="h-2 w-2 rounded-full" />{t(c.labelKey)}</span>;
+  return <span style={{ background: c.bg, color: c.text }} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide"><span style={{ background: c.dot }} className="h-2 w-2 rounded-full" />{t(c.labelKey)}</span>;
 }
 function ActionButton({ icon: Icon, label, onClick, variant = "default", loading = false, disabled = false }: {
   icon: React.ElementType; label: string; onClick: () => void; variant?: "default" | "primary" | "activate" | "danger"; loading?: boolean; disabled?: boolean;
@@ -266,7 +266,7 @@ function LocationRow({
             {kindLabel}
           </div>
           {location.details && (
-            <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {location.details}
             </div>
           )}
@@ -385,7 +385,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-slate-500 dark:text-slate-400" /></div>;
   if (isError || !trip) return (
     <div className="py-20 text-center">
-      <p className="text-[14px] text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
       <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark" >{t("list.retry")}</button>
     </div>
   );
@@ -467,8 +467,8 @@ export default function TripDetails({ tripId }: { tripId: string }) {
               <div className="flex-1 space-y-3">
                 {/* Pays localisé via le code ISO (le texte stocké est figé dans la locale du créateur),
                     et affiché même sans région — la garde `originRegion &&` masquait le pays seul */}
-                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.originLabel ?? originCity}</div>{(trip.originRegion || trip.originCountryCode || trip.originCountry) && <div className="text-[12px] text-slate-500 dark:text-slate-400">{[trip.originRegion, countryName(trip.originCountryCode, locale, trip.originCountry)].filter(Boolean).join(", ")}</div>}</div>
-                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.destinationLabel ?? destCity}</div>{(trip.destinationRegion || trip.destinationCountryCode || trip.destinationCountry) && <div className="text-[12px] text-slate-500 dark:text-slate-400">{[trip.destinationRegion, countryName(trip.destinationCountryCode, locale, trip.destinationCountry)].filter(Boolean).join(", ")}</div>}</div>
+                <div><div className="text-sm font-medium text-slate-900 dark:text-white">{trip.originLabel ?? originCity}</div>{(trip.originRegion || trip.originCountryCode || trip.originCountry) && <div className="text-xs text-slate-500 dark:text-slate-400">{[trip.originRegion, countryName(trip.originCountryCode, locale, trip.originCountry)].filter(Boolean).join(", ")}</div>}</div>
+                <div><div className="text-sm font-medium text-slate-900 dark:text-white">{trip.destinationLabel ?? destCity}</div>{(trip.destinationRegion || trip.destinationCountryCode || trip.destinationCountry) && <div className="text-xs text-slate-500 dark:text-slate-400">{[trip.destinationRegion, countryName(trip.destinationCountryCode, locale, trip.destinationCountry)].filter(Boolean).join(", ")}</div>}</div>
               </div>
             </div>
             {trip.tripType && <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"><InfoRow label={t("detail.type")} value={TRIP_TYPE_KEYS[trip.tripType] ? t(TRIP_TYPE_KEYS[trip.tripType]) : trip.tripType} /></div>}
@@ -642,7 +642,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
             <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Info size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.infoTitle")}</div>
-            <div className="space-y-0 divide-y divide-slate-100 text-[12px] dark:divide-slate-800">
+            <div className="space-y-0 divide-y divide-slate-100 text-xs dark:divide-slate-800">
               <InfoRow label={t("detail.createdAt")} value={formatTripDate(trip.createdAt?.slice(0, 10), locale)} />
               {trip.publishedAt && <InfoRow label={t("detail.publishedAt")} value={formatTripDate(trip.publishedAt.slice(0, 10), locale)} />}
               {trip.cancelledAt && <InfoRow label={t("detail.cancelledAt")} value={formatTripDate(trip.cancelledAt.slice(0, 10), locale)} />}

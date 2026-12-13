@@ -48,7 +48,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-[14px]" : "text-[14px] sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-[15px]"
             }`}
           >
             {compact
@@ -62,7 +62,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
           </h3>
           <p
             className={`mt-0.5 leading-snug text-slate-500 dark:text-slate-400 ${
-              compact ? "text-xs" : "text-[12px]"
+              compact ? "text-xs" : "text-xs"
             }`}
           >
             {compact

@@ -117,11 +117,11 @@ function RecapRow({
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
           {label}
         </div>
-        <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white sm:text-[15px]">
+        <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white sm:text-[15px]">
           {value}
         </div>
         {sub && (
-          <div className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400 sm:text-[13px]">
+          <div className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400 sm:text-[13px]">
             {sub}
           </div>
         )}

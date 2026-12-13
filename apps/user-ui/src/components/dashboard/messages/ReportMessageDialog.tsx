@@ -62,7 +62,7 @@ export default function ReportMessageDialog({ conversationId, message, onCloseAc
         ) : (
           <>
             <p className="mt-3 text-[12.5px] text-slate-500 dark:text-slate-400">{t("report.intro")}</p>
-            <label className="mt-3 block text-[12px] text-slate-600 dark:text-slate-300">
+            <label className="mt-3 block text-xs text-slate-600 dark:text-slate-300">
               {t("report.reason")}
               <select value={reason} onChange={(e) => setReason(e.target.value as ReportMessageInput["reason"])} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900">
                 {REASONS.map((r) => (
@@ -72,7 +72,7 @@ export default function ReportMessageDialog({ conversationId, message, onCloseAc
                 ))}
               </select>
             </label>
-            <label className="mt-2 block text-[12px] text-slate-600 dark:text-slate-300">
+            <label className="mt-2 block text-xs text-slate-600 dark:text-slate-300">
               {t("report.details")}
               <textarea value={details} onChange={(e) => setDetails(e.target.value.slice(0, 500))} rows={2} placeholder={t("report.detailsPlaceholder")} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900" />
             </label>

@@ -60,7 +60,7 @@ export default function HeaderLocaleSwitcher({ variant = "header" }: Props) {
 
   const itemBase =
     variant === "header"
-      ? "rounded-full px-3 py-1 text-[12px] font-semibold transition-colors"
+      ? "rounded-full px-3 py-1 text-xs font-semibold transition-colors"
       : "rounded-full px-3 py-1 text-xs font-semibold transition-colors";
 
   return (

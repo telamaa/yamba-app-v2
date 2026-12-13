@@ -63,7 +63,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
         <AlertTriangle size={24} aria-hidden />
       </div>
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("title")}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
+      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
         {outdated ? t("outdated") : t("message")}
       </p>
       {inBooking && !outdated && (
@@ -97,7 +97,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
               <div className="text-xs uppercase tracking-wider text-slate-500">{t("referenceLabel")}</div>
               <code className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{reference}</code>
             </div>
-            <button type="button" onClick={copy} aria-label={t("referenceLabel")} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12px] dark:border-slate-700 dark:bg-slate-950">
+            <button type="button" onClick={copy} aria-label={t("referenceLabel")} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {copied ? t("copied") : t("referenceLabel")}
             </button>

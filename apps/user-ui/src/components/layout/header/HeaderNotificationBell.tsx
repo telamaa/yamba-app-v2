@@ -114,7 +114,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                 type="button"
                 onClick={() => markAll.mutate()}
                 disabled={markAll.isPending}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-teal-700 hover:underline disabled:opacity-60 dark:text-teal-300"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline disabled:opacity-60 dark:text-teal-300"
               >
                 <CheckCheck size={13} aria-hidden="true" />
                 {tn("markAllRead")}
@@ -158,7 +158,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                           <span className="truncate text-[13px] font-semibold text-slate-900 dark:text-white">{copy.title}</span>
                           {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
                         </span>
-                        {copy.line && <span className="mt-0.5 block truncate text-[12px] text-slate-500 dark:text-slate-400">{copy.line}</span>}
+                        {copy.line && <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">{copy.line}</span>}
                         <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{formatWhen(item.createdAt, nowMs, locale)}</span>
                       </span>
                     </button>

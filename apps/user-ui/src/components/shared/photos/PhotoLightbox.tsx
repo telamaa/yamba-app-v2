@@ -125,7 +125,7 @@ export default function PhotoLightbox({ photos, index, onCloseAction, onIndexCha
           alt={photo.label || ""}
           className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain"
         />
-        <div className="mt-3 flex items-center justify-center gap-3 text-[12px] font-medium text-white/80">
+        <div className="mt-3 flex items-center justify-center gap-3 text-xs font-medium text-white/80">
           {photo.label && <span>{photo.label}</span>}
           {photos.length > 1 && (
             <span className="rounded-full bg-white/10 px-2 py-0.5 tabular-nums">

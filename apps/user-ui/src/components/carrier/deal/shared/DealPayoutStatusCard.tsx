@@ -96,7 +96,7 @@ export default function DealPayoutStatusCard({ deal, compact = false }: Props) {
           <Icon size={17} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className={`text-[14px] font-bold ${c.title}`}>{title}</h3>
+          <h3 className={`text-sm font-bold ${c.title}`}>{title}</h3>
           <p className={`mt-1 text-[12.5px] leading-snug ${c.text}`}>{text}</p>
           {cta && (
             <button

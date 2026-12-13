@@ -6,9 +6,37 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (43)** — **tout est fusionné jusqu'à #665** (`a77e1227`,
-D248 → **D310** + **A228**). **UNE PR attend ta fusion** : **#666** (R38.8, **D311** — la surface
-demandée était faite, alors le lot ferme la dette du plancher).
+**Dernière mise à jour : 13/12/2026 (44)** — **tout est fusionné jusqu'à #666** (`468364cf`,
+D248 → **D311** + **A228**). **UNE PR attend ta fusion** : **#667** (R40, **D312** — le site
+n'avait pas d'échelle, et 513 de ses tailles en dur étaient déjà des jetons).
+
+> **R40 : LA DETTE ÉTAIT MAL NOMMÉE, ET C'EST MOI QUI L'AVAIS NOMMÉE.** D304 l'avait inscrite comme
+> « 204 tailles à la demi-unité », au motif qu'*« une taille à la demi-unité n'a pas été choisie, elle
+> a été ajustée pour faire tenir quelque chose »*. **Mesuré : faux pour 189 des 191** — `12,5` est
+> employé **140 fois**, `13,5` **49 fois**. *Une valeur employée 140 fois n'est pas un ajustement,
+> c'est une convention que personne n'a nommée.*
+>
+> **LE VRAI CONSTAT : 24 tailles en dur, 1 323 occurrences, aucune nommée.** *On ne compte pas une
+> dette par la valeur qui choque, on la compte par ce qui n'a pas de nom.*
+>
+> **ET 513 DE CES 1 323 ÉTAIENT EXACTEMENT L'ÉCHELLE DE TAILWIND** (`12px` ×302, `14px` ×163, `16`,
+> `18`, `20`, `24`, `30`). **Vérifié dans le navigateur** avant de toucher une ligne — racine 16 px,
+> `text-xs` = 12 px — *parce qu'une équivalence de taille dépend de la racine, et que ce dépôt a un
+> `font-size: 10px !important` dans son CSS global.* **516 occurrences passées au jeton, 183
+> fichiers.**
+>
+> **ET LA PREUVE QUE RIEN N'A BOUGÉ : L'EMPREINTE DES TAILLES** — le multiensemble des `font-size`
+> rendus par écran, relevé avant et après sur 4 écrans × 2 largeurs : **identiques**. *C'est la forme
+> générale d'une preuve de neutralité : on vérifie une signature du résultat, pas 516 remplacements.*
+>
+> **ET L'ADOPTION DE L'ÉCHELLE A CASSÉ UNE FICHE** : celle de D127 lisait `text-[Npx]` et
+> `CLASSE_DU_PAYS` est devenu `text-xs`. Le module expose `tailleEnPx()`, qui lit **les deux formes**.
+> *Une garde qui ne comprend qu'une écriture punit celui qui adopte l'autre.*
+>
+> **CE QUI RESTE EST POUR TOI (R40.2)** : **808 occurrences sur 15 valeurs** hors échelle, dont
+> **`13 px` employé 401 fois**. Les réduire change l'apparence du produit — *un lot qui mesure une
+> dette et en rembourse la part sans risque vaut mieux qu'un lot qui arbitre à la place de son
+> propriétaire.* Le recensement est gelé et ne peut que décroître.
 
 > **R38.8 : LA MESURE A DIT « RIEN À FAIRE », ET C'EST UN RÉSULTAT.** `components/trips/detail` porte
 > 7 littéraux sous 12 px, **tous des pastilles**, et la **fiche publique d'un trajet** rend **1**

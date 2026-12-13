@@ -42,7 +42,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1.5">
           <Icon className="text-mango-deep" size={15} />
-          <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300">
+          <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
             {draft.transportMode === "plane"
               ? "Avion"
               : draft.transportMode === "train"
@@ -60,7 +60,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <MapPin size={13} className="text-slate-500 dark:text-slate-400" />
-          <span className="text-[12px] text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             {draft.from} → {draft.to}
           </span>
         </div>
@@ -74,7 +74,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <CalendarDays size={13} className="text-slate-500 dark:text-slate-400" />
-          <span className="text-[12px] text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             {formatDate(draft.departureDate)}
             {draft.arrivalDate &&
               draft.arrivalDate !== draft.departureDate &&
@@ -92,7 +92,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <Weight size={13} className="text-slate-500 dark:text-slate-400" />
-          <span className="text-[12px] text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             {hasPricePerKg && formatPerKg(draft.pricePerKg as number, tag)}
             {hasPricePerKg && hasCapacity && " · "}
             {hasCapacity && `${draft.capacityKg} kg`}
@@ -108,7 +108,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <Coins size={13} style={{ color: "#0F766E" }} />
-          <span className="text-[12px] font-semibold text-teal-700 dark:text-teal-400">
+          <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
             {formatMoney(netGain, tag)}
           </span>
         </div>
@@ -123,7 +123,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <Package size={13} className="text-slate-500 dark:text-slate-400" />
-          <span className="text-[12px] text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             {catCount} cat.
           </span>
         </div>

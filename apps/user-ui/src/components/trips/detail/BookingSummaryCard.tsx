@@ -134,7 +134,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
             {trip.tripper.publicSlug && (
               <Link
                 href={`/u/${trip.tripper.publicSlug}`}
-                className="mt-2 inline-block text-[12px] font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+                className="mt-2 inline-block text-xs font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
               >
                 {tBlocage("debloquer")}
               </Link>
