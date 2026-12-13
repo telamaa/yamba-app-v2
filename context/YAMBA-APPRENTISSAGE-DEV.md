@@ -49753,3 +49753,102 @@ Deux traitements différents pour deux choses qui se ressemblent, c'est le débu
 - Les **Rules of Hooks** (react.dev) : pourquoi l'ordre compte, et pourquoi un `if` avant un hook suffit à tout casser.
 - `useCallback` : quand il sert (référence stable pour un enfant mémoïsé) et quand il ne sert à rien.
 - Dans ce dépôt : `apps/mobile/src/lib/hooks-avant-sortie.spec.ts` — un balayage de 200 lignes qui vaut mieux qu'une relecture.
+
+---
+
+# R41.3 — Quand l'instrument ne parle pas la langue de la bibliothèque (D320, PR #680)
+
+> Chapitre pour quelqu'un qui débute. Deux sujets : **comment on challenge une spécification avec un
+> tableau de chiffres** plutôt qu'avec une opinion, et **comment un test qui échoue peut accuser le
+> produit à tort**.
+
+## 1. Challenger une formule avec trois lignes de tableau
+
+La demande disait : *« l'affichage = `remainingKg` serveur − poids que je suis en train de saisir »*. C'est une phrase raisonnable, et elle est fausse. La bonne façon de le montrer n'est pas de discuter, c'est de **chiffrer les deux formules côte à côte** :
+
+| le colis | saisi | facturé | formule demandée | formule juste |
+|---|---|---|---|---|
+| L, 1 kg | 1 | **6** | 22 | **17** |
+| S, 1 kg | 1 | **2,3** | 22 | **20,7** |
+
+**Cinq kilos d'écart**, et toujours **dans le sens rassurant** — le pire sens. *Un tableau de deux colonnes tranche une discussion que dix phrases laissent ouverte.*
+
+Et la raison vit dans le domaine, pas dans le code : depuis D81, **la capacité se décompte sur ce qu'on facture**, parce qu'un colis volumineux prend de la place même léger.
+
+## 2. Reproduire un chiffre de rapport avant de l'interpréter
+
+Le rapport disait « le voyageur n'a que **20,7 kg** disponibles ». Tentation : chercher une course entre deux Expéditeurs. Mesure : **23 − 2,3**, soit la capacité moins le plancher de facturation du **propre colis en cours** du rapporteur.
+
+*Un chiffre de rapport de recette se reproduit avant d'être interprété.* Sans cette reproduction, on part chercher un défaut de concurrence qui n'existe pas.
+
+## 3. Deux booléens valent mieux qu'un, quand il y a deux faits
+
+```ts
+export type ChangementDeCapacite = {
+  aBaisse: boolean;      // « c'est arrivé »
+  perduKg: number;
+  neTientPlus: boolean;  // « ça te concerne »
+};
+```
+
+Un seul booléen forcerait un choix perdant : alarmer quand le colis tient encore (du bruit), ou se taire quand il ne tient plus (un silence). *Un message qui ne distingue pas « c'est arrivé » de « ça te concerne » apprend à l'utilisateur à ne plus le lire.*
+
+**Et le seuil porte sa raison** :
+
+```ts
+// Les kilos facturés sont des flottants (plancher 2,3 ; pas de 0,5) : une
+// égalité stricte ferait clignoter un avertissement pour un arrondi.
+const aBaisse = perduKg > 0.1;
+```
+
+*Un seuil sans raison écrite est un nombre magique ; avec sa raison, c'est une décision.* Le jour où quelqu'un le trouvera, il saura s'il peut y toucher.
+
+## 4. Une option qui porte un motif, pas un nombre
+
+Trois écrans consomment `usePublicTrip`, et **un seul** a besoin d'une capacité fraîche. Deux façons de l'obtenir :
+
+```ts
+usePublicTrip(tripId, { staleTime: 0 })               // ❌ un nombre
+usePublicTrip(tripId, { surveillerLaCapacite: true }) // ✅ un motif
+```
+
+La seconde dit **pourquoi**, donc elle survit à un changement de valeur et elle se cherche par son sens. *Les rôles se lisent dans les usages ; un nombre nu invite à inventer le nombre voisin* (D185). Et elle évite surtout d'abaisser la fraîcheur **pour les trois** : *une justification de fraîcheur vaut pour le contexte qui l'a motivée* (D104).
+
+Détail de mécanique utile : les trois observateurs partagent la **même clé de cache**, donc le rafraîchissement demandé par un profite aux autres. TanStack applique `staleTime` et `refetchOnWindowFocus` **par observateur**, pas par requête.
+
+## 5. Quand un test échoue, demande d'abord si ton instrument ment
+
+Deux échecs de scénario, **aucun n'étant un défaut produit**.
+
+**① `getByRole({ name })` matche par SOUS-CHAÎNE.**
+
+```
+strict mode violation: getByRole('heading', { name: 'Ton colis' }) resolved to 2 elements:
+  1) <h1>Décris ton colis</h1>
+  2) <h2>Ton colis</h2>
+```
+
+Le titre de page contient le titre de la carte. Remède : `{ name: "Ton colis", exact: true }`. *Un localisateur trop permissif trouve deux éléments le jour où le second apparaît* — et ce jour-là, ce n'est pas le produit qui a régressé.
+
+**② La bibliothèque n'écoute pas l'événement dont le nom nous arrange.**
+
+```ts
+window.dispatchEvent(new Event("focus"));          // ❌ ne déclenche RIEN
+window.dispatchEvent(new Event("visibilitychange")); // ✅
+```
+
+L'option s'appelle `refetchOnWindowFocus`, donc « focus » semble évident. Le `focusManager` de TanStack Query, lui, s'abonne à **`visibilitychange`**. Mon scénario envoyait le mauvais événement et **concluait que le produit ne se rafraîchissait pas**.
+
+*On envoie l'événement que la bibliothèque ÉCOUTE, pas celui dont le nom nous arrange* — et la méthode générale : **avant d'accuser le produit, vérifie que l'instrument parle la bonne langue.** C'est la même famille que le bundle serveur périmé du lot précédent : un échec de mesure n'est pas une preuve de défaut.
+
+## 6. Un piège de nom évité de justesse
+
+Le mobile portait déjà `capacite-bornee` (les bornes qu'un Voyageur peut **déclarer**). J'allais ajouter `capacite-restante` (ce qu'il **reste**). Deux mécanismes différents, deux noms voisins.
+
+Ce n'est pas un doublon — mais *deux noms voisins sur deux mécanismes différents durent plus longtemps que les deux fichiers* (D276 ②). Le remède coûte trois lignes : **l'en-tête de chacun dit ce que l'autre fait**. On ne renomme pas, on désambiguïse.
+
+## Pour aller plus loin
+
+- TanStack Query : `focusManager`, `staleTime` **par observateur**, et pourquoi deux composants sur la même clé peuvent avoir deux politiques de fraîcheur.
+- Playwright : `getByRole` et l'option `exact` ; et le *strict mode*, qui échoue plutôt que de choisir au hasard — ce qui est exactement ce qu'on veut.
+- Dans ce dépôt : les six fichiers dupliqués à l'octet près, et la fiche qui compare chaque paire.
