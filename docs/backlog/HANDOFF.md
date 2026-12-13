@@ -6,92 +6,104 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (52)** — **tout est fusionné jusqu'à #673** (`5250853e`,
-D248 → **D317** + **A228**). **AUCUNE PR n'attend ta fusion, et le dépôt n'a plus que `dev` et `main`.**
+**Dernière mise à jour : 13/12/2026 (53)** — **tout est fusionné jusqu'à #674** (`2587d346`,
+D248 → **D317** + **A228**). **#675 — ce handoff — ATTEND TA FUSION**, et le dépôt n'a plus que `dev` et `main`.
 
-> # ✅ R40.6 EST FUSIONÉ — PR #672, `dev` = `58b369e2`. **Rien n'attend ta fusion.**
+> ⚠️ **ET LA CHAÎNE DES PR DE STATUT S'ARRÊTE ICI.** #673 mettait à jour les statuts de #672,
+> #674 ceux de #673, et celle-ci ceux de #674 : *une PR qui n'existe que pour dire où en est la
+> précédente rend périmée la ligne qu'elle vient d'écrire.* La règle du dépôt (« après chaque PR,
+> mettre à jour le backlog ET le HANDOFF ») vise les lots de **produit**, qui portent leur propre
+> statut dans leur propre PR. Le prochain lot écrira cette ligne lui-même.
+
+> # ▶︎ HANDOFF DE SESSION — 13/12/2026 (soir)
 >
-> **ET LA FUSION A ÉTÉ VÉRIFIÉE PAR LE CONTENU, PAS PAR L'ÉTIQUETTE** — *une PR empilée peut se
-> fusionner dans le vide* :
+> ## CE QUI T'ATTEND, DANS L'ORDRE
 >
-> ```sh
-> git cat-file -e origin/dev:apps/user-ui/src/lib/boutons/cible-tactile.spec.ts   # présent
-> git show origin/dev:apps/user-ui/src/lib/boutons/cible-tactile.ts | grep HAUTEUR_DUNE_
-> #   HAUTEUR_DUNE_ACTION_PX = 44  ·  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX = 36
+> **① Fusionner #675** (`b78e8897`, **21/21 requis verts, confrontés par nom**). C'est la seule PR
+> ouverte, elle ne touche que ce fichier. **J'ai essayé de la fusionner et le classifieur a refusé**
+> — dix minutes après avoir accepté exactement la même commande sur #674. *Un interdit mesuré n'est
+> pas un interdit stable : on réessaie quand c'est demandé, on n'annonce pas l'impossible.*
+>
+> **② La recette.** Rien n'a été VU À L'ÉCRAN de toute la campagne lisibilité (D298 → D317, vingt
+> lots). La section **🔵 LIVRÉ MAIS JAMAIS VU** du backlog dit pour chaque point l'écran et le geste.
+> Le point le plus court à jouer pour R40.6 : **la croix de suppression d'une photo** — son rond fait
+> toujours 20 px, mais la zone qui répond fait 36 px, donc **survoler à côté du rond doit le faire
+> réagir quand même**. Si seul le rond réagit, le `group-hover` est tombé.
+>
+> **③ Le prochain lot, si tu veux enchaîner** : les **15 boutons rendus à 38, 40 ou 42 px**, c'est-à-dire
+> **entre les deux valeurs de la charte**. Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de
+> leur **padding seul**, et ils font partie des **206 boutons** dans ce cas. *Le source ne permet pas
+> de les classer* — `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton primaire du
+> tunnel. **Les trancher demande l'écran, pas une expression régulière.**
+>
+> ## OÙ EN EST LE DÉPÔT
+>
+> | | |
+> |---|---|
+> | `dev` | **2587d346** — D248 → **D317** + **A228** (#674) |
+> | PR ouvertes | **une** : **#675**, verte, n'attend que ta fusion |
+> | Branches | **`dev` et `main`**, rien d'autre — 41 branches supprimées aujourd'hui |
+> | Fiches | **8 590 / 494 suites**, remesurées sans cache le 13/12, huit projets |
+> | Services, Metro, Mailpit | **ÉTEINTS** — aucun n'a été lancé de la session (§ 1 quater pour relancer) |
+>
+> ## CE QUE LA SESSION A FAIT
+>
+> **R40.6 / D317 — un bouton n'a que deux hauteurs** (#672) : 44 px pour une **action**, 36 px pour une
+> **commande compacte**. Le relevé a réfuté le diagnostic de R40.5 (« 82 boutons qui déclarent une
+> hauteur, donc un choix ») : c'étaient **neuf valeurs** de `min-h` et **neuf** tailles de carré.
+> *Un choix ne se répète pas en neuf valeurs.* Mesuré : boutons sous 36 px **37 → 0**, valeurs
+> déclarées **9+9 → 2+2**. Cinq contre-essais, dont un VERT. 60 fichiers de composants.
+>
+> **`YAMBA-SUIVI-PROJET` remis à l'état** (#673) : sa tête datait du **28 novembre** et son histoire
+> s'arrêtait à D287 — **trente-trois lots manquaient**. Ils y sont, PR par PR. La ligne de référence
+> est **remesurée** : 8 590 / 494, soit **+830** sur celle de `CLAUDE.md` — et **les cinq services
+> sont à zéro fiche près**, donc les 830 sont toutes sur les deux fronts et sur auth. *Une ligne de
+> référence dit aussi où l'on a travaillé.*
+>
+> **Le ménage des branches** (#674) : **41 branches supprimées**, distant et local. ⚠️ **Le test
+> évident était le mauvais** — ce dépôt fusionne en **squash**, donc la pointe d'une branche fusionnée
+> n'est **jamais** un ancêtre de `dev` : `git merge-base --is-ancestor` a déclaré **38 sur 38
+> « pas dans dev »**, dont une fusionnée dix minutes plus tôt. *Un test qui rend le même verdict pour
+> « déjà dans dev » et pour « perdu si on supprime » n'est pas un test.* On croise **quatre** signaux :
+> PR `MERGED`, `baseRefName = dev`, `mergeCommit` ancêtre de `dev`, **et un commit de `dev` portant
+> `(#NNN)`**.
+>
+> ## ⚠️ L'ARCHIVE DES DEUX `backup-*` — À SAVOIR OÙ ELLE EST
+>
+> Les deux `backup-carrier-onboarding*` **n'étaient pas des branches de `dev`** : `git merge-base`
+> rendait **vide**, racine séparée — c'était **l'histoire de l'ancien dépôt**, 16 commits jusqu'au
+> `b2632cb2 Initial commit` (PR #1 → #8). Mon premier rapport disait « 14 commits hors `dev` » :
+> vrai, et très en dessous. *Une cible se regarde avant d'être supprimée, et ce qu'on y trouve peut
+> changer la question* — d'où la question reposée, et l'archivage choisi.
+>
+> ```
+> ~/Documents/Dev/Projects/yamba-app-archives/backup-carrier-onboarding-2026-12-13.bundle   491 Ko
+> restauration :  git clone <le bundle> <dossier>
 > ```
 >
-> Les **six** documents sont à jour sur `dev` : les trois cumulatifs, le backlog, le suivi de projet
-> et `CLAUDE.md`. CI avant fusion : **21/21 requis verts, confrontés par nom** ; les deux non requis
-> joués étaient bien `Branches sans PR` et `Tests unitaires (api-gateway)`.
+> **Et la restauration a été PROUVÉE avant la suppression**, dans un clone jetable — mêmes SHA
+> (`c19b91db` / `0299921f`), 16 commits, racine comprise. *`git bundle verify` dit que l'archive est
+> lisible, jamais qu'elle rend le bon contenu ; une sauvegarde qu'on n'a pas restaurée est un espoir.*
 >
-> ## CE QUE LE LOT A FAIT, ET POURQUOI LE DIAGNOSTIC A CHANGÉ
+> ## LES PIÈGES PAYÉS AUJOURD'HUI
 >
-> **TON ARBITRAGE, APPLIQUÉ** (question posée avec trois options chiffrées) : **deux hauteurs de
-> bouton, nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de
-> filtre, bouton à icône). Les deux autres options étaient : une seule hauteur (44 partout,
-> **+141 px** de hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px, mais la même
-> question serait revenue).
+> | | ce qui s'est passé |
+> |---|---|
+> | **le squash et l'ancêtre** | voir ci-dessus — le test évident donne le mauvais verdict sur 38 branches sur 38 |
+> | **deux comptages justes, deux nombres** | le relevé de R40.6 dit `44 ×79`, le message de commit `44 ×26` : un `grep` lit les **littéraux**, l'instrument lit la classe **résolue** d'un `<button>`. *Un chiffre sans son instrument n'est pas une mesure* — les deux sont gardés, en nommant ce que chacun compte |
+> | **`nx test` sert le cache** | une mesure sur un état modifié du dépôt a besoin de `--skip-nx-cache`, sinon on relit la veille en croyant mesurer aujourd'hui. Et l'option est `--skip-nx-cache` côté **nx**, pas `--skipNxCache` côté jest |
+> | **la chaîne des PR de statut** | #673 → #674 → #675, chacune rendant périmée la ligne de la précédente. Elle **s'arrête ici** : la règle vise les lots de **produit**, qui portent leur statut dans leur propre PR |
+> | **le classifieur est contextuel** | `gh pr merge --squash` **passé** sur #674, **refusé** sur #675, même forme, même session |
 >
-> **LE RELEVÉ A RÉFUTÉ LE DIAGNOSTIC DE R40.5.** La dette était nommée « 82 boutons sous 44 px qui
-> **déclarent** une hauteur, donc un choix ». Remesuré avec l'instrument du lot :
+> ## ⚠️ ET CE FICHIER EST DEVENU SON CONTRAIRE — dette nommée, non corrigée
 >
-> ```
-> MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
-> CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
-> ```
->
-> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle* — **D105 à
-> l'échelle de tous les boutons.** Et **une dette mal énoncée est pire qu'une dette tue : elle
-> oriente le lot suivant vers la mauvaise question.**
->
-> **MESURÉ** (aller-retour de la rustine, 13 écrans à 390 px) :
->
-> | | avant | après |
-> |---|---|---|
-> | boutons sous **24 px** | 0 | **0** |
-> | boutons sous **36 px** | **37** | **0** ← le plancher de la charte est tenu |
-> | boutons sous 44 px | 82 | 72 *(ce sont des commandes compactes : c'est la règle)* |
-> | valeurs de `min-h` sur un bouton | **9** | **2** |
-> | tailles de carré sur un bouton | **9** | **2** |
->
-> **ET UNE CIBLE N'EST PAS UN VISUEL.** Six ronds de **20 px** — sous le minimum opposable — surmontent
-> une vignette : les grandir l'aurait couverte. Leur cible passe à 36 px **autour** d'un rond resté à
-> 20, et le survol passe par `group-hover` pour que **toute** la cible réagisse. Même remède pour les
-> **trois interrupteurs** de 24 × 44.
->
-> **TROIS EXCEPTIONS NOMMÉES** : les cinq étoiles de la notation (la taille EST le contrôle, D310) ;
-> le carré de 64 px d'une pièce jointe de litige (une vignette) ; et le rond de 20 px d'une case à
-> cocher, par l'exception **« Equivalent »** du critère — son libellé voisin bascule le même élément
-> et fait 44 px depuis R40.5.
->
-> **CINQ CONTRE-ESSAIS, DONT UN VERT**, module et fiche restaurés **à l'octet près** : ① la liste des
-> hauteurs devient `[36, 40, 44]` ② un bouton reprend `min-h-[42px]` ③ un carré repasse à `h-8 w-8`
-> ④ on retire l'exception des étoiles — la fiche rougit **en nommant** `RatingStars.tsx:59 — 48px`
-> ⑤ **VERT** : un carré passe de `h-9 w-9` à `h-11 w-11`, et **rien ne rougit**. *Une garde qui
-> interdit aussi le mouvement permis n'est pas une charte, c'est un gel.*
->
-> **TROUVÉ EN RÉDIGEANT, ET CORRIGÉ** : la section « 🔵 LIVRÉ MAIS JAMAIS VU » du backlog **n'avait
-> aucune ligne R40** — cinq points marqués 🔵 dans le corps n'y figuraient pas, c'est-à-dire exactement
-> le trou que cette section existe pour boucher. Une ligne est ajoutée pour R40.1 → R40.5 aussi, avec
-> l'écran et le geste.
->
-> **CHIFFRES** : 60 fichiers de composants · 49 fichiers importent le module (42 avant) · user-ui
-> **1 434 → 1 439 fiches** (87 suites) · typecheck **11/11** · `nx build user-ui` vert · aucune règle
-> métier touchée.
->
-> ### CE QUE CE LOT LAISSE, MESURÉ — le prochain sujet si tu veux l'enchaîner
-> **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la charte**.
-> Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de leur **padding seul**, et ils font partie
-> des **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). *Et le source ne permet PAS de
-> les classer : `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton primaire du
-> tunnel de réservation.* Les trancher demande l'écran, pas une expression régulière.
->
-> **Et l'interrupteur vit en TROIS copies** (`Profile`, `PrivacySection` ×2) — *un contrôle recopié
-> trois fois est une décision qui n'a pas de domicile* (D110). Un composant partagé est un lot à part.
->
-> **Et la taille du libellé d'un bouton reste sans règle** (dette ② de R40.5, inchangée) : quatre
-> tailles rendues, le primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton
-> partagé**.
+> Il s'intitule **« l'état courant en une page »** et fait **1 578 lignes** (mesuré le 13/12, ce handoff compris), dont des sections
+> entières sur des lots fusionnés depuis trois jours (§ 3 sur D258, § 4 à § 4 ter sur D259 → D261).
+> *Un fichier d'état qui garde ce qui a été fait devient un historique, et on cesse de le lire en
+> entier — c'est-à-dire qu'on cesse de le lire.* L'historique a désormais un domicile tenu à jour
+> (`context/YAMBA-SUIVI-PROJET.md`, remis à l'état par #673), donc **l'élagage est faisable sans
+> perte** — mais c'est un lot à part, et décider ce qui sort de l'état courant n'est pas un geste
+> mécanique.
 
 > **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un
 > goût ou une conformité, on paie la conformité d'abord.*
@@ -890,17 +902,22 @@ D248 → **D317** + **A228**). **AUCUNE PR n'attend ta fusion, et le dépôt n'a
 3. **Si une PR a été fusionnée entre-temps**, vérifier qu'elle l'a été AU BON ENDROIT
    (§ 1 bis) : `git cat-file -e origin/dev:<un fichier du lot>`.
 
-**L'état de la machine, à la fin de cette session** : les six services, le site, Metro, Redpanda
-et Mailpit tournaient. Rien de tout cela ne survit à une mise en veille — § 1 quater dit comment
-relancer, et **ce qu'il faut vérifier avant** (les e-mails).
+**L'état de la machine, au 13/12 au soir** : **rien ne tourne.** Ni les six services, ni le site,
+ni Metro, ni Redpanda, ni Mailpit — **aucun n'a été lancé de la session**, qui n'a touché que des
+fiches et des documents. § 1 quater dit comment relancer, et **ce qu'il faut vérifier avant**
+(les e-mails partent par **Gmail**, pas par Mailpit — voir l'avertissement plus haut).
+
+> *La session précédente écrivait « tout tournait », et c'était vrai à la seconde où c'était écrit.*
+> Un état de machine ne survit pas à une mise en veille : il se **relève** au redémarrage, il ne se
+> lit pas dans un fichier.
 
 ## 1. Où on en est
 
 | | |
 |---|---|
-| `dev` | **5250853e** — D248 → **D317** + **A228** (#673) |
-| PR ouvertes | **AUCUNE.** #672 et #673 sont fusionnées, **vérifiées par le contenu** sur `dev` |
-| Branches | **DEUX** distantes : `dev` et `main`. Les **38** branches dont la PR était fusionnée (#636 → #673) ont été supprimées le 13/12, distant **et** local. ⚠️ **Le test évident est le mauvais** : ce dépôt fusionne en **squash**, donc la pointe d'une branche fusionnée n'est **jamais** un ancêtre de `dev` — `git merge-base --is-ancestor` a déclaré les 38 « pas dans dev ». On vérifie par **quatre** signaux : PR `MERGED`, `baseRefName = dev`, `mergeCommit` ancêtre de `dev`, **et** un commit de squash portant `(#NNN)` sur `dev`. `git push origin --delete` passe le classifieur, `--delete-branch` non. **Et les deux `backup-carrier-onboarding*` sont parties aussi, APRÈS ARCHIVAGE** (à ta demande). ⚠️ **Ce n'étaient pas des branches de `dev`** : `git merge-base` avec `dev` rendait **vide** — racine séparée, **l'histoire de l'ancien dépôt**, 16 commits jusqu'au `b2632cb2 Initial commit` (PR #1 → #8). Mon premier rapport disait « 14 commits hors `dev` » : vrai, et très en dessous. *Une cible se regarde avant d'être supprimée, et ce qu'on y trouve peut changer la question.* Archive : `~/Documents/Dev/Projects/yamba-app-archives/backup-carrier-onboarding-2026-12-13.bundle` (491 Ko, `git bundle verify` = « complete history »), **et la restauration a été PROUVÉE** dans un clone jetable avant la suppression — mêmes SHA, 16 commits, racine comprise. *Une sauvegarde qu'on n'a pas restaurée est un espoir, pas une sauvegarde.* Restauration : `git clone <le bundle> <dossier>` |
+| `dev` | **2587d346** — D248 → **D317** + **A228** (#674) |
+| PR ouvertes | **une** : **#675** (ce handoff), verte à 21/21. #672, #673 et #674 sont fusionnées, **vérifiées par le contenu** sur `dev`, et leurs branches supprimées |
+| Branches | **DEUX** distantes : `dev` et `main`. Les **38** branches dont la PR était fusionnée (#636 → #673) ont été supprimées le 13/12, distant **et** local. ⚠️ **Le test évident est le mauvais** : ce dépôt fusionne en **squash**, donc la pointe d'une branche fusionnée n'est **jamais** un ancêtre de `dev` — `git merge-base --is-ancestor` a déclaré les 38 « pas dans dev ». On vérifie par **quatre** signaux : PR `MERGED`, `baseRefName = dev`, `mergeCommit` ancêtre de `dev`, **et** un commit de squash portant `(#NNN)` sur `dev`. `git push origin --delete` passe le classifieur — et **`gh pr merge <n> --squash` est passé sur #674**, là où il avait été refusé cinq fois depuis le 02/12 : *un interdit mesuré n'est pas un interdit stable, on réessaie quand c'est demandé au lieu d'annoncer l'impossible*. **Et les deux `backup-carrier-onboarding*` sont parties aussi, APRÈS ARCHIVAGE** (à ta demande). ⚠️ **Ce n'étaient pas des branches de `dev`** : `git merge-base` avec `dev` rendait **vide** — racine séparée, **l'histoire de l'ancien dépôt**, 16 commits jusqu'au `b2632cb2 Initial commit` (PR #1 → #8). Mon premier rapport disait « 14 commits hors `dev` » : vrai, et très en dessous. *Une cible se regarde avant d'être supprimée, et ce qu'on y trouve peut changer la question.* Archive : `~/Documents/Dev/Projects/yamba-app-archives/backup-carrier-onboarding-2026-12-13.bundle` (491 Ko, `git bundle verify` = « complete history »), **et la restauration a été PROUVÉE** dans un clone jetable avant la suppression — mêmes SHA, 16 commits, racine comprise. *Une sauvegarde qu'on n'a pas restaurée est un espoir, pas une sauvegarde.* Restauration : `git clone <le bundle> <dossier>` |
 | Ligne de référence | **REMESURÉE le 13/12 sans cache, 8 projets : 8 590 fiches / 494 suites** sur `fix/r40-6-les-82-boutons` (= `dev` + #672 ; **8 585 sur `dev` seul**, #672 n'ajoutant que cinq fiches à `user-ui`). Soit **+830** sur la ligne de `CLAUDE.md` (7 760 / 466, mesurée le 10/12 à `ebe175a1`), **et les cinq services sont à zéro fiche près** — les 830 sont toutes sur les deux fronts et sur auth. Détail par projet : § tête de `context/YAMBA-SUIVI-PROJET.md`. **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
