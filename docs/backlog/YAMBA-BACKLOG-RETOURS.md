@@ -3975,25 +3975,66 @@ réessayable, et le cron des empreintes orphelines.)
 > **dans la transaction**), les consommateurs d'outbox (dédup par `eventId`).
 >
 > **① Les webhooks Stripe ne dédupent PAS par `event.id`** — ils le **journalisent** sans s'en servir,
-> alors que Stripe redélivre *au moins une fois*. `account.updated` peut donc relancer **deux fois**
-> une reprise de versement. **C'est le seul trou qui puisse faire AGIR DEUX FOIS SUR DE L'ARGENT**, et
-> c'est pourquoi ce lot passe premier. *Et le dépôt a déjà le bon motif* : la dédup par `eventId`
-> existe dans notification-service pour l'outbox — *un motif employé à un endroit et oublié chez le
-> voisin.* Correctif : table `ProcessedStripeEvent`, insertion **dans la transaction** du traitement.
+> alors que Stripe redélivre *au moins une fois*. *Et le dépôt a déjà le bon motif* : la dédup par
+> `eventId` existe dans notification-service pour l'outbox — *un motif employé à un endroit et oublié
+> chez le voisin.*
 >
-> **② `authorize` n'a aucune clé** — un double `POST /deals/payment-intents` crée **deux empreintes**
+> > ### ⚠️ CORRECTION DU 13/12 AU SOIR — ma formulation était TROP FORTE, et la mesure le dit
+> >
+> > Cette entrée disait : *« c'est le seul trou qui puisse faire AGIR DEUX FOIS SUR DE L'ARGENT, et
+> > c'est pourquoi ce lot passe premier »*. **Vérifié dans le code avant d'écrire une ligne : l'argent
+> > est protégé, par TROIS couches, et aucune n'est le webhook.**
+> >
+> > | la couche | ce qu'elle fait |
+> > |---|---|
+> > | **garde d'état** | `retryPayoutsForCarrier` ne ramasse que les `payoutStatus: "FAILED"` — après la première passe ils sont `SENT`, donc une redélivrance **ne trouve rien à rejouer** |
+> > | **A164, la plus instructive** | `provider.findTransfers` DEMANDE au fournisseur si un transfert vivant existe déjà, **parce que la clé d'idempotence de Stripe ne protège que 24 h** et que le rejeu quotidien la dépasse |
+> > | **verrou optimiste** | `applyBookingTransition` pose `where: { payoutStatus: { in: ["PENDING","FAILED"] } }` ; `markTransferReversed` fait `updateMany where payoutStatus: "SENT"` — une seconde passe écrit **zéro ligne** |
+> >
+> > *Un lot qui aurait « corrigé » le double versement aurait corrigé un défaut inexistant et laissé
+> > le vrai.* Le dommage réel d'une redélivrance était **une notification et un e-mail de plus**, et
+> > là la déduplication était **structurellement absente** (défaut ② ci-dessous).
+> >
+> > **Le lot reste premier**, pour deux autres raisons : c'est la demande même de l'utilisateur
+> > (« savoir où se trouve l'argent »), et la garde de déduplication est ce qui protégera la
+> > **prochaine** branche de webhook — celle qui n'aura pas pensé à sa garde d'état.
+>
+> **② LA CLÉ DE DÉDUPLICATION DES NOTIFICATIONS ÉTAIT ALÉATOIRE — défaut RÉEL, mesuré le 13/12 au
+> soir, corrigé.** `notifyCarrierPayoutFailed` dédupliquait par `upsert` sur `eventId_userId`… avec un
+> `randomBytes(12)` tiré **à chaque appel**, et tiré **DEUX FOIS** : une fois dans le `where`, une fois
+> dans le `create`. La ligne cherchée et la ligne écrite ne portaient **même pas la même clé**.
+> L'`upsert` ne pouvait donc **jamais** retrouver quoi que ce soit, et chaque redélivrance produisait
+> **une notification ET un e-mail de plus**. *Une clé aléatoire n'est pas une clé faible : c'est
+> l'absence de clé, avec l'apparence d'une clé* — et la forme `upsert` rendait le défaut invisible à la
+> lecture, parce que **le mot « upsert » DIT « idempotent »**.
+>
+> **La clé juste était DÉJÀ dans la signature** (`stripeEventId`), et **la bonne version existait à
+> trois fonctions de là** : `notifyCarrierReversalWrittenOff` écrit une clé déterministe avec son motif
+> en commentaire. *Lis les lignes voisines ensemble : toute différence est soit une décision, soit un
+> bug* (A224 lot 4).
+>
+> **Et le correctif va plus loin que la clé** : un `upsert` ne dit pas s'il a créé ou retrouvé, donc la
+> notification aurait cessé de doubler pendant que **l'e-mail serait parti quand même**. *Une
+> déduplication qui ne commande pas l'effet ne déduplique que sa propre trace.* Le verrou est donc un
+> `create` dont le refus d'unicité (P2002) vaut « déjà prévenu », posé **avant** l'envoi — et c'est la
+> base qui arbitre, pas une lecture préalable, que deux redélivrances simultanées franchiraient.
+>
+> **③ La table `ProcessedStripeEvent`** reste la garde générique à poser, insertion **dans la
+> transaction** du traitement : elle vaut pour les branches futures.
+>
+> **④ `authorize` n'a aucune clé** — un double `POST /deals/payment-intents` crée **deux empreintes**
 > sur la carte ; le cron des orphelines nettoie *après coup*, mais l'Expéditeur voit **deux blocages**
 > sur son relevé entre-temps.
 >
-> **③ `capture` n'a pas de clé** — Stripe refuse la seconde, donc l'effet est **borné**, mais le refus
+> **⑤ `capture` n'a pas de clé** — Stripe refuse la seconde, donc l'effet est **borné**, mais le refus
 > remonte en `PAYMENT_STATE_CONFLICT`, qui se lit comme une erreur métier alors que c'est un **rejeu**.
 >
-> **④ LA GARDE** : un balayage exigeant qu'**aucun appel sortant à Stripe ne parte sans clé
+> **⑥ LA GARDE** : un balayage exigeant qu'**aucun appel sortant à Stripe ne parte sans clé
 > d'idempotence** — *ce qui prévient la répétition est la structure, pas la mémoire.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **lot n° 1 de l'ordre validé** |
+| ⬜ | ⬜ | ⬜ | 🟡 **② fait** | PR à venir | ✅ `notification-sans-doublon.spec.ts` (7) · deal **857 / 58** mesuré | **② la clé de déduplication : FAIT** · ① la table générique `ProcessedStripeEvent` · ③ `payout.paid` écouté + axe B par Voyageur · ④⑤ les clés sur `authorize` et `capture` · ⑥ le balayage « aucun appel Stripe sans clé » |
 
 - **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 

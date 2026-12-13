@@ -13,7 +13,6 @@
  * concernée. C'était la seule décision d'argent muette pour elle.
  */
 
-import { randomBytes } from "node:crypto";
 import prisma from "@packages/libs/prisma";
 import { isEmailConfigured, sendTransactionalEmail } from "@packages/email";
 import { resolveLocale } from "@packages/api-contracts";
@@ -25,7 +24,37 @@ const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? "support@yamba.app";
 // C-PR5 (D58 7A) — le digest pointe vers les files admin, pas vers l'app Voyageur
 const ADMIN_URL = (process.env.ADMIN_UI_URL ?? "http://localhost:3001").replace(/\/$/, "");
 
-const syntheticEventId = () => randomBytes(12).toString("hex");
+/**
+ * **R41.13 — LA CLÉ DE DÉDUPLICATION ÉTAIT ALÉATOIRE, DONC INEXISTANTE.**
+ *
+ * `notifyCarrierPayoutFailed` dédupliquait par `upsert` sur `eventId_userId`…
+ * avec un `randomBytes(12)` tiré **à chaque appel**, et tiré **deux fois** :
+ * une fois dans le `where`, une fois dans le `create`. La ligne cherchée et la
+ * ligne écrite ne portaient donc même pas la même clé — l'`upsert` ne pouvait
+ * structurellement **jamais** retrouver quoi que ce soit, et chaque
+ * redélivrance de Stripe (*au moins une fois*, c'est son contrat) produisait
+ * **une notification ET un e-mail de plus**.
+ *
+ * La clé juste était **déjà dans la signature** : `stripeEventId`. Stripe
+ * garantit le même `event.id` sur une redélivrance — c'est exactement ce qu'une
+ * clé de déduplication doit être.
+ *
+ * Et la bonne version existait **à trois fonctions d'ici** :
+ * `notifyCarrierReversalWrittenOff` écrit `reversal-written-off:<bookingId>`
+ * avec son motif en commentaire (« déterministe : deux clics ne font pas deux
+ * notifications »). *Lis les lignes voisines ensemble : toute différence est
+ * soit une décision, soit un bug* (A224 lot 4).
+ */
+const cleDeNotification = (stripeEventId: string) => `payout-failed:${stripeEventId}`;
+
+/**
+ * P2002 = violation de contrainte d'unicité. On le reconnaît par son CODE et
+ * non par son message : *on vise un usage, jamais une orthographe*, et le
+ * libellé d'une erreur Prisma n'est pas un contrat.
+ */
+function estUnDoublon(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
+}
 
 function money(cents: number, currency: string, locale: "fr" | "en"): string {
   return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", { style: "currency", currency }).format(cents / 100);
@@ -85,18 +114,33 @@ export async function notifyCarrierPayoutFailed(stripeAccountId: string, stripeE
   if (!user) return false;
   const locale = resolveLocale(user.preferredLocale);
 
-  await prisma.notification.upsert({
-    where: { eventId_userId: { eventId: syntheticEventId(), userId: user.id } },
-    create: {
-      userId: user.id,
-      eventId: syntheticEventId(),
-      type: "carrier.payout_failed",
-      bookingId: null,
-      payload: { stripeEventId },
-      readAt: null,
-    },
-    update: {},
-  });
+  /**
+   * **LA LIGNE DE NOTIFICATION EST LE VERROU, ET C'EST ELLE QUI COMMANDE
+   * L'E-MAIL.** Un `upsert` ne dit pas s'il a créé ou retrouvé : avec lui, la
+   * notification cessait de doubler mais **l'e-mail partait quand même deux
+   * fois**. *Une déduplication qui ne commande pas l'effet ne déduplique que
+   * sa propre trace.*
+   *
+   * On tente donc un `create` et on lit le refus d'unicité (P2002) comme ce
+   * qu'il est : « déjà prévenu ». C'est la base qui arbitre, pas une lecture
+   * préalable — deux redélivrances simultanées passeraient entre un
+   * `findUnique` et un `create`.
+   */
+  try {
+    await prisma.notification.create({
+      data: {
+        userId: user.id,
+        eventId: cleDeNotification(stripeEventId),
+        type: "carrier.payout_failed",
+        bookingId: null,
+        payload: { stripeEventId },
+        readAt: null,
+      },
+    });
+  } catch (err) {
+    if (estUnDoublon(err)) return false; // déjà prévenu pour CET événement Stripe
+    throw err;
+  }
 
   if (user.email && !user.isDeleted && !user.emailSuppressedAt && isEmailConfigured()) { // D35 4A / D63 4A
     const built = OPS_EMAILS[locale].payoutFailedCarrier({ firstName: user.firstName, financesUrl: `${APP_URL}/${locale}/dashboard/finances` });

@@ -21156,3 +21156,34 @@ Le prix du transport, la commission, la capacité, l'annulation, le séquestre, 
 | 7 | ouvrir une réservation **passée** qui porte l'ancien palier (fiche d'envoi, back-office) | elle s'affiche **telle quelle** — le snapshot est immuable |
 | 8 | réserver sans aucune photo | **passe** |
 | 9 | le total payé | inchangé **moins** la prime : plus aucun 6 € |
+
+---
+
+# R41.13 ② — Être prévenu une fois, pas deux (PR à venir)
+
+## Le besoin
+
+Ta demande, le 13/12/2026 : *« s'assurer aussi de l'idempotent sur tout Yamba »*. Premier point traité : les notifications d'exploitation.
+
+## Ce qui se passait
+
+Quand la banque d'un Voyageur refuse un virement, Yamba le prévient — notification dans l'app et e-mail. Stripe peut envoyer **deux fois** le même avertissement (c'est son fonctionnement normal), et Yamba **prévenait deux fois**, parce que sa protection contre les doublons utilisait un identifiant tiré au hasard.
+
+## Les règles
+
+- **RG-PAY-20 — Un même événement du fournisseur de paiement ne prévient qu'une fois.** La protection repose sur l'identifiant que le fournisseur garantit stable, jamais sur un identifiant fabriqué.
+- **RG-PAY-21 — La protection commande l'effet, pas seulement sa trace.** L'e-mail n'est envoyé que si la notification a réellement été créée : si elle existait déjà, rien ne repart.
+- **RG-PAY-22 — Deux avertissements DIFFÉRENTS préviennent deux fois.** La déduplication porte sur l'événement, pas sur le membre : deux refus de virement distincts donnent deux messages.
+
+## Ce qui ne change pas
+
+Le contenu du message (le motif brut de la banque n'est **jamais** montré), le canal, le destinataire, et la règle qui saute un compte effacé ou dont l'adresse est en suppression.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | un refus de virement | **une** notification, **un** e-mail |
+| 2 | le **même** événement redélivré par Stripe | **rien de plus** — aucune seconde notification, aucun second e-mail |
+| 3 | deux refus **différents** | deux notifications, deux e-mails |
+| 4 | deux redélivrances **simultanées** | une seule notification : c'est la base qui tranche, pas une lecture préalable |
