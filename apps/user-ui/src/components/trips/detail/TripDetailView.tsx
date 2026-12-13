@@ -22,6 +22,7 @@ import { track } from "@/lib/analytics";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { REPLIS } from "@/lib/revenir";
 import { useRevenir } from "@/hooks/useRevenir";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 import ReportDialog from "@/components/shared/ReportDialog"; // D68
 
 
@@ -91,7 +92,7 @@ export default function TripDetailView({ trip }: Props) {
       <button
         type="button"
         onClick={revenir}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+        className={`${HAUTEUR_DE_CIBLE} mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
       >
         <ArrowLeft size={14} />
         {t("back")}
@@ -165,7 +166,7 @@ export default function TripDetailView({ trip }: Props) {
               <button
                 type="button"
                 onClick={handleReport}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-500 underline-offset-4 transition-colors hover:text-slate-700 hover:underline dark:text-slate-400 dark:hover:text-slate-200"
+                className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-xs text-slate-500 underline-offset-4 transition-colors hover:text-slate-700 hover:underline dark:text-slate-400 dark:hover:text-slate-200`}
               >
                 <Flag size={12} />
                 {t("reportListing")}
@@ -182,7 +183,7 @@ export default function TripDetailView({ trip }: Props) {
         <button
           type="button"
           onClick={handleReport}
-          className="inline-flex items-center gap-1.5 text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200`}
         >
           <Flag size={12} />
           {t("reportListing")}

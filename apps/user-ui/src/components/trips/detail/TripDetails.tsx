@@ -28,6 +28,7 @@ import {
   type TripStatus, type TransportMode,
 } from "../list/my-trips.config";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { CIBLE_TACTILE, HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 /**
  * ⭐ i18n : namespace "myTrips" (next-intl) — zéro ternaire isFr.
@@ -386,7 +387,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
   if (isError || !trip) return (
     <div className="py-20 text-center">
       <p className="text-sm text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
-      <button type="button" onClick={() => refetch()} className="mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark" >{t("list.retry")}</button>
+      <button type="button" onClick={() => refetch()} className={`${CIBLE_TACTILE} mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark`} >{t("list.retry")}</button>
     </div>
   );
 
@@ -438,7 +439,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <button type="button" onClick={() => router.push("/dashboard/trips")} className="mb-4 flex items-center gap-1.5 text-corps text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"><ArrowLeft size={16} />{t("detail.back")}</button>
+      <button type="button" onClick={() => router.push("/dashboard/trips")} className={`${HAUTEUR_DE_CIBLE} mb-4 flex items-center gap-1.5 text-corps text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200`}><ArrowLeft size={16} />{t("detail.back")}</button>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-grandTitre font-semibold tracking-tight text-slate-900 dark:text-white">{originCity} <span className="text-slate-600 dark:text-slate-300">→</span> {destCity}</h1>

@@ -20730,3 +20730,77 @@ des deux n'a de composant bouton partagé. *Une incohérence de charte ne se lit
 | deux rôles partagent 15 px → permis | contre-essai VERT | ✅ |
 | l'empreinte ne diffère QUE de 12,5 → 13 | 10 relevés, 764 textes | ✅ 68 basculés, 0 autre |
 | aucun débordement nouveau | 12 sections × 2 largeurs | ✅ 0 → 0 |
+
+---
+
+# R40.5 — Un doigt doit pouvoir atteindre ce qu'il vise (D316, PR #671)
+
+## Le besoin
+
+Un bouton se lit, mais il se **touche** d'abord. Sur un téléphone, un contrôle plus petit que la
+pulpe d'un doigt se manque — et le manquer, pour certains de ces contrôles, veut dire manquer
+l'action qu'on voulait faire.
+
+R40.5 était d'abord nommé « la taille du libellé d'un bouton ». La mesure a montré que cette
+question-là est **un goût** — personne ne l'a tranchée, ni le mockup de référence ni
+l'application mobile — tandis que la taille de la **cible** a une réponse publiée.
+
+> *Quand un lot peut porter un goût ou une conformité, on paie la conformité d'abord.*
+
+## La référence, citée et non paraphrasée
+
+`WCAG 2.2`, critère **2.5.8 Target Size (Minimum)**, niveau **AA** : une cible fait au moins
+**24 × 24 pixels CSS**, sauf cinq exceptions nommées — dont **« Spacing »**, qui absout une cible
+trop petite lorsqu'aucune autre ne se trouve à moins de 24 px d'elle.
+
+**Ces exceptions ont renversé le lot** : sur 22 écrans mesurés, **452 cibles, 20 sous le seuil,
+et aucune hors critère**. Sept échecs avaient été annoncés ; il n'y en avait aucun.
+
+## Les deux vrais défauts
+
+Sur la fiche d'un trajet, **« Retour aux résultats »** et **« Signaler cette annonce »** étaient
+rendus à **16 pixels de haut** — la hauteur de leur ligne de texte, rien de plus. Ils sont
+désormais à 44 px.
+
+## Les règles
+
+- **RG-BTN-01 — Une cible fait au moins 24 × 24 px.** C'est le minimum opposable (WCAG 2.5.8,
+  AA), et ses cinq exceptions sont citées **en entier** dans le module de règle, pas résumées.
+- **RG-BTN-02 — Le standard de Yamba est 44 px.** Il ne se choisit pas : il se relève. `44` est
+  écrit **36 fois** dans le site et **42 fois** sur le téléphone — *on ne choisit pas un nombre,
+  on reprend celui que quelqu'un avait déjà jugé acceptable.*
+- **RG-BTN-03 — Un plancher est un minimum, pas une cible.** Un libellé de bouton ne se range pas
+  au plancher de lisibilité au motif qu'il y est autorisé.
+- **RG-BTN-04 — Un bouton posé DANS une phrase garde la taille de la phrase.** C'est l'exception
+  « Inline » du critère, et c'est la bonne réponse : grandir un lien au fil d'un texte romprait le
+  texte. Les quatre cas du site sont nommés un par un, avec leur raison.
+- **RG-BTN-05 — Une conformité qui tient à l'absence d'un voisin n'est pas tenue.** Les 20 cibles
+  absoutes par « Spacing » ne le sont que par la mise en page d'aujourd'hui : un voisin ajouté à
+  moins de 24 px casse la conformité **sans un mot**. D'où une garde qui exige que chaque bouton
+  **déclare** sa cible, plutôt que de la devoir à son entourage.
+
+## Ce qui ne change pas
+
+Aucune règle métier n'est touchée. Aucun texte, aucun libellé, aucun parcours, aucun montant.
+Sur les onze écrans relevés, **deux boutons grandissent et rien d'autre ne bouge**.
+
+## Ce qu'il te reste, et qui est écrit
+
+1. **82 boutons sont rendus sous 44 px alors qu'ils DÉCLARENT une hauteur.** C'est un choix, pas
+   un oubli : les ramener au standard de la maison change l'apparence de dizaines de contrôles, et
+   c'est ta décision.
+2. **La taille du libellé reste sans règle** — quatre tailles rendues, le bouton primaire en mangue
+   sur trois. Ni le mockup de référence ni l'application mobile n'ont tranché : **aucun des deux
+   n'a de composant bouton partagé.**
+3. **La feuille de filtres de la recherche est montée deux fois.** Sans conséquence tant qu'elle
+   porte `inert` une fois fermée, mais c'est du poids mort.
+
+## Essais d'acceptation
+
+| | attendu | résultat |
+|---|---|---|
+| aucune cible hors du critère 2.5.8 (22 écrans, 390 px) | 0 | ✅ 452 cibles, 20 sous seuil, 0 échec |
+| aucun bouton rendu sous 24 px | 0 | ✅ 2 → 0 |
+| chaque bouton déclare sa cible, ou est exempté avec sa raison | 53 corrigés, 4 exemptés | ✅ |
+| les cinq exceptions du critère sont citées **en entier** | 5/5 | ✅ (3/5 au premier jet) |
+| un simple `p-2` suffit — la garde ne sur-spécifie pas | contre-essai VERT | ✅ |

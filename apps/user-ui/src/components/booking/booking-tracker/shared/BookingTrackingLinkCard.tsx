@@ -13,6 +13,7 @@ import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics";
 import { issueTrackingLink, revokeTrackingLink } from "../booking-tracker.api";
 import type { Booking } from "../booking-tracker.types";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 export default function BookingTrackingLinkCard({
   booking,
@@ -125,15 +126,15 @@ export default function BookingTrackingLinkCard({
           {confirmeLaCoupure ? (
             <>
               <span className="text-slate-700 dark:text-slate-300">{t("cutConfirm", { recipientFirstName })}</span>
-              <button type="button" disabled={busy} onClick={cut} className="font-semibold text-red-600 underline underline-offset-2 disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={cut} className={`${CIBLE_TACTILE} font-semibold text-red-600 underline underline-offset-2 disabled:opacity-60`}>
                 {t("cut")}
               </button>
-              <button type="button" disabled={busy} onClick={() => setConfirmeLaCoupure(false)} className="underline underline-offset-2">
+              <button type="button" disabled={busy} onClick={() => setConfirmeLaCoupure(false)} className={`${CIBLE_TACTILE} underline underline-offset-2`}>
                 {t("cutCancel")}
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirmeLaCoupure(true)} className="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200">
+            <button type="button" onClick={() => setConfirmeLaCoupure(true)} className={`${CIBLE_TACTILE} underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200`}>
               {t("cut")}
             </button>
           )}

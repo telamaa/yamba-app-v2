@@ -48835,3 +48835,183 @@ du propriétaire du produit.**
 - `apps/user-ui/src/lib/texte/echelle-des-tailles.spec.ts` — l'invariant d'écart et son contre-essai vert.
 - D110 (le contrefactuel par bascule du seul chiffre), D305 (mesurer contre le fond), D107 (une cause
   plausible n'est pas une cause), D105 (une charte se défait par une prop de trop).
+
+---
+
+# Chapitre — Douze fois tort : l'instrument comme livrable (R40.5, D316)
+
+## 1. Le sujet d'un lot peut être tranché par la mesure
+
+R40.5 était nommé « un libellé de bouton n'a aucune règle de taille ». En relevant **ce que le
+rôle `secondaire` servait**, le balayage a répondu autre chose que la question posée :
+
+```
+SECONDAIRE (12,5 px) — balise porteuse :
+   p         56
+   button    51     ← 51 BOUTONS dans un rôle nommé « ligne secondaire »
+```
+
+De là, deux questions concurrentes : **la taille du libellé** (un goût, que personne n'a tranché)
+et **la taille de la cible** (une réponse publiée). Les deux ont été soumises avec leurs chiffres.
+
+> **À retenir** — *Quand un lot peut porter un goût ou une conformité, on paie la conformité
+> d'abord : elle ne se négocie pas, et elle change ce que le goût voudra dire.*
+
+## 2. Vérifier un critère dans sa doc, pas de mémoire
+
+```
+WCAG 2.5.8 Target Size (Minimum) — niveau AA
+« at least 24 by 24 CSS pixels, except when:
+  Spacing · Equivalent · Inline · User agent control · Essential »
+```
+
+**L'exception « Spacing » a renversé le lot** : une cible trop petite est conforme si aucune autre
+ne se trouve à moins de 24 px. Sans la lire, j'aurais déclaré sept échecs là où il n'y en a aucun.
+
+```ts
+// deux cercles de rayon 12 se croisent si la distance de leurs centres est < 24
+const d = Math.hypot(c.x - centre(autre.r).x, c.y - centre(autre.r).y);
+if (d < 24) { /* l'exception ne s'applique pas */ }
+```
+
+## 3. Le cœur du chapitre : douze corrections, et ce qu'elles enseignent
+
+| | la correction | la leçon |
+|---|---|---|
+| ① | lire `fontSize` sur le **nœud qui porte le libellé** | un attribut lu sur le mauvais nœud répond à une autre question |
+| ② | **tester** l'hypothèse « la taille suit la hauteur » → 57 % | *une règle qui épouse 57 % des cas est une règle qu'on invente* |
+| ③ | une cible **imbriquée** n'est pas une voisine | un ancêtre focalisable n'est pas un second contrôle |
+| ④ | un sous-arbre **`inert`** n'est pas une cible | lire l'attribut que le code a posé exprès |
+| ⑤ | **résoudre les variables locales** | *46 annoncés, 30 réels* — 14 faux positifs |
+| ⑥ | lire un `padding` en **`style`**… **avant la sortie anticipée** | *un garde-fou placé après la sortie ne garde rien* |
+| ⑦ | **masquer les commentaires**, offsets préservés | sixième fois dans ce dépôt |
+| ⑧ | une **icône** n'exempte que si elle fait 24 px | faux **négatif** |
+| ⑨ | **résolution transitive** des constantes | suivre la chaîne jusqu'au bout, ou pas du tout |
+| ⑩ | la hauteur peut venir du **contenu** | un bouton qui enveloppe une carte est une grande cible |
+| ⑪ | un **identifiant JSX** n'est pas du texte | `{showPassword ? <Eye/> : …}` → « showPassword » |
+| ⑫ | **`inline-flex` n'est pas une hauteur** | les **deux vrais défauts** du site |
+
+### ⑥ — un garde-fou après la sortie anticipée ne garde rien
+
+```ts
+export function classeResolue(source: string, balise: string): string {
+  const cl = /className=…/.exec(balise);
+  if (!cl) return "";                         // ← sortie
+  …
+  if (/style=\{\{[^}]*padding/.test(balise)) texte += " p-inline";   // ← jamais atteint
+```
+
+Le seul cas que cette ligne visait — un bouton **sans `className`**, dimensionné en `style` —
+sortait avant de l'atteindre. C'est D83 transposé (les hooks placés après un retour anticipé).
+
+### ⑦ — la fiche lit un `<button>` écrit dans un commentaire
+
+```tsx
+// INSURANCE OPTION (div role="button", nested <button> allowed)
+```
+
+Le balayage a rougi sur le commentaire qui explique précisément pourquoi il n'y a pas de bouton
+à cet endroit. Le masque remplace chaque caractère par **une espace** plutôt que de supprimer :
+
+```ts
+.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+```
+
+> *Un masque qui ne préserve pas les décalages fait imprimer le mauvais numéro de ligne.*
+
+### ⑫ — la plus instructive, et celle qui cachait les vrais défauts
+
+```
+className="inline-flex items-center gap-1.5 text-xs …"   → rendu : 16 px
+```
+
+J'exemptais ce bouton parce qu'il porte `inline-flex`, « donc un parent le met en page ». **Un
+parent `flex` étire son enfant ; un bouton *qui est* une boîte flex ne gagne pas un pixel.**
+
+> **À retenir** — *Une classe ne dit pas ce qu'un parent fait au nœud qui la porte.* Un balayage
+> qui ne voit qu'une balise à la fois ne doit pas prétendre le contraire — et quand il le fait, il
+> produit des faux **négatifs**, c'est-à-dire du silence.
+
+### Et la répartition compte autant que le nombre
+
+**Les sept premières corrections produisaient des faux POSITIFS** : inconfortables, mais un
+contre-essai les rend visibles. **La huitième et la douzième produisaient des faux NÉGATIFS** :
+
+> *Un détecteur qui rassure à tort est pire qu'un détecteur absent*, parce qu'il clôt la question.
+
+## 4. Écrire la constante puis coller sa valeur
+
+Premier jet du lot : écrire `CIBLE_TACTILE` dans un module… puis coller `"inline-flex items-center
+min-h-[44px]"` dans 24 fichiers. **C'est exactement le défaut que D110 nomme**, commis dans le lot
+qui le cite :
+
+> *Une source de vérité qu'on n'importe pas est un commentaire.*
+
+Repris par l'import, avec **trois écritures d'une même valeur**, chacune pour une raison :
+
+```ts
+export const CIBLE_TACTILE = "inline-flex items-center min-h-[44px]";
+export const CIBLE_TACTILE_CENTREE = "flex items-center justify-center min-h-[44px]";
+export const HAUTEUR_DE_CIBLE = "min-h-[44px]";   // le bouton se met déjà en page
+```
+
+**Et la garde doit voir à travers sa propre constante** : sans substituer `${CIBLE_TACTILE}` avant
+de chercher `min-h-[44px]`, le balayage redéclarait nus les 24 boutons qu'il venait de réparer.
+
+> *Une garde qui ignore le remède qu'elle prescrit condamne sa propre ordonnance.*
+
+## 5. Un numéro de ligne n'est pas une clé
+
+La liste des quatre exemptions était clée `fichier:ligne`. L'import posé par ce lot dans
+`BookingFormUi.tsx` a décalé chacun de ses boutons d'un cran, et **la liste est devenue fausse le
+temps d'un commit**. Elle est désormais clée sur un fragment stable de la classe du bouton.
+
+> **À retenir** — *Une clé qui bouge quand on édite le fichier est une clé qui ment.*
+
+## 6. Un contre-essai a trouvé un défaut dans la fiche elle-même
+
+La fiche vérifiait que les cinq exceptions du critère figurent dans le module :
+
+```ts
+for (const exception of ["Spacing", "Equivalent", "Inline", …]) {
+  expect(plat.includes(exception)).toBe(true);     // ← le MOT
+}
+```
+
+Le contre-essai qui **débaptisait** l'exception est resté **vert** — parce que « Spacing »
+apparaît aussi trois lignes plus bas, dans la phrase qui raconte la mesure. La fiche vise
+désormais la **phrase normative** :
+
+```ts
+const NORMATIF = {
+  Spacing: "undersized targets are positioned so that if a 24 CSS pixel diameter circle",
+  …
+};
+```
+
+Et du coup elle a révélé que le module **n'en citait que trois sur cinq**.
+
+> **À retenir** — *On vise un usage, jamais une orthographe* : septième fois dans ce dépôt, et la
+> première où le défaut était **dans la fiche**. Un contre-essai ne teste pas seulement le code :
+> il teste la garde.
+
+## 7. Ce qu'un harnais `node` peut voir, et où vit le reste
+
+Le harnais du site ne rend rien : il ne peut pas mesurer une hauteur. Il peut vérifier qu'un
+bouton **déclare** sa cible — la seule propriété qui survive à un changement de mise en page.
+
+> *Une conformité qui tient à l'absence d'un voisin est une conformité qu'un futur voisin casse
+> sans un mot.*
+
+La mesure du rendu est donc **promue dans le cahier navigateur** (`web-cib.spec.ts`) au lieu
+d'être jetée, avec ses douze leçons écrites là où elles s'appliquent. *Quand une sonde s'est
+trompée douze fois, elle vaut plus que ce qu'elle a trouvé.*
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/boutons/cible-tactile.ts` — le critère cité, les trois écritures, les
+  douze corrections commentées.
+- `apps/e2e/src/chapitres/web-cib.spec.ts` — WEB-CIB-1 et 2.
+- D105 (une charte se défait par une prop de trop), D110 (une source de vérité qu'on n'importe
+  pas), D298 (on reprend le nombre que quelqu'un avait déjà jugé acceptable), D83 (un garde-fou
+  après la sortie anticipée).

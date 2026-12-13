@@ -41,6 +41,7 @@ import {
   type TripContext,
   type ValidationErrors,
 } from "../booking.types";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 
 function ChoiceChip({
@@ -366,7 +367,7 @@ export default function StepParcel({
             type="button"
             onClick={() => setShowRefused((v) => !v)}
             aria-expanded={showRefused}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+            className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1 text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400`}
           >
             {t("step1.family.refusedToggle", {
               count: refusedFamilies.length,

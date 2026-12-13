@@ -29,6 +29,7 @@ import type {
   ParcelPhoto,
 } from "./booking.types";
 import { MANGO, NOTATION } from "@/lib/charte-de-couleurs";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 // ============================================================
 // COLOR TOKENS
@@ -367,7 +368,7 @@ export function CharterBlock({
         <button
           type="button"
           onClick={onFullLinkClickAction}
-          className="font-medium text-[#633806] underline-offset-2 hover:underline dark:text-mango-on-dark"
+          className={`${CIBLE_TACTILE} font-medium text-[#633806] underline-offset-2 hover:underline dark:text-mango-on-dark`}
         >
           {fullLinkLabel} →
         </button>

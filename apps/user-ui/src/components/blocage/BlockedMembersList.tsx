@@ -28,6 +28,7 @@ import { Link } from "@/i18n/navigation";
 import { fetchMyBlocks, unblockMember, type BlockedMember } from "@/services/blocks.api";
 import { ordonnerLesBlocages } from "@/lib/blocage-de-membre";
 import { formatShortDate, getInitials } from "@/lib/public-trip.helpers";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type State =
   | { kind: "loading" }
@@ -90,7 +91,7 @@ export default function BlockedMembersList() {
         <button
           type="button"
           onClick={() => void load()}
-          className="mt-2 text-sm font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+          className={`${CIBLE_TACTILE} mt-2 text-sm font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400`}
         >
           {t("liste.reessayer")}
         </button>

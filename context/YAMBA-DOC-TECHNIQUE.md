@@ -50415,3 +50415,190 @@ fronts n'a de composant bouton partagé. **Dette nommée (R40.5), lot à part** 
 | fichiers touchés | — | **62** |
 
 Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.
+
+---
+
+# R40.5 — La cible d'un doigt, et douze corrections d'instrument (D316, PR #671)
+
+## Le sujet du lot a changé, et c'est le propriétaire du produit qui l'a tranché
+
+R40.5 était nommé *« un libellé de bouton n'a aucune règle de taille »*. C'est vrai — quatre
+tailles rendues (12 ×74, 13 ×86, 14 ×36, 15 ×99), le primaire en mangue sur trois. Mais lui
+donner une règle est **un arbitrage de design**, tandis qu'à côté la même sonde a trouvé un
+défaut de **conformité**. Les deux options ont été soumises avec leurs chiffres ; le plancher
+a été retenu.
+
+> *Quand un lot peut porter un goût ou une conformité, on paie la conformité d'abord : elle ne
+> se négocie pas, et elle change ce que le goût voudra dire.*
+
+## Le critère, lu dans sa doc et non de mémoire
+
+`WCAG 2.2`, **Success Criterion 2.5.8 Target Size (Minimum)**, niveau **AA** :
+
+> « The size of the target for pointer inputs is at least **24 by 24 CSS pixels**, except when:
+> **Spacing** · **Equivalent** · **Inline** · **User agent control** · **Essential** »
+
+**Les exceptions ne sont pas un détail : elles ont renversé le lot.** L'exception « Spacing »
+absout une cible trop petite **si rien ne se trouve à moins de 24 px d'elle** — mesurée par un
+cercle de 24 px de diamètre centré sur chaque boîte.
+
+```ts
+const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+const voisine = boites.find((autre) => {
+  if (el.contains(autre.el) || autre.el.contains(el)) return false;   // ③
+  return Math.hypot(c.x - centre(autre.r).x, c.y - centre(autre.r).y) < 24;
+});
+```
+
+Mesuré sur **22 écrans à 390 px : 452 cibles, 20 sous 24 px, ZÉRO hors critère.**
+
+## Douze corrections, et elles sont le vrai livrable
+
+La sonde s'est trompée **douze fois**. Chacune est écrite là où elle s'applique.
+
+| | correction | ce qu'elle produisait |
+|---|---|---|
+| ① | lire `fontSize` sur le **nœud qui porte le libellé**, pas sur le bouton | 99 « boutons à 15 px » = des cases de calendrier ; 71 « à 16 px » = des rangées entières |
+| ② | l'hypothèse « la taille suit la hauteur » **testée** : 57 % | une règle inventée, pas relevée |
+| ③ | une cible **imbriquée** n'est pas une voisine | 4 faux échecs |
+| ④ | un sous-arbre **`inert`** n'est pas une cible | 4 faux échecs, hors écran |
+| ⑤ | **résoudre les variables locales** (`className={ctaBtn}`) | **46 annoncés, 30 réels** |
+| ⑥ | lire un `padding` posé en **`style`**, et le lire **avant la sortie anticipée** | un garde-fou inerte pour le seul cas qu'il visait |
+| ⑦ | **masquer les commentaires** (offsets préservés) | un `<button>` lu dans un commentaire |
+| ⑧ | une **icône n'exempte que si elle fait 24 px** | **faux négatifs** |
+| ⑨ | **résolution transitive** (une constante en cite une autre) | 1 faux positif |
+| ⑩ | la hauteur peut être portée par le **contenu** | 2 faux positifs |
+| ⑪ | un **identifiant JSX** n'est pas du texte (`{showPassword ? …}`) | 1 faux positif |
+| ⑫ | **`inline-flex` sur le bouton n'est pas une hauteur** | **les deux vrais défauts** |
+
+> **Les sept premières produisaient des faux POSITIFS, qu'un contre-essai rend visibles ; la
+> huitième et la douzième des faux NÉGATIFS.** *Un détecteur qui rassure à tort est pire qu'un
+> détecteur absent.*
+
+### La douzième est la plus instructive
+
+```
+className="inline-flex items-center gap-1.5 text-xs text-slate-500 …"   → rendu : 16 px
+```
+
+Le balayage exemptait ce bouton parce qu'il porte `inline-flex`, « donc un parent le met en
+page ». **Les deux choses n'ont rien à voir** : un parent `flex` étire son enfant ; un bouton
+*qui est* une boîte flex ne gagne pas un pixel.
+
+> *Une classe ne dit pas ce qu'un parent fait au nœud qui la porte* — et un balayage qui ne voit
+> qu'une balise à la fois ne doit pas prétendre le contraire.
+
+Le motif survit, mais il ne sert plus qu'à lire le **contenu**, où `flex` empile bel et bien
+des enfants.
+
+## Le seuil ne s'est pas choisi, il s'est relevé
+
+```sh
+$ grep -roh "min-h-\[[0-9]*px\]" apps/user-ui/src | sort | uniq -c | sort -rn | head -3
+  36 min-h-[44px]
+  12 min-h-[42px]
+   9 min-h-[46px]
+$ grep -roh "minHeight: [0-9]*" apps/mobile/src | sort | uniq -c | sort -rn | head -2
+  42 minHeight: 44
+  16 minHeight: 48
+```
+
+**78 occurrences sur deux fronts**, plus D105 (le `BackButton` sans prop `size`) et A207. *On ne
+choisit pas un nombre, on reprend celui qui était jugé acceptable là où quelqu'un l'avait
+regardé* — la phrase est celle de D298 pour le plancher des pastilles.
+
+## Le code
+
+`apps/user-ui/src/lib/boutons/cible-tactile.ts` — pur, zéro import. Le critère cité **en
+entier**, les deux seuils avec leur provenance, et **trois écritures d'une même valeur** :
+
+```ts
+export const CIBLE_TACTILE = "inline-flex items-center min-h-[44px]";
+export const CIBLE_TACTILE_CENTREE = "flex items-center justify-center min-h-[44px]";
+export const HAUTEUR_DE_CIBLE = "min-h-[44px]";   // le bouton se met déjà en page
+```
+
+**Elles sont IMPORTÉES, pas recopiées.** Le premier jet a écrit la constante puis collé sa
+valeur dans 24 fichiers — *exactement le défaut que D110 nomme* (« une source de vérité qu'on
+n'importe pas est un commentaire »), commis dans le lot qui la cite. Repris par l'import.
+
+**53 boutons, 42 fichiers.**
+
+## La garde, et ce qu'elle peut voir
+
+Le harnais du site est `testEnvironment: node` : il ne rend rien, donc il ne peut pas mesurer
+une hauteur. Il peut vérifier qu'un bouton **déclare** une étendue verticale — et c'est la seule
+chose qui survive à un changement de mise en page.
+
+> *Une conformité qui tient à l'absence d'un voisin est une conformité qu'un futur voisin casse
+> sans un mot.*
+
+La mesure du rendu vit donc dans le cahier : `apps/e2e/src/chapitres/web-cib.spec.ts`,
+**WEB-CIB-1** (le critère, exception « Spacing » comprise) et **WEB-CIB-2** (aucun bouton sous
+24 px). La sonde est **promue plutôt que jetée** — avec ses douze leçons.
+
+### Les quatre exemptions, nommées avec leur raison
+
+L'exception « Inline » du critère s'applique à la lettre à quatre boutons posés **dans une
+phrase**, précédés d'un `{" "}`. Les grandir à 44 px romprait le texte. *L'exception n'est pas
+une tolérance, c'est la bonne réponse.*
+
+**Et leur clé n'est pas un numéro de ligne** : l'import que ce lot a posé dans `BookingFormUi.tsx`
+a décalé chacun de ses boutons d'un cran, et la liste est devenue fausse le temps d'un commit.
+Elles sont donc clées sur un fragment stable de leur classe. *Une clé qui bouge quand on édite
+le fichier est une clé qui ment.*
+
+## Ce que le lot déplace, mesuré
+
+Mesuré avant/après par aller-retour de la rustine du lot, sur onze écrans à 390 px :
+
+```
+  16 →  44 px · fiche de trajet   « Retour aux résultats »
+  16 →  44 px · fiche de trajet   « Signaler cette annonce »
+
+boutons rendus : 84 avant · 84 après · inchangés 59 · GRANDIS 2 · autre 0
+BOUTONS SOUS 44 px : 62 → 60
+BOUTONS SOUS 24 px :  2 → 0
+```
+
+**Les 51 autres corrections ne se voient pas sur ces écrans** — elles vivent derrière un deal, un
+tunnel ou une boîte de dialogue. *La couverture est écrite plutôt que lissée.*
+
+## Les contre-essais
+
+| | fiche(s) qui rougissent |
+|---|---|
+| ① `CIBLE_TACTILE` perd son `min-h-[44px]` | le domicile · le balayage |
+| ② la **phrase** normative de « Spacing » est altérée | la citation, en nommant « Spacing » |
+| ③ un bouton corrigé perd sa cible | le balayage, en le nommant |
+| ④ le seuil de la maison passe à 32 px | les deux seuils · le domicile |
+| ⑤ **VERT** — un bouton déclare un simple `p-2` | **aucune** : un padding est une hauteur |
+
+**Et le contre-essai ② a trouvé un défaut dans la fiche elle-même** : elle cherchait le *nom* de
+chaque exception, et « Spacing » apparaît aussi dans la phrase qui raconte la mesure —
+débaptiser l'exception la laissait **verte**. Elle vise désormais la phrase normative, et du coup
+elle a révélé que le module n'en citait que **trois sur cinq**. *On vise un usage, jamais une
+orthographe* — septième fois dans ce dépôt, et cette fois le défaut était dans ma fiche.
+
+## Dettes nommées, non corrigées
+
+1. **82 boutons rendus sous 44 px qui DÉCLARENT une hauteur** — c'est un choix, pas un oubli ;
+   les ramener au standard de la maison est un arbitrage du propriétaire du produit.
+2. **La taille du libellé reste sans règle** — quatre tailles rendues, le primaire en mangue sur
+   trois, et ni le mockup (un seul `.fbtn` à 11 px) ni le téléphone n'ont tranché : **aucun des
+   deux fronts n'a de composant bouton partagé**.
+3. **`MobileSearchExperience` est monté deux fois** sur la page de résultats (`TripSearchBar` et
+   `SearchResultsView`) — inoffensif tant que la feuille fermée porte `inert`, mais c'est du
+   poids mort et deux copies de chaque contrôle dans l'arbre.
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| boutons sous 24 px (11 écrans, 390 px) | **2** | **0** |
+| boutons sous 44 px | 62 | 60 |
+| boutons dotés d'une cible explicite | — | **53** (42 fichiers) |
+| fiches `user-ui` | 1 420 | **1 434** (87 suites) |
+| chapitres du cahier navigateur | — | **+1** (WEB-CIB, 2 scénarios) |
+
+Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.

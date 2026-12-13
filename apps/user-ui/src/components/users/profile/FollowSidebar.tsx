@@ -30,6 +30,7 @@ import {
 import ReportDialog from "@/components/shared/ReportDialog"; // D68
 import BlockDialog from "@/components/shared/BlockDialog"; // D245
 import AuthGateModal from "@/components/auth/shared/AuthGateModal";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 import { gesteDeBlocage, relationDeBlocage, signalementProposable } from "@/lib/blocage-de-membre"; // D245
 import { unblockMember } from "@/services/blocks.api"; // D245
 
@@ -240,7 +241,7 @@ export default function FollowSidebar({ user }: Props) {
             <button
               type="button"
               onClick={handleReport}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200`}
             >
               <Flag size={12} />
               {t("reportProfile")}

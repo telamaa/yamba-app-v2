@@ -20,6 +20,7 @@ import {
 } from "./TrackingSidebarCards";
 import TrackingSpotlight from "./TrackingSpotlight";
 import TrackingTimeline from "./TrackingTimeline";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 export default function DealTrackingMobile(props: DealTrackingViewProps) {
   const t = useTranslations("carrierDealTracking");
@@ -87,7 +88,7 @@ export default function DealTrackingMobile(props: DealTrackingViewProps) {
           <button
             type="button"
             onClick={() => console.info("[tracking] report issue")}
-            className="inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
+            className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400`}
           >
             <AlertTriangle size={13} aria-hidden="true" />
             {t("report")}

@@ -25,6 +25,7 @@ import type {
 } from "./search-results.types";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { conteneurDePage, HAUTEUR_D_EN_TETE } from "@/lib/layout/largeur-de-page";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type FilterMode = "all" | TransportMode;
 
@@ -814,7 +815,7 @@ export default function SearchResultsView() {
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="text-sm font-semibold text-slate-500 dark:text-slate-400"
+                  className={`${CIBLE_TACTILE} text-sm font-semibold text-slate-500 dark:text-slate-400`}
                 >
                   {t("filters.clearAll")}
                 </button>

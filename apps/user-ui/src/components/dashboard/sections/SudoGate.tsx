@@ -11,6 +11,7 @@ import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import { requestSudoCode, verifySudo } from "@/services/account.api";
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useLocale } from "next-intl";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { copy: DashboardCopy["sudo"]; onVerifiedAction: () => void | Promise<void>; onCancelAction?: () => void }) {
   const locale = useLocale();
@@ -64,7 +65,7 @@ export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { c
             <button type="button" disabled={busy || code.length !== 6} onClick={verify} className="rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{copy.confirm}</button>
           </>
         )}
-        {onCancelAction && <button type="button" onClick={onCancelAction} className="text-corps underline">{copy.cancel}</button>}
+        {onCancelAction && <button type="button" onClick={onCancelAction} className={`${CIBLE_TACTILE} text-corps underline`}>{copy.cancel}</button>}
       </div>
       {msg && <p className={`mt-2 text-corps ${msg.tone === "ok" ? "text-emerald-800 dark:text-emerald-300" : "text-red-800 dark:text-red-300"}`}>{msg.text}</p>}
     </div>

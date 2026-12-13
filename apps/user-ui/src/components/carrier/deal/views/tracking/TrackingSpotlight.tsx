@@ -23,6 +23,7 @@ import type {
   DealRequest,
   DealTrackingEventId,
 } from "@/components/carrier/deal/deal.types";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 const EVENT_ORDER: DealTrackingEventId[] = [
   "AT_AIRPORT",
@@ -217,7 +218,7 @@ export default function TrackingSpotlight({
         <button
           type="button"
           onClick={onDeliverAction}
-          className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400"
+          className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1 font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400`}
         >
           <PackageCheck size={13} aria-hidden="true" />
           {t("spotlight.DELIVER.button")}

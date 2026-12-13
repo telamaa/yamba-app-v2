@@ -17,6 +17,7 @@ import RatingComment from "./RatingComment";
 import RatingCriteria from "./RatingCriteria";
 import RatingStars from "./RatingStars";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 export default function RatingDesktop(props: RatingViewProps) {
   const t = useTranslations("rating");
@@ -35,7 +36,7 @@ export default function RatingDesktop(props: RatingViewProps) {
         <button
           type="button"
           onClick={props.onBackAction}
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className={`${HAUTEUR_DE_CIBLE} mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
         >
           <ArrowLeft size={14} />
           {t("back")}

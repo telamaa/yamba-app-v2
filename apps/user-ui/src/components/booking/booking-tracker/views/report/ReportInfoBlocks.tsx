@@ -11,6 +11,7 @@
 import { Check, GitBranch } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 // ── Process (bleu, 4 étapes) ──────────────────────────────
 
@@ -137,7 +138,7 @@ export function ReportPledge({
         type="button"
         onClick={() => setWhyOpen((o) => !o)}
         aria-expanded={whyOpen}
-        className="mt-1.5 px-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+        className={`${CIBLE_TACTILE} mt-1.5 px-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400`}
       >
         {t("report.pledge.whyLink")}
       </button>

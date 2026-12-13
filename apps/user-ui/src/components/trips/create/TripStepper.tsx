@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import type { Step } from "./create-trip.types";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 
 export default function TripStepper({
@@ -27,7 +28,7 @@ export default function TripStepper({
             <button
               type="button"
               onClick={() => isDone && onGoTo(n)}
-              className="flex items-center gap-2"
+              className={`${HAUTEUR_DE_CIBLE} flex items-center gap-2`}
               disabled={isUpcoming}
             >
               <div

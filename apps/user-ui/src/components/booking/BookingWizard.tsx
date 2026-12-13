@@ -37,6 +37,7 @@ import { track } from "@/lib/analytics";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 const EMPTY_ERRORS: ValidationErrors = {};
 
@@ -123,7 +124,7 @@ export default function BookingWizard({ trip, onCloseAction }: Props) {
       <button
         type="button"
         onClick={exit.requestExit}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+        className={`${HAUTEUR_DE_CIBLE} mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
       >
         <ArrowLeft size={14} />
         {t("backToTrip")}

@@ -11,6 +11,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DealRequest } from "@/components/carrier/deal/deal.types";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   deal: DealRequest;
@@ -62,7 +63,7 @@ export default function DealAcceptedHeader({
       <button
         type="button"
         onClick={onBackAction}
-        className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+        className={`${HAUTEUR_DE_CIBLE} mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
       >
         <ArrowLeft size={14} />
         {t("back")}

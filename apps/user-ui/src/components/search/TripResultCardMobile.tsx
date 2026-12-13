@@ -16,6 +16,7 @@ import { SurchargePills } from "./SurchargePills";
 import { countryName } from "@/lib/country-name";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   item: YambaTripResult;
@@ -250,7 +251,7 @@ export default function YambaTripResultCardMobile({
                       e.stopPropagation();
                       open();
                     }}
-                    className="inline-flex items-center justify-end gap-0.5 text-xs leading-none text-slate-500 transition-colors hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300"
+                    className={`${HAUTEUR_DE_CIBLE} inline-flex items-center justify-end gap-0.5 text-xs leading-none text-slate-500 transition-colors hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300`}
                     aria-label={t("card.viewPricesByCategory")}
                   >
                     <HelpCircle size={9} strokeWidth={2} />

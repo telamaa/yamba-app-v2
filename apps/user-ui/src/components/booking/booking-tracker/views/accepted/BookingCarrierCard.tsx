@@ -16,6 +16,7 @@ import type { Booking } from "@/components/booking/booking-tracker/booking-track
 import { useOpenDealThread } from "@/hooks/useMessaging";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   booking: Booking;
@@ -115,7 +116,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
         <button
           type="button"
           onClick={handleViewProfile}
-          className={`flex-shrink-0 font-semibold text-[#185FA5] hover:text-[#0C447C] hover:underline dark:text-blue-400 dark:hover:text-blue-300 ${
+          className={`${CIBLE_TACTILE} flex-shrink-0 font-semibold text-[#185FA5] hover:text-[#0C447C] hover:underline dark:text-blue-400 dark:hover:text-blue-300 ${
             compact ? "text-xs" : "text-xs"
           }`}
         >

@@ -21,6 +21,7 @@ import {
 import TrackingSpotlight from "./TrackingSpotlight";
 import TrackingTimeline from "./TrackingTimeline";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 export default function DealTrackingDesktop(props: DealTrackingViewProps) {
   const t = useTranslations("carrierDealTracking");
@@ -32,7 +33,7 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
         <button
           type="button"
           onClick={props.onBackAction}
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className={`${HAUTEUR_DE_CIBLE} mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
         >
           <ArrowLeft size={14} />
           {t("back")}
@@ -75,7 +76,7 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
             <button
               type="button"
               onClick={() => console.info("[tracking] report issue")}
-              className="inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+              className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400`}
             >
               <AlertTriangle size={13} aria-hidden="true" />
               {t("report")}
