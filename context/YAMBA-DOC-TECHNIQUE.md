@@ -51560,6 +51560,64 @@ deal-service **868 / 59** · user-ui **1 494 / 92** · auth-service **934 / 85**
 
 ---
 
+# A229 — Deux réglages déclarés « réglables en ligne » étaient inéditables (PR à venir)
+
+## Le défaut est silencieux par construction
+
+```ts
+// apps/admin-ui/src/components/PlatformSettingsEditor.tsx:49
+SETTING_GROUP_ORDER.map((g) => ({ group: g, defs: data.catalog.filter((d) => d.group === g) }))
+  .filter((x) => x.defs.length > 0)
+```
+
+La page des paramètres **parcourt une liste de groupes** et filtre le catalogue dessus. Un groupe absent de la liste ne produit ni erreur, ni section vide : ses réglages **n'existent simplement pas à l'écran**.
+
+Mesuré le 14/12/2026 : **`savedroutes` manquait**. Ses deux clés — `savedroutes.extensionMonths` (portée **BUSINESS**, donc SUPER_ADMIN) et `savedroutes.expiryNoticeDays` (**OPERATIONS**), toutes deux D198/D216 — étaient **introuvables** dans l'interface.
+
+> *Un réglage déclaré réglable et introuvable est pire qu'un réglage absent : on croit pouvoir le changer.*
+
+## Pourquoi `tsc` ne pouvait pas le voir — la cause racine est une COPIE
+
+`apps/admin-ui/tsconfig.json` redéclare `paths` :
+
+```json
+"paths": { "@/*": ["src/*"] }
+```
+
+Or `paths` **écrase** celui de `tsconfig.base.json` au lieu de s'y ajouter. **admin-ui ne peut donc pas importer `@packages/api-contracts`**, et ses types sont des **copies** — `SettingGroup`, `SANCTION_CATEGORIES`…
+
+La copie omettait `savedroutes`. Et comme elle est **self-cohérente**, tout tenait :
+
+| le garde-fou | pourquoi il se tait |
+|---|---|
+| `Record<SettingGroup, string>` | il exige toutes les clés **de la copie**, qui n'en a que 12 |
+| `SettingGroup[]` | l'ordre est valide **pour la copie** |
+| `TypeScript (admin-ui)` en CI | il typecheck un monde cohérent avec lui-même |
+
+> *Deux copies d'une liste fermée ne divergent pas par malveillance : elles divergent parce que rien ne les confronte.*
+
+## Le correctif, et sa garde
+
+Les **trois** listes sont alignées (le type, `SETTING_GROUP_LABEL`, `SETTING_GROUP_ORDER`), et une fiche les confronte au **catalogue réel** : `apps/user-ui/src/lib/parametres-tous-visibles.spec.ts`.
+
+Elle garde les **deux sens**, et c'est délibéré :
+
+- aucun groupe du catalogue absent des listes → c'est le défaut trouvé ;
+- **aucun groupe listé orphelin du catalogue** → une section qui survit à son objet devient un mensonge silencieux, exactement comme une exception nommant un fichier disparu (A224 lot 5).
+
+Elle **lit la source** d'admin-ui plutôt que de l'importer : *un `import` à travers une frontière de projet est une dépendance de BUILD* (D93), et admin-ui n'est pas une dépendance de user-ui. Chaque découpe de source est **gardée** par un `toBeGreaterThan(-1)` avant usage — un `indexOf` à `-1` produit une tranche silencieusement fausse, et ce dépôt l'a déjà payé.
+
+**Contre-essai joué** : rustine retirée → **1 fiche rouge** ; rustine remise → **6 vertes**. *Une fiche qui ne rougit pas sans le correctif ne prouve rien.*
+
+## Deux dettes nommées, non corrigées
+
+**① `admin-ui` ne peut pas importer les contrats.** C'est la cause de fond. La corriger demande de toucher les `paths` de son tsconfig **et** la transpilation Next (y faire entrer un barrel chargé de Zod n'est pas anodin) — un lot à part.
+
+**② `admin-ui` n'a AUCUNE cible de test**, et c'est la famille d'A223 (mobile) et A224 (site), pour la troisième application du dépôt. La CI joue `TypeScript (admin-ui)` et **aucun** `Tests unitaires (admin-ui)`. C'est précisément pourquoi la fiche de ce lot a dû être écrite **dans user-ui**.
+
+## Chiffres
+
+user-ui **1 494 → 1 500 / 93 suites**, mesuré · typecheck **11/11** · admin-ui typecheck vert avec la copie complétée.
 # R41.14 — La fenêtre de vérification devient un paramètre, et le front cesse de l'inventer (D323, PR à venir)
 
 ## Le challenge demandé, et sa réponse mesurée

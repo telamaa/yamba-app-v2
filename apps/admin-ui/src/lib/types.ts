@@ -341,7 +341,23 @@ export type AdminReportsResponse = { items: AdminReportItem[]; total: number };
 /* ── C-PR8a (D62) — paramètres de la plateforme ── */
 export type SettingScope = "BUSINESS" | "OPERATIONS";
 export type SettingUnit = "percent" | "cents" | "kg" | "coef" | "hours" | "days" | "months" | "minutes" | "count" | "rating" | "mb";
-export type SettingGroup = "pricing" | "protection" | "cancellation" | "rating" | "dispute" | "reputation" | "messaging" | "alerts" | "documents" | "privacy" | "retention" | "trust";
+/**
+ * ⚠️ **COPIE de `SettingGroup` (@packages/api-contracts), et c'est la dette.**
+ * `apps/admin-ui/tsconfig.json` redéclare `paths` — ce qui ÉCRASE celui de
+ * `tsconfig.base.json` au lieu de s'y ajouter —, donc cette application ne peut
+ * pas importer les contrats. Ses types sont donc des copies.
+ *
+ * **A229 — ce que la copie a coûté** : elle omettait `savedroutes`, et comme
+ * elle est SELF-COHÉRENTE, `tsc` se taisait : un `Record<SettingGroup, …>`
+ * complet pour une liste incomplète. Les deux réglages `savedroutes.*` étaient
+ * donc **invisibles et inéditables** dans la page admin, qui parcourt
+ * `SETTING_GROUP_ORDER` et filtre le catalogue dessus.
+ *
+ * *Deux copies d'une liste fermée ne divergent pas par malveillance : elles
+ * divergent parce que rien ne les confronte.* Une fiche les confronte désormais
+ * au catalogue réel (`apps/user-ui/src/lib/parametres-tous-visibles.spec.ts`).
+ */
+export type SettingGroup = "pricing" | "protection" | "cancellation" | "rating" | "dispute" | "reputation" | "messaging" | "alerts" | "savedroutes" | "documents" | "privacy" | "retention" | "trust";
 export type SettingDefinition = {
   key: string; group: SettingGroup; label: string; description: string; rule: string; unit: SettingUnit;
   default: number; min: number; max: number; step: number; scope: SettingScope; contractual?: boolean; consumers: string[]; example?: string;

@@ -50188,6 +50188,91 @@ La forme juste a deux niveaux : **un libellé court** pour la pastille (`Paiemen
 
 ---
 
+# Chapitre — A229 : quand une liste pilote un rendu
+
+## 1. Le motif, et pourquoi il est partout
+
+```ts
+ORDRE.map((g) => ({ group: g, defs: catalogue.filter((d) => d.group === g) }))
+```
+
+Ce motif — **une liste qui ordonne, une collection qui remplit** — est très courant : onglets, sections d'un formulaire, colonnes d'un tableau, étapes d'un tunnel. Il a une propriété désagréable : **ce qui n'est pas dans la liste n'existe pas**, et aucun outil ne s'en plaint. Pas d'exception, pas de case vide, pas de type en erreur. Un silence.
+
+> **La règle à retenir** : dès qu'une liste **pilote** un rendu, demande-toi *« qu'arrive-t-il à un élément de la source qui n'y figure pas ? »*. Si la réponse est « rien », il faut une garde.
+
+## 2. Pourquoi le typage ne sauve pas
+
+L'intuition dit : « `SETTING_GROUP_ORDER: SettingGroup[]` est typé, donc protégé ». Non — le type contraint les **valeurs permises**, jamais la **complétude**. Un tableau de zéro élément satisfait `SettingGroup[]`.
+
+Le `Record<SettingGroup, string>` des étiquettes, lui, **exige** bien toutes les clés… **de l'union telle qu'elle est déclarée ici**. Et c'est là que l'affaire se noue :
+
+```ts
+// apps/admin-ui/src/lib/types.ts — une COPIE
+export type SettingGroup = "pricing" | … | "trust";   // 12 membres
+// packages/libs/api-contracts — la SOURCE
+export type SettingGroup = "pricing" | … | "savedroutes" | … | "trust";   // 13
+```
+
+La copie est **self-cohérente** : son `Record` est complet, son tableau est valide, son typecheck est vert. *Un monde faux mais cohérent passe tous les contrôles de cohérence.*
+
+**Et pourquoi une copie ?** Parce que `apps/admin-ui/tsconfig.json` redéclare `paths`, ce qui **écrase** celui de la base au lieu de s'y ajouter. C'est un piège de TypeScript qui mérite d'être connu :
+
+```json
+// apps/admin-ui/tsconfig.json
+"paths": { "@/*": ["src/*"] }      // ← efface @packages/* hérité de tsconfig.base.json
+```
+
+Pour conserver l'héritage, il faut **réénumérer** les chemins du parent. Beaucoup d'applications perdent leurs alias partagés exactement comme ça, puis recopient les types « parce que l'import ne marche pas ».
+
+## 3. La garde : confronter deux listes, dans les DEUX sens
+
+```ts
+const groupesDuCatalogue = [...new Set(SETTINGS_CATALOG.map((d) => d.group))];
+
+it("aucun groupe du catalogue ne manque à l'ordre", () => {
+  expect(groupesDuCatalogue.filter((g) => !ordre.includes(g))).toEqual([]);
+});
+it("et aucun groupe listé n'est orphelin du catalogue", () => {
+  expect(ordre.filter((g) => !groupesDuCatalogue.includes(g))).toEqual([]);
+});
+```
+
+**Pourquoi les deux sens ?** Le premier attrape le défaut d'aujourd'hui (un réglage invisible). Le second attrape celui de demain : une rubrique qui survit à son dernier réglage, c'est-à-dire un menu qui promet une section vide.
+
+Et noter la forme de l'attendu : `expect(manquants).toEqual([])` plutôt que `expect(manquants.length).toBe(0)`. **En cas d'échec, le premier AFFICHE les noms manquants ; le second affiche « 1 au lieu de 0 ».** *Une fiche qui compte doit dire QUOI, pas COMBIEN.*
+
+## 4. Lire une source plutôt que l'importer
+
+La fiche vit dans `user-ui` et lit `apps/admin-ui/src/lib/*.ts` avec `readFileSync`. Pourquoi ne pas importer ?
+
+- **une dépendance de build** : `targetDefaults.test.dependsOn = ["^build"]` ferait construire admin-ui avant de tester user-ui, et coupler deux contrôles de CI ;
+- admin-ui **n'a aucune cible de test** (famille d'A223/A224, troisième application du dépôt) : la fiche ne pouvait pas vivre chez lui.
+
+Le prix à payer est l'analyse de texte, avec son piège classique :
+
+```ts
+const debut = source.indexOf(`${nom}: SettingGroup[] = [`);
+expect(debut).toBeGreaterThan(-1);        // ← sans ça, slice(-1, …) renvoie une tranche fausse
+const fin = source.indexOf("];", debut);
+expect(fin).toBeGreaterThan(debut);
+```
+
+**`indexOf` rend `-1`, et `slice` accepte `-1`** (il compte depuis la fin). Une borne absente ne lève donc rien : elle produit une tranche plausible et fausse, et la fiche passe au vert pour la pire des raisons. *Une fiche qui découpe prouve d'abord qu'elle a trouvé ses bornes.*
+
+## 5. Le contre-essai, qui n'est pas optionnel
+
+```
+rustine retirée  → 1 fiche ROUGE
+rustine remise   → 6 fiches VERTES
+```
+
+Sans ce passage, rien ne distingue une fiche qui garde une règle d'une fiche qui décrit l'état du jour. *Une fiche qui ne rougit pas sans le correctif ne prouve rien* — et ce dépôt a déjà attrapé deux de ses propres fiches en flagrant délit de faux négatif.
+
+## Pour aller plus loin
+
+- **`tsconfig` `paths` et héritage** : ils s'écrasent, ils ne fusionnent pas. Même piège avec `include`, `exclude` et `compilerOptions.types`.
+- **Exhaustivité d'une union** : `Record<Union, T>` force la complétude, `Union[]` non. Quand l'ordre compte ET la complétude, on peut dériver l'ordre d'un `Record` (`Object.keys`) pour n'avoir qu'une seule source.
+- **Détecter les listes qui pilotent un rendu** : cherche les `.map(` sur une constante locale suivis d'un `.filter(` sur une collection externe. C'est la signature du motif.
 # Chapitre — R41.14 : rendre une constante réglable sans créer un nouveau mensonge
 
 ## 1. Le piège qui commande tout le lot

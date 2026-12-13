@@ -21224,6 +21224,20 @@ Le badge « Super Voyageur » (réputation), le badge « Billet vérifié » (co
 
 ---
 
+# A229 — Un réglage annoncé modifiable doit être trouvable (PR à venir)
+
+## Le besoin
+
+Trouvé en préparant R41.14 : deux réglages de la plateforme, déclarés modifiables en ligne par un administrateur, **n'apparaissaient nulle part** dans la page des paramètres.
+
+## Les règles
+
+- **RG-ADM-30 — Tout réglage du catalogue est atteignable dans la page des paramètres.** Un réglage déclaré modifiable et introuvable à l'écran est un réglage qu'on croit pouvoir changer.
+- **RG-ADM-31 — Et réciproquement, aucune section ne survit à son contenu.** Une rubrique dont plus aucun réglage ne dépend disparaît : une section vide suggère un réglage perdu.
+
+## Ce qui ne change pas
+
+Les portées (BUSINESS = SUPER_ADMIN, OPERATIONS = OPS), le motif obligatoire de 20 caractères, la journalisation d'un changement par clé et l'e-mail aux SUPER_ADMIN. Aucune valeur de réglage n'est modifiée.
 # R41.14 — La fenêtre de vérification est réglable, et l'écran dit la vérité du serveur (D323, PR à venir)
 
 ## Le besoin
@@ -21245,6 +21259,10 @@ Le moment où l'argent part (toujours à la fin de la fenêtre), la capture à l
 
 | | l'essai | l'attendu |
 |---|---|---|
+| 1 | ouvrir la page des paramètres en SUPER_ADMIN | la rubrique « **Alertes trajet des membres** » existe |
+| 2 | y chercher « Durée d'une prolongation » et « Préavis avant expiration » | les deux sont présents et modifiables |
+| 3 | compter les rubriques affichées et les groupes du catalogue | **mêmes groupes**, dans les deux sens |
+| 4 | changer « Préavis avant expiration » avec un motif de 20 caractères | accepté, journalisé, e-mail envoyé |
 | 1 | une remise aujourd'hui, réglage à 4 | versement annoncé **4 jours** plus tard, même date côté Voyageur et côté Expéditeur |
 | 2 | un SUPER_ADMIN passe le réglage à 7, avec un motif | accepté, journalisé |
 | 3 | la réservation **déjà remise** de l'essai 1 | son échéance **ne bouge pas** |

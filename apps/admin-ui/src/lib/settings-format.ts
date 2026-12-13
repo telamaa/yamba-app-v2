@@ -10,12 +10,23 @@ export const SETTING_GROUP_LABEL: Record<SettingGroup, string> = {
   reputation: "Réputation",
   messaging: "Messagerie",
   alerts: "Alertes d'exploitation",
+  savedroutes: "Alertes trajet des membres", // A229 — groupe absent, donc deux réglages invisibles
   documents: "Documents",
   privacy: "Données personnelles",
   retention: "Conservation",
   trust: "Confiance (TrustScore interne)",
 };
-export const SETTING_GROUP_ORDER: SettingGroup[] = ["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "documents", "privacy", "retention", "trust"];
+/**
+ * **A229 — cette liste PILOTE le rendu, et elle oubliait un groupe.**
+ * `PlatformSettingsEditor` fait `SETTING_GROUP_ORDER.map(...)` puis filtre le
+ * catalogue par groupe : un groupe absent d'ici rend ses réglages
+ * **inatteignables**, sans aucune erreur. C'est arrivé à `savedroutes`, dont
+ * les deux clés (D198/D216) sont pourtant déclarées réglables en ligne.
+ *
+ * *Une liste qui pilote un rendu doit être confrontée à sa source* — une fiche
+ * le fait maintenant, pour que l'oubli suivant rougisse.
+ */
+export const SETTING_GROUP_ORDER: SettingGroup[] = ["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "savedroutes", "documents", "privacy", "retention", "trust"];
 
 export function formatSetting(def: Pick<SettingDefinition, "unit">, v: number): string {
   switch (def.unit) {

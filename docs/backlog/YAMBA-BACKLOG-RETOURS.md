@@ -4242,6 +4242,53 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ⬜ | ⬜ | — | — | les quatre points · **le PDF `docs/YAMBA-PROCESSUS-ARGENT.pdf` sert de référence du circuit** |
 
+- **A229** 🟡 **DEUX RÉGLAGES DÉCLARÉS « RÉGLABLES EN LIGNE » ÉTAIENT INÉDITABLES — trouvé le 14/12/2026.**
+
+> **Trouvé en préparant R41.14**, pas cherché : il fallait savoir où poser une nouvelle clé de
+> paramètre, et la liste des groupes a révélé un trou.
+>
+> ### LE DÉFAUT, ET IL EST SILENCIEUX
+>
+> `PlatformSettingsEditor` (admin-ui) parcourt `SETTING_GROUP_ORDER` puis filtre le catalogue par
+> groupe. **Un groupe absent de cette liste rend ses réglages invisibles — sans aucune erreur.**
+> Mesuré : **`savedroutes` manquait**, donc `savedroutes.extensionMonths` (portée **BUSINESS**) et
+> `savedroutes.expiryNoticeDays` (**OPERATIONS**), tous deux D198/D216, n'apparaissaient **nulle part**
+> dans la page des paramètres.
+>
+> *Un réglage déclaré réglable et introuvable est pire qu'un réglage absent : on croit pouvoir le
+> changer.*
+>
+> ### POURQUOI `tsc` NE POUVAIT PAS LE VOIR — la cause racine est une COPIE
+>
+> `apps/admin-ui/tsconfig.json` **redéclare `paths`**, ce qui **écrase** celui de `tsconfig.base.json`
+> au lieu de s'y ajouter : cette application **ne peut pas importer les contrats**, et ses types sont
+> donc des **copies**. La copie de `SettingGroup` omettait `savedroutes` — et comme elle est
+> **self-cohérente**, un `Record<SettingGroup, string>` était « complet » pour une liste incomplète.
+>
+> *Deux copies d'une liste fermée ne divergent pas par malveillance : elles divergent parce que rien ne
+> les confronte.*
+>
+> ### LE CORRECTIF, ET SA GARDE
+>
+> Les **trois** listes d'admin-ui sont alignées (le type, les étiquettes, l'ordre), et une fiche les
+> confronte désormais au **catalogue réel** —
+> `apps/user-ui/src/lib/parametres-tous-visibles.spec.ts`, même doctrine que
+> `la-gouvernance-dit-vrai.spec.ts` qui confronte `ci.yml` à la table de `CLAUDE.md`. Elle garde les
+> **deux sens** : aucun groupe du catalogue absent des listes, **et** aucun groupe listé orphelin du
+> catalogue — *une exception qui survit à son objet devient un mensonge silencieux* (A224 lot 5).
+>
+> **Contre-essai joué** : rustine retirée → **1 fiche rouge** ; rustine remise → **6 vertes**.
+>
+> ### ⚠️ DETTE NOMMÉE, NON CORRIGÉE — `admin-ui` ne peut pas importer les contrats
+>
+> C'est la cause de fond, et elle dépasse ce lot : la troisième application du dépôt vit sur des
+> **copies** de types partagés (`SettingGroup`, `SANCTION_CATEGORIES`…). La corriger demande de
+> toucher les `paths` de son tsconfig **et** la transpilation Next — un lot à part.
+>
+> **Et elle en cache une autre, de la même famille qu'A223 et A224** : `admin-ui` **n'a aucune cible de
+> test**. La CI joue `TypeScript (admin-ui)` et **aucun** `Tests unitaires (admin-ui)`. C'est pourquoi
+> la fiche de ce lot a dû être écrite **dans user-ui** et lire la source d'admin-ui.
+
 - **R41.16** ⬜ **L'ÉCHELLE D'IDENTITÉ À QUATRE BARREAUX — validée le 13/12/2026, et CNF-05 est RÉVISÉE.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« challenge le choix de vérification d'identité et fais
