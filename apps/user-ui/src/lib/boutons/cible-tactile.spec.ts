@@ -21,8 +21,13 @@ import {
   CIBLE_TACTILE,
   CIBLE_TACTILE_CENTREE,
   classeResolue,
+  CARRE_COMPACT,
+  COMMANDE_COMPACTE,
   contenuDonneUneHauteur,
   contientUneIcone,
+  HAUTEUR_DUNE_ACTION_PX,
+  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX,
+  HAUTEURS_DE_BOUTON,
   estDansUnePhrase,
   MOTIF_DE_HAUTEUR,
   MOTIF_ETIRABLE,
@@ -282,5 +287,114 @@ describe("④ l’instrument sait ce qu’il a appris", () => {
   /** Un voile de fermeture couvre l'écran : c'est la plus GRANDE cible. */
   it("il ne confond pas un voile plein écran avec une cible minuscule", () => {
     expect(MOTIF_DE_HAUTEUR.test("absolute inset-0 bg-slate-900/50")).toBe(true);
+  });
+});
+
+describe("⑤ un bouton n’a que DEUX hauteurs — R40.6, D317", () => {
+  /**
+   * **LES DEUX SEULES VALEURS, ET ELLES SE RELÈVENT PLUTÔT QU'ELLES NE SE
+   * CHOISISSENT.** 44 px était déjà écrit 26 fois en `min-h` dans le site et 45
+   * fois sur le téléphone ; 36 px est déjà la taille dominante du carré d'icône
+   * (`h-9 w-9`, 72 emplois). *On ne choisit pas un nombre, on reprend celui qui
+   * était jugé acceptable là où quelqu'un l'avait regardé* (D298).
+   */
+  it("les deux hauteurs sont celles que le dépôt employait déjà", () => {
+    expect(HAUTEUR_DUNE_ACTION_PX).toBe(44);
+    expect(HAUTEUR_DUNE_COMMANDE_COMPACTE_PX).toBe(36);
+    expect(HAUTEURS_DE_BOUTON).toEqual([36, 44]);
+    expect(COMMANDE_COMPACTE).toContain("min-h-[36px]");
+    expect(CARRE_COMPACT).toBe("h-9 w-9");
+  });
+
+  /**
+   * **CE QUE LE RELEVÉ AVAIT TROUVÉ : NEUF VALEURS.** `min-h-[Npx]` était porté
+   * par 69 `<button>` sur **neuf** valeurs (32 · 36 · 38 · 40 ×9 · 42 ×12 ·
+   * 44 ×26 · 46 ×9 · 48 ×8 · 50). *Un choix ne se répète pas en neuf valeurs :
+   * neuf valeurs, c'est l'absence de règle* — et c'est **D105 à l'échelle de
+   * tous les boutons.*
+   */
+  it("aucun bouton ne déclare une autre hauteur minimale", () => {
+    const hors: string[] = [];
+    for (const f of ecrans()) {
+      const source = lire(f);
+      for (const b of boutons(source)) {
+        const classes = classeResolue(source, b.balise);
+        for (const m of classes.matchAll(/min-h-\[(\d+)px\]/g)) {
+          const px = Number(m[1]);
+          if (!HAUTEURS_DE_BOUTON.includes(px)) hors.push(`${f}:${b.ligne} — ${px}px`);
+        }
+      }
+    }
+    expect(hors).toEqual([]);
+  });
+
+  /**
+   * **ET LA SECONDE FAMILLE PORTAIT LA MÊME MALADIE** : 69 boutons CARRÉS sur
+   * neuf tailles (20 ×6 · 24 · 28 · 32 ×13 · 36 ×18 · 40 ×9 · 44 ×17 · 48 · 64).
+   *
+   * **Deux exceptions sont NOMMÉES, non alignées** — *une exception sans raison
+   * est une omission déguisée* (A224 lot 5) :
+   */
+  const CARRES_EXEMPTES: Readonly<Record<string, string>> = {
+    "components/rating/RatingStars.tsx":
+      "les cinq étoiles : la taille EST le contrôle, et D310 a déjà arbitré sa variante compacte",
+    "components/carrier/deal/views/settled/DisputeStatementCard.tsx":
+      "un carré de 64 px qui est une VIGNETTE de pièce jointe, pas un bouton d'action",
+    "components/booking/booking-tracker/views/accepted/BookingParcelChecklist.tsx":
+      "le rond de 20 px d'une case à cocher — l'exception « Equivalent » du critère s'applique : " +
+      "le LIBELLÉ voisin bascule le même élément et fait 44 px depuis R40.5",
+  };
+
+  it("un bouton carré fait 36 ou 44 px, ou figure dans les exceptions", () => {
+    const hors: string[] = [];
+    for (const f of ecrans()) {
+      if (f in CARRES_EXEMPTES) continue;
+      const source = lire(f);
+      for (const b of boutons(source)) {
+        const classes = classeResolue(source, b.balise);
+        for (const m of classes.matchAll(/\bh-(\d+) w-\1(?![\w[])/g)) {
+          const px = Number(m[1]) * 4;
+          // en dessous de 16 px c'est une icône dans un bouton, pas le bouton
+          if (px < 16) continue;
+          if (!HAUTEURS_DE_BOUTON.includes(px)) hors.push(`${f}:${b.ligne} — ${px}px`);
+        }
+      }
+    }
+    expect(hors).toEqual([]);
+  });
+
+  it("et chaque exception nomme un fichier qui existe, avec sa raison", () => {
+    for (const [f, raison] of Object.entries(CARRES_EXEMPTES)) {
+      expect({ f, existe: lire(f).length > 0 }).toEqual({ f, existe: true });
+      expect({ f, motivee: raison.length >= 20 }).toEqual({ f, motivee: true });
+    }
+  });
+
+  /**
+   * **ON N'AGRANDIT PAS LE ROND, ON AGRANDIT CE QU'ON PEUT TOUCHER.**
+   *
+   * Six boutons faisaient **20 px** — sous le minimum opposable de 24 px. Les
+   * grandir aurait couvert la vignette qu'ils surmontent : leur cible passe donc
+   * à 36 px **autour** d'un rond resté à 20, et le survol passe par
+   * `group-hover` pour que **toute** la cible réagisse, pas seulement le rond.
+   *
+   * *Une cible et un visuel ne sont pas le même objet.*
+   */
+  it("les six ronds de 20 px ont une cible de 36 px autour d’eux", () => {
+    const PORTEURS = [
+      "components/booking/BookingFormUi.tsx",
+      "components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx",
+      "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx",
+      "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx",
+      "components/search/CityAutocomplete.tsx",
+    ];
+    for (const f of PORTEURS) {
+      const source = lire(f);
+      expect({ f, enveloppe: /group[^"]*h-9 w-9/.test(source) }).toEqual({ f, enveloppe: true });
+      // le rond survit, et il réagit au survol de TOUTE la cible
+      expect({ f, rond: /<span className="flex h-5 w-5[^"]*rounded-full/.test(source) })
+        .toEqual({ f, rond: true });
+      expect({ f, survol: /group-hover:/.test(source) }).toEqual({ f, survol: true });
+    }
   });
 });

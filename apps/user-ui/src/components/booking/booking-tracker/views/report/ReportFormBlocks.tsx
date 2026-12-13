@@ -241,7 +241,7 @@ export function ReportCtaBar(
           type="button"
           onClick={props.onBackAction}
           className={
-            "inline-flex min-h-[46px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
+            "inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
             (isMobileBar ? "flex-1" : "")
           }
         >
@@ -252,7 +252,7 @@ export function ReportCtaBar(
           onClick={props.onRequestSubmitAction}
           disabled={!props.canSubmit}
           className={
-            "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-mango px-5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
+            "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-mango px-5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
             (isMobileBar ? "flex-[2]" : "")
           }
         >

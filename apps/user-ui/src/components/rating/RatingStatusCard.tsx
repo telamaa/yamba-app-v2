@@ -68,7 +68,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
         <button
           type="button"
           onClick={() => router.push(rateHref)}
-          className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-mango px-5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="mt-3 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-mango px-5 text-corps font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <Star size={14} aria-hidden="true" />
           {t("promptCta", { name: counterpartFirstName })}

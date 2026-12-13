@@ -781,10 +781,12 @@ export function PhotoSlot({
             type="button"
             onClick={onRemoveAction}
             aria-label={removeAriaLabel}
-            className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/70"
+            className="group absolute right-0 top-0 flex h-9 w-9 items-center justify-center"
           >
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/45 text-white transition-colors group-hover:bg-black/70">
             <X size={12} />
-          </button>
+                  </span>
+                </button>
         )}
       </div>
     );
@@ -944,7 +946,7 @@ export function IconButton({ children, onClickAction, ariaLabel }: IconButtonPro
       type="button"
       onClick={onClickAction}
       aria-label={ariaLabel}
-      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
     >
       {children}
     </button>

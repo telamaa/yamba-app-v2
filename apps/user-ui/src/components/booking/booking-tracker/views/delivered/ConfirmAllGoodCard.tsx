@@ -127,7 +127,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
             type="button"
             onClick={() => setConfirming(true)}
             className={`mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-200 dark:hover:bg-emerald-950/40 ${
-              compact ? "min-h-[44px] w-full px-4 text-corps" : "min-h-[46px] px-6 text-sm"
+              compact ? "min-h-[44px] w-full px-4 text-corps" : "min-h-[44px] px-6 text-sm"
             }`}
           >
             <Check size={15} strokeWidth={3} aria-hidden="true" />

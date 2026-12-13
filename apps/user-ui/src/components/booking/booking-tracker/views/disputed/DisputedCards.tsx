@@ -155,7 +155,7 @@ export function DisputeSupportCard({ booking, compact = false }: { booking: Book
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+        className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-corps font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
       >
         {SUPPORT_EMAIL}
       </a>

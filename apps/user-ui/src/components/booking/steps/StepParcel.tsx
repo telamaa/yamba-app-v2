@@ -65,7 +65,7 @@ function ChoiceChip({
       title={title}
       onClick={onClickAction}
       className={[
-        "inline-flex min-h-[40px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+        "inline-flex min-h-[44px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
         active
           ? "border-mango/60 bg-mango-tint text-slate-900 dark:bg-mango/10 dark:text-mango-on-dark"
           : disabled

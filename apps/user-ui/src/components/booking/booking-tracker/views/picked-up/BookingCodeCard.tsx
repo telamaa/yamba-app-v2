@@ -113,7 +113,7 @@ export default function BookingCodeCard({
             aria-label={copied ? t("pickedUp.code.copied") : t("pickedUp.code.copy")}
             title={copied ? t("pickedUp.code.copied") : t("pickedUp.code.copy")}
             className={`flex items-center justify-center rounded-full border transition-colors ${
-              compact ? "h-9 w-9" : "h-10 w-10"
+              compact ? "h-9 w-9" : "h-11 w-11"
             } ${
               copied
                 ? "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"
@@ -133,7 +133,7 @@ export default function BookingCodeCard({
             aria-label={t("pickedUp.code.regenerate")}
             title={t("pickedUp.code.regenerate")}
             className={`flex items-center justify-center rounded-full border border-amber-300 bg-white text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/40 ${
-              compact ? "h-9 w-9" : "h-10 w-10"
+              compact ? "h-9 w-9" : "h-11 w-11"
             }`}
           >
             <RefreshCw

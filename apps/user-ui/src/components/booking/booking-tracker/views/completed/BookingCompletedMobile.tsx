@@ -36,7 +36,7 @@ export default function BookingCompletedMobile({ booking, onCloseAction }: Props
         <button
           type="button"
           onClick={onCloseAction}
-          className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 hover:bg-mango-hover"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("backToShipments")}
         </button>

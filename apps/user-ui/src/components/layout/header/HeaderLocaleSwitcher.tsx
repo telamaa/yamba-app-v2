@@ -9,6 +9,7 @@ import { routing } from "@/i18n/routing";
 import type { Locale } from "@/i18n/routing";
 import useUser from "@/hooks/useUser";
 import apiClient from "@/lib/api-client";
+import { COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   /** Variante : `header` segmented compact, `inline` plus aéré pour bottom sheet. */
@@ -60,7 +61,7 @@ export default function HeaderLocaleSwitcher({ variant = "header" }: Props) {
 
   const itemBase =
     variant === "header"
-      ? "rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+      ? `${COMMANDE_COMPACTE} rounded-full px-3 py-1 text-xs font-semibold transition-colors`
       : "rounded-full px-3 py-1 text-xs font-semibold transition-colors";
 
   return (

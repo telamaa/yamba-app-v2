@@ -46,7 +46,7 @@ export default function RatingSuccess({ ratedFirstName, revealed, windowEndsAt, 
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("success.backToDeal")}
         </button>

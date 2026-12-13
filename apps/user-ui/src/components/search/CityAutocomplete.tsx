@@ -703,9 +703,11 @@ export default function CityAutocomplete({
              * s'écrit dans la langue de celui qui le reçoit* (D108).
              */
             aria-label={tPlaces("clear")}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+            className="group inline-flex h-9 w-9 shrink-0 items-center justify-center"
           >
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-200 group-hover:text-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:bg-slate-700 dark:group-hover:text-slate-200">
             <X size={12} strokeWidth={2.5} />
+            </span>
           </button>
         )}
       </div>

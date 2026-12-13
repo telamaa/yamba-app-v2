@@ -66,7 +66,7 @@ function LightboxModal({
       <button
         type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20"
+        className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20"
       >
         <X size={20} />
       </button>
@@ -269,7 +269,7 @@ export default function DocumentUpload({
                     e.stopPropagation();
                     handlePreview(doc);
                   }}
-                  className="group relative h-10 w-10 flex-shrink-0 overflow-hidden rounded border border-slate-200 dark:border-slate-700"
+                  className="group relative h-11 w-11 flex-shrink-0 overflow-hidden rounded border border-slate-200 dark:border-slate-700"
                   title="Preview"
                 >
                   {imagePreview && doc.url ? (
@@ -316,7 +316,7 @@ export default function DocumentUpload({
                     e.stopPropagation();
                     handleRemove(doc);
                   }}
-                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
                   aria-label="Remove"
                 >
                   <X size={12} />

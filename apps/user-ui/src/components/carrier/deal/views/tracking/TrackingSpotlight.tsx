@@ -148,7 +148,7 @@ export default function TrackingSpotlight({
         <button
           type="button"
           onClick={onDeliverAction}
-          className="mt-3.5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
         >
           <Check size={15} strokeWidth={3} aria-hidden="true" />
           {t("spotlight.DELIVER.button")}

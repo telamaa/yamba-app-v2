@@ -5,6 +5,7 @@ import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 import { ArrowDownLeft, ArrowUpRight, Lock } from "lucide-react";
 import { StatCard } from "@/components/dashboard/DashboardUI";
 import SectionHeader from "@/components/dashboard/SectionHeader";
+import { COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
 
 /**
  * PREVIEW Finances — cible visuelle du chantier Stripe backend.
@@ -81,7 +82,7 @@ export default function FinancesPreview() {
   const isFr = lang === "fr";
   const [tab, setTab] = useState<Tab>("payments");
 
-  const chipBase = "rounded-full border px-3 py-1 text-xs font-medium transition-colors ";
+  const chipBase = `${COMMANDE_COMPACTE} rounded-full border px-3 py-1 text-xs font-medium transition-colors `;
   const chipInactive =
     "border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800/60";
   const chipActive =

@@ -54,7 +54,7 @@ import { libelleVilleEtPays } from "@/lib/ville-et-pays";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
 import { detailDuRefus, lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
-import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { CIBLE_TACTILE, COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
 /**
  * Mes trajets — vue réelle (trip-service + deal-service), identité
  * visuelle "Mes envois" : bande « À traiter » trans-trajets (A44 :
@@ -184,7 +184,7 @@ function TripRow({
           setDealsOpen((v) => !v);
         }}
         aria-expanded={dealsOpen}
-        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
       >
         {t("list.deals.toggle", { count: deals.length })}
         <ChevronDown
@@ -581,7 +581,7 @@ export default function MyTripsList() {
   ];
 
   const chipBase =
-    "rounded-full border px-3 py-1 text-xs font-medium transition-colors ";
+    `${COMMANDE_COMPACTE} rounded-full border px-3 py-1 text-xs font-medium transition-colors `;
   const chipInactive =
     "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 " +
     "dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white";
@@ -635,7 +635,7 @@ export default function MyTripsList() {
         <button
           type="button"
           onClick={() => router.push("/trips/create")}
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-corps font-medium text-slate-900 transition-[filter] hover:brightness-95"
+          className={`${CIBLE_TACTILE} flex-shrink-0 gap-1.5 rounded-lg px-4 py-2 text-corps font-medium text-slate-900 transition-[filter] hover:brightness-95`}
           style={{ backgroundColor: MANGO.repos }}
         >
           <Plus size={15} strokeWidth={2.5} />

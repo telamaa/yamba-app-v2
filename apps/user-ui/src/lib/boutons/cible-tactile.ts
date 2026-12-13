@@ -58,6 +58,40 @@ export const CIBLE_MINIMALE_PX = 24;
 export const CIBLE_DE_LA_MAISON_PX = 44;
 
 /**
+ * **LES DEUX HAUTEURS D'UN BOUTON — R40.6, D317.**
+ *
+ * ── CE QUE LE RELEVÉ A TROUVÉ ───────────────────────────────────────────────
+ * D316 avait nommé la dette « 82 boutons rendus sous 44 px qui **déclarent** une
+ * hauteur, donc un choix ». Mesuré : `min-h-[Npx]` est porté par **69 `<button>`
+ * sur NEUF valeurs** (32 · 36 · 38 · **40 ×9 · 42 ×12 · 44 ×26 · 46 ×9 · 48 ×8**
+ * · 50), et **69 boutons CARRÉS sur neuf tailles** (20 ×6 · 24 · 28 · 32 ×13 ·
+ * 36 ×18 · 40 ×9 · 44 ×17 · 48 · 64).
+ *
+ * *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de
+ * règle.* C'est **D105 à l'échelle de tous les boutons** — le bouton retour
+ * portait quatre costumes, et *une incohérence de charte ne se lit pas, elle se
+ * COMPTE.*
+ *
+ * ── ET LES DEUX VALEURS NE SE CHOISISSENT PAS, ELLES SE RELÈVENT ────────────
+ * | | la valeur | ce qui l'atteste |
+ * |---|---|---|
+ * | une **action** | **44 px** | 26 `min-h` dans le site, 45 `minHeight` sur le téléphone, D105, A207 |
+ * | une **commande compacte** | **36 px** | `h-9 w-9`, **72 emplois** — la taille dominante du carré d'icône |
+ *
+ * Une commande compacte est un **onglet**, une **pastille de filtre**, un
+ * **bouton à icône** : quelque chose qu'on désigne dans une rangée dense, pas
+ * une action qu'on vient accomplir.
+ */
+export const HAUTEUR_DUNE_ACTION_PX = 44;
+export const HAUTEUR_DUNE_COMMANDE_COMPACTE_PX = 36;
+
+/** Les deux seules hauteurs qu'un bouton a le droit de déclarer. */
+export const HAUTEURS_DE_BOUTON: readonly number[] = [
+  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX,
+  HAUTEUR_DUNE_ACTION_PX,
+];
+
+/**
  * **La cible d'un bouton de texte, en ligne.** Un seul domicile, et une fiche
  * interdit d'écrire la hauteur ailleurs — *une source de vérité qu'on n'importe
  * pas est un commentaire* (D110).
@@ -78,6 +112,16 @@ export const CIBLE_TACTILE_CENTREE = "flex items-center justify-center min-h-[44
  * contredirait. *Une valeur, trois écritures, chacune avec sa raison.*
  */
 export const HAUTEUR_DE_CIBLE = "min-h-[44px]";
+
+/**
+ * **Une commande compacte** — 36 px, la hauteur d'un onglet, d'une pastille de
+ * filtre ou d'un bouton à icône. *Pas une action qu'on vient accomplir : quelque
+ * chose qu'on désigne dans une rangée dense.*
+ */
+export const COMMANDE_COMPACTE = "inline-flex items-center min-h-[36px]";
+
+/** Et le carré d'un bouton à icône compact : 36 × 36 px, déjà 72 fois employé. */
+export const CARRE_COMPACT = "h-9 w-9";
 
 /**
  * **CE QUI DONNE UNE ÉTENDUE VERTICALE À UN BOUTON.** `inset-0` est dans la

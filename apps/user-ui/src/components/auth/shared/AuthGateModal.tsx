@@ -113,7 +113,7 @@ export default function AuthGateModal({ open, onCloseAction, title, subtitle, re
           // Chapitre 5.31 — la croix s'appelait « Plus tard », comme le lien du bas et le voile : trois
           // contrôles, un seul nom. Une croix FERME.
           aria-label={t("close")}
-          className={`absolute inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${isMobile ? "right-3 top-2 h-8 w-8" : "right-4 top-4 h-9 w-9"}`}
+          className={`absolute inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${isMobile ? "right-3 top-2 h-9 w-9" : "right-4 top-4 h-9 w-9"}`}
         >
           <X size={isMobile ? 17 : 18} />
         </button>

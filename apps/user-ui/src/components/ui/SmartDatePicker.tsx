@@ -414,7 +414,7 @@ export default function SmartDatePicker({
                 setDisplayMonth(prev);
               }}
               aria-label="Previous month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ChevronLeft size={16} strokeWidth={2.5} />
             </button>
@@ -432,7 +432,7 @@ export default function SmartDatePicker({
                 setDisplayMonth(next);
               }}
               aria-label="Next month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ChevronRight size={16} strokeWidth={2.5} />
             </button>
