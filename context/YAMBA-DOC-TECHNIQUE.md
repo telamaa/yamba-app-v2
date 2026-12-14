@@ -52284,3 +52284,46 @@ Un Voyageur peut transporter sans jamais achever son dossier : les fonds restent
 ## Chiffres
 
 `garde-d-enrolement.spec.ts` (**23**) · deal-service **953 → 961 / 66**, mesuré · typecheck **11/11** · 8 projets verts · i18n miroir parfait · `generate:openapi` sans diff.
+
+---
+
+# R41.5 — Un rendez-vous se prend, il ne se devine pas (PR à venir)
+
+## L'essentiel était déjà là — sixième demande de R41 dans ce cas
+
+Les **deux fronts** montrent **tous** les lieux de dépôt et de retrait, laissent l'Expéditeur choisir, et gèrent **les trois états** : plusieurs (on choisit), un seul (la même carte, sans pastille), aucun (on le **dit** — ce cas existe vraiment, le lieu n'étant pas exigé à la publication).
+
+Côté site : `MeetingPoints.tsx`, sorti de l'étape 1 en octobre parce qu'*« un lieu n'est pas une propriété du colis, c'est un rendez-vous avec quelqu'un »*. Côté natif : `booking/places.tsx`.
+
+**Et la confidentialité l'était depuis plus longtemps encore** : **D232** sert le **nom** du lieu avant acceptation et la **précision** après, **côté serveur**.
+
+> *Le front ne décide jamais de ce qu'il a le droit de montrer : il montre ce qu'on lui sert.*
+
+## Le défaut réel : une validation que la pré-sélection rendait inatteignable
+
+```ts
+// AVANT — « un seul lieu = pré-sélectionné ; plusieurs = le premier, modifiable »
+pickupLocationId: trip.pickupOptions[0]?.id ?? null,
+```
+
+**Deux conséquences, et la seconde tranche.**
+
+**①** *Un rendez-vous pré-choisi est un rendez-vous que personne n'a pris* : l'Expéditeur traversait l'étape sans regarder, et le Voyageur attendait à un endroit que personne n'avait considéré.
+
+**②** `booking.config.ts` refuse de continuer quand `pickupOptions.length > 1 && !draft.pickupLocationId` — **une règle écrite, correcte, que la pré-sélection empêchait de se déclencher**.
+
+> *Une validation qui ne peut jamais échouer n'est pas une validation : c'est un commentaire.*
+
+Le natif faisait déjà juste (`pickupIndex: length === 1 ? 0 : null`). Le site le rejoint, et une fiche garde les deux ensemble — **y compris l'atteignabilité de la validation**, qui est le vrai sujet.
+
+## ⚠️ Deux de mes mesures étaient fausses, et elles sont inscrites
+
+J'ai d'abord annoncé « **le site n'envoie aucun lieu** » : **faux** — `booking.api.ts:134` les envoie, et mon grep ne couvrait que `components/booking`, pas `src/services`. Puis « **il choisit silencieusement le premier** » : **vrai seulement de l'initialisation**, l'écran laissant parfaitement changer.
+
+> *Un périmètre de grep est une hypothèse, pas une mesure.*
+
+Les deux sont écrites au backlog **à côté** de la version juste, pas à sa place.
+
+## Chiffres
+
+`lieux-du-rendez-vous.spec.ts` (**10**) · user-ui **1 545 → 1 555**, mesuré · typecheck **11/11** · 8 projets verts · **aucune ligne serveur**.

@@ -3536,7 +3536,46 @@ réservation).
   (« Grand format (L) : +24,47 € ») et **détail du calcul accessible** (tarif × poids, majoration de
   taille, surcharge éventuelle, puis « Transport » + « Service & protection » = Total, **COM-03**).
 
-- **R41.5** ⬜ **« Le rendez-vous » : lieux proposés par le Voyageur.**
+- **R41.5** 🔵 **« Le rendez-vous » : lieux proposés — DÉJÀ FAIT pour l'essentiel, le défaut était ailleurs (14/12).**
+
+> ### ✅ CE QUI ÉTAIT DÉJÀ LÀ — sixième demande de R41 dans ce cas
+>
+> Les **deux fronts** montrent **tous** les lieux de dépôt et de retrait, laissent l'Expéditeur
+> choisir, et gèrent **les trois états** (plusieurs / un seul / aucun — ce dernier existe vraiment, le
+> lieu n'étant pas exigé à la publication). Côté site : `MeetingPoints.tsx`, sorti de l'étape 1 en
+> octobre parce qu'*« un lieu n'est pas une propriété du colis »*. Côté natif : `booking/places.tsx`.
+>
+> **Et la confidentialité l'était depuis plus longtemps encore** : **D232** sert le **nom** du lieu
+> avant acceptation et la **précision** après, **côté serveur** — *le front ne décide jamais de ce
+> qu'il a le droit de montrer, il montre ce qu'on lui sert.*
+>
+> ### ⚠️ LE DÉFAUT RÉEL : UNE VALIDATION QUE LA PRÉ-SÉLECTION RENDAIT INATTEIGNABLE
+>
+> Le site **pré-sélectionnait le premier lieu** quand il y en avait plusieurs, avec son motif écrit
+> (« plusieurs = le premier, modifiable »). Le natif exigeait le choix. Deux conséquences :
+>
+> **①** *Un rendez-vous pré-choisi est un rendez-vous que personne n'a pris* : l'Expéditeur traversait
+> l'étape sans regarder, et le Voyageur attendait à un endroit que personne n'avait considéré.
+>
+> **②** `booking.config.ts` refuse de continuer quand `pickupOptions.length > 1 && !pickupLocationId`
+> — **une règle écrite, correcte, que la pré-sélection empêchait de se déclencher**. *Une validation
+> qui ne peut jamais échouer n'est pas une validation : c'est un commentaire.*
+>
+> Le site rejoint le natif, et une fiche garde désormais les deux ensemble — **y compris
+> l'atteignabilité de la validation**.
+>
+> ### ⚠️ ET DEUX DE MES MESURES ÉTAIENT FAUSSES, inscrites plutôt qu'effacées
+>
+> J'ai d'abord annoncé « le site n'envoie aucun lieu » : **faux**, `booking.api.ts:134` les envoie — mon
+> grep ne couvrait pas `src/services`. Puis « il choisit silencieusement le premier » : **vrai
+> seulement de l'initialisation**, l'écran laissant changer. *Un périmètre de grep est une hypothèse,
+> pas une mesure.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ déjà juste | ➖ | ✅ pré-sélection alignée | ➖ D232 déjà en place | PR à venir | ✅ `lieux-du-rendez-vous.spec.ts` (10) · user-ui **1 555** | **la recette humaine** : un trajet à **deux** lieux de dépôt, pour voir que rien n'est coché d'avance |
+
+> **L'énoncé d'origine :**
   « Tu peux remettre le colis » → **tous les lieux de dépôt** saisis à la création (principal +
   alternatif, **R14.3**), l'Expéditeur en choisit un. « Le destinataire récupère le colis » → **tous
   les lieux de retrait**, même chose. **Confidentialité** : zone approximative **avant** acceptation,
