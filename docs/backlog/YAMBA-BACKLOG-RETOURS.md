@@ -4299,7 +4299,14 @@ réessayable, et le cron des empreintes orphelines.)
 > `past_due` et `pending_verification`, **pas** `eventually_due`. *Le code lit ce qui bloque, jamais
 > ce qui attend* — il ne peut donc pas dire « tu peux être payé, un justificatif viendra plus tard »,
 > alors que Stripe le lui répond déjà.
-> **③ Le navigateur intégré** (`WebBrowser.openAuthSessionAsync` sur le téléphone, même onglet sur le
+> **③ ✅ DÉJÀ FAIT, et désormais GARDÉ (14/12)** — mesuré : le natif passe par
+> `WebBrowser.openAuthSessionAsync` (les DEUX entrées) et le site redirige dans le **même onglet** (les
+> deux entrées aussi). **Troisième demande de R41 déjà satisfaite**, après le prénom de R41.2 ③ et
+> l'écart en euros de R41.4. Mais la garde existante ne couvrait **qu'un écran sur quatre** — *une
+> garde n'est jamais plus large que sa liste d'écrans* (R40.7). `enrolement-sans-webview.spec.ts` (12)
+> couvre les quatre, avec contre-essai joué. **Aucune ligne de produit modifiée.**
+>
+> **③ L'énoncé d'origine** (`WebBrowser.openAuthSessionAsync` sur le téléphone, même onglet sur le
 > site) — la page reste celle de Stripe, **donc Stripe garde la charge du KYC**, mais le Voyageur ne
 > quitte plus l'app ; la route de retour existe déjà.
 > **④ Le verrou passe de l'acceptation à la PRISE EN CHARGE** — aujourd'hui `CARRIER_ONBOARDING_REQUIRED`
