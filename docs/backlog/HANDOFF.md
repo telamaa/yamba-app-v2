@@ -6,11 +6,42 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (63)** — **tout est fusionné jusqu'à #704** (`45e1d7ec`,
-D248 → **D325**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 14/12/2026 (64)** — **tout est fusionné jusqu'à #706** (`9d9e43ca`,
+D248 → **D326**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #706 — R41.14 ③ / D326 : LE SEGMENT DU MILIEU, ENFIN LU
+>
+> Le circuit de l'argent a **trois** segments et le produit n'en annonçait que **deux** : ① la
+> fenêtre de vérification (Yamba) · ② **le calendrier de versement du compte Stripe** (Stripe ET
+> le Voyageur) · ③ le crédit de la banque. `TRANSFER_PAYOUT` appelle `stripe.transfers.create` :
+> l'argent arrive dans le **solde Stripe**, pas sur la banque. Les écrans disaient « partis vers
+> **ton compte** · 2 à 7 jours pour arriver » — **ils sautaient ② en entier**. Si le calendrier
+> est hebdomadaire, « 2 à 7 jours » peut être faux ; **s'il est MANUEL, l'argent ne part jamais
+> tout seul.**
+>
+> **La donnée était à un champ, et le code la jetait** : la route appelait déjà
+> `accounts.retrieve` et lisait six champs ; le calendrier est dans la **même** réponse. Une fiche
+> vérifie qu'il n'y a toujours **qu'un seul** `accounts.retrieve` — ce lot ne coûte **aucun appel
+> de plus**. *Un produit qui interroge un tiers et jette la moitié de sa réponse ne manque pas
+> d'information : il manque de lecture.*
+>
+> **Les trois refus sont le cœur du lot** : intervalle inconnu → rien ; hebdomadaire ou mensuel
+> **sans ancrage** → rien (*la phrase de ces rythmes EST leur ancrage*) ; battement nul, négatif
+> ou fractionnaire → le rythme sans le nombre. Troisième application d'affilée de la même doctrine
+> (D323 → D325 → D326), ici à un **bloc entier**.
+>
+> `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**,
+> contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** · user-ui
+> **1 605 / 99** inchangé.
+>
+> **Trois non-décisions sont GARDÉES, pas seulement écrites** : aucune date d'arrivée totale
+> (Stripe dit quand un virement part, jamais quand la banque crédite) · pas de calendrier dans les
+> écrans de deal (un appel Stripe par lecture de deal) · et **aucun calendrier imposé à
+> `accounts.create`** — une fiche rougit s'il se met à écrire un `payouts: {`, parce que cela
+> changerait **quand le Voyageur est payé** et que l'effet ne s'observe que chez Stripe (#694).
 
 > ### ▶︎ #704 — R41.14 ⑤ / D325 : UN SEUL NOMBRE POUR UN SEUL FAIT
 >
@@ -134,7 +165,7 @@ n'est jamais ancêtre de `dev`*).
 > | | |
 > |---|---|
 > | **Écrans** (demandent un œil) | **plus rien de bloqué** — R41.8 ②③, R41.4, R41.5 et l'affichage de R41.13 ③ sont **livrés** (#697, #698, #701, #700, #702), tous 🔵 **jamais vus à l'écran** |
-> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ③** (date d'arrivée RÉELLE : le calendrier Stripe s'ajoute au nôtre) · **R41.14 ④** (délai lié à la réputation) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
+> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ④** (délai lié à la réputation — *change les plafonds, donc l'argent*) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
 > | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
 > | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
 >
