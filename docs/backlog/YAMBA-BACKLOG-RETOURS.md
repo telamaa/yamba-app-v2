@@ -3958,7 +3958,7 @@ réservation).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ audit | ➖ | ➖ | ➖ **zéro ligne de produit** | PR à venir | ✅ `moyens-de-paiement.spec.ts` (**8**) — la seule garde posée : *PayPal passe par Stripe, ou ne passe pas* | **quatre décisions à toi** : ① l'assureur (sans lui, GAR-01 révisée tient) · ② l'**envoyeur SMS** (seul prérequis de l'échelon 2) · ③ PayPal **activé au Dashboard ?** (à cocher en recette) · ④ les **trois grilles express** avant tout plafond PRC-10 |
+| ➖ audit | ➖ | ➖ | ➖ **zéro ligne de produit** | **#713 FUSIONNÉE** le 14/12 (`8f93b6e2`, vérifiée par le CONTENU sur `dev`) | ✅ `moyens-de-paiement.spec.ts` (**8**) — la seule garde posée : *PayPal passe par Stripe, ou ne passe pas* | **quatre décisions à toi** : ① l'assureur (sans lui, GAR-01 révisée tient) · ② l'**envoyeur SMS** (seul prérequis de l'échelon 2) · ③ PayPal **activé au Dashboard ?** (à cocher en recette) · ④ les **trois grilles express** avant tout plafond PRC-10 |
 
 - **R41.10** 🟡 **GAR-06 — le plafond d'indemnisation n'existait nulle part. FAIT (D318, #678), sauf le versement.**
 

@@ -6,11 +6,35 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (66)** — **tout est fusionné jusqu'à #710** (`c63a6ae8`,
+**Dernière mise à jour : 14/12/2026 (67)** — **tout est fusionné jusqu'à #713** (`8f93b6e2`,
 D248 → **D328**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #713 — R41.9 : L'AUDIT DES QUATRE POINTS SENSIBLES, ET **PLUS AUCUN ⬜**
+>
+> Rendu **sans une ligne de produit**. Quatre volets, mesurés avec le code réel.
+>
+> | volet | réponse mesurée |
+> |---|---|
+> | **① assurance** | l'offre payante est retirée et GAR-01 révisée : Yamba protège **le paiement**, pas le contenu. **GAR-06 est affiché au médiateur et appliqué NULLE PART** — `deal-mediation.service.ts` ne lit pas le plafond, et celui du niveau de base n'est configuré nulle part |
+> | **② identité** | **deux barreaux sur quatre** (e-mail ✅, téléphone ❌ *faute d'envoyeur SMS*, KYC Stripe ✅, pièce ❌ différée). **Rien de bloquant pour le lancement** : l'échelon 3 garde le côté qui transporte |
+> | **③ tunnel** | **PayPal est DÉJÀ proposé**, par Stripe, ordonné sur le site et nommé dans les deux dictionnaires du téléphone. Aucune intégration directe. Klarna : nommé et absent |
+> | **④ prix** | le €/kg ÷ 1 000 km **s'écrase d'un facteur 8** (le corridor domine, la distance est un ±10 %). **PRC-10 n'existe pas dans le code** |
+>
+> ### ⚠️ ET MA PREMIÈRE MESURE DU VOLET ③ ÉTAIT FAUSSE
+>
+> Elle concluait « zéro PayPal dans le code produit ». Elle était tubée dans un `head -20` dont les
+> vingt lignes tombaient toutes dans un handoff d'octobre. Réel : **94 occurrences**. *Un périmètre
+> de grep est une hypothèse, pas une mesure* — **leçon déjà écrite dans CE handoff, repayée le même
+> jour**. Trois réflexes : **compter avant de lire**, **restreindre le périmètre** plutôt que filtrer
+> après, **ne jamais conclure une absence sur une sortie tronquée**.
+>
+> **Quatre décisions sont renvoyées au propriétaire** : l'assureur · l'**envoyeur SMS** · **PayPal
+> activé au Dashboard ?** · **trois grilles express réelles** avant tout plafond PRC-10.
+>
+> `moyens-de-paiement.spec.ts` (**8**) · deal **1 029 → 1 037 / 70** · tout le reste intouché.
 
 > ## ▶︎ LA ROADMAP, EN UNE TABLE (relue et RECONCILIÉE le 14/12/2026)
 >
@@ -38,8 +62,10 @@ n'est jamais ancêtre de `dev`*).
 > chose : on ne sait plus où l'on en est.*
 >
 > **Après réconciliation, sur 22 points de R41/R42 :** **10 🔵** (livrés, jamais vus) · **9 🟡** ·
-> **1 ⬜** (R41.9, l'audit en quatre volets) · **1 ⛔** (R41.6, les trois liens juridiques) ·
-> **1 ➖** (R41.14 ④, écarté avec mesures).
+> **0 ⬜** — *R41.9 était le dernier, il est rendu (#713)* · **1 ⛔** (R41.6, les trois liens
+> juridiques) · **1 ➖** (R41.14 ④, écarté avec mesures). **Il ne reste donc plus un seul point NON
+> COMMENCÉ sur le parcours de réservation** : ce qui reste est de la recette, des décisions de
+> propriétaire, et la livraison des stores.
 
 > ### ▶︎ #710 — R42 / D328 : FILTRER SES GAINS PAR MOIS ET PAR ANNÉE
 >
