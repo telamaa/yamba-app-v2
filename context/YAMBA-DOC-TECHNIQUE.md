@@ -51960,3 +51960,45 @@ Le rendre optionnel aurait évité de toucher les fixtures. Mais un constructeur
 auth-service **934 → 943 / 86 suites**, mesuré · typecheck **11/11** · 8 projets verts.
 
 **Reste de l'option 1 de R41.16** : le 3DS **décidé** au lieu d'être subi, le téléphone du membre vérifié (`phoneVerifiedAt` n'existe pas), et un signal d'identité dans le TrustScore (`checkCaps` est le consommateur tout prêt).
+
+---
+
+# R41.16 ③ — L'authentification forte est décidée, plus subie (PR à venir)
+
+## Le constat
+
+**Aucune configuration 3-D Secure n'existait dans le dépôt** — mesuré le 13/12/2026, zéro occurrence. Le réglage par défaut de Stripe s'appliquait.
+
+> *C'était un défaut par défaut, pas une décision.*
+
+Et les six occurrences de `sca` trouvées au passage sont des `sessionCreatedAt` — *on vise un usage, jamais une orthographe*, sixième fois ce mois-ci.
+
+## Pourquoi c'est le remède le moins cher du dossier KYC
+
+Le **rejet de débit** est le seul risque Expéditeur irréversible : capture à l'acceptation, versement à J+4, contestation possible ~120 jours — **Yamba paie le Voyageur et peut être débitée des mois plus tard**.
+
+**L'authentification forte transfère la responsabilité de l'usage frauduleux à la banque émettrice** dans l'EEE. C'est D322 : *CNF-05 avait choisi un instrument d'identité pour un risque de paiement*, et les instruments de paiement y répondent mieux — 3-D Secure pour la carte volée, la preuve de remise pour la fraude amicale, les plafonds D71 pour le multi-comptes.
+
+## `automatic`, et surtout pas `any`
+
+```ts
+payment_method_options: { card: { request_three_d_secure: "automatic" } },
+```
+
+`any` **forcerait** l'authentification sur **chaque** paiement, y compris là où la réglementation l'exempte : de la friction ajoutée **sans responsabilité transférée en plus**. *Une sécurité qu'on applique où elle ne sert à rien se paie en conversion et ne protège pas davantage.*
+
+`automatic` laisse Stripe l'appliquer quand l'émetteur ou la réglementation l'imposent — ce qui, dans l'EEE, couvre l'essentiel du commerce par carte.
+
+> **Cette ligne ne CHANGE rien au comportement : elle le rend EXPLICITE.** C'est tout son objet. *Un comportement qui dépend d'un défaut non écrit se perd au premier changement d'API* — et personne ne saurait dire s'il a été choisi.
+
+## Ce que la fiche garde, et ce qu'elle ne prétend pas
+
+Elle **ne vérifie pas** qu'une authentification a lieu : cela dépend de l'émetteur, du pays et du montant, et ne se mesure que chez le fournisseur. Elle garde **la décision** — le réglage est écrit, il vaut `automatic`, `any` est interdit, la raison est lisible à côté, et la capture **reste manuelle** (c'est elle qui rend le séquestre possible).
+
+> *Une fiche qui prétendrait mesurer le comportement de Stripe mentirait sur ce qu'elle sait.*
+
+Et la raison est gardée dans le fichier à dessein : *un réglage de sécurité sans son motif se fait retirer par quelqu'un qui optimise la conversion, en toute bonne foi.*
+
+## Chiffres
+
+`authentification-forte.spec.ts` (**5**) · deal-service **933 → 938**, mesuré · typecheck **11/11** · 8 projets verts.

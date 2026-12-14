@@ -252,6 +252,35 @@ export class StripePaymentProvider implements PaymentProvider {
         currency: input.currencyCode.toLowerCase(),
         capture_method: "manual", // autorisation maintenant, capture à l'acceptation (D31)
         automatic_payment_methods: { enabled: true }, // carte + wallets (Apple/Google Pay) dans UN Payment Element
+        /**
+         * **R41.16 ③ — L'AUTHENTIFICATION FORTE EST DÉCIDÉE, PLUS SUBIE.**
+         *
+         * Mesuré le 13/12/2026 : **aucune configuration 3-D Secure n'existait
+         * dans le dépôt** — le réglage par défaut de Stripe s'appliquait. *C'était
+         * un défaut par défaut, pas une décision*, et c'est le remède le moins
+         * cher au seul risque Expéditeur irréversible.
+         *
+         * ── POURQUOI ÇA COMPTE, ET CE QUE ÇA NE FAIT PAS ───────────────────
+         * Le rejet de débit est le seul risque irréversible : capture à
+         * l'acceptation, versement à J+4, contestation possible ~120 jours —
+         * Yamba paie le Voyageur et peut être débitée des mois plus tard.
+         * **L'authentification forte TRANSFÈRE la responsabilité de l'usage
+         * frauduleux à la banque émettrice** dans l'EEE. C'est la réponse juste
+         * à ce risque — *un contrôle d'identité n'y répond pas* (D322).
+         *
+         * ── POURQUOI `automatic` ET NON `any` ──────────────────────────────
+         * `any` **forcerait** l'authentification sur CHAQUE paiement, y compris
+         * là où la réglementation l'exempte : de la friction ajoutée sans
+         * responsabilité transférée en plus. `automatic` laisse Stripe
+         * l'appliquer quand l'émetteur ou la réglementation l'imposent — ce qui,
+         * dans l'EEE, couvre l'essentiel du commerce par carte.
+         *
+         * **Cette ligne ne CHANGE donc rien au comportement : elle le rend
+         * EXPLICITE.** C'est tout son objet. *Un comportement qui dépend d'un
+         * défaut non écrit se perd au premier changement d'API* — et personne ne
+         * saurait dire s'il a été choisi.
+         */
+        payment_method_options: { card: { request_three_d_secure: "automatic" } },
         description: input.description,
         metadata: input.metadata,
       },
