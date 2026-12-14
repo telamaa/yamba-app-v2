@@ -50,7 +50,7 @@
     "payoutLabel": "UNE FOIS VALIDÉ",
     "netLabel": "Net pour toi",
     "paidAtLabel": "Versé à",
-    "paidAtValue": "J+4",
+    "paidAtValue": "J+{days}",
     "payoutNote": "Période de vérification de l'Expéditeur, puis le versement part vers ton compte (2 à 7 jours pour arriver sur ton compte bancaire)."
   },
   "report": "Signaler un problème ({recipientFirstName} absente, refus, etc.)",

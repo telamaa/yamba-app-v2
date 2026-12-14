@@ -22,7 +22,7 @@
     },
     "ACTIF": {
       "titre": "Ready to receive your payouts",
-      "texte": "Your account is verified. Yamba sends you the money for a delivery two days after the Shipper confirms it."
+      "texte": "Your account is verified. Yamba sends the money for a delivery as soon as the Shipper's verification period ends — right away if they confirm sooner."
     },
     "inconnu": {
       "titre": "Status unavailable",

@@ -311,6 +311,24 @@ export const ShipperBookingViewSchema = z
     }),
 
     /**
+     * D325 — LA FENÊTRE DE VÉRIFICATION, EN JOURS, TELLE QUE LE SERVEUR LA CONNAÎT.
+     *
+     * `payoutDueAt` juste au-dessus donne la DATE, et elle n'existe qu'APRÈS la
+     * remise. Avant cela, cinq écrans Expéditeur énoncent la RÈGLE (« tu as N
+     * jours pour t'assurer que tout va bien ») et l'écrivaient en toutes
+     * lettres — **« trois jours » quand la fenêtre en valait quatre**, pendant
+     * que le Voyageur lisait « J+4 » servi par `CarrierBookingView`.
+     *
+     * *Servir un nombre à un seul des deux côtés d'un même deal, c'est garantir
+     * qu'ils liront deux choses.* Même champ, même source, les deux rôles.
+     */
+    payoutDelayDays: z.number().int().min(1).meta({
+      description:
+        "Days after handover during which the shipper can dispute; the payout waits for the end of that window (B4). " +
+        "Served because it is a RULE the screen states before any date exists — after handover, payoutDueAt is the truth.",
+    }),
+
+    /**
      * D137 2A — LE DROIT DE PARTAGER LE SUIVI, SERVI.
      *
      * `TRACKING_ISSUABLE_STATUSES` garde l'endpoint côté deal-service ; les

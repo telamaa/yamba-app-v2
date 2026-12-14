@@ -269,7 +269,7 @@ const fr: SettlementEmailDictionary = {
         title: "Dernier jour pour vérifier",
         greeting: `Bonjour ${p.firstName},`,
         paragraphs: [
-          `Ton colis ${p.route} a été remis il y a trois jours. Si tout va bien, tu n'as rien à faire : le paiement de ${carrier} (${p.transport}) sera libéré automatiquement le ${p.payoutDueAt}.`,
+          `Ton colis ${p.route} a été remis. Si tout va bien, tu n'as rien à faire : le paiement de ${carrier} (${p.transport}) sera libéré automatiquement le ${p.payoutDueAt}.`,
           "Si quelque chose ne va pas (contenu manquant, colis abîmé), signale-le avant cette date depuis ton suivi. Passé ce délai, la transaction sera close.",
         ],
         cta: { label: "Vérifier ma livraison", url: p.ctaUrl },
@@ -467,7 +467,7 @@ const en: SettlementEmailDictionary = {
         title: "Last day to check",
         greeting: `Hi ${p.firstName},`,
         paragraphs: [
-          `Your parcel ${p.route} was handed over three days ago. If all is well, there is nothing to do: ${carrier}'s payment (${p.transport}) will be released automatically on ${p.payoutDueAt}.`,
+          `Your parcel ${p.route} was handed over. If all is well, there is nothing to do: ${carrier}'s payment (${p.transport}) will be released automatically on ${p.payoutDueAt}.`,
           "If something is wrong (missing content, damaged parcel), report it before that date from your tracking page. After that, the transaction will be closed.",
         ],
         cta: { label: "Review my delivery", url: p.ctaUrl },

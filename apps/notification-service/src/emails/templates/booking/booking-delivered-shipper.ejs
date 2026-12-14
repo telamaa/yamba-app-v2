@@ -25,8 +25,8 @@
                         </p>
                         <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#334155;">
                             <%= locale === "fr"
-                                    ? `Tu as 3 jours pour vérifier : si tout va bien, tu peux confirmer dès maintenant ; sinon, signale un problème avant le ${payoutDueAt}. Sans action de ta part, le paiement de ${counterpartFirstName || "ton Voyageur"} (${transport}) sera libéré automatiquement à cette date.`
-                                    : `You have 3 days to check: if all is well you can confirm right away; otherwise report an issue before ${payoutDueAt}. Without action from you, the payment to ${counterpartFirstName || "your Traveler"} (${transport}) will be released automatically on that date.` %>
+                                    ? `Tu as jusqu'au ${payoutDueAt} pour vérifier : si tout va bien, tu peux confirmer dès maintenant ; sinon, signale un problème avant ce terme. Sans action de ta part, le paiement de ${counterpartFirstName || "ton Voyageur"} (${transport}) sera libéré automatiquement à cette date.`
+                                    : `You have until ${payoutDueAt} to check: if all is well you can confirm right away; otherwise report an issue before then. Without action from you, the payment to ${counterpartFirstName || "your Traveler"} (${transport}) will be released automatically on that date.` %>
                         </p>
                         <p style="margin:0 0 24px 0;font-size:13px;line-height:1.6;color:#64748b;">
                             <%= locale === "fr"

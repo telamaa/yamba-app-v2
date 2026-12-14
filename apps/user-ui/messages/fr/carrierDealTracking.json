@@ -78,7 +78,7 @@
     "label": "TON PAIEMENT",
     "netLabel": "Net pour toi",
     "paidAtLabel": "Versé à",
-    "paidAtValue": "J+4 après livraison",
+    "paidAtValue": "J+{days} après livraison",
     "note": "Le compteur démarre quand {recipientFirstName} te communiquera son code et que tu auras validé la livraison."
   },
 

@@ -164,8 +164,18 @@ export type ShipperShipmentDto = {
   acceptedAt?: string | null;
   pickedUpAt?: string | null;
   deliveredAt?: string | null;
-  /** `deliveredAt + J+4` — fin de la période de vérification. */
+  /** `deliveredAt + payoutDelayDays` — fin de la période de vérification. */
   payoutDueAt?: string | null;
+  /**
+   * D325 — la période de vérification en JOURS, SERVIE.
+   *
+   * `payoutDueAt` juste au-dessus est la DATE, et elle n'existe qu'après la
+   * remise. Avant elle, cinq textes de cet écran énoncent la RÈGLE — et
+   * disaient « trois jours » quand la fenêtre en vaut quatre, pendant que le
+   * Voyageur lisait « J+4 ». Requis, sans repli : un repli qui recalculerait
+   * serait le défaut de D323 qui revient.
+   */
+  payoutDelayDays: number;
   completedAt?: string | null;
   /** SHIPPER = confirmation anticipée · SYSTEM = J+4 · ADMIN = médiation.
    *  Le texte de clôture en DÉPEND (ANO-WEB-04). */

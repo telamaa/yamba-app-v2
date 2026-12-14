@@ -37,6 +37,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "abc123",
         status: "PENDING",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         shipper: { firstName: "Aminata", lastInitial: "T." },
         recipientFirstName: "Marie",
         category: "CLOTHES",
@@ -47,6 +48,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "sonia456",
         status: "ACCEPTED",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         shipper: { firstName: "Sonia", lastInitial: "R." },
         recipientFirstName: "Clarisse",
         // ⭐ fix baseline : COSMETICS n'existe pas dans ParcelCategory
@@ -94,6 +96,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "transit_fatou",
         status: "PICKED_UP",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         lastTrackingStep: "FLIGHT_DEPARTED",
         shipper: { firstName: "Fatou", lastInitial: "D." },
         recipientFirstName: "Aïcha",
@@ -124,6 +127,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "picked123",
         status: "PICKED_UP",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         lastTrackingStep: "FLIGHT_ARRIVED",
         shipper: { firstName: "Aminata", lastInitial: "T." },
         recipientFirstName: "Marie",
@@ -134,6 +138,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "dispute_yannick",
         status: "DISPUTED",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         shipper: { firstName: "Yannick", lastInitial: "P." },
         recipientFirstName: "Blaise",
         category: "SHOES",
@@ -162,6 +167,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "shipper123",
         status: "COMPLETED",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         shipper: { firstName: "Aminata", lastInitial: "T." },
         recipientFirstName: "Marie",
         category: "CLOTHES",
@@ -173,6 +179,7 @@ export const mockCarrierTrips: CarrierTripItem[] = [
       {
         id: "done_josue",
         status: "COMPLETED",
+        payoutDelayDays: 4, // D325 — mock : la vraie valeur est SERVIE
         shipper: { firstName: "Josué", lastInitial: "M." },
         recipientFirstName: "Prisca",
         // ⭐ fix baseline : GIFTS n'existe pas dans ParcelCategory

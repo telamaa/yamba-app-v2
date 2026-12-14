@@ -50,7 +50,7 @@
     "payoutLabel": "ONCE VALIDATED",
     "netLabel": "Net for you",
     "paidAtLabel": "Paid at",
-    "paidAtValue": "D+4",
+    "paidAtValue": "D+{days}",
     "payoutNote": "The shipper's verification period, then the payout leaves for your account (2 to 7 days to reach your bank account)."
   },
   "report": "Report an issue ({recipientFirstName} absent, refusal, etc.)",

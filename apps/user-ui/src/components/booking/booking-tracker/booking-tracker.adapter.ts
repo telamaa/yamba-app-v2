@@ -89,6 +89,7 @@ export type ShipperBookingViewDto = {
   pickedUpAt?: string | null;
   deliveredAt?: string | null;
   payoutDueAt?: string | null;
+  payoutDelayDays: number; // D325 — la RÈGLE, servie comme la date
   completedAt?: string | null;
   closedAt?: string | null;
   disputeTicket?: string | null;
@@ -208,6 +209,7 @@ export function toBooking(view: ShipperBookingViewDto): Booking {
     expiresAt: view.expiresAt,
     closedAt: view.closedAt ?? undefined,
     payoutDueAt: view.payoutDueAt ?? undefined,
+    payoutDelayDays: view.payoutDelayDays,
     disputeTicket: view.disputeTicket ?? undefined,
     disputedAt: view.disputedAt ?? undefined,
     dispute: toDisputeFile(view.dispute),

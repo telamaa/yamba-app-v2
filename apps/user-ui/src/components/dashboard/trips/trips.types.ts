@@ -58,6 +58,8 @@ export type CarrierDealItem = {
   /** DELIVERED / COMPLETED */
   deliveredAt?: string;
   payoutAt?: string;
+  /** D325 — la fenêtre de vérification en JOURS, servie (jamais déduite). */
+  payoutDelayDays: number;
   hasRated?: boolean;
   /** B4-PR3 (A75/A77) — état réel du versement, servi. */
   payoutStatus?: "PENDING" | "SENT" | "FAILED" | "FROZEN" | "REVERSED";
@@ -211,6 +213,20 @@ export function getTripConfirmedEarnings(trip: CarrierTripItem): number {
         d.status === "COMPLETED"
     )
     .reduce((sum, d) => sum + d.netEarningsEur, 0);
+}
+
+/**
+ * D325 — LE NOMBRE DE JOURS DE LA FENÊTRE, PRIS SUR LES DEALS DU TRAJET.
+ *
+ * L'étiquette « à venir J+4 » écrivait le 4 en toutes lettres, alors que la
+ * fenêtre est réglable depuis D323. Tous les deals d'une même lecture portent la
+ * MÊME valeur — un seul réglage, servi par le serveur — donc on prend celle du
+ * premier sans jamais la recalculer. `null` quand le trajet n'a aucun deal :
+ * l'étiquette tombe alors sur « gains », qui n'énonce aucune règle.
+ * *Un repli dit moins, jamais faux.*
+ */
+export function getTripPayoutDelayDays(trip: CarrierTripItem): number | null {
+  return trip.deals[0]?.payoutDelayDays ?? null;
 }
 
 export function getTripPendingCount(trip: CarrierTripItem): number {

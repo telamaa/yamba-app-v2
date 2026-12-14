@@ -94,6 +94,7 @@ export function SenderPaymentCard({ booking }: { booking: Booking }) {
         {t("senderTracking.sidebar.paymentNote", {
           carrierFirstName,
           recipientFirstName,
+          days: booking.payoutDelayDays,
         })}
       </p>
     </section>

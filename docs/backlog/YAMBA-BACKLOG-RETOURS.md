@@ -4386,21 +4386,35 @@ réessayable, et le cron des empreintes orphelines.)
 > Inscrit **à côté** de D323, jamais à la place : *une prémisse corrigée ne s'efface pas, sinon on
 > redécouvre le raisonnement qui l'avait rendue plausible.*
 
-- **R41.14 ⑤** ⬜ **LE NOMBRE DE JOURS EST ÉCRIT EN PROSE — 32 CHAÎNES, DONT 22 FAUSSES.**
+- **R41.14 ⑤** 🔵 **LE NOMBRE DE JOURS EST ÉCRIT EN PROSE — 38 CHAÎNES, DONT 28 FAUSSES, ET LE PRODUIT EN DONNAIT TROIS.**
 
 > **Trouvé en vérifiant ②**, pas cherché. `#686` avait corrigé le front Voyageur qui inventait la
 > **DATE**. Les deux fronts inventent toujours le **NOMBRE**, en prose — **et le côté qui décide lit
 > le faux.**
 >
-> | côté | ce que le membre lit | juste ? |
-> |---|---|---|
-> | **Expéditeur** — site `booking.json` ①, `bookingTracker.json` ② · mobile `booking.json` ①, `shipment.json` ⑤ · e-mails ② | « **trois jours** » / « 3 jours » | ❌ **FAUX** — la fenêtre vaut **4** |
-> | **Voyageur** — site `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ② · mobile `publish.json` ① | « **J+4** » / « 4 jours » | ✅ mais **figé** |
+> | côté | clés | chaînes | ce que le membre lit | juste ? |
+> |---|---|---|---|---|
+> | **Expéditeur** — site `booking` ①, `bookingTracker` ② · mobile `booking` ①, `shipment` ⑤ | 9 | 18 | « **trois jours** » / « 3 jours » | ❌ **FAUX** — la fenêtre vaut **4** |
+> | **Voyageur** — site `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ② · mobile `publish` ① | 5 | 10 | « **J+4** » / « 4 jours » | ✅ mais **figé** |
+> | **les deux** — `versements.etats.ACTIF` (site ET mobile), `bilan.voyageur.attenteAide` | 3 | 6 | « **deux jours** » | ❌ **FAUX — un TROISIÈME nombre** |
+> | **e-mails** — `booking-delivered-shipper.ejs`, `settlement-emails.ts` | — | 4 | « 3 jours » / « il y a trois jours » | ❌ **FAUX** |
 >
-> **La mesure, re-comptée clé par clé** : **14 clés de dictionnaire × 2 langues = 28 chaînes**, plus
-> **4 chaînes d'e-mail** (`booking-delivered-shipper.ejs` FR+EN, le rappel de vérification de
-> `settlement-emails.ts` FR+EN) = **32 chaînes visibles par un membre**, dont **22 énoncent un nombre
-> FAUX**. *Le handoff en annonçait 22 : c'était le compte des fausses, pas celui des gelées.*
+> **La mesure finale : 38 chaînes visibles par un membre, dont 28 énoncent un nombre FAUX** — et le
+> produit en donnait **trois différents pour un même fait** : 2, 3 et 4.
+>
+> ### ⚠️ MA PREMIÈRE MESURE ÉTAIT COURTE DE SIX, ET LA RAISON COMPTE PLUS QUE LE CHIFFRE
+>
+> L'entrée ouverte ce matin annonçait **32 chaînes dont 22 fausses**. Elle était fondée sur les
+> **écrans déjà connus** du lot (le suivi, la remise, le tunnel). Le balayage *systématique des
+> dictionnaires* — celui que la fiche fait désormais — a trouvé **six chaînes de plus**, sur les
+> deux pages qui parlent d'argent au Voyageur : `versements` (les deux fronts) et `bilan` (mobile),
+> qui annonçaient « **deux jours** ». *Un inventaire fondé sur les écrans que l'on connaît ne trouve
+> que les écrans que l'on connaît* — et c'est le même défaut que D164 nomme pour la CI : **on compare
+> deux LISTES, jamais deux totaux.**
+>
+> Pire que le nombre : ces trois clés nommaient aussi le **mauvais déclencheur** (« deux jours après
+> sa confirmation par l'Expéditeur ») alors qu'une confirmation explicite verse **sur-le-champ**
+> (R41.14 ②). Elles disent maintenant la règle sans la chiffrer, et avec le bon déclencheur.
 >
 > **Pire depuis `#686`** : la fenêtre est désormais **réglable**
 > (`dispute.verificationWindowDays`, BUSINESS) — *un nombre écrit en toutes lettres est une constante
@@ -4422,7 +4436,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout |
+| 🔵 5 textes d'envoi + publication | 🔵 idem | 🔵 6 textes, dont les 2 pages d'argent | ✅ `payoutDelayDays` servi à la vue **Expéditeur** aussi | PR à venir | ✅ `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts` 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67** mesurés · 5 `openapi.json` régénérés | **la recette humaine** : lire « 4 jours » sur le suivi Expéditeur (site + mobile), puis **changer le réglage à 9 en back-office** et vérifier que les DEUX côtés suivent · les 3 textes sans nombre (paiement ×2, lancement de publication) |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 

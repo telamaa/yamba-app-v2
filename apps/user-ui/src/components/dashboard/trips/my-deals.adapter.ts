@@ -36,6 +36,7 @@ export function toCarrierDealItem(view: CarrierBookingViewDto): CarrierDealItem 
     lastTrackingStep: last ? (last.step as CarrierTrackingStep) : undefined,
     deliveredAt: view.deliveredAt ?? undefined,
     payoutAt: view.payoutDueAt ?? undefined,
+    payoutDelayDays: view.payoutDelayDays, // D325 — la RÈGLE, servie comme la date
     hasRated: view.rating ? !view.rating.canRate : true, // B5 : « à noter » tant que le serveur le permet
     // B4-PR3 — l'état du versement porté par la ligne (A77).
     payoutStatus: view.payoutStatus ?? undefined,
