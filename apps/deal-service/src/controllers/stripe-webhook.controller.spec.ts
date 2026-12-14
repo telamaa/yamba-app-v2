@@ -19,7 +19,16 @@
 const construct = jest.fn();
 jest.mock("@packages/payments", () => ({ __esModule: true, constructStripeWebhookEvent: construct }));
 
-const prismaMock = { carrierPage: { findFirst: jest.fn(), update: jest.fn() } };
+/**
+ * R41.13 ① — le contrôleur RÉCLAME désormais chaque événement avant de le
+ * traiter (claim-first, motif de `ConsumedEvent`). Le faux `prisma` doit donc
+ * connaître `processedStripeEvent` — sinon ces fiches testent un contrôleur qui
+ * tombe à la première ligne, et le rouge ne dit rien du comportement visé.
+ */
+const prismaMock = {
+  carrierPage: { findFirst: jest.fn(), update: jest.fn() },
+  processedStripeEvent: { create: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+};
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
 
 const notifyCarrierPayoutFailed = jest.fn();
@@ -69,6 +78,10 @@ describe("webhook Stripe — le contrôleur", () => {
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
     delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
     construct.mockReturnValue(evenement());
+    // R41.13 ① — par défaut, l'événement n'a JAMAIS été vu : la réclamation passe.
+    prismaMock.processedStripeEvent.create.mockResolvedValue({});
+    prismaMock.processedStripeEvent.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.processedStripeEvent.findUnique.mockResolvedValue(null);
     (service as unknown as { cancelBookingForDeadPayment: jest.Mock }).cancelBookingForDeadPayment.mockResolvedValue(true);
   });
 
@@ -209,5 +222,71 @@ describe("webhook Stripe — le contrôleur", () => {
     await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
     expect(out.statusCode).toBe(500);
     expect(out.body).toMatchObject({ error: "Webhook processing failed." });
+  });
+
+  /* ── R41.13 ① — la redélivrance, vue du contrôleur ───────────────────── */
+
+  /**
+   * **Le contrat de Stripe est « AU MOINS une fois ».** Le même événement
+   * revient avec le MÊME `event.id` — par exemple quand notre 200 s'est perdu.
+   */
+  it("une redélivrance d'un événement DÉJÀ TRAITÉ est sautée, sans retraitement", async () => {
+    prismaMock.processedStripeEvent.create.mockRejectedValue({ code: "P2002" });
+    prismaMock.processedStripeEvent.findUnique.mockResolvedValue({ status: "PROCESSED" });
+    const { res, out } = fauxResponse();
+    await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
+    expect(out.body).toMatchObject({ received: true, skipped: true });
+    expect(
+      (service as unknown as { cancelBookingForDeadPayment: jest.Mock }).cancelBookingForDeadPayment
+    ).not.toHaveBeenCalled();
+  });
+
+  /**
+   * *Un verrou qui ne sait pas se relâcher est une perte de données* : un
+   * événement réclamé mais NON abouti doit être retraité, sinon Stripe
+   * réessaierait, on sauterait, et personne n'apprendrait jamais le fait.
+   */
+  it.each(["PENDING", "FAILED"])(
+    "une redélivrance d'un événement resté %s est RETRAITÉE",
+    async (statut) => {
+      prismaMock.processedStripeEvent.create.mockRejectedValue({ code: "P2002" });
+      prismaMock.processedStripeEvent.findUnique.mockResolvedValue({ status: statut });
+      const { res, out } = fauxResponse();
+      await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
+      expect(out.body).toMatchObject({ received: true });
+      expect(out.body).not.toMatchObject({ skipped: true });
+      expect(
+        (service as unknown as { cancelBookingForDeadPayment: jest.Mock }).cancelBookingForDeadPayment
+      ).toHaveBeenCalled();
+    }
+  );
+
+  /** Une erreur d'unicité INATTENDUE ne doit pas être prise pour un doublon. */
+  it("une erreur de base qui n'est pas P2002 remonte en 500", async () => {
+    prismaMock.processedStripeEvent.create.mockRejectedValue({ code: "P1001" });
+    const { res, out } = fauxResponse();
+    await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
+    expect(out.statusCode).toBe(500);
+  });
+
+  /** Succès → la réclamation est close ; échec → elle est RELÂCHÉE. */
+  it("un succès clôt la réclamation en PROCESSED", async () => {
+    const { res } = fauxResponse();
+    await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
+    expect(prismaMock.processedStripeEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "PROCESSED" }) })
+    );
+  });
+
+  it("un échec de traitement relâche la réclamation en FAILED", async () => {
+    (service as unknown as { cancelBookingForDeadPayment: jest.Mock }).cancelBookingForDeadPayment.mockRejectedValue(
+      new Error("base indisponible")
+    );
+    const { res, out } = fauxResponse();
+    await makeStripeWebhookHandler(service, logger, settlement)(requete("t=1,v1=x"), res as never);
+    expect(out.statusCode).toBe(500);
+    expect(prismaMock.processedStripeEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) })
+    );
   });
 });
