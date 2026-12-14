@@ -6,10 +6,27 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (60)** — **tout est fusionné jusqu'à #699** (`54681225`,
-D248 → **D324**), plus le lot R41.5 en cours. **Le dépôt n'a plus que `dev` et `main`** : les treize branches de la nuit sont
+**Dernière mise à jour : 14/12/2026 (62)** — **tout est fusionné jusqu'à #702** (`bdddd12a`,
+D248 → **D324**). **Le dépôt n'a plus que `dev` et `main`** : les vingt-et-une branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
-un commit de `dev` portant `(#NNN)`).
+un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
+n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #701 → #702 — LES DEUX DERNIERS LOTS
+>
+> | PR | lot | la trouvaille |
+> |---|---|---|
+> | **#701** | R41.4 | le montant de la taille nomme sa cause, et **la prémisse était fausse** |
+> | **#702** | R41.13 ③ (affichage) | l'axe B arrive à l'écran, et **le détecteur visait un NOM** |
+>
+> **#702 clot R41.13 en entier.** Trois fiches ont rougi et chacune a dit quelque chose : le `toEqual`
+> du portefeuille a signalé le champ AJOUTÉ (quinze `toMatchObject` voisins n'ont rien vu) · la parité
+> a rappelé que `versements.json` est un **jumeau octet pour octet**, donc les libellés ont **déménagé**
+> dans `bilan.json` plutôt que d'être recopiés dans un parcours qui ne les affiche pas · et le
+> recensement des textes a déclaré mortes **neuf clés vivantes**, parce que son motif visait `t(`
+> À LA LETTRE et ne voyait **aucun traducteur aliasé**. *Le défaut que son propre en-tête dénonce,
+> dans l'outil chargé de l'éviter* — sixième balayage du mois à viser une orthographe plutôt qu'un
+> usage. Motif élargi, **zéro exception ajoutée** ; les deux clés réellement mortes, **supprimées**.
 
 > ### ▶︎ SIX LOTS DE PLUS — #695 → #700
 >
@@ -78,8 +95,60 @@ un commit de `dev` portant `(#NNN)`).
 >
 > | | |
 > |---|---|
-> | **Écrans** (demandent un œil) | **R41.8 ②** (texte, barre, actions) · **R41.4** (ventilation du calcul ; l'écart en euros est déjà là) · **R41.5** (lieux de rendez-vous) · l'**affichage** de R41.13 ③ |
-> | **Backend** | **R41.12 ②③④** (`card_payments` retiré *après test Stripe*, navigateur intégré, **verrou à la prise en charge**) · **R41.14 ②③** (fermeture anticipée, date d'arrivée réelle) |
+> | **Écrans** (demandent un œil) | **plus rien de bloqué** — R41.8 ②③, R41.4, R41.5 et l'affichage de R41.13 ③ sont **livrés** (#697, #698, #701, #700, #702), tous 🔵 **jamais vus à l'écran** |
+> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ②③** (fermeture anticipée, date d'arrivée réelle) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
+
+> ## ▶︎ REPRISE DU SOIR — LE LOT EST DÉJÀ CADRÉ, IL NE RESTE QU'À L'ÉCRIRE
+>
+> **R41.14 ② (fermeture anticipée) EST DÉJÀ SATISFAITE — la SEPTIÈME de la session.** Vérifié de bout
+> en bout avant d'écrire une ligne : `confirmEarly` existe dans la machine
+> (`DELIVERED → COMPLETED`, acteur `SHIPPER`, effet **`TRANSFER_PAYOUT`**, **sans garde** — c'est
+> délibéré : `onlyIfPayoutDue` rendrait la fermeture anticipée impossible), la route existe
+> (`POST /deals/:id/confirm`), l'action est au contrat (`BOOKING_ACTIONS`), **et les deux fronts
+> la lisent dans `allowedActions` sans jamais décider** (`ConfirmAllGoodCard.tsx:34`,
+> `shipment/[id]/index.tsx:336`). Les deux avertissent même que l'argent part : *« sera payé
+> immédiatement »*, dans les deux langues.
+>
+> **La prémisse de D323 (1E) était donc FAUSSE** — « l'argent attend quatre jours même quand
+> l'Expéditeur a déjà confirmé et noté » : confirmer **termine** le deal et déclenche le transfert
+> sur-le-champ, et noter est **impossible** avant `COMPLETED` (`deal-settlement.service.ts:603`).
+> À inscrire **à côté** de D323, jamais à la place.
+>
+> ### 🔴 MAIS LE BALAYAGE A TROUVÉ MIEUX : **22 OCCURRENCES DU DÉLAI ÉCRIT EN TOUTES LETTRES**
+>
+> `#686` avait corrigé le front qui inventait la **DATE**. Il invente toujours le **NOMBRE**, en
+> prose, **et il se trompe** :
+>
+> | côté | ce que le membre lit | juste ? |
+> |---|---|---|
+> | **Expéditeur** (`shipment.json` ×4, `bookingTracker.json` ×2, `booking.json` ×1, × 2 langues) | « **trois jours** » / « 3 jours » | ❌ **FAUX** — la fenêtre vaut **4** |
+> | **Voyageur** (`publish.json`, `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ×2) | « **J+4** » / « 4 jours » | ✅ |
+>
+> **Les deux côtés d'un même deal reçoivent deux nombres différents pour le même fait**, et c'est
+> le côté qui **décide** (confirmer ou attendre) qui lit le faux. Pire depuis `#686` : la fenêtre
+> est **réglable** (`dispute.verificationWindowDays`, BUSINESS), donc toute prose la fige.
+>
+> *Un nombre écrit en toutes lettres est une constante que personne ne peut faire bouger — et
+> celle-ci était fausse avant même de devenir réglable.*
+>
+> ### Ce qui est DÉJÀ là pour le corriger
+>
+> `ViewParams.payoutDelayDays` est servi au contrat (`booking.schema.ts:404`) et côté Voyageur le
+> site le CONSOMME déjà correctement (`DealPaymentBlock.tsx:48` —
+> `t("payment.inlineFormat", { days: payoutDelayDays })`). **Le gabarit à suivre existe donc dans
+> le dépôt** : il ne reste qu'à l'appliquer aux 22 autres, et à interdire le littéral par une
+> fiche (**gabarit D110** : le nombre n'existe qu'à un endroit, une fiche le refuse ailleurs).
+>
+> ### Le plan du soir, dans l'ordre
+>
+> 1. Inscrire R41.14 ② **satisfaite** au backlog + la prémisse fausse à côté de D323 ;
+> 2. vérifier que `payoutDelayDays` arrive bien jusqu'aux vues **Expéditeur** des deux fronts
+>    (c'est la seule inconnue restante — il est au contrat, pas forcément câblé côté Expéditeur) ;
+> 3. remplacer les **22** proses par `{days}` ;
+> 4. une fiche qui **interdit** tout nombre de jours en prose dans ces dictionnaires, et qui
+>    **se garde elle-même** (elle doit prouver qu'elle a balayé — un balayage qui ne balaie rien
+>    est vert pour la pire raison) ;
+> 5. docs cumulatifs, PR, `npm run attendre-ci`, fusion.
 > | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
 > | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
 >
