@@ -403,8 +403,37 @@ export const checkStripeStatus = async (
       data: etatDuComptePaiement({ chargesEnabled, payoutsEnabled, detailsSubmitted }),
     });
 
-    // Si l'onboarding Stripe est complet ET pas encore activé, activer + envoyer l'email
-    if (detailsSubmitted && chargesEnabled && carrierPage.onboardingStep !== "COMPLETE") {
+    /**
+     * **R41.12 ① — UN VOYAGEUR EST PRÊT QUAND IL PEUT ÊTRE PAYÉ, pas quand il
+     * peut encaisser.**
+     *
+     * Cette porte lisait `charges_enabled`. Or **le compte d'un Voyageur
+     * n'encaisse JAMAIS** : Yamba est le marchand de référence, elle capture sur
+     * SON compte puis transfère. `charges_enabled` était donc un drapeau
+     * emprunté — vrai au même moment que l'autre par coïncidence de parcours, et
+     * faux pour la question posée.
+     *
+     * **Deux conséquences, et la seconde est la raison du lot.**
+     *
+     * ① *Ce qu'on activait pouvait ne pas pouvoir être payé.* Stripe peut
+     * ouvrir l'encaissement avant les versements : le Voyageur était alors
+     * activé, acceptait des demandes, et se bloquait au versement. **Activer
+     * quelqu'un sur une capacité dont il ne se sert pas, c'est l'activer sur
+     * rien.**
+     *
+     * ② Cette porte **empêchait de retirer `card_payments`** des capacités
+     * demandées à Stripe. Un compte qui ne fait que RECEVOIR a des exigences
+     * nettement plus légères qu'un compte marchand — c'est l'allègement
+     * d'enrôlement visé par R41.12 —, mais le retirer rendait
+     * `charges_enabled` faux à jamais, donc **plus aucun Voyageur activé**.
+     * *Un drapeau emprunté devient un verrou quand on veut déménager.*
+     *
+     * **Les deux fronts avaient déjà cessé d'y croire** : `StripeCallbackPage`
+     * porte en commentaire que « la version précédente décidait avec
+     * `detailsSubmitted && chargesEnabled` », et le client natif dit la même
+     * chose. *Le serveur était le dernier à s'y fier.*
+     */
+    if (detailsSubmitted && payoutsEnabled && carrierPage.onboardingStep !== "COMPLETE") {
       await prisma.carrierPage.update({
         where: { userId },
         data: {
