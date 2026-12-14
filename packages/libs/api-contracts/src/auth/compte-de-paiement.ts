@@ -81,3 +81,52 @@ export function etatDuComptePaiement(drapeaux: DrapeauxDuCompteStripe): EtatDuCo
     isVerified: comptePaiementVerifie(drapeaux),
   };
 }
+
+/* ══ D326 — LE CALENDRIER DE VERSEMENT DU COMPTE CONNECTÉ ═══════════════════ */
+
+/**
+ * **Yamba transfère vers un SOLDE, pas vers une banque.** `TRANSFER_PAYOUT`
+ * appelle `stripe.transfers.create` : l'argent arrive dans le solde Stripe du
+ * compte connecté. Le virement vers la banque part **ensuite**, selon le
+ * calendrier de ce compte — segment que le produit n'annonçait **nulle part**.
+ *
+ * Ce calendrier n'est pas fixé par Yamba : `accounts.create` ne le déclare pas,
+ * donc c'est le défaut de Stripe **pour le pays** qui s'applique, et
+ * `service_agreement: "full"` laisse le Voyageur changer le sien. *La seule
+ * façon de savoir quand il sera payé est de le DEMANDER à Stripe* — ce que la
+ * route de statut fait déjà, en jetant cette moitié de la réponse.
+ */
+export const RYTHMES_DE_VERSEMENT = ["QUOTIDIEN", "HEBDOMADAIRE", "MENSUEL", "MANUEL"] as const;
+export type RythmeDeVersement = (typeof RYTHMES_DE_VERSEMENT)[number];
+
+/** Les sept ancrages hebdomadaires, tels que Stripe les nomme. */
+export const JOURS_DANCRAGE = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+export type JourDAncrage = (typeof JOURS_DANCRAGE)[number];
+
+/**
+ * Ce que le serveur sert. **`null` quand le calendrier est illisible**, et
+ * l'écran ne dit alors rien : troisième cas de D325 (1C), appliqué à un bloc
+ * entier plutôt qu'à une phrase. *Dire moins, jamais faux.*
+ */
+export type CalendrierDeVersement = {
+  rythme: RythmeDeVersement;
+  /**
+   * `delay_days` — le nombre de jours pendant lesquels Stripe retient un montant
+   * transféré avant qu'il devienne versable. C'est, littéralement, le délai que
+   * le Voyageur VIT en plus de la fenêtre de Yamba. `null` quand Stripe ne le
+   * dit pas (toujours le cas de `MANUEL`, où il n'a pas de sens).
+   */
+  joursDeBattement: number | null;
+  /** `HEBDOMADAIRE` : un `JourDAncrage`. Sinon `null`. */
+  jourDAncrage: JourDAncrage | null;
+  /** `MENSUEL` : le quantième (1 à 31). Sinon `null`. */
+  quantiemeDAncrage: number | null;
+};

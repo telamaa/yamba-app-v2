@@ -29,6 +29,23 @@
       "texte": "We cannot read the status of your payout account. Try again in a moment; if it keeps happening, write to us."
     }
   },
+  "calendrier": {
+    "titre": "When Stripe sends the money to your bank",
+    "quotidien": "Stripe sends the money to your bank account every day.",
+    "hebdomadaire": "Stripe sends the money to your bank account every {jour}.",
+    "mensuel": "Stripe sends the money to your bank account on the {quantieme, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of each month.",
+    "manuel": "No automatic payout is scheduled: the money stays in your Stripe account until you trigger a payout yourself.",
+    "battement": "{jours, plural, one {# day} other {# days}} of hold before an amount you receive can be paid out.",
+    "jours": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    }
+  },
   "exigences": {
     "compte": "{nombre, plural, one {# detail to provide} other {# details to provide}}"
   },

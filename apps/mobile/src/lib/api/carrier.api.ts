@@ -30,6 +30,13 @@ import type { CorpsDuProfil } from '@/lib/profil-voyageur';
  */
 export type EtatDeVersementServi = {
   statut: string;
+  /**
+   * R41.14 ③ / D326 — le calendrier de versement du compte connecté, SERVI.
+   * `unknown` à dessein : la forme est validée par `lireLeCalendrier`, qui rend
+   * `null` sur tout ce qu'il ne reconnaît pas. *Typer ce qui vient du réseau
+   * comme si on en était sûr, c'est cacher la question, pas y répondre.*
+   */
+  calendrier?: unknown;
   exigences?: {
     dusMaintenant?: string[];
     dusEnRetard?: string[];

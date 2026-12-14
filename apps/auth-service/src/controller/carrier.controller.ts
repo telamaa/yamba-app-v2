@@ -5,6 +5,7 @@ import {
   statutDeVersement,
   type SignauxDeVersement,
 } from "../utils/statut-de-versement.rules";
+import { calendrierDeVersement } from "../utils/calendrier-de-versement.rules"; // R41.14 ③ / D326
 import { etatDuComptePaiement } from "@packages/api-contracts"; // R41.15 / D322
 import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
 import { requireSudo } from "../utils/sudo";
@@ -384,6 +385,10 @@ export const checkStripeStatus = async (
         detailsSubmitted: false,
         exigences: { dusMaintenant: [], dusEnRetard: [], enVerification: [], erreurs: [] },
         motifDeDesactivation: null,
+        // D326 — pas de compte, donc pas de calendrier. Le champ est présent et
+        // NUL plutôt qu'absent : un même `undefined` qui voudrait dire « pas de
+        // compte » ici et « illisible » là est le piège de D106.
+        calendrier: null,
       });
     }
 
@@ -493,6 +498,16 @@ export const checkStripeStatus = async (
         erreurs: signaux.erreurs,
       },
       motifDeDesactivation: signaux.motifDeDesactivation,
+      /**
+       * **R41.14 ③ / D326 — LE SEGMENT DU MILIEU.** `accounts.retrieve`
+       * ci-dessus rend DÉJÀ ce calendrier ; il était jeté. Yamba transfère vers
+       * le **solde** Stripe du Voyageur (`transfers.create`), et c'est ce
+       * calendrier qui décide quand le virement part vers sa banque.
+       *
+       * `null` quand il est illisible — l'écran ne dit alors rien, plutôt que de
+       * deviner « tous les jours » (D325 1C).
+       */
+      calendrier: calendrierDeVersement(account.settings?.payouts?.schedule),
     });
   } catch (error) {
     return next(error);

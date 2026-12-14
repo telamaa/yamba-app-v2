@@ -21491,3 +21491,50 @@ existait déjà (R41.14 ②) — elle est désormais **dite** correctement, elle
 | 7 | écran de paiement du tunnel | « Une période de vérification commence… » — **aucun nombre** |
 | 8 | e-mail « colis remis » | « Tu as jusqu'au **{date}** » — une date, pas un compte de jours |
 | 9 | comparer FR et EN | **le même nombre**, dans les deux langues, partout |
+
+# R41.14 ③ — Le Voyageur sait enfin quand sa banque sera créditée
+
+## Le besoin
+
+Yamba annonçait au Voyageur une fenêtre de vérification (4 jours) puis « 2 à 7 jours » pour sa
+banque. Entre les deux, **un segment entier n'était annoncé nulle part** : Yamba ne vire pas vers sa
+banque, elle transfère vers son **compte Stripe**, et c'est le **calendrier de ce compte** qui
+décide quand le virement bancaire part.
+
+Conséquences concrètes, et elles ne sont pas théoriques :
+
+- un calendrier **hebdomadaire** rend « 2 à 7 jours » faux ;
+- un calendrier **manuel** signifie que **l'argent ne part jamais tout seul**, et rien ne le disait ;
+- le Voyageur n'avait **aucun moyen** de connaître son propre calendrier sans ouvrir Stripe.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-VER-01** | Yamba transfère vers le **compte Stripe** du Voyageur, pas vers sa banque. Le virement bancaire part ensuite selon le **calendrier de ce compte**. |
+| **RG-VER-02** | Le calendrier est **lu chez Stripe**, jamais supposé : Yamba ne le fixe pas, et le Voyageur peut le changer depuis son tableau de bord. |
+| **RG-VER-03** | Il est annoncé sur la page **Compte de versement**, et **seulement pour un compte actif** : un compte qui ne verse rien n'a pas de calendrier à annoncer. |
+| **RG-VER-04** | Quand le calendrier est **illisible**, l'écran **ne dit rien**. Aucun rythme n'est supposé, même le plus fréquent. |
+| **RG-VER-05** | Un calendrier **manuel** est un **avertissement**, pas une information : il nomme le fait que l'argent reste chez Stripe tant que le Voyageur ne déclenche pas lui-même un virement. |
+| **RG-VER-06** | Les **jours de battement** de Stripe sont annoncés quand il y en a. Zéro jour n'est pas annoncé : il ne retient rien. |
+| **RG-VER-07** | **Aucune date d'arrivée totale n'est promise.** Stripe dit quand un virement part, jamais quand la banque crédite. |
+| **RG-VER-08** | Les deux fronts servent **les mêmes phrases**, dans les deux langues (les deux dictionnaires sont jumeaux à l'octet). |
+
+## Ce qui ne change pas
+
+**Aucune règle d'argent.** Le lot **lit et affiche** : pas un centime ne change de route, aucune
+échéance ne bouge, et Yamba **n'impose aucun calendrier** au compte du Voyageur — le faire
+changerait quand il est payé, et cela se décide, cela ne se glisse pas dans un lot d'affichage.
+
+## Essais d'acceptation
+
+| n° | situation | attendu à l'écran |
+|---|---|---|
+| 1 | compte **actif**, calendrier quotidien avec 7 jours de battement | « Stripe envoie l'argent sur ton compte bancaire **tous les jours** » + « **7 jours de battement** » |
+| 2 | compte actif, calendrier **hebdomadaire** le vendredi | « … **chaque vendredi** » |
+| 3 | compte actif, calendrier **mensuel** le 1 | « … le **1er** de chaque mois » (et « le **5** » pour le 5) |
+| 4 | compte actif, calendrier **manuel** | un bloc **d'avertissement** : « Aucun virement automatique n'est programmé » |
+| 5 | compte **non configuré / en vérification / à corriger** | **aucun bloc calendrier** |
+| 6 | Stripe renvoie un intervalle que Yamba ne connaît pas | **aucun bloc calendrier** — rien d'inventé |
+| 7 | battement de **0 jour** | le rythme, **sans** ligne de battement |
+| 8 | comparer site et application, FR et EN | **la même phrase**, et l'ordinal correct dans chaque langue |

@@ -54,6 +54,15 @@ const EXCEPTIONS: Record<string, string> = {
     "Copie OCTET POUR OCTET du module du téléphone, où vingt-quatre fiches éprouvent son comportement et où l'une d'elles compare les deux fichiers : le comportement vérifié là-bas est le même ici, par identité du fichier.",
   // D274 — TROISIÈME de cette forme, après `aide.ts` et `ce-qui-ne-voyage-pas.ts`,
   // et la raison reste une PROPRIÉTÉ du fichier : il est identique à l'octet.
+  // D326 — QUATRIÈME de cette forme, et la ligne voisine EXPLIQUE la différence.
+  // `etat-de-versement.ts`, son jumeau de sujet et de dossier, a bien une fiche
+  // ici : il est né AVANT que le harnais mobile ne compare les deux copies, et
+  // sa fiche d'ici garde des cas que celle de là-bas ne rejoue pas. Celui-ci
+  // naît APRÈS, avec sa comparaison octet pour octet dès le premier jour —
+  // *lis les lignes voisines ensemble : toute différence est soit une décision,
+  // soit un bug*, et celle-ci est une décision.
+  "calendrier-de-versement.ts":
+    "Copie OCTET POUR OCTET du module du téléphone, où `versements-natifs.spec.ts` éprouve les quatre rythmes, les trois refus de deviner et les clés calculées des quatre dictionnaires, et où une fiche compare les deux fichiers caractère pour caractère : une modification faite de ce seul côté rougit là-bas. Le couvrir ici serait un doublon de cette comparaison.",
   "profil-voyageur.ts":
     "Copie OCTET POUR OCTET du module du téléphone, où vingt-quatre fiches éprouvent son comportement et où l'une d'elles compare les deux fichiers caractère pour caractère : une modification faite de ce seul côté rougit là-bas. Le couvrir ici serait un doublon, et c'est le site qui l'IMPORTE depuis D274 — l'assistant d'onboarding ne garde plus ses règles en ligne.",
 };
