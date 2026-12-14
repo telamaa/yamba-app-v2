@@ -92,7 +92,7 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
 
 function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }: {
   sudoCopy: DashboardCopy["sudo"];
-  data: { upcomingCents: number; pendingCents: number; blockedCents: number; sentCents: number; sentThisMonthCents: number; currencyCode: string; items: Parameters<typeof PayoutRow>[0]["item"][] };
+  data: { upcomingCents: number; pendingCents: number; blockedCents: number; sentCents: number; sentThisMonthCents: number; currencyCode: string; items: Parameters<typeof PayoutRow>[0]["item"][]; bank?: BankLeg | null };
   isCarrier: boolean;
   locale: string;
   onBecomeCarrierAction: () => void;
@@ -145,6 +145,14 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
         <StatCard label={t("stats.pending")} value={formatCents(data.pendingCents, cur, locale)} change={t("stats.pendingHint")} />
       </div>
 
+      {/* R41.13 ③ — L'ÉTAPE QUE « ENVOYÉ » NE SAVAIT PAS DIRE. `SENT` s'arrête au
+          solde Stripe du Voyageur ; le virement vers SA banque était invisible,
+          et Yamba ne pouvait même pas l'apprendre (elle n'écoutait que l'échec).
+          Le bloc est au niveau du portefeuille, jamais par ligne : *Stripe agrège*
+          les virements, et l'écrire par réservation serait écrire N fois le même
+          fait. */}
+      {isCarrier && data.bank && <BankLegCard bank={data.bank} />}
+
       {isCarrier && (
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-corps text-slate-600 dark:text-slate-400">{t("stripeHint")}</p>
@@ -195,6 +203,52 @@ function PaymentsTab({ data, locale, onSearchAction }: {
         {data.items.map((item) => (
           <PaymentRow key={item.bookingId} item={item} />
         ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══ R41.13 ③ — l'étape bancaire ══════════════════════════════ */
+
+type BankLeg = {
+  state: string;
+  last4: string | null;
+  lastPayoutAt: string | null;
+  accountChangedAt: string | null;
+};
+
+/**
+ * **Le front TRADUIT une clé, il ne recompose rien.** C'est la doctrine du
+ * portefeuille depuis A83, et elle vaut doublement ici : l'état se dérive de
+ * l'axe B côté serveur (`libelleDeLaBanque`), qui est le seul à connaître les
+ * champs de `CarrierPage`.
+ *
+ * Les quatre derniers chiffres servent une seule chose : **reconnaître SON
+ * compte**. Jamais l'IBAN — *on ne redonne pas une donnée pour prouver qu'on
+ * l'a.*
+ */
+function BankLegCard({ bank }: { bank: BankLeg }) {
+  // Le préfixe `bank.` est écrit DANS l'appel plutôt que dans le namespace :
+  // un balayage de textes sait lire `t(`bank.${x}`)`, jamais `t(x)`.
+  const t = useTranslations("finances");
+  const locale = useLocale();
+  const date = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long" }) : null;
+
+  const quand = date(bank.lastPayoutAt);
+  const change = date(bank.accountChangedAt);
+  // La date du changement n'a de sens QUE pendant la vérification : ailleurs,
+  // elle raconte un événement sans rapport avec l'attente du moment.
+  const montrerLeChangement = bank.state === "bankVerification" && change !== null;
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+      <p className="text-corps font-semibold text-slate-900 dark:text-white">{t("bank.title")}</p>
+      <p className="mt-1 text-corps text-slate-600 dark:text-slate-400">{t(`bank.${bank.state}`)}</p>
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+        {bank.last4 && <span>{t("bank.last4", { last4: bank.last4 })}</span>}
+        {quand && <span>{t("bank.lastPayoutAt", { date: quand })}</span>}
+        {montrerLeChangement && <span>{t("bank.changedAt", { date: change })}</span>}
       </div>
     </div>
   );

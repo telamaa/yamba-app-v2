@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../common";
 import { BookingStatusSchema } from "./booking.enums";
+import { CLES_DE_LA_BANQUE } from "./etat-du-versement"; // R41.13 ③
 
 const corridor = z.object({ originCity: z.string(), destinationCity: z.string() });
 
@@ -44,8 +45,42 @@ export const WalletPayoutItemSchema = z
   .meta({ id: "WalletPayoutItem" });
 export type WalletPayoutItem = z.infer<typeof WalletPayoutItemSchema>;
 
+/**
+ * **R41.13 ③ — L'ÉTAPE BANCAIRE, et pourquoi elle est au niveau du PORTEFEUILLE.**
+ *
+ * `WALLET_PAYOUT_STATES.SENT` veut dire « le transfert est exécuté » : il
+ * s'arrête au **solde Stripe du Voyageur**, et l'étape suivante — le virement
+ * vers sa banque — était **invisible**. Jusqu'à R41.13 ③, Yamba ne pouvait même
+ * pas l'apprendre : elle écoutait `payout.failed` et **pas `payout.paid`**.
+ *
+ * Ce bloc est au niveau du portefeuille, **jamais par ligne** : *Stripe agrège*
+ * les virements vers la banque (un seul couvre plusieurs transferts), et
+ * l'écrire par réservation serait écrire **N fois le même fait**.
+ *
+ * > *Le transfert appartient à la réservation. Le virement bancaire appartient
+ * > au Voyageur.*
+ */
+export const CarrierBankLegSchema = z
+  .object({
+    /** Clé de libellé, fermée — le front TRADUIT, il ne recompose pas. */
+    state: z.enum(CLES_DE_LA_BANQUE).meta({ description: "Derived from the carrier's axis-B fields" }),
+    /** Les quatre derniers chiffres, pour que le Voyageur reconnaisse SON compte — jamais l'IBAN. */
+    last4: z.string().max(4).nullable(),
+    /** Horodatage du dernier virement bancaire CONNU (arrival_date de Stripe). */
+    lastPayoutAt: z.iso.datetime().nullable(),
+    /** Un changement de RIB suspend les virements : la date explique l'attente. */
+    accountChangedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: "CarrierBankLeg" });
+export type CarrierBankLeg = z.infer<typeof CarrierBankLegSchema>;
+
 export const CarrierWalletSchema = z
   .object({
+    /**
+     * `null` quand le Voyageur n'a pas de page de Voyageur : *une absence de
+     * compte n'est pas un compte en panne.*
+     */
+    bank: CarrierBankLegSchema.nullable().meta({ description: "R41.13 ③ — the bank leg, per carrier" }),
     upcomingCents: z.number().int().meta({ description: "Σ UPCOMING" }),
     pendingCents: z.number().int().meta({ description: "Σ PENDING + BLOCKED + FROZEN" }),
     blockedCents: z.number().int().meta({ description: "Σ BLOCKED — drives the 'finish your Stripe account' banner" }),

@@ -58,6 +58,19 @@ import { formatLongDate } from '@/lib/trip-format';
 
 export default function BilanScreen() {
   const t = useTranslations('bilan');
+  /**
+   * R41.13 ③ — les libellés de l'étape bancaire vivent dans `bilan`, et non
+   * dans `versements`, pour DEUX raisons mesurées plutôt que choisies.
+   *
+   * ① `messages/{fr,en}/versements.json` est un **jumeau octet pour octet** du
+   * dictionnaire du site (fiche `versements-natifs.spec.ts` ③) : le bloc
+   * bancaire n'existe QUE sur le tableau de bord, donc l'y écrire aurait exigé
+   * de l'écrire aussi dans un parcours qui ne l'affiche pas. *Une clé ajoutée
+   * d'un seul côté d'un jumeau est un écart, même si elle est juste.*
+   *
+   * ② Le site le range dans `finances.json`, dont `bilan.json` est le jumeau
+   * natif — **le même bloc, le même domicile des deux côtés**.
+   */
   // `useLocale()` rend une chaîne ; `formatLongDate` veut la langue FERMÉE du
   // contrat (D-1 : la liste des langues n'a qu'un domicile). Le typage force à
   // le dire ici plutôt qu'à l'accepter partout.
@@ -177,6 +190,26 @@ export default function BilanScreen() {
                   </BlocDeReglages>
                 );
               })}
+
+              {/* ── R41.13 ③ — L'ÉTAPE QUE « ENVOYÉ » NE SAVAIT PAS DIRE ──
+                  `SENT` s'arrête au solde Stripe du Voyageur ; le virement vers
+                  SA banque était invisible, et Yamba ne pouvait même pas
+                  l'apprendre. Le bloc est au niveau du bilan, jamais par ligne :
+                  *Stripe agrège* les virements vers la banque. L'état est DÉRIVÉ
+                  côté serveur — ici on traduit une clé, on ne recompose rien. */}
+              {role === 'voyageur' && bilan!.carrier.bank ? (
+                <BlocDeReglages titre={t('banque.title')}>
+                  <RangeeDeReglage
+                    icone="banque"
+                    libelle={t(`banque.${bilan!.carrier.bank.state}`)}
+                    valeur={
+                      bilan!.carrier.bank.last4
+                        ? t('banque.last4', { last4: bilan!.carrier.bank.last4 })
+                        : undefined
+                    }
+                  />
+                </BlocDeReglages>
+              ) : null}
 
               {/* ── L'invitation, pour qui n'a jamais rien transporté ───── */}
               {role === 'voyageur' && inviterADevenirVoyageur(bilan!.carrier) ? (

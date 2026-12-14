@@ -81,8 +81,13 @@ describe("Voyageur — buildCarrierWallet", () => {
     expect(() => CarrierWalletSchema.parse(wallet)).not.toThrow();
   });
 
-  it("vide → zéros, EUR, aucune ligne", () => {
-    expect(buildCarrierWallet([], counterparts, NOW)).toEqual({ upcomingCents: 0, pendingCents: 0, blockedCents: 0, sentCents: 0, sentThisMonthCents: 0, currencyCode: "EUR", items: [] });
+  it("vide → zéros, EUR, aucune ligne, aucune étape bancaire", () => {
+    // R41.13 ③ — `toEqual` (et non `toMatchObject`) a ROUGI à l'arrivée de
+    // `bank`, et c'est exactement son office : *une comparaison exacte est le
+    // seul endroit où un champ AJOUTÉ se signale tout seul.* Le `null` est ici
+    // l'attendu, pas un remplissage : sans compte de versement lu, l'étape
+    // bancaire n'est pas « inconnue », elle est ABSENTE.
+    expect(buildCarrierWallet([], counterparts, NOW)).toEqual({ upcomingCents: 0, pendingCents: 0, blockedCents: 0, sentCents: 0, sentThisMonthCents: 0, currencyCode: "EUR", items: [], bank: null });
   });
 });
 

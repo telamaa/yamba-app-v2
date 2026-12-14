@@ -11,6 +11,7 @@
  */
 
 import type { CarrierWallet, ShipperWallet, WalletPaymentItem, WalletPayoutItem } from "@packages/api-contracts";
+import { libelleDeLaBanque } from "@packages/api-contracts"; // R41.13 ③
 
 /** Sous-ensemble Booking lu par le portefeuille (mêmes noms que Prisma). */
 export type WalletBookingRecord = {
@@ -88,7 +89,44 @@ export function toPayoutItem(b: WalletBookingRecord, counterparts: WalletCounter
   return null; // PENDING / ACCEPTED / PICKED_UP / DECLINED / EXPIRED : pas d'argent sortant
 }
 
-export function buildCarrierWallet(bookings: WalletBookingRecord[], counterparts: WalletCounterparts, now: Date): CarrierWallet {
+/**
+ * **R41.13 ③ — L'AXE B TEL QUE LA BASE LE PORTE** (sur `CarrierPage`).
+ *
+ * `null` quand le Voyageur n'a pas de page : *une absence de compte n'est pas un
+ * compte en panne*, et les deux ne se disent pas pareil à l'écran.
+ */
+export type CarrierBankRecord = {
+  payoutsBlockedReason: string | null;
+  bankAccountLast4: string | null;
+  bankAccountChangedAt: Date | null;
+  lastBankPayoutAt: Date | null;
+  lastBankPayoutStatus: string | null;
+} | null;
+
+/**
+ * L'étape bancaire, **dérivée** — le front traduit une clé, il ne recompose
+ * rien. C'est la doctrine du portefeuille depuis A83 : *chaque ligne porte un
+ * état de vocabulaire produit, le front reflète.*
+ */
+export function toBankLeg(page: CarrierBankRecord): CarrierWallet["bank"] {
+  if (page === null) return null;
+  return {
+    state: libelleDeLaBanque(
+      (page.payoutsBlockedReason ?? null) as Parameters<typeof libelleDeLaBanque>[0],
+      (page.lastBankPayoutStatus ?? null) as Parameters<typeof libelleDeLaBanque>[1]
+    ),
+    last4: page.bankAccountLast4 ?? null,
+    lastPayoutAt: page.lastBankPayoutAt ? page.lastBankPayoutAt.toISOString() : null,
+    accountChangedAt: page.bankAccountChangedAt ? page.bankAccountChangedAt.toISOString() : null,
+  };
+}
+
+export function buildCarrierWallet(
+  bookings: WalletBookingRecord[],
+  counterparts: WalletCounterparts,
+  now: Date,
+  bank: CarrierBankRecord = null
+): CarrierWallet {
   const items = bookings
     .map((b) => toPayoutItem(b, counterparts))
     .filter((i): i is WalletPayoutItem => i !== null)
@@ -103,6 +141,8 @@ export function buildCarrierWallet(bookings: WalletBookingRecord[], counterparts
     sentThisMonthCents: sum(sent.filter((i) => i.date !== null && sameMonthUtc(new Date(i.date), now))),
     currencyCode: bookings[0]?.pricing.currencyCode ?? "EUR",
     items,
+    // R41.13 ③ — l'étape que `SENT` ne savait pas dire.
+    bank: toBankLeg(bank),
   };
 }
 
