@@ -51435,3 +51435,111 @@ Le refus porte un `details.code` qui **atteint le client** (A146).
 - **Le tri des artefacts générés, encaissé** : grâce au tri posé la veille, l'ajout de deux schémas
   coûte **56 lignes de diff** au lieu de 15 211. Un artefact généré doit être stable sous tout ce qui
   ne change pas son sens.
+
+# Chapitre — Auditer sans implémenter (R41.9)
+
+## Le concept : un audit se MESURE, il ne se raconte pas
+
+Un lot d'audit n'a pas de code à montrer : sa seule valeur est la **fiabilité de ses mesures**. D'où
+une discipline inverse de celle d'un lot normal — on passe plus de temps à vérifier *comment* on a
+mesuré qu'à mesurer.
+
+Ce chapitre raconte surtout **la mesure que j'ai ratée**, parce que c'est la partie réutilisable.
+
+## L'erreur : `head` sur un `grep` qu'on prend pour un inventaire
+
+```sh
+grep -rniE "paypal" --exclude-dir=node_modules … . | head -20
+```
+
+Les vingt premières lignes tombaient toutes dans un handoff d'octobre. J'en ai conclu **« PayPal
+n'existe nulle part dans le code produit »**. Mesure réelle :
+
+```sh
+grep -rniE "paypal" --exclude-dir=node_modules … apps packages | wc -l
+# → 94
+```
+
+Dont `WEB_METHOD_ORDER = ["card", "paypal"]` : **PayPal est proposé depuis des semaines.**
+
+> *Un périmètre de grep est une hypothèse, pas une mesure.* La leçon était déjà écrite dans le handoff
+> de cette session — et repayée le même jour.
+
+**Les trois réflexes qui l'auraient évitée :**
+
+1. **compter avant de lire** (`| wc -l`), puis lire ;
+2. **restreindre le périmètre** (`apps packages`) au lieu de filtrer le bruit après coup ;
+3. ne jamais tirer une conclusion **négative** d'une sortie **tronquée** — une absence ne se prouve
+   pas sur vingt lignes.
+
+## La fiche née de l'erreur, et ses deux faux positifs
+
+La garde devait d'abord **interdire** PayPal. Après correction de la mesure, elle garde l'inverse :
+**la façon dont PayPal est là**.
+
+```ts
+/from\s+["'][^"']*paypal/i      // un SDK
+/require\(["'][^"']*paypal/i    // idem
+/paypal\.com/i                  // un appel direct
+/["'`]\/[a-z-]*paypal/i         // une ROUTE
+```
+
+Deux versions ont rougi avant :
+
+- la première interdisait le **mot** → elle rougissait sur les commentaires qui **expliquent** les
+  moyens à redirection ;
+- la deuxième cherchait `/paypal` → elle rougissait sur **« Klarna/PayPal » en prose**.
+
+D'où le **guillemet avant le slash** et le dépouillement des commentaires. *On vise un usage, jamais
+une orthographe* — dixième fois ce mois-ci, et deux fois dans le même fichier.
+
+## Mesurer une règle absente
+
+Pour PRC-10 (le plafond express), la question n'est pas « est-elle bien implémentée ? » mais
+**« existe-t-elle ? »**. La forme utile :
+
+```sh
+grep -rniE "express|dhl|colissimo|ancre" <moteur> <corridors> <dictionnaires>
+```
+
+Zéro, hors un commentaire sur le **poids volumétrique** (PRC-03) — qui vient de la logique express
+mais **n'est pas** PRC-10. *Distinguer une idée dérivée d'une règle absente est tout le travail* :
+conclure « express est présent » parce qu'un commentaire le mentionne aurait fermé la question.
+
+## Chiffrer un barème avec le code, jamais avec la tête
+
+Pour « les prix sont-ils cohérents avec la distance ? », la seule réponse acceptable est un tableau
+produit par **le code réel** :
+
+```ts
+const { base } = corridorBasePerKg(pa, pb, km);
+const q = quoteShipperPrice({ product: "PARCEL", pricePerKgCents: Math.round(base * 100), weightKg, sizeClass: "S" });
+```
+
+Deux pièges rencontrés :
+
+- `corridorBasePerKg` rend **un objet** (`{ base, fromZone, toZone, domestic, precis }`), pas un
+  nombre : `Math.round(base * 100)` a donné `NaN`, et le moteur a levé `MISSING_PRICE_PER_KG`. **Une
+  erreur de contrat interne se voit tout de suite quand on passe par le vrai code** — c'est
+  précisément pour cela qu'on ne recopie pas la formule dans le script ;
+- un script jeté dans le dossier temporaire ne résout pas les alias : l'import du module de front doit
+  être **absolu**, `@packages/pricing` étant lui résolu par `tsx --tsconfig tsconfig.base.json`.
+
+Et la **décomposition** en dit plus que le total :
+
+```
+Paris → Bordeaux · 2 kg → facturé 2.3 kg (FLOOR) · transport 7.41 · commission 3.00 (29 % du total)
+```
+
+C'est elle qui révèle que, sur le corridor le plus court, **c'est le plancher de commission qui fixe
+le prix**.
+
+## Pour aller plus loin
+
+- **Comparer une mesure à une hypothèse ÉCRITE DANS LE DÉPÔT** vaut mieux que la comparer à une
+  donnée externe qu'on ne peut pas vérifier : « ≈ 7–10 € pour 2 kg » est écrit dans
+  `pricing-corridors.ts`, et 10,41 € le dépasse — un constat solide, sans aucune grille DHL.
+- **Un audit produit des décisions, pas des tâches** : les quatre sorties de ce lot sont quatre
+  arbitrages (assureur, envoyeur SMS, Dashboard, grilles express), pas quatre tickets.
+- **Nommer ce qu'on n'a pas pu vérifier** : qu'un moyen de paiement soit activé chez le fournisseur ne
+  se lit pas dans le code. Un audit honnête dit où s'arrête sa portée.

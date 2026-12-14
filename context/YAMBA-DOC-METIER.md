@@ -21622,3 +21622,51 @@ ne bouge, et le serveur reste seul à totaliser.
 | 8 | un membre sans aucun mouvement | **aucune rangée de périodes** (il n'y a qu'un choix) |
 | 9 | appel manuel `?period=2026-13` | **refus** du serveur, pas un retour silencieux à « tout » |
 | 10 | comparer site et téléphone, FR et EN | les mêmes périodes, les mêmes phrases, le mois dans la langue |
+
+# R41.9 — Quatre points sensibles, audités
+
+Lot d'**audit** : état des lieux mesuré et plan, **sans rien implémenter**. Ce qui suit n'est donc pas
+une règle nouvelle — c'est ce que les règles existantes font **réellement** aujourd'hui.
+
+## Ce que le produit couvre, et ce qu'il ne couvre pas
+
+| | aujourd'hui |
+|---|---|
+| **la valeur du contenu** | ❌ **non couverte** (GAR-01 révisée) — aucun assureur contractualisé, et les CGU § 6.1 l'excluent |
+| **le paiement** | ✅ protégé : séquestre à capture manuelle + médiation |
+| **le plafond d'indemnisation (GAR-06)** | calculé et **affiché au médiateur**, mais **aucun chemin de remboursement ne l'applique** ; le plafond du niveau de base n'est **pas configuré** |
+
+## Qui est vérifié, et à quel moment
+
+| | aujourd'hui |
+|---|---|
+| **Expéditeur** | e-mail confirmé **+ 3DS** sur la carte, et des **plafonds progressifs** tant que le compte est neuf |
+| **Voyageur, pour publier** | e-mail confirmé |
+| **Voyageur, pour PRENDRE EN CHARGE un colis** | **KYC Stripe** — c'est le dernier moment où un refus ne coûte rien à l'Expéditeur |
+| **téléphone confirmé** | ❌ n'existe pas (il faut un envoyeur SMS) |
+| **pièce d'identité au seuil** | ❌ différé |
+
+## Comment on paie
+
+**Carte et PayPal**, tous deux par Stripe, la carte en premier. PayPal n'est **pas** une intégration
+maison : c'est un moyen que Stripe résout depuis la configuration du compte. Qu'il soit **activé** se
+vérifie sur le Dashboard, pas dans le code. **Klarna** n'est pas proposé.
+
+## Comment le prix est fixé
+
+Le prix dépend **d'abord du corridor**, et la distance n'est qu'un **correctif de ±10 %**. Conséquence
+à assumer et à écrire : **le prix n'est pas proportionnel à la distance** — un trajet 2 600 km plus
+long peut coûter 17 % de moins le kilo si l'offre y est abondante.
+
+**Le garde-fou express (PRC-10) n'existe pas** : rien n'empêche aujourd'hui une suggestion de dépasser
+le tarif d'un transporteur express, et c'est sur les **corridors courts avec colis lourds** que le
+risque se concentre.
+
+## Les quatre décisions qui t'appartiennent
+
+| n° | décision | sans elle |
+|---|---|---|
+| 1 | **contractualiser un assureur** | GAR-01 révisée tient : Yamba ne couvre pas le contenu, et le dit |
+| 2 | **un envoyeur SMS** | l'échelon « contact confirmé » reste impossible |
+| 3 | **PayPal : activé au Dashboard ?** | à cocher en recette, en même temps que les clés |
+| 4 | **trois grilles express réelles** | aucun plafond PRC-10 ne peut être posé honnêtement |

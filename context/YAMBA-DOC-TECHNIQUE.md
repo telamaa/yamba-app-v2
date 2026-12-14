@@ -52951,3 +52951,88 @@ régénérés · builds des deux fronts OK · smoke **6/6**.
 > **Le flake de `regenerateCode` est réapparu une fois** en `run-many --all`, puis **deux rejeux
 > complets de deal-service donnent 1 029/1 029**. Mêmes conclusions qu'hier : parallélisme, pas la
 > branche.
+
+# R41.9 — L'audit des quatre points sensibles (PR à venir)
+
+Lot d'**audit** : aucune ligne de produit. Une seule garde posée, et elle est née d'une mesure fausse
+(voir ③).
+
+## ① Assurance — l'offre n'existe plus, le plafond n'agit pas
+
+`EXTENDED_500` a été **retiré de l'offre** par R41.11 / D321 sans sortir de l'énumération (snapshot
+immuable, PRC-08). **GAR-01 est révisée** : Yamba protège le **paiement**, pas la valeur du contenu.
+
+**Le gap, mesuré** : `computeIndemnityCeiling` a **deux consommateurs**, tous deux dans
+`admin-dispute.service.ts`, et rend un objet de lecture seule. **`deal-mediation.service.ts` — le seul
+endroit qui déplace de l'argent en litige — ne le lit pas** (zéro `ceilingCents`) : `resolutionMoney`
+borne le remboursement au **total payé**. Et `protectionBasicCapCents` n'existe **que dans la
+signature** de `tierCapCents` → pour toute réservation BASIC, le plafond rend `null`.
+
+*Un nombre affiché qui n'agit sur rien finira par être cru* — le dossier du médiateur montre un
+plafond qu'aucun chemin n'applique.
+
+## ② Identité — deux barreaux sur quatre, et le manquant est un prérequis externe
+
+| échelon | état |
+|---|---|
+| 1 · e-mail OTP | ✅ |
+| 2 · téléphone OTP | ❌ **bloqué sur un envoyeur SMS**, absent du dépôt |
+| 3 · KYC Stripe Connect | ✅ lu (#691/#694), verrou déplacé à la prise en charge (D324) |
+| 4 · Stripe Identity au seuil | ❌ différé |
+
+Côté Expéditeur : 3DS **décidé** (`request_three_d_secure: "automatic"`, #692). Le substitut actuel
+est le **plafond progressif du TrustScore** (D71), qui refuse par code sans jamais sanctionner.
+**Rien n'est bloquant pour le lancement** : l'échelon 3 garde déjà le côté qui transporte.
+
+## ③ Tunnel — la question était dépassée par les faits, et ma mesure était fausse
+
+**PayPal est DÉJÀ proposé**, par Stripe : le site l'ordonne (`WEB_METHOD_ORDER = ["card", "paypal"]`),
+le téléphone lui donne sa ligne dans les deux langues, le serveur sert la liste résolue par le compte
+(D83) et le retour de redirection a son schéma. **Aucune intégration directe** : ni SDK, ni dépendance,
+ni route, ni appel à `paypal.com`.
+
+> **Et mon premier balayage a conclu l'inverse.** Il disait « zéro occurrence dans le code produit » ;
+> il était tubé dans un `head -20` dont les vingt lignes tombaient toutes dans un handoff d'octobre.
+> Mesure réelle : **94 occurrences**. *Un périmètre de grep est une hypothèse, pas une mesure* — leçon
+> déjà écrite au handoff de cette session, repayée le même jour. **La conclusion tenait par chance ; le
+> raisonnement, non.**
+
+`moyens-de-paiement.spec.ts` (**8 fiches**) garde ce qui compte vraiment : pas l'absence de PayPal
+— il est là, délibérément — mais **la façon dont il est là**. Et le modèle d'argent qui le permet :
+**aucun `on_behalf_of` dans tout le dépôt**, donc des *separate charges*, donc les redirections
+passent.
+
+**Deux faux positifs payés en écrivant cette fiche**, tous deux du même genre, et c'est le **dixième**
+du mois : la première version interdisait le mot « PayPal » (elle rougissait sur les commentaires qui
+**expliquent** les moyens à redirection) ; la deuxième cherchait une route par `/paypal` et rougissait
+sur « Klarna/PayPal » **en prose**. Elle dépouille désormais les commentaires et exige un **guillemet
+avant le slash**.
+
+**Klarna est nommé et absent** : activé au Dashboard, il apparaîtrait **après** les nôtres sur le site
+et **pas du tout** sur la feuille dessinée à la main du téléphone.
+
+## ④ Prix et distance — le tableau, et le trou
+
+Calculé avec le **code réel** (`corridorBasePerKg` + `quoteShipperPrice`), 15 corridors : le **€/kg
+pour 1 000 km s'écrase d'un facteur 8** (6,44 en domestique → 0,81 vers Sydney). C'est PRC-05 : *le
+corridor domine, la distance n'est qu'un correctif de ±10 %* — à écrire, sinon le tableau se lit
+comme un tarif kilométrique plein d'anomalies.
+
+**L'inversion que l'œil verra** : Pointe-à-Pitre (6 800 km) à **9,12 €/kg** contre Dakar (4 200 km) à
+**10,92** — 2 600 km de plus pour 17 % de moins le kilo. Défendable, écrit nulle part.
+
+**Le vrai trou : PRC-10 n'existe pas dans le code** — ni l'ancre comparative, ni le plafond de
+sécurité contre le tarif express. *C'est la forme exacte de GAR-06 avant R41.10.* À ne pas confondre
+avec le **poids volumétrique** de PRC-03, lui bien présent.
+
+**Et un dépassement vérifiable sans grille externe** : le module écrit que la référence domestique est
+*« le colis postal (≈ 7–10 € pour 2 kg) »* ; mesuré, Paris → Bordeaux 2 kg = **10,41 €** — **au-dessus
+de sa propre référence**. Décomposition : transport 7,41 € (plancher 2,3 kg, D81) + commission
+**3,00 €** (plancher D16) = **29 % du total**. *Sur le corridor le plus court, c'est le plancher de
+commission qui fixe le prix, pas le marché.*
+
+## Chiffres
+
+`moyens-de-paiement.spec.ts` (**8**, nouveau) · deal-service **1 029 → 1 037 / 70 suites** · tous les
+autres projets **intouchés** · typecheck **11/11**. **Aucune ligne de produit, aucun contrat, aucun
+dictionnaire.**
