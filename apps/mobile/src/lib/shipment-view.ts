@@ -127,6 +127,14 @@ export type Remaining = { days: number; hours: number; minutes: number };
  * l'échéance est passée ou illisible — l'appelant montre alors autre chose
  * qu'un décompte à zéro, qui ne veut rien dire.
  */
+/**
+ * ⚠️ **IL EXISTE UNE SECONDE RÈGLE DE DÉCOMPTE** — `compte-a-rebours.ts`
+ * (R41.8), dupliquée à l'octet entre les deux fronts. Elle sert **une fenêtre
+ * unique avec son avancement** (barre de progression) et distingue « échu » de
+ * « inconnu » ; celle-ci compte en **jours** et rend `null` dans les deux cas,
+ * ce qui convient aux listes. *Les deux arrondissent pareil, et une fiche
+ * l'exige* (`compte-a-rebours-recouvrement.spec.ts`). Fusion : dette nommée.
+ */
 export function remainingUntil(targetIso: string | null | undefined, nowMs: number): Remaining | null {
   if (!targetIso) return null;
   const target = new Date(targetIso).getTime();

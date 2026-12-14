@@ -75,7 +75,7 @@
   "refusalReason": "Motif : {reason}",
   "countdown": {
     "acceptanceTitle": "Réponse attendue",
-    "acceptanceBody": "Sans réponse d'ici là, la demande expire et tu es intégralement remboursé·e.",
+    "acceptanceBody": "Sans réponse d'ici là, la demande expire : tu es intégralement remboursé·e et les kilos retournent au trajet.",
     "payoutTitle": "Versement automatique",
     "payoutBody": "Passé ce délai, {carrierFirstName} est payé sans autre geste de ta part.",
     "remainingDays": "{days, plural, =1 {# jour} other {# jours}} {hours} h",

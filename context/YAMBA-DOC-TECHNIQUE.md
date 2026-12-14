@@ -52188,3 +52188,46 @@ La fiche « aucune action d'annulation » cherchait `/Cancel/i` dans tout le fic
 ## Chiffres
 
 `compte-a-rebours-ecran.spec.ts` (**16**) · user-ui **1 529 → 1 545 / 96** · typecheck **11/11** · 8 projets verts · **`nx build user-ui` vert**.
+
+---
+
+# R41.8 ③ — Le natif avait déjà son décompte, et j'avais créé un écart (PR à venir)
+
+## Ce que la mesure a dit, après coup
+
+Le natif **avait déjà** un compte à rebours pour la fenêtre de réponse : `remainingUntil` / `remainingLabel` (**D112**), recalculés **au rendu** — avec la raison écrite en commentaire : *« un décompte en jours et en heures n'a pas besoin d'une horloge »*. Et ses libellés pluriels, et son explication d'expiration.
+
+**Quatrième demande de R41 déjà satisfaite**, après le prénom (R41.2 ③), l'écart en euros (R41.4) et le navigateur intégré (R41.12 ③).
+
+## Mais j'avais créé un écart, en enrichissant un seul côté
+
+#697 a complété la phrase du site — « tu es intégralement remboursé·e **et les kilos retournent au trajet** ». Le natif, lui, s'était arrêté au remboursement.
+
+> *Une conséquence énoncée d'un seul côté est une conséquence que la moitié des membres ignore.*
+
+Et **rien ne l'aurait attrapé** : aucune fiche de parité ne couvrait ces chaînes. Le contrôle i18n de la CI compare FR et EN **entre eux** — deux dictionnaires également incomplets sont un miroir parfait.
+
+## Deux règles de décompte, désormais NOMMÉES
+
+| la règle | ce qu'elle fait | qui s'en sert |
+|---|---|---|
+| `shipment-view.ts` (D112) | **jours**, heures, minutes · rend `null` à l'échéance · choisit une **clé** i18n | **trois** écrans natifs |
+| `compte-a-rebours.ts` (R41.8) | **une fenêtre** + son **avancement** · distingue *échu* d'*inconnu* | le site |
+
+**Elles ne répondent pas à la même question.** La native sert des échéances à **plusieurs jours** (le versement est à J+4) et rend `null` quand c'est fini, ce qui convient à une liste. La nouvelle doit distinguer « échu » de « inconnu » — pour ne jamais afficher « expiré » sur une donnée manquante — et rendre un avancement pour une barre.
+
+**Les fusionner demanderait de réécrire trois écrans natifs sans rien changer à l'affichage.**
+
+> *Une unification qui touche trois écrans pour un bénéfice invisible est un risque sans contrepartie.*
+
+**Dette nommée, non payée** — et nommée **dans les trois modules**, pas seulement dans une fiche : *un lecteur qui ouvre l'un doit apprendre l'existence de l'autre.*
+
+## Ce que la fiche garde, et c'est l'essentiel
+
+`compte-a-rebours-recouvrement.spec.ts` (**5**) : la native rend des **jours** et la nouvelle non · **seule la nouvelle distingue échu d'inconnu** · **les deux arrondissent pareil** (vers le bas) · et **les trois conséquences de l'expiration** — demande expirée, remboursement intégral, **kilos libérés** — sont nommées **des deux côtés, dans les deux langues**.
+
+C'est cette dernière qui compte : elle est née d'un écart que j'ai créé moi-même, et elle est ce qui empêche le prochain enrichissement unilatéral.
+
+## Chiffres
+
+mobile **4 403 → 4 408** · typecheck **11/11** · 8 projets verts · i18n miroir parfait · les deux jumeaux **toujours identiques à l'octet**.
