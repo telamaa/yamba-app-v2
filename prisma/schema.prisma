@@ -223,6 +223,22 @@ model CarrierPage {
   stripeChargesEnabled     Boolean @default(false)
   stripePayoutsEnabled     Boolean @default(false)
 
+  /// R41.13 ③ — AXE B : où en est l'argent APRÈS le transfert.
+  /// Stripe AGRÈGE les virements vers la banque : un seul virement couvre
+  /// plusieurs transferts. Ces champs vivent donc sur le VOYAGEUR, jamais sur la
+  /// réservation — « le transfert appartient à la réservation, le virement
+  /// bancaire appartient au Voyageur ». Tous optionnels : migration additive.
+  /// AWAITING_BANK_ACCOUNT | BANK_VERIFICATION | BANK_REJECTED | REQUIREMENTS_DUE | ACCOUNT_RESTRICTED
+  payoutsBlockedReason String?
+  /// Pour que le Voyageur reconnaisse SON compte, jamais l'IBAN entier.
+  bankAccountLast4     String?
+  /// Le cas du changement de RIB : Stripe suspend les virements le temps de vérifier.
+  bankAccountChangedAt DateTime?
+  /// `payout.paid` / `payout.failed` — Yamba n'écoutait QUE l'échec.
+  lastBankPayoutAt     DateTime?
+  /// PAID | FAILED
+  lastBankPayoutStatus String?
+
   // Badges
   isVerified     Boolean @default(false)
   isSuperCarrier Boolean @default(false)

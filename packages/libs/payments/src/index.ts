@@ -582,6 +582,15 @@ export type PaymentWebhookEvent = {
   accountFlags: { chargesEnabled: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean } | null;
   /** `payout.failed` : message de la banque (jamais servi au front tel quel) */
   failureMessage: string | null;
+  /**
+   * **R41.13 ③ — `payout.paid` / `payout.failed` : ce que la BANQUE a fait.**
+   *
+   * Jusqu'ici seul `payout.failed` était écouté : Yamba apprenait qu'un virement
+   * avait échoué, **jamais qu'il avait réussi**. `arrivalAt` vient de
+   * `arrival_date` (secondes Unix) — *la date que la banque annonce, pas celle
+   * où nous l'apprenons.*
+   */
+  payout: { arrivalAt: Date | null; last4: string | null } | null;
 };
 
 // La vérification de signature n'appelle JAMAIS l'API : la clé de cette
@@ -609,6 +618,8 @@ export function constructStripeWebhookEvent(
     details_submitted?: boolean;
     failure_message?: string | null;
     last_payment_error?: { message?: string | null } | null;
+    arrival_date?: number | null;
+    destination?: unknown;
   };
   return {
     id: event.id,
@@ -617,6 +628,17 @@ export function constructStripeWebhookEvent(
     account: (event as { account?: string }).account ?? null,
     objectType: object?.object ?? null,
     objectId: object?.id ?? null,
+    // R41.13 ③ — l'objet `payout` porte la date d'arrivée annoncée par la banque.
+    payout:
+      object?.object === "payout"
+        ? {
+            arrivalAt:
+              typeof object.arrival_date === "number" && Number.isFinite(object.arrival_date)
+                ? new Date(object.arrival_date * 1000)
+                : null,
+            last4: null,
+          }
+        : null,
     accountFlags:
       object?.object === "account"
         ? {

@@ -51786,3 +51786,74 @@ Mettre en forme dans le tunnel aurait été le **488ᵉ site**, c'est-à-dire ex
 ## Chiffres
 
 user-ui **1 500 → 1 508 / 94** · mobile **4 390 → 4 400 / 187** — mesurés · typecheck **11/11** · i18n miroir parfait · **aucune ligne serveur**.
+
+---
+
+# R41.13 ③ — Où est l'argent, de bout en bout (PR à venir)
+
+## La question, et pourquoi un seul statut n'y répondait pas
+
+> *« Il faut des statuts précis dans Yamba pour savoir où se trouve l'argent : bloqué chez Yamba Stripe, en cours de versement dans le compte, c'est versé… de bout en bout. »*
+
+```
+carte → [capture] → solde YAMBA → [transfer] → solde VOYAGEUR → [payout] → banque
+                     4 jours       payoutStatus = SENT          SENT S'ARRÊTE ICI
+```
+
+**`SENT` veut dire « le transfert est parti », pas « l'argent est à la banque ».** Trois endroits, un seul statut.
+
+**Et le webhook écoutait `payout.failed` sans écouter `payout.paid`** : Yamba apprenait qu'un virement bancaire avait **échoué**, jamais qu'il avait **réussi**. Le statut restait donc `SENT` à vie.
+
+## La subtilité qui commande le modèle
+
+**Le virement bancaire n'est pas par réservation.** Stripe **agrège** : un seul virement vers la banque couvre plusieurs transferts. Poser un statut bancaire sur le `Booking` serait **faux** — on écrirait N fois le même fait.
+
+> *Le transfert appartient à la réservation. Le virement bancaire appartient au Voyageur.*
+
+D'où **deux axes** et **un libellé dérivé** :
+
+| | porte | où |
+|---|---|---|
+| **axe A** | `payoutStatus` — où en est CE transfert | `Booking`, **inchangé** |
+| **axe B** | le compte peut-il être viré, et quand l'a-t-il été | `CarrierPage`, **cinq champs optionnels** (migration additive) |
+| **le libellé** | ce qu'on AFFICHE, calculé des deux | règle pure partagée |
+
+## Le piège qui coûterait deux fois
+
+Quand la banque rejette, **l'argent n'est pas perdu : il revient sur le solde Stripe du Voyageur.** Le transfert, lui, a **réussi**.
+
+```ts
+// ⚠️ ce qu'il ne faut SURTOUT pas écrire
+data: { payoutStatus: "FAILED" }
+```
+
+*Confondre les deux ferait croire à Yamba qu'elle doit re-transférer — et elle paierait deux fois.* Le rejet vit donc sur l'axe B, et **une fiche vérifie qu'aucun des deux traitements de `payout.*` ne mentionne `payoutStatus`**.
+
+## Le libellé rend une CLÉ, jamais une phrase
+
+`CLES_DE_VERSEMENT` est un **ensemble fermé** de douze clés, et `libelleDuVersement(signaux)` rend `{ cle, partiDeChezYamba, demandeUnGeste, echeance }`.
+
+- **une clé** parce qu'une règle ne rend que des codes (D44) : testable sans dictionnaire, traduisible sans la toucher ;
+- **fermé** parce que c'est ce qui permet à une fiche d'exiger que les deux fronts les traduisent TOUTES — l'angle mort de D83, où ni `tsc` (un gabarit se type toujours) ni le contrôle i18n (il compare FR et EN entre eux) ne voient une clé calculée ;
+- `partiDeChezYamba` et `demandeUnGeste` parce que **l'interface a besoin de savoir qui attend quoi**, pas seulement du texte.
+
+**L'ordre des cas porte la hiérarchie des explications** : d'abord ce qui FIGE le dossier (litige, renversement), ensuite ce qui BLOQUE une fois l'argent parti, enfin le cours normal. *Un litige en cours prime sur un compte bancaire incomplet : le second n'a aucune importance tant que le premier n'est pas tranché.*
+
+## Ce que les fiches gardent
+
+| fiche | ce qu'elle épingle |
+|---|---|
+| `etat-du-versement.spec.ts` (13) | le cours normal · **un rejet bancaire reste un transfert RÉUSSI** · un échec de transfert garde l'argent chez Yamba · un litige prime sur tout blocage · un compte en vérification ne demande **aucun geste** · une échéance illisible n'invente pas de date · l'échéance n'est reprise que par le libellé qui l'utilise · **les 108 combinaisons rendent une clé du jeu fermé** · **aucune clé n'est inatteignable** (sauf le filet) |
+| `virement-bancaire.spec.ts` (9) | **les deux** issues écoutées · le même écrivain pour les deux · **aucun des deux ne touche `payoutStatus`** · l'axe B écrit sur `carrierPage` et **jamais** sur `booking` · un succès ne lève **que** le rejet bancaire · la date vient de `arrival_date`, **avec un repli** |
+
+## ⚠️ Ce que ce lot n'affiche PAS, et pourquoi c'est quand même le bon ordre
+
+Les cinq champs sont **écrits** et le libellé **existe**, mais **aucun écran ne les lit encore**. C'est l'inverse exact du défaut d'`isVerified` (lu partout, écrit nulle part) — et c'est sans danger : rien ne promet rien à l'écran.
+
+**Surtout, l'ordre est contraint** : le webhook est la **seule** source de ces faits, et un événement qu'on n'écoute pas est **perdu pour toujours**. *Écouter doit commencer avant d'afficher*, sinon le jour où l'écran existe, il n'aura aucun passé à montrer.
+
+Reste donc : l'exposition dans les DTO (Voyageur et admin) et l'affichage — **nommé, pas oublié**.
+
+## Chiffres
+
+deal-service **890 → 912 / 63 suites**, mesuré · typecheck **11/11** · 8 projets de tests verts · `generate:openapi` **sans diff** · **migration additive** (cinq champs optionnels, aucun défaut à poser).

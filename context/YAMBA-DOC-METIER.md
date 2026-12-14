@@ -21329,3 +21329,41 @@ Les familles elles-mêmes, leurs libellés, les surcharges de catégorie, le ref
 | 5 | un trajet refusant **1** famille | « [Prénom] refuse de transporter : » + la famille |
 | 6 | la même page en anglais | « [Prénom] agrees to carry: » / « refuses to carry: », pluriel correct |
 | 7 | comparer site et application | **mêmes phrases, même seuil** |
+
+---
+
+# R41.13 ③ — Savoir où est l'argent, de bout en bout (PR à venir)
+
+## Le besoin
+
+Ta demande : *« des statuts précis pour savoir où se trouve l'argent : bloqué chez Yamba, en cours de versement, versé — de bout en bout »*.
+
+## Ce qui manquait
+
+L'argent fait **trois étapes** après la livraison : il attend chez Yamba, il part vers le compte du Voyageur, puis il arrive à sa banque. Yamba ne savait nommer que la deuxième — et elle n'apprenait **jamais** qu'un virement bancaire avait **réussi**, seulement qu'il avait échoué.
+
+## Les règles
+
+- **RG-PAY-50 — Deux faits distincts, deux endroits.** L'état du **transfert** appartient à la réservation ; l'état du **virement bancaire** appartient au Voyageur, parce que le prestataire **regroupe** plusieurs transferts dans un seul virement.
+- **RG-PAY-51 — Un rejet de la banque n'est PAS un échec de transfert.** L'argent revient sur le compte du Voyageur ; Yamba ne doit jamais croire qu'elle doit payer une seconde fois.
+- **RG-PAY-52 — Un virement réussi efface l'avertissement précédent**, mais pas les autres blocages (dossier incomplet, compte restreint), qui subsistent.
+- **RG-PAY-53 — Un litige prime sur tout blocage bancaire.** Tant qu'il n'est pas tranché, l'état du compte n'a aucune importance.
+- **RG-PAY-54 — Un seul message est affiché**, dérivé des deux états. Jamais deux statuts côte à côte, qui feraient deviner leur composition.
+- **RG-PAY-55 — La date affichée est celle que la banque annonce**, pas celle où Yamba l'apprend.
+
+## Ce qui ne change pas
+
+Le moment du versement, les montants, la fenêtre de litige, les relances, et la reprise automatique quand un compte redevient valide.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | avant la remise | « en attente de la remise » |
+| 2 | après la remise | « versement prévu le … », avec la date |
+| 3 | le transfert part | « envoyé, en route » |
+| 4 | **la banque confirme** | « **arrivé sur ton compte** » — *ce cas n'existait pas* |
+| 5 | la banque rejette | « ta banque a rejeté le virement », et **aucune seconde tentative de transfert** |
+| 6 | changement de RIB | « ton nouveau compte est en vérification », **sans rien demander** |
+| 7 | litige ouvert pendant la fenêtre | « gelé, litige en cours » — même si le compte est incomplet |
+| 8 | transfert renversé | « un administrateur doit trancher » |

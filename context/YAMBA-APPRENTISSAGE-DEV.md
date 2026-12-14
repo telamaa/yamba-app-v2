@@ -50534,3 +50534,102 @@ Trois choses qu'on oublie :
 - **ICU MessageFormat** : `plural`, `select`, `selectordinal` — et la différence entre `#` et un argument nommé.
 - **Normalisation à la frontière** : le même raisonnement vaut pour les numéros de téléphone (E.164 à l'écriture) et les adresses e-mail (minuscules à l'écriture, jamais à la comparaison d'affichage).
 - **Tester une absence** : utile aussi pour les dépendances interdites (`not.toContain('jsdom')`), les imports à travers une frontière, et les littéraux de couleur en dur.
+
+---
+
+# Chapitre — R41.13 ③ : modéliser « où est l'argent »
+
+## 1. Le piège de modélisation, et il se voit en une question
+
+La demande dit « un statut précis pour savoir où est l'argent ». Le réflexe est d'ajouter des valeurs à l'énumération existante :
+
+```prisma
+enum PayoutStatus { PENDING  SENT  PAID_TO_BANK  BANK_REJECTED  … }   // ❌
+```
+
+**Une question suffit à le réfuter** : *ce fait appartient-il à la même chose que les autres ?*
+
+`PENDING` et `SENT` décrivent **un transfert**, qui appartient à **une réservation**. « Arrivé à la banque » décrit **un virement**, et le prestataire **agrège** : un virement couvre plusieurs transferts. Mettre les deux dans la même énumération, c'est écrire **N fois le même fait** — et deux copies d'un fait divergent toujours.
+
+> *Avant d'ajouter une valeur à une énumération, demande à QUI appartient le fait qu'elle décrit.* Si la réponse diffère de celle des autres valeurs, il faut un second axe, pas une valeur de plus.
+
+## 2. Deux axes, un libellé dérivé — et jamais deux statuts à l'écran
+
+```
+axe A (réservation) : PENDING · SENT · FAILED · FROZEN · REVERSED
+axe B (Voyageur)    : null · AWAITING_BANK_ACCOUNT · BANK_VERIFICATION · BANK_REJECTED · …
+                            ↓
+                   libelleDuVersement(A, B) → une clé
+```
+
+Afficher les deux axes bruts reviendrait à faire **composer la règle par le lecteur**. La fonction dérivée est le seul endroit où la composition est écrite — donc le seul endroit à tester.
+
+## 3. Une règle rend une CLÉ, et l'ensemble est FERMÉ
+
+```ts
+export const CLES_DE_VERSEMENT = ["awaitingHandover", "scheduled", …] as const;
+export type CleDeVersement = (typeof CLES_DE_VERSEMENT)[number];
+```
+
+Trois bénéfices, et le troisième est le moins connu :
+
+1. **testable sans dictionnaire** — la fiche compare des codes, pas des phrases ;
+2. **traduisible sans toucher la règle** ;
+3. **vérifiable par balayage** : un ensemble fermé permet d'exiger que les deux fronts traduisent *toutes* les clés. C'est l'angle mort de D83 — une clé **calculée** (`t(\`versement.${cle}\`)`) n'est vue ni par `tsc` (un gabarit se type toujours) ni par le contrôle i18n de la CI (il compare FR et EN **entre eux**).
+
+## 4. Deux balayages qui valent mieux que trente exemples
+
+```ts
+it("toute combinaison rend une clé du jeu fermé", () => { /* 6 × 6 × 3 = 108 */ });
+it("aucune clé du jeu n'est inatteignable, sauf le filet", () => { /* … */ });
+```
+
+Le premier garantit qu'**aucune entrée ne tombe hors du jeu** — un libellé inventé serait affiché tel quel à un membre. Le second attrape l'inverse : **une clé qu'aucune combinaison ne produit** est une traduction morte, qu'on maintiendra pour rien pendant des années.
+
+> *Un balayage dans les deux sens coûte dix lignes et remplace trente exemples — dont ceux qu'on n'aurait pas pensé à écrire.*
+
+L'exception explicite (`unknown`, le filet) est nommée dans la fiche : *une exception sans raison est une omission déguisée.*
+
+## 5. L'ordre des cas EST la règle
+
+```ts
+if (transfert === "FROZEN")   return … ;   // ① ce qui fige le dossier
+if (transfert === "PENDING")  return … ;   // ② l'argent n'a pas bougé
+if (transfert === "FAILED")   return … ;   // ③ il n'a pas pu partir
+/* ④ SENT : il est parti — c'est l'axe B qui parle */
+```
+
+Écrit dans un autre ordre, un litige en cours serait masqué par « ton compte bancaire est incomplet » — vrai, et **hors sujet**. *Quand plusieurs faits sont vrais, celui qu'on affiche est celui qui explique l'attente.*
+
+## 6. Écouter avant d'afficher : l'ordre est CONTRAINT
+
+Ce lot écrit cinq champs que **personne ne lit encore**. C'est délibéré, et la raison n'est pas le manque de temps :
+
+> **Le webhook est la seule source de ces faits, et un événement qu'on n'écoute pas est perdu pour toujours.**
+
+Si l'on attendait l'écran pour brancher l'écoute, l'écran naîtrait **sans passé**. L'inverse — afficher avant d'écouter — est le défaut d'`isVerified` : un badge lu partout, écrit nulle part.
+
+> *Pour un fait qui arrive par événement, l'écriture précède toujours la lecture. Pour un fait calculé, c'est le contraire.*
+
+## 7. Le piège métier qui coûterait deux fois
+
+```ts
+// la banque rejette → NE PAS écrire ceci
+data: { payoutStatus: "FAILED" }
+```
+
+Quand la banque rejette, l'argent **revient sur le solde du Voyageur** : le transfert a **réussi**. Marquer l'échec sur l'axe A ferait croire au système qu'il doit re-transférer.
+
+Et comment garde-t-on ça ? Par une fiche qui **lit la source** et exige que le bloc de traitement **ne mentionne pas** `payoutStatus` :
+
+```ts
+expect(src.slice(src.indexOf('event.type === "payout.failed"'))).not.toMatch(/payoutStatus/);
+```
+
+*Interdire une mention est parfois plus sûr que vérifier une valeur* — surtout quand la valeur fautive ne se verrait qu'en production, un mois plus tard, sur un relevé bancaire.
+
+## Pour aller plus loin
+
+- **Stripe : `transfer` contre `payout`** — deux objets, deux cycles de vie, et `payout` est agrégé. Beaucoup de bugs de plateforme viennent de leur confusion.
+- **Projection de lecture** : le libellé dérivé est une projection calculée à la lecture. Comparer avec la projection *stockée* du chapitre R41.15 — et la question « combien de copies de la règle ma décision crée-t-elle ? ».
+- **`arrival_date`** : la date annoncée par la banque, en secondes Unix. Toujours distinguer *quand le fait a eu lieu* de *quand nous l'avons appris*.

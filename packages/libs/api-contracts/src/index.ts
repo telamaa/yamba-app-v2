@@ -21,6 +21,7 @@ export * from "./booking/booking.enums";
 export * from "./booking/booking.schema";
 export * from "./booking/booking-events.schema";
 export * from "./booking/booking-request.schema";
+export * from "./booking/etat-du-versement"; // R41.13 ③ — où est l'argent, de bout en bout
 export * from "./booking/booking-refunds"; // A166 / A167 — liste des remboursements, règle partagée
 export * from "./auth/compte-de-paiement"; // R41.15 / D322 — une seule règle, deux écrivains
 export * from "./admin/redact-contacts"; // § 5.12, partagée au § 5.18 — coordonnées masquées pour les lectures admin
