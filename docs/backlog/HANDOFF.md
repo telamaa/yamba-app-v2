@@ -6,11 +6,49 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (62)** — **tout est fusionné jusqu'à #702** (`bdddd12a`,
-D248 → **D324**). **Le dépôt n'a plus que `dev` et `main`** : les vingt-et-une branches de la session sont
+**Dernière mise à jour : 14/12/2026 (63)** — **tout est fusionné jusqu'à #704** (`45e1d7ec`,
+D248 → **D325**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #704 — R41.14 ⑤ / D325 : UN SEUL NOMBRE POUR UN SEUL FAIT
+>
+> La fenêtre de vérification est réglable depuis D323, et les écrans l'écrivaient **en toutes
+> lettres**. Mesuré clé par clé : **38 textes visibles par un membre, dont 28 énonçaient un
+> nombre FAUX** — l'Expéditeur lisait « trois jours » quand la fenêtre en vaut **quatre**, le
+> Voyageur « J+4 », et les deux pages qui lui parlent d'argent (`versements` des deux fronts,
+> `bilan` du mobile) annonçaient « **deux jours** ». **Trois nombres pour un même fait**, et
+> c'est le côté qui **décide** qui lisait le faux.
+>
+> **La cause** : `payoutDelayDays` n'existait que dans `CarrierBookingViewSchema`. La vue
+> Expéditeur portait `payoutDueAt` (la DATE, qui n'existe qu'après la remise) et pas la RÈGLE —
+> or les cinq écrans qui mentaient sont les siens. *Servir un nombre à un seul des deux côtés
+> d'un même deal, c'est garantir qu'ils liront deux choses.*
+>
+> **La doctrine, en trois cas et pas un de plus** : une RÈGLE prend le **nombre servi**, une
+> ÉCHÉANCE prend la **date servie**, et là où le serveur ne parle pas le texte énonce la règle
+> **sans la chiffrer** (six clés, chacune nommée avec sa raison). Pas de quatrième cas : *un
+> repli dit moins, jamais faux.*
+>
+> **Et ma première mesure était courte de six.** L'entrée du matin annonçait 32/22 ; elle
+> partait des **écrans connus** du lot. Le balayage systématique des **dictionnaires** a trouvé
+> les deux pages d'argent — qui nommaient en prime le **mauvais déclencheur** (« après sa
+> confirmation », alors qu'une confirmation explicite verse **sur-le-champ**). *Un inventaire
+> fondé sur les écrans que l'on connaît ne trouve que les écrans que l'on connaît.*
+>
+> `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts`
+> 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67**.
+>
+> ### ⚠️ ET LA CI A MENTI D'UNE MANIÈRE NEUVE, À NOTER
+>
+> `i18n messages (parse + miroir FR/EN)` est resté **`status: in_progress` avec
+> `conclusion: success` et un `completed_at`**, pendant que le run entier était
+> `completed / success` et la PR `CLEAN`. GitHub refusait même d'en servir le journal
+> (« still in progress »). `attendre-ci` a donc rendu **20/21** huit tours de suite, et il avait
+> raison de le faire — *un outil d'attente qui lisse un état incohérent ne sert plus à rien.*
+> Le remède : `gh run rerun <run> --job <job>`, après quoi le verdict est passé à **21/21
+> confrontés par nom**. **La fusion n'a PAS été faite sur l'écart.**
 
 > ### ▶︎ #701 → #702 — LES DEUX DERNIERS LOTS
 >
@@ -96,59 +134,7 @@ n'est jamais ancêtre de `dev`*).
 > | | |
 > |---|---|
 > | **Écrans** (demandent un œil) | **plus rien de bloqué** — R41.8 ②③, R41.4, R41.5 et l'affichage de R41.13 ③ sont **livrés** (#697, #698, #701, #700, #702), tous 🔵 **jamais vus à l'écran** |
-> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ②③** (fermeture anticipée, date d'arrivée réelle) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
-
-> ## ▶︎ REPRISE DU SOIR — LE LOT EST DÉJÀ CADRÉ, IL NE RESTE QU'À L'ÉCRIRE
->
-> **R41.14 ② (fermeture anticipée) EST DÉJÀ SATISFAITE — la SEPTIÈME de la session.** Vérifié de bout
-> en bout avant d'écrire une ligne : `confirmEarly` existe dans la machine
-> (`DELIVERED → COMPLETED`, acteur `SHIPPER`, effet **`TRANSFER_PAYOUT`**, **sans garde** — c'est
-> délibéré : `onlyIfPayoutDue` rendrait la fermeture anticipée impossible), la route existe
-> (`POST /deals/:id/confirm`), l'action est au contrat (`BOOKING_ACTIONS`), **et les deux fronts
-> la lisent dans `allowedActions` sans jamais décider** (`ConfirmAllGoodCard.tsx:34`,
-> `shipment/[id]/index.tsx:336`). Les deux avertissent même que l'argent part : *« sera payé
-> immédiatement »*, dans les deux langues.
->
-> **La prémisse de D323 (1E) était donc FAUSSE** — « l'argent attend quatre jours même quand
-> l'Expéditeur a déjà confirmé et noté » : confirmer **termine** le deal et déclenche le transfert
-> sur-le-champ, et noter est **impossible** avant `COMPLETED` (`deal-settlement.service.ts:603`).
-> À inscrire **à côté** de D323, jamais à la place.
->
-> ### 🔴 MAIS LE BALAYAGE A TROUVÉ MIEUX : **22 OCCURRENCES DU DÉLAI ÉCRIT EN TOUTES LETTRES**
->
-> `#686` avait corrigé le front qui inventait la **DATE**. Il invente toujours le **NOMBRE**, en
-> prose, **et il se trompe** :
->
-> | côté | ce que le membre lit | juste ? |
-> |---|---|---|
-> | **Expéditeur** (`shipment.json` ×4, `bookingTracker.json` ×2, `booking.json` ×1, × 2 langues) | « **trois jours** » / « 3 jours » | ❌ **FAUX** — la fenêtre vaut **4** |
-> | **Voyageur** (`publish.json`, `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ×2) | « **J+4** » / « 4 jours » | ✅ |
->
-> **Les deux côtés d'un même deal reçoivent deux nombres différents pour le même fait**, et c'est
-> le côté qui **décide** (confirmer ou attendre) qui lit le faux. Pire depuis `#686` : la fenêtre
-> est **réglable** (`dispute.verificationWindowDays`, BUSINESS), donc toute prose la fige.
->
-> *Un nombre écrit en toutes lettres est une constante que personne ne peut faire bouger — et
-> celle-ci était fausse avant même de devenir réglable.*
->
-> ### Ce qui est DÉJÀ là pour le corriger
->
-> `ViewParams.payoutDelayDays` est servi au contrat (`booking.schema.ts:404`) et côté Voyageur le
-> site le CONSOMME déjà correctement (`DealPaymentBlock.tsx:48` —
-> `t("payment.inlineFormat", { days: payoutDelayDays })`). **Le gabarit à suivre existe donc dans
-> le dépôt** : il ne reste qu'à l'appliquer aux 22 autres, et à interdire le littéral par une
-> fiche (**gabarit D110** : le nombre n'existe qu'à un endroit, une fiche le refuse ailleurs).
->
-> ### Le plan du soir, dans l'ordre
->
-> 1. Inscrire R41.14 ② **satisfaite** au backlog + la prémisse fausse à côté de D323 ;
-> 2. vérifier que `payoutDelayDays` arrive bien jusqu'aux vues **Expéditeur** des deux fronts
->    (c'est la seule inconnue restante — il est au contrat, pas forcément câblé côté Expéditeur) ;
-> 3. remplacer les **22** proses par `{days}` ;
-> 4. une fiche qui **interdit** tout nombre de jours en prose dans ces dictionnaires, et qui
->    **se garde elle-même** (elle doit prouver qu'elle a balayé — un balayage qui ne balaie rien
->    est vert pour la pire raison) ;
-> 5. docs cumulatifs, PR, `npm run attendre-ci`, fusion.
+> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ③** (date d'arrivée RÉELLE : le calendrier Stripe s'ajoute au nôtre) · **R41.14 ④** (délai lié à la réputation) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
 > | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
 > | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
 >

@@ -2129,6 +2129,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
+| **R41.14 ⑤** le délai de versement | **le réglage d'abord** : back-office → Paramètres → groupe « dispute » → **Fenêtre de vérification avant versement**, la passer de **4 à 9** · puis, côté Expéditeur, **Mes envois → un envoi REMIS** (site **et** téléphone) · côté Voyageur, **sa remise** et **Mes trajets** | **les deux côtés disent 9**, sans redéploiement. Et un envoi **déjà remis avant le changement** garde son échéance (non rétroactif). Vérifier aussi **Versements** (compte actif) : « dès la fin de la période de vérification — tout de suite s'il confirme avant », et **aucun nombre** sur l'écran de paiement du tunnel |
 | **R03** biométrie | **Réglages → section « Sécurité »** (téléphone) | une rangée nommée **« Face ID »** (ou « Empreinte ») avec son interrupteur. ⚠️ **Elle est MASQUÉE si le sondage de l'appareil échoue** — `interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Si la section est absente sur un iPhone à Face ID enrôlé, c'est le diagnostic |
 | **R05** connexion simplifiée | écran de connexion | une seule intention visible, les autres modes en retrait |
 | **R09** session expirée | se déconnecter dans un autre onglet, puis agir | les **mêmes** options de connexion qu'à l'entrée |
@@ -4368,7 +4369,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | **#686** | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | **② la fermeture anticipée** sur confirmation de l'Expéditeur — *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée* · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
+| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | **#686** | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | ~~**② la fermeture anticipée**~~ — **DÉJÀ SATISFAITE**, mesurée le 14/12 (voir ci-dessous) · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
 
 > ### ✅ ANGLE ② — DÉJÀ SATISFAIT, ET C'EST LA SEPTIÈME DEMANDE DE R41 DANS CE CAS (14/12/2026)
 >
@@ -4436,7 +4437,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 5 textes d'envoi + publication | 🔵 idem | 🔵 6 textes, dont les 2 pages d'argent | ✅ `payoutDelayDays` servi à la vue **Expéditeur** aussi | PR à venir | ✅ `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts` 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67** mesurés · 5 `openapi.json` régénérés | **la recette humaine** : lire « 4 jours » sur le suivi Expéditeur (site + mobile), puis **changer le réglage à 9 en back-office** et vérifier que les DEUX côtés suivent · les 3 textes sans nombre (paiement ×2, lancement de publication) |
+| 🔵 5 textes d'envoi + publication | 🔵 idem | 🔵 6 textes, dont les 2 pages d'argent | ✅ `payoutDelayDays` servi à la vue **Expéditeur** aussi | **#704 FUSIONNÉE** le 14/12 (`45e1d7ec`, vérifiée par le CONTENU sur `dev`) | ✅ `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts` 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67** mesurés · 5 `openapi.json` régénérés | **la recette humaine** : lire « 4 jours » sur le suivi Expéditeur (site + mobile), puis **changer le réglage à 9 en back-office** et vérifier que les DEUX côtés suivent · les 3 textes sans nombre (paiement ×2, lancement de publication) |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
