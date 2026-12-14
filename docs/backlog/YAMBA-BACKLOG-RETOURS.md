@@ -4929,7 +4929,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 rangée qui défile | 🔵 idem | 🔵 rangée de chips | ✅ `period` au contrat, filtre sur la PROJECTION, refus d'une période illisible | PR à venir | ✅ `periode-de-portefeuille.spec.ts` (**30**) · `finances/periodes.spec.ts` (**29**) · `periodes-des-deux-fronts.spec.ts` (**19**, contre-essai) · `wallet.service.spec.ts` 10 → **18** · deal **1 029 / 69** · user-ui **1 634 / 100** · mobile **4 487 / 192** mesurés | **la recette humaine** : deux mois de versements → la rangée propose « Tout · 2026 · juil. · mai », le total SUIT la période, « dont X ce mois-ci » disparaît, et un mois creux n'est pas proposé · **dettes nommées** : la pagination, l'export CSV de la période, le récapitulatif annuel, et la maquette `/finances/preview` |
+| 🔵 rangée qui défile | 🔵 idem | 🔵 rangée de chips | ✅ `period` au contrat, filtre sur la PROJECTION, refus d'une période illisible | **#710 FUSIONNÉE** le 14/12 (`c63a6ae8`, vérifiée par le CONTENU sur `dev`) | ✅ `periode-de-portefeuille.spec.ts` (**30**) · `finances/periodes.spec.ts` (**29**) · `periodes-des-deux-fronts.spec.ts` (**19**, contre-essai) · `wallet.service.spec.ts` 10 → **18** · deal **1 029 / 69** · user-ui **1 634 / 100** · mobile **4 487 / 192** mesurés | **la recette humaine** : deux mois de versements → la rangée propose « Tout · 2026 · juil. · mai », le total SUIT la période, « dont X ce mois-ci » disparaît, et un mois creux n'est pas proposé · **dettes nommées** : la pagination, l'export CSV de la période, le récapitulatif annuel, et la maquette `/finances/preview` |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
