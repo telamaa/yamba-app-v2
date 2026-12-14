@@ -66,5 +66,18 @@
       "PARTIALLY_REFUNDED_AFTER_COMPLETION": "Remboursé {amount} le {date} · {kept} ont réglé ton envoi"
     }
   },
-  "unknownName": "un membre"
+  "unknownName": "un membre",
+  "bank": {
+    "title": "Ton compte bancaire",
+    "bankArrived": "Dernier virement arrivé sur ton compte",
+    "bankVerification": "Ton nouveau compte est en vérification — les virements reprennent ensuite, sans rien faire",
+    "bankRejected": "Ta banque a refusé le dernier virement. L'argent est revenu sur ton solde Yamba : vérifie ton compte bancaire",
+    "bankNoAccount": "Ajoute un compte bancaire pour recevoir tes versements",
+    "bankRequirements": "Stripe attend un justificatif avant de reprendre les virements",
+    "bankRestricted": "Ton compte est restreint — écris-nous, l'argent n'est pas perdu",
+    "bankUnknown": "Aucun virement bancaire pour l'instant",
+    "last4": "Compte se terminant par {last4}",
+    "lastPayoutAt": "Dernier virement le {date}",
+    "changedAt": "Compte modifié le {date}"
+  }
 }

@@ -52377,3 +52377,72 @@ Sur les **deux fronts**, avec **la même phrase au caractère près** (une fiche
 ## Chiffres
 
 `prix-de-la-taille.spec.ts` (**13**) · user-ui **1 555 → 1 568** · typecheck **11/11** · 8 projets verts · i18n miroir parfait · **aucune ligne serveur**.
+
+# R41.13 ③ (affichage) — L'axe B arrive à l'écran (PR à venir)
+
+## Le constat
+
+L'axe B existait **en base et dans la règle** depuis le lot serveur (`CLES_DE_LA_BANQUE`,
+`libelleDeLaBanque`, cinq champs sur `CarrierPage` alimentés par `payout.paid` /
+`payout.failed`), et **aucun écran ne le montrait**. Un état calculé que personne ne lit
+n'est pas une fonctionnalité : c'est une colonne.
+
+Le Voyageur voyait donc « Envoyé » — vrai au sens de Stripe, faux au sens de son compte en
+banque — et n'avait **aucun moyen d'apprendre** qu'un virement avait été refusé, qu'un
+justificatif était attendu, ou que son changement d'IBAN mettait les virements en pause.
+
+## Ce qui a été fait
+
+**Le contrat** (`packages/libs/api-contracts/src/booking/booking-wallet.schema.ts`) —
+`CarrierBankLegSchema { state, last4, lastPayoutAt, accountChangedAt }`, et `bank` **nullable**
+sur `CarrierWalletSchema`. `null` n'est pas « inconnu » : c'est « aucun compte de versement
+lu », état distinct de `bankNoAccount` (compte lu, sans IBAN).
+
+**Le serveur** (`wallet.service.ts`, `wallet.controller.ts`) — `toBankLeg(page)` traduit les
+cinq champs en une clé fermée, `buildCarrierWallet(…, bank = null)` la rattache au
+portefeuille. **Un seul `findUnique` sur `CarrierPage`** : l'axe B est par Voyageur, jamais
+par réservation — *Stripe agrège* les virements vers la banque, donc une ligne par
+réservation mentirait par construction.
+
+**Les deux fronts** — `BankLegCard` (site, `FinancesSection.tsx`) et un `BlocDeReglages`
+(application, `bilan.tsx`). Même bloc, même place : **au niveau du bilan**, jamais dans la
+liste. Le site affiche en plus les deux dates (`lastPayoutAt`, `accountChangedAt`), et
+`accountChangedAt` **seulement** quand l'état est `bankVerification` — ailleurs, elle
+répondrait à une question que personne ne pose.
+
+## Les trois fiches qui ont rougi, et ce qu'elles ont dit
+
+1. **`wallet.service.spec.ts`** — un `toEqual` (et non un `toMatchObject`) a signalé le champ
+   AJOUTÉ. C'est exactement son office : *une comparaison exacte est le seul endroit où un
+   champ nouveau se signale tout seul.*
+2. **`versements-natifs.spec.ts` ③** — `messages/{fr,en}/versements.json` est un **jumeau
+   octet pour octet** entre les deux fronts. Les libellés bancaires y avaient été écrits côté
+   natif seulement. **Ils ont DÉMÉNAGÉ dans `bilan.json`**, le jumeau natif de `finances.json`
+   où le site les range — *une clé ajoutée d'un seul côté d'un jumeau est un écart, même si
+   elle est juste*, et le bon domicile était celui du tableau de bord, pas celui du parcours.
+3. **`recensement-des-textes.spec.ts`** — neuf clés déclarées mortes alors qu'elles vivaient.
+   Voir ci-dessous : c'est le vrai acquis du lot.
+
+## Le détecteur visait un NOM, pas une FORME
+
+Le recensement lit les clés calculées avec `/t\(`([^`$]*)\$\{/g` — donc **`t(` à la lettre**.
+Un écran qui tient deux espaces de noms les nomme forcément
+(`const tVersements = useTranslations('versements')`), et **toutes ses clés calculées étaient
+déclarées mortes**.
+
+C'est le défaut que l'en-tête du fichier dénonce — *un faux positif dans un balayage coûte
+autant qu'un trou, parce qu'on finit par le désactiver* — **commis dans le détecteur
+lui-même**, pour la sixième fois de ce mois (A224 lot 5 l'avait déjà payé sur ses guillemets).
+Le motif accepte désormais `\bt[A-Za-z0-9_]*\(`, et **aucune exception n'a été ajoutée** :
+*une exception se mérite ; la suppression est le défaut.*
+
+Deux clés étaient, elles, réellement mortes côté natif (`lastPayoutAt`, `changedAt` — le bloc
+natif n'affiche pas de date) : **supprimées**, pas exemptées.
+
+## Chiffres
+
+`etape-bancaire.spec.ts` (**14**) · deal-service **961 → 975** · mobile **4 420** et user-ui
+**1 568**, tous deux **inchangés** — les deux fronts ont bougé, leurs COMPTES non : le lot
+n'ajoute aucune fiche native ni web, il en rend une juste (le recensement) et en fait rougir
+deux (la parité, le portefeuille). *Un compte stable n'est pas un front intouché.*
+Typecheck **11/11** · 8 projets verts · i18n miroir parfait · 5 `openapi.json` régénérés.

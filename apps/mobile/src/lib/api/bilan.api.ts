@@ -67,7 +67,23 @@ export type LigneDePaiement = {
   date: string | null;
 };
 
+/**
+ * **R41.13 ③ — L'ÉTAPE BANCAIRE, par Voyageur.** `SENT` s'arrête au solde Stripe ;
+ * le virement vers la banque était invisible. L'état est DÉRIVÉ côté serveur :
+ * le natif traduit une clé, il ne recompose rien.
+ *
+ * `null` quand il n'y a pas de page de Voyageur — *une absence de compte n'est
+ * pas un compte en panne.*
+ */
+export type EtapeBancaire = {
+  state: string;
+  last4: string | null;
+  lastPayoutAt: string | null;
+  accountChangedAt: string | null;
+};
+
 export type BilanDuVoyageur = {
+  bank: EtapeBancaire | null;
   upcomingCents: number;
   pendingCents: number;
   blockedCents: number;

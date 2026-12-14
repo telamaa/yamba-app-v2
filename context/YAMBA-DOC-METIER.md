@@ -21404,3 +21404,41 @@ Le prix, le total, la place réservée, le plancher du trajet, et la ligne de d�
 | 4 | un trajet dont le tarif au kilo est **doublé** | le supplément **double** |
 | 5 | la même page en anglais | la phrase porte les kilos **et** le montant |
 | 6 | comparer site et application | **la même phrase** |
+
+# R41.13 ③ (affichage) — Le Voyageur voit enfin son compte en banque (PR à venir)
+
+## Le besoin
+
+Le lot serveur savait **dire** où était l'argent une fois sorti de Yamba ; aucun écran ne le
+**montrait**. Le Voyageur lisait « Envoyé » et n'avait aucun moyen d'apprendre que sa banque
+avait refusé le virement, qu'un justificatif était attendu, ou que son changement d'IBAN avait
+mis les virements en pause. **L'argent était quelque part et le produit se taisait.**
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-BNK-01** | L'étape bancaire est affichée **par Voyageur**, jamais par réservation — Stripe **agrège** les virements vers la banque : une ligne par réservation mentirait par construction. |
+| **RG-BNK-02** | Sept états possibles, **ensemble fermé** : virement arrivé · compte en vérification · virement refusé · aucun compte · justificatif attendu · compte restreint · aucun virement connu. |
+| **RG-BNK-03** | **Absence ≠ inconnu.** Aucun compte de versement lu ⇒ **aucun bloc** ; compte lu sans IBAN ⇒ le bloc dit « ajoute un compte bancaire ». |
+| **RG-BNK-04** | Un refus de la banque dit **où est l'argent** (« revenu sur ton solde Yamba »), pas seulement qu'il a échoué. |
+| **RG-BNK-05** | Une vérification en cours dit **qu'il n'y a rien à faire** (« les virements reprennent ensuite, sans rien faire ») — sinon elle se lit comme une demande. |
+| **RG-BNK-06** | La date de changement de compte n'est montrée **que** pendant la vérification : ailleurs, elle répond à une question que personne ne pose. |
+| **RG-BNK-07** | Les deux fronts servent **les mêmes phrases**. Le site ajoute les dates ; l'application ne les affiche pas, et ses deux clés de date ont été **supprimées** plutôt que traduites pour rien. |
+
+## Ce qui ne change pas
+
+Aucune règle d'argent. Le lot **affiche** un état déjà calculé : pas un centime ne se déplace,
+aucune échéance ne bouge, aucune porte ne s'ouvre ni ne se ferme.
+
+## Essais d'acceptation
+
+| n° | situation | attendu à l'écran |
+|---|---|---|
+| 1 | Voyageur **sans compte de versement** | **aucun bloc bancaire** |
+| 2 | compte créé, **sans IBAN** | « Ajoute un compte bancaire pour recevoir tes versements » |
+| 3 | IBAN changé hier | « en vérification […] sans rien faire » **+ la date du changement** |
+| 4 | dernier virement **refusé** | « L'argent est revenu sur ton solde Yamba » |
+| 5 | dernier virement **arrivé** | « Dernier virement arrivé sur ton compte » + les 4 derniers chiffres |
+| 6 | justificatif attendu par Stripe | « Stripe attend un justificatif » |
+| 7 | comparer site et application | **la même phrase**, dans les deux langues |

@@ -46,6 +46,33 @@
  * rend testable sans dictionnaire, et traduisible sans la toucher.
  */
 
+/**
+ * **L'ÉTAPE BANCAIRE, PAR VOYAGEUR — R41.13 ③ (affichage).**
+ *
+ * Les clés ci-dessous sont celles de l'axe B **seul**, c'est-à-dire la question
+ * *« mon compte peut-il être viré, et l'a-t-il été ? »* — posée une fois pour le
+ * Voyageur, jamais par réservation : **Stripe agrège** les virements vers la
+ * banque, et l'écrire par réservation serait écrire N fois le même fait.
+ *
+ * C'est le sous-ensemble de `CLES_DE_VERSEMENT` qui ne dépend pas de l'axe A :
+ * *un vocabulaire partagé évite deux façons de dire la même chose.*
+ */
+export const CLES_DE_LA_BANQUE = [
+  "bankArrived",
+  // `bankOnItsWay` n'est PAS ici, et une fiche l'a imposé : « en route » suppose
+  // de savoir qu'un transfert est parti, donc l'axe A. L'axe B seul ne peut pas
+  // le dire — *une clé qu'aucune combinaison ne produit est une traduction
+  // morte*, et celle-ci a été attrapée avant même d'exister au dictionnaire.
+  "bankVerification",
+  "bankRejected",
+  "bankNoAccount",
+  "bankRequirements",
+  "bankRestricted",
+  "bankUnknown",
+] as const;
+
+export type CleDeLaBanque = (typeof CLES_DE_LA_BANQUE)[number];
+
 /** Axe A — l'état du TRANSFERT, par réservation. */
 export type EtatDuTransfert = "PENDING" | "SENT" | "FAILED" | "FROZEN" | "REVERSED" | null;
 
@@ -110,6 +137,45 @@ const iso = (v: string | Date | null | undefined): string | null => {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
+
+/**
+ * **L'ÉTAPE BANCAIRE, DÉRIVÉE DE L'AXE B SEUL.**
+ *
+ * Elle répond à la question que `payoutStatus` ne sait pas poser : *l'argent
+ * transféré est-il ARRIVÉ ?* Jusqu'à R41.13 ③, Yamba ne pouvait l'apprendre —
+ * elle n'écoutait que `payout.failed`.
+ *
+ * L'ordre suit ce qui demande un geste : un **blocage** d'abord (il y a quelque
+ * chose à faire ou à attendre), puis l'issue du dernier virement. *Un état qui
+ * appelle une action prime sur un état qui informe.*
+ *
+ * `bankUnknown` est le cas franc : **aucun virement n'est encore connu**, et il
+ * ne faut surtout pas le lire comme « rien n'arrive » — c'est le défaut que ce
+ * dépôt paie depuis Prisma (*« rien » et « on ne sait pas » ne sont pas le même
+ * « rien »*, D277 ②).
+ */
+export function libelleDeLaBanque(
+  blocage: BlocageBancaire,
+  dernierVirement?: DernierVirementBancaire
+): CleDeLaBanque {
+  switch (blocage) {
+    case "BANK_VERIFICATION":
+      return "bankVerification";
+    case "BANK_REJECTED":
+      return "bankRejected";
+    case "AWAITING_BANK_ACCOUNT":
+      return "bankNoAccount";
+    case "REQUIREMENTS_DUE":
+      return "bankRequirements";
+    case "ACCOUNT_RESTRICTED":
+      return "bankRestricted";
+    default:
+      break;
+  }
+  if (dernierVirement === "PAID") return "bankArrived";
+  if (dernierVirement === "FAILED") return "bankRejected";
+  return "bankUnknown";
+}
 
 /**
  * **LE LIBELLÉ, DÉRIVÉ DES DEUX AXES.**

@@ -17475,9 +17475,80 @@
         ],
         "additionalProperties": false
       },
+      "CarrierBankLeg": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "bankArrived",
+              "bankVerification",
+              "bankRejected",
+              "bankNoAccount",
+              "bankRequirements",
+              "bankRestricted",
+              "bankUnknown"
+            ],
+            "description": "Derived from the carrier's axis-B fields"
+          },
+          "last4": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastPayoutAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accountChangedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "last4",
+          "lastPayoutAt",
+          "accountChangedAt"
+        ],
+        "additionalProperties": false
+      },
       "CarrierWallet": {
         "type": "object",
         "properties": {
+          "bank": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarrierBankLeg"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "R41.13 ③ — the bank leg, per carrier"
+          },
           "upcomingCents": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -17520,6 +17591,7 @@
           }
         },
         "required": [
+          "bank",
           "upcomingCents",
           "pendingCents",
           "blockedCents",

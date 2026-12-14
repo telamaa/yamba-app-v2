@@ -43,13 +43,27 @@ export async function getMyWallet(req: AuthenticatedRequest, res: Response, next
       prisma.booking.findMany({ where: { carrierId: userId, isDeleted: false }, select: WALLET_SELECT, orderBy: { requestedAt: "desc" } }),
       prisma.booking.findMany({ where: { shipperId: userId, isDeleted: false }, select: WALLET_SELECT, orderBy: { requestedAt: "desc" } }),
     ]);
+    /**
+     * R41.13 ③ — l'axe B vit sur `CarrierPage`, par Voyageur. UNE lecture, pas
+     * une par ligne : *Stripe agrège les virements vers la banque.*
+     */
+    const page = await prisma.carrierPage.findUnique({
+      where: { userId },
+      select: {
+        payoutsBlockedReason: true,
+        bankAccountLast4: true,
+        bankAccountChangedAt: true,
+        lastBankPayoutAt: true,
+        lastBankPayoutStatus: true,
+      },
+    });
     const ids = [...new Set([...asCarrier.map((b) => b.shipperId), ...asShipper.map((b) => b.carrierId)])];
     const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true } }) : [];
     const counterparts: WalletCounterparts = new Map(users.map((u) => [u.id, { firstName: u.firstName ?? null }]));
 
     const body: WalletResponse = {
       success: true,
-      carrier: buildCarrierWallet(asCarrier as unknown as WalletBookingRecord[], counterparts, now),
+      carrier: buildCarrierWallet(asCarrier as unknown as WalletBookingRecord[], counterparts, now, page),
       shipper: buildShipperWallet(asShipper as unknown as WalletBookingRecord[], counterparts),
       generatedAt: now.toISOString(),
     };

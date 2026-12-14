@@ -50633,3 +50633,108 @@ expect(src.slice(src.indexOf('event.type === "payout.failed"'))).not.toMatch(/pa
 - **Stripe : `transfer` contre `payout`** — deux objets, deux cycles de vie, et `payout` est agrégé. Beaucoup de bugs de plateforme viennent de leur confusion.
 - **Projection de lecture** : le libellé dérivé est une projection calculée à la lecture. Comparer avec la projection *stockée* du chapitre R41.15 — et la question « combien de copies de la règle ma décision crée-t-elle ? ».
 - **`arrival_date`** : la date annoncée par la banque, en secondes Unix. Toujours distinguer *quand le fait a eu lieu* de *quand nous l'avons appris*.
+
+# Chapitre — R41.13 ③ (affichage) : un détecteur qui vise un NOM ne voit que ce qu'il a déjà vu
+
+## 1. Le décor
+
+Le lot précédent avait modélisé « où est l'argent » sur deux axes et posé une règle pure
+(`libelleDeLaBanque`). Ce lot-ci devait seulement **l'afficher**. Le code d'affichage a pris
+une heure ; **les trois fiches qui ont rougi ont pris le reste**, et c'est là qu'est la leçon.
+
+## 2. Première fiche : `toEqual` contre `toMatchObject`
+
+```ts
+expect(buildCarrierWallet([], counterparts, NOW)).toEqual({ …, items: [], bank: null });
+```
+
+Le champ `bank` ajouté au portefeuille a fait rougir **une seule** fiche du projet : celle qui
+comparait **exactement**. Les quinze autres utilisaient `toMatchObject` et n'ont rien vu.
+
+**À retenir.** `toMatchObject` vérifie que ce que tu attends est là ; `toEqual` vérifie en plus
+que **rien d'autre** ne l'est. *Une comparaison exacte est le seul endroit où un champ AJOUTÉ
+se signale tout seul* — d'où l'intérêt d'en garder au moins une par structure publique, sur le
+cas vide, celui qui coûte le moins cher à maintenir.
+
+## 3. Deuxième fiche : un jumeau, et le bon domicile
+
+`apps/mobile/messages/{fr,en}/versements.json` doit être **octet pour octet** identique au
+dictionnaire du site (doctrine des fichiers purs jumelés, huit fichiers à ce jour). J'y avais
+écrit les libellés bancaires côté natif seulement.
+
+Le réflexe serait de recopier côté web. **C'était le mauvais geste** : le site ne range pas ces
+libellés dans `versements.json` mais dans `finances.json`, parce que le bloc appartient au
+**tableau de bord**, pas au parcours de versement. Les libellés ont donc déménagé dans
+`bilan.json`, jumeau natif de `finances.json`.
+
+**À retenir.** Quand une fiche de parité rougit, la question n'est pas « de quel côté
+recopier ? » mais « **de quel côté la clé appartient-elle ?** ». Une clé ajoutée d'un seul côté
+d'un jumeau est un écart, même si elle est juste ; une clé recopiée des deux côtés du mauvais
+jumeau est un écart **invisible**.
+
+## 4. Troisième fiche, et le vrai acquis : le détecteur se visait mal
+
+Le recensement des textes déclare morte toute clé qu'aucun code ne lit. Il lit les clés
+**calculées** ainsi :
+
+```ts
+const GABARITS = [...SOURCES.matchAll(/t\(`([^`$]*)\$\{/g)].map((m) => m[1]);
+```
+
+Lis bien `t\(` : c'est **le caractère `t` suivi d'une parenthèse**. Or un écran qui tient deux
+espaces de noms doit les nommer :
+
+```ts
+const t = useTranslations('bilan');
+const tVersements = useTranslations('versements');   // ← invisible au détecteur
+```
+
+Dans `tVersements(`, le caractère avant la parenthèse est `s`. **Aucune clé calculée de ce
+traducteur n'était vue**, donc toutes étaient déclarées mortes — neuf d'un coup, toutes
+vivantes.
+
+### Pourquoi c'est grave, et pas seulement agaçant
+
+L'en-tête du fichier le dit lui-même : *un faux positif dans un balayage coûte autant qu'un
+trou, parce qu'on finit par le désactiver.* Un balayage qui accuse à tort se fait exempter, et
+une exemption ne s'enlève jamais. **Le défaut était dans l'outil chargé de l'éviter** — la
+sixième fois ce mois qu'un balayage de ce dépôt vise une **orthographe** plutôt qu'un **usage**
+(le précédent champion visait les guillemets doubles et ignorait les simples).
+
+### Le remède
+
+```ts
+const GABARITS = [...SOURCES.matchAll(/\bt[A-Za-z0-9_]*\(`([^`$]*)\$\{/g)].map((m) => m[1]);
+```
+
+`\b` ancre le début d'identifiant, `t[A-Za-z0-9_]*` accepte **toute** la famille des
+traducteurs aliasés, et l'accolement immédiat du backtick écarte le bruit (`toString(` n'est
+jamais suivi d'un gabarit). **Zéro exception ajoutée** : *une exception se mérite ; la
+suppression est le défaut.*
+
+### L'autre moitié : deux clés étaient vraiment mortes
+
+`banque.lastPayoutAt` et `banque.changedAt` existaient au dictionnaire natif alors que le bloc
+natif n'affiche aucune date. **Supprimées.** Un détecteur réparé sert à ça : séparer les clés
+qu'il voyait mal de celles qui n'existent pour personne.
+
+## 5. Le piège de modélisation : `null` n'est pas un état
+
+`bank: null` (aucun compte de versement lu) et `bankNoAccount` (compte lu, sans IBAN) sont
+**deux choses différentes**, et les confondre produirait « Ajoute un compte bancaire » sous les
+yeux d'un Expéditeur qui n'a jamais voulu transporter quoi que ce soit.
+
+C'est le piège `null`/ABSENT de ce dépôt — payé six fois sur Prisma, une fois sur l'état d'un
+écran — transposé à un contrat d'API. **Quand tu rends un objet nullable, écris ce que son
+`null` VEUT DIRE**, à côté du champ, sinon le premier lecteur en inventera un sens.
+
+## Pour aller plus loin
+
+- **Expression régulière et identifiant** : `\b` ne connaît que `[A-Za-z0-9_]`. Pour viser un
+  appel de fonction, ancrer le DÉBUT du nom coûte un caractère et évite de ne reconnaître que
+  le nom qu'on avait sous les yeux en écrivant le balayage.
+- **Fiche de parité et domicile d'une clé** : une parité octet pour octet est une contrainte
+  **forte** — elle oblige à répondre à « où cette clé vit-elle ? » avant « quelle est sa
+  traduction ? ». C'est une qualité, pas un coût.
+- **`toEqual` sur le cas vide** : le moins cher des contrats exacts. À garder sur toute
+  structure servie à un front.
