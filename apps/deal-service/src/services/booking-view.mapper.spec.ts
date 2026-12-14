@@ -436,6 +436,15 @@ describe("sérialisation et privacy", () => {
       lastInitial: "N",
       avatarUrl: null,
       publicSlug: null,
+      /**
+       * D327 — **ce `toEqual` a signalé le champ ajouté, et c'est son travail.**
+       * `reputation` traverse délibérément : c'est la MÊME donnée que le profil
+       * public, que `publicSlug` juste au-dessus permet déjà d'ouvrir. Servir
+       * en ligne ce qui est déjà public à un clic ne révèle rien de neuf — et
+       * c'est ce qui permet à l'Expéditeur de décider sur des faits. Ici, `null`
+       * parce que cette contrepartie n'a aucun fait (compte purgé).
+       */
+      reputation: null,
     });
     expect(JSON.stringify(view.carrier)).not.toContain("Nkounkou");
   });
@@ -478,5 +487,115 @@ describe("toBookingView — dispatch", () => {
     const b = makeBooking();
     expect(toBookingView(b, "SHIPPER", CARRIER)).toHaveProperty("deliveryCode");
     expect(toBookingView(b, "CARRIER", SHIPPER)).not.toHaveProperty("deliveryCode");
+  });
+});
+
+/* ══ D327 — la réputation de la contrepartie, PAR RÔLE ════════ */
+
+/**
+ * `confirmEarly` paie le Voyageur sur-le-champ et ferme le droit de signaler de
+ * l'Expéditeur. C'est LUI qui décide, et il décidait sur un prénom : la
+ * réputation publique est maintenant servie avec la contrepartie.
+ *
+ * Ce que ces fiches gardent, c'est **le rôle** : beaucoup de membres sont à la
+ * fois Voyageur et Expéditeur, et servir la mauvaise réputation ne ferait
+ * planter personne — elle afficherait simplement un chiffre faux.
+ */
+describe("la réputation servie est celle du RÔLE joué dans ce deal", () => {
+  const DEUX_ROLES: CounterpartRecord = {
+    id: "665f1c2ab3d4e5f6a7b8c9d3",
+    firstName: "Thomas",
+    lastName: "Nkounkou",
+    avatarUrl: null,
+    carrierReputation: { level: "TOP", ratingsAvg: 4.9, ratingsCount: 31, completedDealsCount: 48, lateCancellationsCount: 0 },
+    shipperReputation: { level: "NEW", ratingsAvg: 0, ratingsCount: 0, completedDealsCount: 1, lateCancellationsCount: 2 },
+  };
+
+  it("la vue Expéditeur sert la réputation de VOYAGEUR de sa contrepartie", () => {
+    const view = toShipperBookingView(makeBooking(), DEUX_ROLES);
+    expect(view.carrier.reputation).toEqual({
+      level: "TOP",
+      ratingsAvg: 4.9,
+      ratingsCount: 31,
+      completedDealsCount: 48,
+      lateCancellationsCount: 0,
+    });
+  });
+
+  it("la vue Voyageur sert la réputation d'EXPÉDITEUR de sa contrepartie", () => {
+    const view = toCarrierBookingView(makeBooking(), DEUX_ROLES);
+    expect(view.shipper.reputation?.level).toBe("NEW");
+    expect(view.shipper.reputation?.completedDealsCount).toBe(1);
+  });
+
+  /**
+   * *Un champ asymétrique dans un schéma partagé finit par vouloir dire deux
+   * choses* : les deux vues portent le champ, toujours.
+   */
+  it("les deux vues portent le champ", () => {
+    expect(toShipperBookingView(makeBooking(), DEUX_ROLES).carrier).toHaveProperty("reputation");
+    expect(toCarrierBookingView(makeBooking(), DEUX_ROLES).shipper).toHaveProperty("reputation");
+  });
+
+  /**
+   * **Un compte purgé n'est pas un débutant.** Servir `NEW` à zéro deal ferait
+   * passer un effacement RGPD pour quelqu'un qui commence — et l'Expéditeur
+   * déciderait sur une fiction. L'absence se dit par `null`, et l'écran se tait.
+   */
+  it("une contrepartie sans faits (compte purgé) rend null, jamais un NEW à zéro", () => {
+    const fantome: CounterpartRecord = { id: "x", firstName: null, lastName: null, avatarUrl: null };
+    expect(toShipperBookingView(makeBooking(), fantome).carrier.reputation).toBeNull();
+    expect(toCarrierBookingView(makeBooking(), fantome).shipper.reputation).toBeNull();
+  });
+
+  /**
+   * Un membre qui n'a jamais transporté n'a pas de page Voyageur : `null` côté
+   * Voyageur, et sa réputation d'Expéditeur reste servie dans l'autre sens.
+   */
+  it("un membre sans page Voyageur n'a pas de réputation de Voyageur", () => {
+    const jamaisVoyageur: CounterpartRecord = {
+      ...DEUX_ROLES,
+      carrierReputation: null,
+    };
+    expect(toShipperBookingView(makeBooking(), jamaisVoyageur).carrier.reputation).toBeNull();
+    expect(toCarrierBookingView(makeBooking(), jamaisVoyageur).shipper.reputation).not.toBeNull();
+  });
+
+  /**
+   * **`NEW` est le plancher de l'échelle, pas un repli qui devine** : c'est ce
+   * que `computeReputationLevel` rend pour des faits à zéro. Les faits étant
+   * affichés À CÔTÉ du niveau (D29 ①), un niveau incohérent se VOIT.
+   */
+  it("un niveau absent ou inconnu devient NEW, les faits restant intacts", () => {
+    const sansNiveau: CounterpartRecord = {
+      ...DEUX_ROLES,
+      carrierReputation: { level: null, ratingsAvg: 4.2, ratingsCount: 5, completedDealsCount: 7, lateCancellationsCount: 1 },
+    };
+    const view = toShipperBookingView(makeBooking(), sansNiveau);
+    expect(view.carrier.reputation).toEqual({
+      level: "NEW",
+      ratingsAvg: 4.2,
+      ratingsCount: 5,
+      completedDealsCount: 7,
+      lateCancellationsCount: 1,
+    });
+
+    const inventé: CounterpartRecord = {
+      ...DEUX_ROLES,
+      carrierReputation: { level: "LEGENDARY", ratingsAvg: 5, ratingsCount: 1, completedDealsCount: 1, lateCancellationsCount: 0 },
+    };
+    expect(toShipperBookingView(makeBooking(), inventé).carrier.reputation?.level).toBe("NEW");
+  });
+
+  /** Des faits partiels ne manquent pas : ils valent zéro, et c'est dit. */
+  it("des faits partiels deviennent des zéros, jamais des undefined", () => {
+    const partiel: CounterpartRecord = { ...DEUX_ROLES, carrierReputation: { level: "CONFIRMED" } };
+    expect(toShipperBookingView(makeBooking(), partiel).carrier.reputation).toEqual({
+      level: "CONFIRMED",
+      ratingsAvg: 0,
+      ratingsCount: 0,
+      completedDealsCount: 0,
+      lateCancellationsCount: 0,
+    });
   });
 });

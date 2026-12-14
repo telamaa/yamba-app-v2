@@ -1,5 +1,6 @@
 "use client";
 
+import ReputationFacts from "@/components/shared/reputation/ReputationFacts"; // D327 — une seule copie
 import { useTranslations, useLocale } from "next-intl";
 import { Package, Plane, Train, Car, Star, ArrowRight, Heart, ThumbsUp, ThumbsDown, Flag } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -56,7 +57,7 @@ export default function TripperBlock({
       </header>
 
       {/* B5 — les faits derrière le niveau (D29① : réputation explicable) */}
-      {reputation && <ReputationFacts reputation={reputation} />}
+      {reputation && <ReputationFacts role="carrier" reputation={reputation} />}
 
       {/* Routes fréquentes */}
       {tripper.topRoutes.length > 0 && (
@@ -313,26 +314,6 @@ function ReportReviewLink({ reviewId }: { reviewId: string }) {
   );
 }
 
-function ReputationFacts({ reputation }: { reputation: PublicReputation }) {
-  const t = useTranslations("userProfile.reputation");
-  const locale = useLocale();
-  const nextKey = reputation.level === "NEW" ? "nextConfirmed" : reputation.level === "CONFIRMED" ? "nextTop" : null;
-  return (
-    <div className="mb-5 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
-      <p className="text-corps text-slate-700 dark:text-slate-300">
-        {t("facts", {
-          deals: reputation.completedDealsCount,
-          avg: reputation.ratingsCount > 0 ? formatRating(reputation.ratingsAvg, intlTagFor(locale)) : "—",
-          count: reputation.ratingsCount,
-          late: reputation.lateCancellationsCount,
-        })}
-      </p>
-      {nextKey && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(`carrier.${nextKey}`)}</p>
-      )}
-    </div>
-  );
-}
 
 function getTransportIcon(mode: string | null) {
   if (mode === "TRAIN") return Train;

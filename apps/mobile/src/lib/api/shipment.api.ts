@@ -155,6 +155,21 @@ export type ShipperShipmentDto = {
     lastInitial: string;
     avatarUrl: string | null;
     publicSlug?: string | null;
+    /**
+     * D327 — la réputation PUBLIQUE du Voyageur, servie.
+     *
+     * `confirmEarly` paie le Voyageur sur-le-champ et ferme le droit de
+     * signaler ; l'Expéditeur décidait jusqu'ici sur un prénom. Optionnelle :
+     * un compte purgé n'en a pas, et une application déjà installée ne la
+     * recevra pas le temps d'un déploiement — absente, le bloc ne s'affiche pas.
+     */
+    reputation?: {
+      level: 'NEW' | 'CONFIRMED' | 'TOP';
+      ratingsAvg: number;
+      ratingsCount: number;
+      completedDealsCount: number;
+      lateCancellationsCount: number;
+    } | null;
   };
 
   /* ── Jalons (tous servis, jamais déduits) ─────────────────────────────── */

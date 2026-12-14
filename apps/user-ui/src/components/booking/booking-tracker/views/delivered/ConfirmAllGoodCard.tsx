@@ -16,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { BookingApiError, confirmDeliveryEarly } from "@/components/booking/booking-tracker/booking-tracker.api";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
+import ReputationFacts from "@/components/shared/reputation/ReputationFacts"; // D327
 
 type Props = {
   booking: Booking;
@@ -25,6 +26,14 @@ type Props = {
 
 export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact = false }: Props) {
   const t = useTranslations("bookingTracker");
+  /**
+   * **D327 — les mots de la réputation ne sont pas ceux de cet écran.** Ils
+   * vivent dans le dictionnaire du profil public, seule surface où ces phrases
+   * ont été rédigées et relues ; les recopier ici en ferait une seconde version
+   * à garder en phase (D110). Précédent exact : `versements.tsx`, qui lit `auth`
+   * pour les mots d'un code e-mail.
+   */
+  const tr = useTranslations("userProfile.reputation");
   const [confirming, setConfirming] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -73,6 +82,43 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
       <h3 className={`mt-3 font-bold text-slate-900 dark:text-white ${compact ? "text-base" : "text-lg"}`}>
         {t("delivered.confirmCard.title")}
       </h3>
+      {/**
+        * **SUR QUI PORTE LA DÉCISION.** `confirmEarly` paie le Voyageur
+        * sur-le-champ et ferme le droit de signaler — et jusqu'ici l'Expéditeur
+        * décidait sur un prénom. *Quand une décision appartient à quelqu'un, on
+        * l'informe ; on ne décide pas à sa place par un barème* (R41.14 ④,
+        * écarté pour cette raison).
+        *
+        * Trois règles tiennent ce bloc, et elles sont gardées par une fiche :
+        *   · il s'affiche pour TOUS les Voyageurs, `NEW` à zéro deal compris —
+        *     *un signal qui n'apparaît que quand il est favorable est de la
+        *     publicité, pas de l'information* ;
+        *   · des FAITS, jamais un conseil (D29 ①) — rien n'écrit « tu peux
+        *     confirmer, il est fiable » ;
+        *   · aucune couleur d'encouragement : le bouton reste SECONDAIRE (A71),
+        *     parce qu'un clic trop rapide retire le droit de signaler.
+        *
+        * Absent quand le compte a été purgé : le bloc disparaît, il n'affiche
+        * pas un « nouveau » qui ferait passer un effacement pour un débutant.
+        */}
+      {booking.carrier.reputation && (
+        <div className="mx-auto mt-3 max-w-md text-left">
+          <p className="text-corps font-semibold text-slate-900 dark:text-white">
+            {carrierFirstName} {booking.carrier.lastInitial}
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              {" · "}
+              {tr(`carrier.${booking.carrier.reputation.level}.label`)}
+            </span>
+          </p>
+          <ReputationFacts
+            reputation={booking.carrier.reputation}
+            role="carrier"
+            showNextLevelAction={false}
+            className="mt-1.5"
+          />
+        </div>
+      )}
+
       <p
         className={`mx-auto mt-1.5 max-w-md leading-relaxed text-slate-600 dark:text-slate-400 ${
           compact ? "text-xs" : "text-corps"

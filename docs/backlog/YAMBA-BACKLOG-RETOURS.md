@@ -2129,6 +2129,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
+| **R41.14 ⑥** la réputation avant de confirmer | **Mes envois → un envoi REMIS** (site : la carte « Tout s'est bien passé ? » · téléphone : sous le nom du Voyageur) | le **niveau** et les **trois faits** « 48 Deals terminés · ★ 4,9 sur 31 avis · 0 annulation tardive ». Puis le **cas qui compte** : un Voyageur **NEW à zéro deal** doit afficher le **même bloc**, « Nouveau Voyageur · Aucun Deal terminé · pas encore d'avis ». Et le bouton « Confirmer la réception » reste **en contour**, jamais plein |
 | **R41.14 ③** le calendrier de Stripe | **Compte de versement** (site : Tableau de bord → Versements · téléphone : Réglages → Compte de versement), avec un compte **ACTIF** · puis **tableau de bord Stripe Express** → changer le calendrier | un bloc sous la carte d'état : « Stripe envoie l'argent sur ton compte bancaire **tous les jours** » + les jours de battement. En passant à **hebdomadaire** puis à **manuel**, les deux fronts suivent — et `manuel` s'affiche en **avertissement**. Un compte non actif n'affiche **aucun** bloc |
 | **R41.14 ⑤** le délai de versement | **le réglage d'abord** : back-office → Paramètres → groupe « dispute » → **Fenêtre de vérification avant versement**, la passer de **4 à 9** · puis, côté Expéditeur, **Mes envois → un envoi REMIS** (site **et** téléphone) · côté Voyageur, **sa remise** et **Mes trajets** | **les deux côtés disent 9**, sans redéploiement. Et un envoi **déjà remis avant le changement** garde son échéance (non rétroactif). Vérifier aussi **Versements** (compte actif) : « dès la fin de la période de vérification — tout de suite s'il confirme avant », et **aucun nombre** sur l'écran de paiement du tunnel |
 | **R03** biométrie | **Réglages → section « Sécurité »** (téléphone) | une rangée nommée **« Face ID »** (ou « Empreinte ») avec son interrupteur. ⚠️ **Elle est MASQUÉE si le sondage de l'appareil échoue** — `interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Si la section est absente sur un iPhone à Face ID enrôlé, c'est le diagnostic |
@@ -4500,6 +4501,134 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | **#706 FUSIONNÉE** le 14/12 (`9d9e43ca`, vérifiée par le CONTENU sur `dev`) | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
 
+- **R41.14 ④** ➖ **ÉCARTÉ LE 14/12/2026 PAR L'UTILISATEUR, MESURES À L'APPUI — remplacé par R41.14 ⑥.**
+
+> **L'énoncé d'origine** (angle ② du challenge du 13/12) : *« Le délai ne devrait pas être une
+> constante. Le produit calcule déjà un TrustScore et un niveau de réputation (D71, REP-03). Un délai
+> uniforme fait payer aux fiables le risque des inconnus. »*
+>
+> ### ⚠️ CE QUE LA MESURE DIT, ET ELLE RENVERSE LA PHRASE
+>
+> **`payoutDueAt` est UN SEUL INSTANT qui garde DEUX droits**, et ce n'est pas celui qu'on croit :
+>
+> | transition | acteur | garde | ce qu'elle décide |
+> |---|---|---|---|
+> | `DELIVERED → DISPUTED` | **SHIPPER** | **`beforePayoutDue`** | **le droit de l'Expéditeur de signaler un problème** |
+> | `DELIVERED → COMPLETED` | SYSTEM | `onlyIfPayoutDue` | le versement part |
+>
+> Et **aucune transition ne sort de `COMPLETED`** (vérifié : zéro `from: "COMPLETED"` dans la
+> machine). Une fois la fenêtre close, l'Expéditeur **ne peut plus jamais** ouvrir de litige.
+>
+> **La fenêtre n'est donc pas une retenue infligée au Voyageur : c'est une protection accordée à
+> l'Expéditeur, dont l'attente du Voyageur est la CONSÉQUENCE.** Raccourcir la fenêtre parce que le
+> **Voyageur** est fiable, c'est **retirer des jours à l'Expéditeur** — qui n'est pour rien dans cette
+> réputation et n'y gagne rien.
+>
+> *« Un délai uniforme fait payer aux fiables le risque des inconnus » attribue le coût au mauvais
+> côté du deal.*
+>
+> ### TROIS AUTRES RAISONS, MESURÉES
+>
+> **① Deux Expéditeurs identiques auraient des droits différents.** Même colis, même prix, mais 2 ou 4
+> jours pour signaler selon le Voyageur choisi. Et il faudrait le **dire** : le badge « Top Voyageur »
+> deviendrait, lu côté Expéditeur, *« tu as moins de temps pour te plaindre »*.
+>
+> **② Ce serait le PREMIER effet automatique d'une réputation sur de l'argent.** Aujourd'hui
+> `isSuperCarrier` ne fait que deux choses : peindre un badge, et donner **+5** au classement du flux
+> (`feed-ranking.ts:135`). Le TrustScore, lui, porte une consigne écrite au `CLAUDE.md` :
+> *« calculé à la LECTURE, jamais stocké, jamais servi à un membre, jamais une sanction
+> automatique »*. Indexer la fenêtre ferait **décider de l'argent par un score** — un arbitrage de
+> politique, pas un réglage.
+>
+> **③ Le niveau bouge, et l'Expéditeur ne le voit pas bouger.** `recomputeReputation` tourne à chaque
+> révélation d'avis, à chaque `COMPLETED` et à chaque annulation (cinq appelants mesurés). La fenêtre
+> serait figée à la remise (A172, PRC-08, et c'est juste) — donc **la protection d'un Expéditeur
+> dépendrait d'un score calculé à un instant qu'il ne peut pas consulter.**
+>
+> ### CE QUI EST VÉRIFIÉ ET SAIN, AU PASSAGE
+>
+> La machinerie de réputation **n'a aucun défaut de D322** : `recomputeReputation` est appelée depuis
+> **cinq** services (transport, règlement, notation, médiation, cycle de vie), elle dénormalise sur
+> `CarrierPage` / `User`, et ses seuils sont déjà des **paramètres de plateforme**
+> (`reputation.carrier.topMinDeals` = 10, `topMinRating` = 4,8, `topMaxLateCancellations` = 0).
+> *Le problème n'est pas que la réputation soit faible : c'est qu'elle n'a rien à décider ici.*
+>
+> ### LA VERSION QUI MARCHERAIT, ET CE QU'ELLE COÛTE
+>
+> **Découpler les deux droits** : payer le Voyageur fiable **tôt** sans fermer la fenêtre de
+> l'Expéditeur — Yamba avance l'argent et garde le risque. Techniquement possible (le renversement de
+> transfert existe, C-PR5), **mais** : si le Voyageur a déjà fait partir le virement vers sa banque,
+> le renversement échoue et **Yamba porte la perte**. *C'est une décision de FINANCEMENT, pas
+> d'interface*, et elle demande un arbitrage du propriétaire.
+>
+> ### CE QUI EST LIVRABLE AUJOURD'HUI, SANS RIEN RETIRER À PERSONNE → **R41.14 ⑥**
+>
+> Le levier qui paie un Voyageur fiable plus tôt **existe déjà** et appartient à l'Expéditeur :
+> `confirmEarly` (R41.14 ②). Mais **au moment où il décide, le produit ne lui dit rien de celui sur
+> qui il décide** : `BookingCounterpartSchema` porte le prénom, l'initiale, l'avatar et un lien — et
+> **aucune réputation**, alors qu'elle est publique sur le profil que ce lien ouvre.
+>
+> *Le droit est à l'Expéditeur ; c'est l'information qui manquait.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | — | — | **ÉCARTÉ**, et c'est l'utilisateur qui a tranché le 14/12 après lecture de la mesure : il choisit **R41.14 ⑥** plutôt que d'indexer la fenêtre ou de découpler le versement. *Un point écarté n'est pas effacé : il garde sa mesure, pour qu'on ne la redécouvre pas.* |
+
+- **R41.14 ⑥** ⬜ **LA RÉPUTATION AU MOMENT OÙ L'EXPÉDITEUR DÉCIDE — le droit est à lui, c'est l'information qui manquait.**
+
+> **Arbitrage de l'utilisateur, 14/12/2026**, après la mesure de ④ : *« R41.14 ⑥ — servir la
+> réputation au moment où l'Expéditeur décide »*. Les trois autres voies (découpler le versement de
+> la fenêtre, indexer la fenêtre sur la réputation, s'arrêter à la mesure) sont écartées par lui.
+>
+> ### LE CONSTAT
+>
+> `confirmEarly` existe, les deux fronts l'exposent, et les deux avertissent que l'argent part
+> immédiatement (R41.14 ②). **Mais au moment où l'Expéditeur décide, `BookingCounterpartSchema` ne
+> lui sert que quatre choses** : `firstName`, `lastInitial`, `avatarUrl`, `publicSlug`. **Aucune
+> réputation** — alors qu'elle est **publique** sur le profil que ce lien ouvre, et déjà servie par
+> `PublicReputationSchema` (niveau + quatre faits).
+>
+> *Le droit est à l'Expéditeur ; c'est l'information qui manquait.*
+>
+> ### CE QUI SERA FAIT
+>
+> ① `BookingCounterpartSchema` porte `reputation` (le contrat **existant**, réutilisé) ;
+> ② `loadCounterparts` la lit **dans le même `select`** — la relation `carrierPage` côté Voyageur,
+> les champs `shipper*` de `User` côté Expéditeur : **aucune requête de plus** ;
+> ③ `toCounterpart` prend le **RÔLE JOUÉ DANS CE DEAL** — servir la réputation d'Expéditeur d'un
+> Voyageur serait un vrai bug, beaucoup de membres sont les deux ;
+> ④ la carte « Tout s'est bien passé ? » des **deux fronts** affiche le **libellé du niveau** et les
+> **trois faits**, repris des dictionnaires du **profil public** — `user-profile.reputation` /
+> `publicProfile.reputation`, qui portent déjà `label`, `criteria` et la chaîne `facts`.
+>
+> **ZÉRO clé i18n nouvelle**, et c'est le point : *une source de vérité que l'on ne réutilise pas est
+> un commentaire* (D110). Précédent exact : `versements.tsx` lit `auth` pour les mots d'un code
+> e-mail plutôt que de les recopier.
+>
+> ### LES TROIS GARDES QUI TIENNENT LE LOT
+>
+> **① Le bloc s'affiche pour TOUS les Voyageurs, y compris un `NEW` à zéro deal.** *Un signal qui
+> n'apparaît que quand il est favorable est de la publicité, pas de l'information.*
+>
+> **② Des FAITS, jamais un conseil.** D29 ① : « des faits explicables que le membre contrôle, jamais
+> une note opaque ». Le bloc n'écrit pas « tu peux confirmer, il est fiable ».
+>
+> **③ Le bouton ne change pas.** A71 l'a fait **secondaire** exprès — *« un clic trop rapide retire
+> le droit de signaler »*. La réputation informe, elle ne pousse pas : ni couleur pleine, ni
+> promotion, ni réordonnancement.
+>
+> ### DETTE NOMMÉE, TROUVÉE EN CHEMIN (non corrigée ici)
+>
+> `UserHero.tsx` affiche le niveau **Voyageur** à tous les niveaux mais **cache le niveau Expéditeur
+> quand il vaut `NEW`** (`level !== "NEW"`) — *lis les lignes voisines ensemble : toute différence est
+> soit une décision, soit un bug*, et celle-ci n'est écrite nulle part. Il y recopie en outre la table
+> niveau → couleur **deux fois en ligne** (le défaut de D110). Corriger la page de profil public est un
+> lot à part : **elle demande un œil**, et ce lot-ci n'y touche pas.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 sous le nom du Voyageur | 🔵 idem | 🔵 dans la carte « Tout s'est bien passé ? » | ✅ `reputation` au contrat, par RÔLE, **sans un appel de plus** | PR à venir | ✅ `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts` 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **979 → 992 / 68** · mobile **4 443 → 4 467 / 191** mesurés | **la recette humaine** : un envoi REMIS, lire le bloc sur les deux fronts · puis un Voyageur **NEW à zéro deal**, vérifier qu'il s'affiche **pareil** · et que le bouton reste en contour sur le site |
+
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« Est-ce possible d'avoir une solution où l'utilisateur
@@ -4741,6 +4870,61 @@ signaler · **migrations additives et réversibles uniquement**.
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | ✅ R41.1 · R41.3 · ➖ R41.7 (déjà juste) | ✅ R41.1 · R41.3 · ➖ R41.7 | ✅ **R41.1 · R41.3 · R41.7 · R41.10** | ✅ **R41.10** · ➖ les autres (déjà justes) | **#677** R41.7 · **#678** R41.10 (D318) · **#679** R41.1 (D319) · **#680** R41.3 (D320) — **toutes fusionnées** | 5 fiches + 23 + 9 + 29 · cahiers `WEB-RSV-R41-7`, `-R41-1`, `-R41-3`, `-R41-3b`, `ADM-MED-10` **joués dans Chrome** · user-ui 1 439 → **1 482** / 91 · deal 819 → **842** / 57 | **⛔ R41.6** (décision juridique) · **R41.2, R41.4, R41.5, R41.8** · la **recette humaine** de tout (le harnais a joué, pas un œil) |
+
+## R42 — Filtrer ses gains par mois et par année (page Finances)
+
+- **R42** ⬜ **LA PAGE FINANCES NE SAIT PAS RÉPONDRE À « COMBIEN EN JUILLET 2026 ? »**
+
+> **Demande de l'utilisateur, 14/12/2026** : *« dans la page finance penser aux filtres par mois,
+> année — cas concret : l'user doit être capable de filtrer ses gains en Juillet 2026 »*.
+>
+> ### CE QUI EXISTE, MESURÉ AVANT TOUTE LIGNE (14/12/2026)
+>
+> | | état |
+> |---|---|
+> | **La route** `GET /me/wallet` (`wallet.controller.ts:38`) | **aucun filtre, aucune pagination** : deux `findMany` sur TOUTES les réservations du membre, dans les DEUX rôles, `orderBy requestedAt desc` |
+> | **Le dictionnaire** `finances.json` | **aucune clé de filtre** — `tabs`, `wallet`, `payments`, `bank`, rien d'autre |
+> | **L'écran** (`WalletRows.tsx`) | les lignes affichent `day + month` et **rien ne les regroupe** |
+> | **Le mobile** (`bilan.tsx`) | à mesurer dans le lot |
+>
+> ### LE SEUL ENDROIT QUI DIT DÉJÀ « CE MOIS » EST UNE MAQUETTE, ET ELLE CUMULE DEUX DÉFAUTS
+>
+> `FinancesPreview.tsx:134` (route `/dashboard/finances/preview`) affiche
+> `value="267,90 €"` et `change="+89,30 € ce mois"` — **des montants écrits en dur** — et le fait
+> avec un `isFr ? "Versé (total)" : "Paid out (total)"`, c'est-à-dire **le `fr ? … : …` que le
+> `CLAUDE.md` interdit mot pour mot** (« Never write a new `fr ? … : …` — add a dictionary entry »).
+> *Une maquette qui survit devient une référence :* c'est aujourd'hui la seule page du produit qui
+> prétend savoir ce qu'on a gagné ce mois-ci.
+>
+> ### LES QUESTIONS À TRANCHER AVANT DE CODER
+>
+> **① Où filtre-t-on — serveur ou client ?** La route ne pagine pas : un membre actif depuis deux ans
+> fait tout descendre à chaque ouverture. *Un filtre posé côté client sur un tout qu'on télécharge
+> entièrement résout l'affichage et aggrave la lecture.* Le filtre a donc sa place **dans la requête**.
+>
+> **② Quelle DATE fait foi pour « juillet » ?** Candidates mesurées sur une réservation :
+> `requestedAt` (la demande), `deliveredAt` (la remise), `payoutDueAt` (l'échéance),
+> `payoutSentAt` (le transfert). **Ce ne sont pas les mêmes mois** — un deal remis le 30 juin est
+> versé début juillet. *Un filtre de gains qui ne dit pas quelle date il filtre produit deux totaux
+> différents pour la même question.*
+>
+> **③ Les deux rôles.** « Mes gains » est Voyageur ; l'onglet Paiements est Expéditeur. Le filtre
+> doit valoir pour les deux, ou dire lequel.
+>
+> **④ Et le TOTAL de la période.** Filtrer sans totaliser répond à moitié : la question « combien en
+> juillet 2026 ? » attend un **nombre**, pas seulement une liste plus courte.
+>
+> ### AXES NON DEMANDÉS, À CHALLENGER AVEC L'UTILISATEUR
+>
+> · **l'export CSV de la période** — `packages/libs/csv` existe déjà (C-PR7a, D60 2A) et un Voyageur
+> qui déclare ses revenus en a plus besoin que d'un filtre ;
+> · **le récapitulatif ANNUEL** — la vraie question de janvier n'est pas « juillet » mais « 2026 » ;
+> · **une borne de rétention** : filtrer sur une période que la purge a vidée doit le DIRE
+> (`packages/libs/retention`), pas rendre une liste vide qui se lit comme « tu n'as rien gagné ».
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **les quatre questions ci-dessus se tranchent avant la première ligne** |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

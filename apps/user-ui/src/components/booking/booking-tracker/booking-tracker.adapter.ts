@@ -21,6 +21,7 @@
  *   d'ETA inventée) ;
  * - photos (déclaration + pickup) : URLs réelles avec media-service B3.
  */
+import type { PublicReputation } from "@/lib/public-user.types"; // D327
 import type {
   Booking,
   BookingDisputeFile,
@@ -82,6 +83,7 @@ export type ShipperBookingViewDto = {
     firstName?: string | null;
     lastInitial: string;
     avatarUrl: string | null;
+    reputation?: PublicReputation | null; // D327
   };
   requestedAt: string;
   expiresAt: string;
@@ -232,7 +234,11 @@ export function toBooking(view: ShipperBookingViewDto): Booking {
       firstName: view.carrier.firstName ?? "",
       lastInitial: view.carrier.lastInitial,
       avatarUrl: view.carrier.avatarUrl ?? undefined,
-      // rating / dealCount / isVerified : B5 (absents, jamais inventés)
+      // D327 — la réputation est SERVIE depuis R41.14 ⑥. `rating` / `dealCount`
+      // / `isVerified` restent absents : ce sont trois champs du mock d'avant
+      // B5, et `BookingCarrierCard` porte encore une branche morte qui les
+      // attend — dette NOMMÉE, un écran à part (il demande un œil).
+      reputation: view.carrier.reputation ?? undefined,
     },
     trip: {
       tripId: view.tripId,

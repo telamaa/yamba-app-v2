@@ -1797,3 +1797,66 @@ contrat ajouté est du type pur, sans zod) · builds des deux fronts OK · smoke
 **Compte de versement** (site **et** téléphone), puis **changer le calendrier dans le tableau de bord
 Stripe Express** (quotidien → hebdomadaire → manuel) et vérifier que les deux fronts suivent — et
 qu'un intervalle inconnu n'affiche **rien** plutôt qu'une approximation.
+
+## 14/12/2026 (nuit) — R41.14 ④ écarté, R41.14 ⑥ / D327 livré, et R42 ouvert
+
+**Le challenge était à l'envers.** Indexer le délai de versement sur la réputation du Voyageur
+revenait à **retirer des jours à l'Expéditeur** : `payoutDueAt` est un seul instant qui garde DEUX
+droits — `DELIVERED → DISPUTED` (acteur **SHIPPER**, garde `beforePayoutDue`) et
+`DELIVERED → COMPLETED` (SYSTEM) — et **aucune transition ne sort de `COMPLETED`**. La fenêtre est
+une **protection accordée à l'Expéditeur**, dont l'attente du Voyageur est la conséquence.
+**L'utilisateur a tranché après lecture de la mesure** : ④ écarté (il garde sa mesure), ⑥ fait.
+
+**R41.14 ⑥** sert la réputation publique du Voyageur **exactement quand `confirmEarly` est offert**,
+sur les deux fronts, avec **zéro clé i18n nouvelle** — les phrases viennent des dictionnaires du
+profil public. *Quand une décision appartient à quelqu'un, on l'informe ; on ne décide pas à sa place
+par un barème.*
+
+### Ce que la session a appris
+
+- **Une garde dit QUI paie.** Devant une demande qui change un délai, chercher **toutes** les gardes
+  qui lisent la même valeur : une valeur lue par deux gardes porte deux promesses, et la demande n'en
+  nomme généralement qu'une.
+- **Une mesure qui innocente vaut une mesure qui accuse.** La machinerie de réputation n'avait aucun
+  défaut de D322 (cinq appelants réels) — le problème n'était pas sa qualité, c'est qu'elle n'avait
+  rien à décider là.
+- **Un paramètre obligatoire plutôt qu'un défaut**, quand le paramètre change le SENS d'une donnée :
+  une erreur de rôle n'aurait fait planter personne, elle aurait affiché un chiffre faux.
+- **Un signal qui n'apparaît que quand il est favorable est de la publicité**, et c'est une fiche —
+  pas une intention — qui l'empêche.
+- **15 000 lignes de diff qui ne disent rien.** Classées avant d'être acceptées : 414 schémas, mêmes
+  noms, **un seul contenu modifié**, le reste **déplacé**. Le générateur trie désormais
+  `components.schemas` ; *du bruit dans un diff est l'endroit où un vrai changement va se cacher.*
+- **Huitième faux positif du mois à viser une orthographe plutôt qu'un usage**, et cette fois dans la
+  fiche : viser un `import` ne garde pas un usage — le contre-essai l'a montré, elle vise désormais
+  le **montage**.
+
+### Chiffres — MESURÉS, sans cache, le 14/12/2026
+
+`booking-view.mapper.spec.ts` **51** (+7) · `contrat-stable.spec.ts` (**6**) ·
+`reputation-au-moment-de-decider.spec.ts` (**24**, deux contre-essais) · deal **979 → 992 / 68** ·
+mobile **4 443 → 4 467 / 191** · auth **976** et user-ui **1 605** inchangés · typecheck **11/11** ·
+i18n miroir parfait · 5 `openapi.json` régénérés **et triés** · builds 2/2 · smoke 6/6.
+
+> **Un échec nommé, non lissé** : `deal-transport.service.spec.ts` (« regenerateCode nominal ») a
+> rougi **une fois** en `run-many --all` (« Cannot log after tests are done »), Nx l'a étiqueté
+> **flaky**, trois rejeux isolés donnent 25/25, et **aucun fichier de ce parcours n'est touché par la
+> branche**.
+
+### Nouvelle demande enregistrée : R42
+
+**« Filtrer ses gains par mois et par année »** (14/12). Mesuré en l'inscrivant : `GET /me/wallet`
+n'a **aucun filtre ni pagination** (deux `findMany` sur tout, dans les deux rôles), `finances.json`
+n'a **aucune clé de filtre**, et le seul endroit qui dit déjà « ce mois » est une **maquette** avec
+des montants en dur et un `isFr ? … : …` — le `fr ? … : …` que le `CLAUDE.md` interdit mot pour mot.
+Quatre questions sont écrites à trancher avant la première ligne, dont **quelle date fait foi** pour
+« juillet » : `requestedAt`, `deliveredAt`, `payoutDueAt` et `payoutSentAt` ne donnent pas le même
+mois.
+
+### Dettes NOMMÉES par ce lot
+
+| | |
+|---|---|
+| `UserHero.tsx` | cache le niveau **Expéditeur** quand il vaut `NEW` mais montre toujours celui du Voyageur, et recopie la table niveau → couleur **deux fois en ligne** |
+| `BookingCarrierCard.tsx` | branche **morte** depuis B5 que la réputation servie pourrait nourrir en deux lignes — mais c'est un **second changement visuel** sur un écran jamais vu |
+| le bouton de confirmation | **secondaire** sur le site (A71), **`primary`** sur le téléphone (qui ouvre une feuille de confirmation) — divergence **préexistante**, mesurée ici |
