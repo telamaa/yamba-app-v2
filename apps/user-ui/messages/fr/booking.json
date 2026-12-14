@@ -69,7 +69,8 @@
       "L": "une demi-valise",
       "hintPending": "Elle dit au Voyageur si ton colis tient dans son bagage. Indique le poids pour voir ce qu'elle coûte.",
       "hintFlat": "À ce poids, la taille ne change pas le prix — ton colis pèse déjà plus que tous les minimums. Elle dit au Voyageur si ton colis tient dans son bagage.",
-      "extra": "+{amount}"
+      "extra": "+{amount}",
+      "extraWithMin": "facturée {kg, number} kg minimum · +{amount}"
     },
     "requiredBadge": "Obligatoire",
     "parcelCard": {

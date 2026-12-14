@@ -52327,3 +52327,53 @@ Les deux sont écrites au backlog **à côté** de la version juste, pas à sa p
 ## Chiffres
 
 `lieux-du-rendez-vous.spec.ts` (**10**) · user-ui **1 545 → 1 555**, mesuré · typecheck **11/11** · 8 projets verts · **aucune ligne serveur**.
+
+---
+
+# R41.4 — Le montant de la taille nomme sa cause (PR à venir)
+
+## La prémisse de la question était fausse, et la mesure la corrige
+
+L'énoncé demandait si la classe L applique « **×1,25** sur le prix au kilo d'après **PRC-03** », et si le montant **dépend du corridor**.
+
+```ts
+// packages/libs/pricing/src/index.ts
+sizeMinKg: { S: 0, M: 3, L: 6 },
+```
+
+**Ce n'est pas un coefficient.** Depuis **D81**, la taille pose un **poids facturé minimum** — *la place que le colis prend dans le bagage* (CAP-01). Le coefficient de taille de PRC-03 **n'existe plus**, et `CLAUDE.md` le dit déjà parmi ses deux référentiels périmés.
+
+**La preuve la plus simple, et elle est devenue une fiche** : si la taille multipliait le prix, un colis **lourd** coûterait plus cher en L qu'en S. Il coûte **exactement le même prix**, parce que son poids réel dépasse déjà tous les minimums.
+
+```ts
+it("un colis lourd coûte EXACTEMENT le même prix dans les trois tailles", () => {
+  const prix = (["S", "M", "L"] as const).map((sz) => devis(12, sz).totalShipperCents);
+  expect(new Set(prix).size).toBe(1);
+});
+```
+
+**Et le corridor n'y entre pas** : il influence le prix **suggéré** au Voyageur (PRC-05), jamais le prix **appliqué**. *La preuve tient en une ligne : le moteur de devis ne reçoit aucun corridor* — une fiche vérifie l'absence du terme, à l'entrée comme dans les paramètres.
+
+## Ce qui était déjà là — et c'est beaucoup
+
+L'**écart en euros** était déjà calculé par le moteur partagé, et PRC-03 portait déjà la bonne doctrine : *« la taille dit son PRIX, pas son coefficient »*. Le **détail du calcul** existait aussi, dans le récapitulatif :
+
+> `Transport · 3 kg · 4,50 €/kg · taille L` · *(+ la surcharge de famille en %)*
+> `Taille L : facturée 6 kg minimum, la place qu'elle prend.`
+> `Service Yamba` · `Total`
+
+Et la **raison** du poids facturé y est distinguée (`SIZE_MIN` contre plancher du trajet) — *on ne dit pas « minimum appliqué » sans dire LEQUEL*, parce que les deux ne se corrigent pas pareil : baisser le poids, ou changer de taille.
+
+## Ce qui manquait, et c'est un seul mot
+
+L'option de taille affichait « **+24,47 €** » **seul**. Elle affiche désormais :
+
+> **L · une demi-valise** — *facturée 6 kg minimum · +24,47 €*
+
+Sur les **deux fronts**, avec **la même phrase au caractère près** (une fiche la compare), et le minimum **lu dans le moteur** — jamais écrit dans l'écran.
+
+> *Un montant sans sa cause se lit comme une taxe.*
+
+## Chiffres
+
+`prix-de-la-taille.spec.ts` (**13**) · user-ui **1 555 → 1 568** · typecheck **11/11** · 8 projets verts · i18n miroir parfait · **aucune ligne serveur**.

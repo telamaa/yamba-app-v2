@@ -3528,7 +3528,48 @@ réservation).
 > |---|---|---|---|---|---|---|
 > | ✅ | ✅ | ✅ | ➖ *(déjà juste)* | **#680** (D320) | `capacite-restante.spec.ts` **16** + `kilos-restants.spec.ts` **13** · cahier **WEB-RSV-R41-3** et **-3b** joués dans Chrome · user-ui 1 453 → **1 482** / 91 suites | — |
 
-- **R41.4** ⬜ **Montant affiché à côté de la classe de taille.**
+- **R41.4** 🔵 **Montant à côté de la classe de taille — RÉPONDU, et la prémisse était fausse (14/12).**
+
+> ### ⚠️ LA QUESTION REPOSAIT SUR UNE PRÉMISSE FAUSSE, ET LA MESURE LA CORRIGE
+>
+> L'énoncé demandait si « la classe L = ×1,25 sur le prix au kilo d'après **PRC-03** », et si le
+> montant **dépend du corridor**. Les deux hypothèses sont fausses.
+>
+> **① Ce n'est pas un coefficient.** Depuis **D81**, `sizeMinKg` pose un **poids FACTURÉ MINIMUM** par
+> taille — `{ S: 0, M: 3, L: 6 }` —, c'est-à-dire **la place que le colis prend dans le bagage**
+> (CAP-01). *Le coefficient de taille de PRC-03 n'existe plus* — `CLAUDE.md` le dit déjà d'ailleurs,
+> parmi ses deux référentiels périmés. Un colis d'**1 kg** déclaré « demi-valise » est facturé **6 kg** :
+> le supplément n'est pas une majoration, c'est **la place réservée**.
+>
+> **La preuve la plus simple** : si la taille multipliait le prix, un colis **lourd** coûterait plus
+> cher en L qu'en S. Il coûte **exactement le même prix** — une fiche le vérifie.
+>
+> **② Le montant ne dépend PAS du corridor.** Le corridor influence le prix **SUGGÉRÉ** au Voyageur
+> (PRC-05) ; le prix **appliqué** est son tarif €/kg. *Et la preuve tient en une ligne : le moteur de
+> devis ne reçoit aucun corridor.*
+>
+> **③ La surcharge de famille (CAT-03) est séparée**, et déjà affichée en pourcentage sur la ligne
+> « Transport ».
+>
+> ### ✅ CE QUI ÉTAIT DÉJÀ LÀ — et c'est beaucoup
+>
+> L'**écart en euros** est calculé par le moteur partagé (jamais un coefficient affiché : PRC-03 disait
+> déjà « la taille dit son PRIX, pas son coefficient »). Et le **détail du calcul** existe dans le
+> récapitulatif : `Transport · 3 kg · 4,50 €/kg · taille L` (+ la surcharge en %), la **raison** du
+> poids facturé (`SIZE_MIN` contre plancher du trajet — *on ne dit pas « minimum appliqué » sans dire
+> LEQUEL*, D81), puis Service Yamba et Total.
+>
+> ### ⬜ CE QUI MANQUAIT, ET C'EST UN SEUL MOT
+>
+> L'écran affichait « **+24,47 €** » **seul**. Il affiche désormais « **facturée 6 kg minimum ·
+> +24,47 €** », sur les **deux fronts**, avec la même phrase et le minimum **lu dans le moteur** (jamais
+> écrit dans l'écran). *Un montant sans sa cause se lit comme une taxe.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | PR à venir | ✅ `prix-de-la-taille.spec.ts` (13) | **la recette humaine** : un colis d'1 kg, pour voir « facturée 6 kg minimum » sur L |
+
+> **L'énoncé d'origine :**
   Observé : « **L + 24,47 €** ». Expliquer **comment il est calculé** (classe L = ×1,25 sur le prix au
   kilo d'après **PRC-03** ? surcharge de famille **CAT-03** ?) et **s'il dépend du corridor** — rappel :
   le corridor influence le **prix suggéré** au Voyageur (**PRC-05**), mais le prix appliqué est **le

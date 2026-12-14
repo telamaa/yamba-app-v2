@@ -83,7 +83,8 @@
     "capacityDropped": "{kg, number} kg viennent d'être réservés par quelqu'un d'autre.",
     "capacityDroppedBlocking": "Il ne reste plus assez de place pour ce colis. Réduis le poids, ou choisis un autre trajet.",
     "familyMoreToggle": "{count, plural, =1 {Voir 1 autre famille} other {Voir les # autres familles}}",
-    "familyLessToggle": "Replier"
+    "familyLessToggle": "Replier",
+    "sizeExtraWithMin": "facturée {kg, number} kg minimum · +{amount}"
   },
   "phases": {
     "parcel": "Colis",

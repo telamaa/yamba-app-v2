@@ -590,14 +590,26 @@ export default function BookingParcelScreen() {
                     active={draft.sizeClass === size}
                     code={t(`parcel.sizes.${size}`)}
                     example={t(`parcel.sizeExamples.${size}`)}
+                    /**
+                     * **R41.4 — LE MONTANT NOMME SA CAUSE**, comme sur le site.
+                     * Depuis D81 la taille ne multiplie rien : elle pose un poids
+                     * FACTURÉ MINIMUM — la place qu'elle prend (CAP-01). Un colis
+                     * d'1 kg en « demi-valise » est facturé 6 kg : *un montant sans
+                     * sa cause se lit comme une taxe.*
+                     */
                     detail={
                       sizeDeltaCents === null
                         ? null
                         : sizeDeltaCents[size] === 0
                           ? t('parcel.sizeIncluded')
-                          : t('parcel.sizeExtra', {
-                              amount: formatPrice(sizeDeltaCents[size], trip.currencyCode, locale),
-                            })
+                          : (params.sizeMinKg?.[size] ?? 0) > 0
+                            ? t('parcel.sizeExtraWithMin', {
+                                kg: params.sizeMinKg[size],
+                                amount: formatPrice(sizeDeltaCents[size], trip.currencyCode, locale),
+                              })
+                            : t('parcel.sizeExtra', {
+                                amount: formatPrice(sizeDeltaCents[size], trip.currencyCode, locale),
+                              })
                     }
                     onPressAction={() => setBookingDraft({ sizeClass: size })}
                   />

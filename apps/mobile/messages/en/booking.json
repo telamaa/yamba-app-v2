@@ -83,7 +83,8 @@
     "capacityDropped": "{kg, number} kg have just been booked by someone else.",
     "capacityDroppedBlocking": "There is no longer enough room for this parcel. Reduce the weight, or pick another trip.",
     "familyMoreToggle": "{count, plural, =1 {See 1 more family} other {See the # other families}}",
-    "familyLessToggle": "Collapse"
+    "familyLessToggle": "Collapse",
+    "sizeExtraWithMin": "billed as {kg, number} kg minimum · +{amount}"
   },
   "phases": {
     "parcel": "Parcel",
