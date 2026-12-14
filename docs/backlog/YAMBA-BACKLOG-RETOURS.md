@@ -4627,7 +4627,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 sous le nom du Voyageur | 🔵 idem | 🔵 dans la carte « Tout s'est bien passé ? » | ✅ `reputation` au contrat, par RÔLE, **sans un appel de plus** | PR à venir | ✅ `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts` 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **979 → 992 / 68** · mobile **4 443 → 4 467 / 191** mesurés | **la recette humaine** : un envoi REMIS, lire le bloc sur les deux fronts · puis un Voyageur **NEW à zéro deal**, vérifier qu'il s'affiche **pareil** · et que le bouton reste en contour sur le site |
+| 🔵 sous le nom du Voyageur | 🔵 idem | 🔵 dans la carte « Tout s'est bien passé ? » | ✅ `reputation` au contrat, par RÔLE, **sans un appel de plus** | **#708 FUSIONNÉE** le 14/12 (`764f771c`, vérifiée par le CONTENU sur `dev`) | ✅ `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts` 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **979 → 992 / 68** · mobile **4 443 → 4 467 / 191** mesurés | **la recette humaine** : un envoi REMIS, lire le bloc sur les deux fronts · puis un Voyageur **NEW à zéro deal**, vérifier qu'il s'affiche **pareil** · et que le bouton reste en contour sur le site |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 

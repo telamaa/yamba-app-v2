@@ -6,11 +6,49 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (64)** — **tout est fusionné jusqu'à #706** (`9d9e43ca`,
-D248 → **D326**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 14/12/2026 (65)** — **tout est fusionné jusqu'à #708** (`764f771c`,
+D248 → **D327**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #708 — R41.14 ④ ÉCARTÉ, R41.14 ⑥ / D327 LIVRÉ
+>
+> **Le challenge était à l'envers, et c'est la machine qui le dit.** `payoutDueAt` est **un seul
+> instant qui garde DEUX droits** — `DELIVERED → DISPUTED` (acteur **SHIPPER**, garde
+> `beforePayoutDue`) et `DELIVERED → COMPLETED` (SYSTEM) — et **aucune transition ne sort de
+> `COMPLETED`**. La fenêtre est une **protection accordée à l'Expéditeur**, pas une retenue
+> infligée au Voyageur : l'indexer sur la réputation du Voyageur **retirerait des jours à
+> l'Expéditeur**. **L'utilisateur a tranché après lecture de la mesure** : ④ écarté, ⑥ fait.
+>
+> **⑥ : le levier existait, l'information manquait.** `confirmEarly` paie sur-le-champ et ferme le
+> droit de signaler, mais `BookingCounterpartSchema` ne servait que prénom, initiale, avatar et
+> slug — **aucune réputation**, alors qu'elle est publique sur le profil que ce slug ouvre.
+> *Quand une décision appartient à quelqu'un, on l'informe ; on ne décide pas à sa place par un
+> barème.*
+>
+> **Trois gardes tiennent le lot** : le bloc s'affiche pour **TOUS**, `NEW` à zéro deal compris
+> (*un signal qui n'apparaît que quand il est favorable est de la publicité*) · des **FAITS**,
+> jamais un conseil · et **le bouton ne change pas** (A71). **Zéro clé i18n nouvelle** — les
+> phrases viennent du profil public, et `reputation.facts` était une clé **morte** sur le téléphone.
+>
+> `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts`
+> 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **992 / 68** · mobile **4 467 / 191**.
+>
+> ### ⚠️ LE CONTRAT GÉNÉRÉ CHURNAIT DE 15 000 LIGNES POUR UN CHAMP
+>
+> **15 211 insertions / 15 199 suppressions** dans les cinq `openapi.json`. **Classé avant d'être
+> accepté** : 414 schémas, les mêmes noms, **un seul contenu modifié**, le reste **déplacé** — un
+> `import` entre deux fichiers de contrats change l'ordre d'évaluation donc l'ordre d'enregistrement
+> Zod. Le générateur **trie** désormais `components.schemas`. *Du bruit dans un diff est l'endroit
+> où un vrai changement va se cacher.*
+>
+> ### ⚠️ UN ÉCHEC DE BATTERIE, NOMMÉ ET NON LISSÉ
+>
+> `deal-transport.service.spec.ts` (« regenerateCode nominal ») a rougi **une fois** en
+> `run-many --all` (« Cannot log after tests are done »), **Nx l'a étiqueté flaky**, trois rejeux
+> isolés donnent 25/25, aucun fichier de ce parcours n'est touché par la branche — et la CI l'a
+> joué **vert**. *Un échec qu'on n'explique pas se nomme aussi.*
 
 > ### ▶︎ #706 — R41.14 ③ / D326 : LE SEGMENT DU MILIEU, ENFIN LU
 >
@@ -165,7 +203,7 @@ n'est jamais ancêtre de `dev`*).
 > | | |
 > |---|---|
 > | **Écrans** (demandent un œil) | **plus rien de bloqué** — R41.8 ②③, R41.4, R41.5 et l'affichage de R41.13 ③ sont **livrés** (#697, #698, #701, #700, #702), tous 🔵 **jamais vus à l'écran** |
-> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.14 ④** (délai lié à la réputation — *change les plafonds, donc l'argent*) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) |
+> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) · **R42** (filtres par mois / année sur les gains — *quatre questions à trancher avant la première ligne*) |
 > | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
 > | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
 >
