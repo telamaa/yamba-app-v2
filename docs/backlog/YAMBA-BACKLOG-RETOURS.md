@@ -3788,7 +3788,7 @@ réservation).
   message, chercher un autre trajet, annuler). Calculé **à partir d'`expiresAt`** et **recalculé au
   retour d'arrière-plan**, jamais depuis un minuteur local.
 
-- **R41.9** ⬜ **Points importants à revoir — AUDIT ET PROPOSITIONS, SANS IMPLÉMENTER.**
+- **R41.9** 🔵 **Points importants à revoir — AUDIT RENDU le 14/12/2026, SANS IMPLÉMENTER.**
   Pour chacun : état des lieux (ce qui existe dans le code, ce que disent les règles, ce qui manque)
   **et** un plan. ① **Assurance / protection du colis** (**GAR, D22**) : souscription, prime séparée
   dans le snapshot, affichage, déclenchement en cas de litige. ② **Validation d'identité** (KYC du
@@ -3800,6 +3800,165 @@ réservation).
   vérifier sur plusieurs corridors que les prix suggérés (**PRC-05, PRC-09**) et les prix affichés
   sont cohérents avec la distance et le marché GP, et que le **plafond express (PRC-10)** est
   respecté — **tableau d'exemples** et anomalies signalées.
+
+> ## ✅ AUDIT RENDU LE 14/12/2026 — quatre volets, mesurés, **zéro ligne de produit**
+>
+> ### ① ASSURANCE / PROTECTION DU COLIS (GAR, D22)
+>
+> **L'offre payante n'existe plus, et c'est récent.** R41.11 / D321 a retiré `EXTENDED_500` de ce
+> qu'une réservation peut souscrire — *on retire l'OFFRE, jamais le type* : l'énumération le garde,
+> parce qu'un snapshot est immuable (PRC-08) et que GAR-03 veut que la bascule vers un vrai assureur
+> soit « un changement de `provider` et de contenu, pas de schéma ». **GAR-01 est révisée** : Yamba ne
+> couvre pas la valeur du contenu ; ce qui est offert est la protection du **PAIEMENT** (séquestre à
+> capture manuelle D31 + médiation). Le § 6.1 des CGU excluait déjà « perte, vol ou détérioration » —
+> *Yamba excluait par contrat ce qu'elle vendait par ailleurs.*
+>
+> **GAR-06 existe depuis R41.10** (`garantie.rules.ts`) et entre au dossier du médiateur.
+>
+> **CE QUI MANQUE, MESURÉ.** `computeIndemnityCeiling` a **exactement deux consommateurs**, tous deux
+> dans `admin-dispute.service.ts`, et rend un objet **de lecture seule**. `deal-mediation.service.ts`
+> — **le seul endroit du dépôt qui déplace de l'argent en litige** — ne le lit **pas** (zéro
+> occurrence de `ceilingCents`) : `resolutionMoney` borne le remboursement au **total payé**, jamais
+> au plafond. Et `protectionBasicCapCents` n'existe **que dans la signature** de `tierCapCents` :
+> aucun catalogue, aucun appelant → pour toute réservation BASIC (donc **toutes** depuis R41.11), le
+> plafond rend **`null`**, ce que le fichier documente lui-même comme *« personne n'a encore dit ce
+> que ce niveau couvre »*.
+>
+> **PLAN.** Ne rien brancher tant qu'aucun assureur n'est contractualisé — c'est GAR-01 révisée, pas
+> un retard. Le jour où il l'est, **deux gestes et pas un de plus** : ① poser le plafond BASIC au
+> catalogue (D62) ; ② faire lire le plafond par `resolutionMoney`, **seule fonction qui décide du
+> montant rendu**. D'ici là, la cible utile est la **lisibilité** : le dossier du médiateur affiche un
+> plafond qu'aucun chemin n'applique, et *un nombre affiché qui n'agit sur rien finira par être cru.*
+>
+> ### ② VALIDATION D'IDENTITÉ
+>
+> **L'échelle à quatre barreaux (D322) est le cadre, et deux barreaux sur quatre existent.**
+>
+> | échelon | état mesuré |
+> |---|---|
+> | **1 · compte confirmé** (e-mail OTP) | ✅ existe |
+> | **2 · contact confirmé** (téléphone OTP) | ❌ **absent** — bloqué sur un **envoyeur SMS**, absent du dépôt |
+> | **3 · paiement vérifié** (KYC Stripe Connect) | ✅ existe, statut **lu** depuis #691/#694, et le verrou a été déplacé à la **prise en charge** (D324, #699) |
+> | **4 · identité vérifiée** (Stripe Identity **au seuil**) | ❌ absent, **différé** (R41.16.5) |
+>
+> **Côté Expéditeur** : échelon 1 **+ 3DS** — mesuré `request_three_d_secure: "automatic"` (#692) :
+> c'est l'émetteur qui décide, Yamba ne subit plus.
+>
+> **Le substitut actuel de l'identité, et il fonctionne** : les **plafonds progressifs du TrustScore**
+> (D71) — `checkCaps` rend 409 `NEW_ACCOUNT_CAP` avec le plafond ET la valeur, à la création
+> d'empreinte comme à la création de réservation. *Jamais une sanction, jamais un score montré.*
+>
+> **Cas d'échec** : `garde-d-enrolement.ts` rend un **code** (`PROFILE_INCOMPLETE` |
+> `PAYOUTS_NOT_READY`), jamais une phrase, et les deux fronts le nomment **avec une porte de sortie**
+> (D324 1E — *un refus déplacé qui n'emporte pas son message laisse un mur à la place d'une porte*).
+>
+> **PLAN.** ① Un envoyeur SMS : c'est le **seul vrai prérequis**, et il débloque l'échelon 2 à coût
+> quasi nul. ② L'échelon 4 par **seuil**, jamais à l'entrée. **Rien n'est bloquant pour le lancement** :
+> l'échelon 3 garde déjà le côté qui **transporte**, ce qui était le trou de CNF-05.
+>
+> ### ③ TUNNEL DE PAIEMENT — ⚠️ LA QUESTION EST DÉPASSÉE PAR LES FAITS
+>
+> **PayPal est DÉJÀ PROPOSÉ.** Pas « à brancher » : proposé, par Stripe, depuis D82 / D83.
+>
+> · le site l'**ordonne** — `WEB_METHOD_ORDER = ["card", "paypal"]`, la carte d'abord ;
+> · le téléphone lui donne **sa ligne**, avec libellé et indice **dans les deux langues** ;
+> · le serveur **sert** la liste résolue par le compte (`paymentMethodTypes`, D83), et
+> `automatic_payment_methods: { enabled: true }` laisse le **Dashboard** décider ;
+> · le retour de redirection a son schéma (`stripe-sheet.ts`), et `PAYMENT_PROCESSING` est traité
+> comme **réessayable** (D82 7A) parce qu'une empreinte Klarna/PayPal se pose en différé.
+>
+> **Ce qui n'existe pas, c'est une intégration PayPal** : aucun SDK, aucune dépendance, aucune route,
+> aucun appel à `paypal.com`. *PayPal passe par Stripe, ou ne passe pas* — et c'est exactement ce que
+> la consigne « ⚠️ ne pas brancher PayPal sans accord » protège réellement.
+>
+> **Ce qui reste au Dashboard, donc invérifiable d'ici** : qu'il soit **activé** sur le compte. À
+> cocher en recette, en même temps que les clés.
+>
+> **Klarna, lui, est NOMMÉ et absent** : il n'est pas dans la liste connue des fronts. S'il était
+> activé, le Payment Element l'afficherait **après** les nôtres sur le site (règle de
+> `paymentMethodOrder`) et **pas du tout** sur la feuille du téléphone, qui est dessinée à la main.
+> *Un moyen activé sans redéploiement reste proposé sur le site, et invisible sur le téléphone.*
+>
+> **RECOMMANDATION : garder la cible Stripe, ne rien ajouter.** Le modèle d'argent le permet et ne
+> doit pas changer : les *separate charges* (capture chez Yamba puis `transfers.create`, **aucun
+> `on_behalf_of` dans tout le dépôt**) laissent passer les moyens à redirection ; les *destination
+> charges* les interdiraient. `moyens-de-paiement.spec.ts` (**8 fiches**) garde ces quatre propriétés.
+>
+> ### ⚠️ ET MA PREMIÈRE MESURE DE CE VOLET ÉTAIT FAUSSE
+>
+> Le premier balayage a conclu « **zéro occurrence de PayPal dans le code produit** ». Il était tubé
+> dans un `head -20`, et les vingt premières lignes tombaient toutes dans un handoff d'octobre. Mesure
+> réelle : **94 occurrences** dans `apps/` et `packages/`, dont l'ordre d'affichage du site et deux
+> dictionnaires. *Un périmètre de grep est une hypothèse, pas une mesure* — la leçon était **déjà
+> écrite au handoff de cette session**, et payée une seconde fois le même jour. La conclusion tenait
+> par chance ; le raisonnement, non.
+>
+> ### ④ COHÉRENCE DES PRIX PAR RAPPORT À LA DISTANCE (PRC-05, PRC-09, PRC-10)
+>
+> **Tableau calculé avec le code réel** (`corridorBasePerKg` + `quoteShipperPrice`, taille S, défauts
+> `PRICING_PARAMS`) — distances orthodromiques approchées, hors code :
+>
+> | corridor | km | base €/kg | €/kg pour 1 000 km | total 2 kg | total 10 kg |
+> |---|---|---|---|---|---|
+> | Paris → Bordeaux *(domestique)* | 500 | **3,22** | 6,44 | 10,41 € | 36,06 € |
+> | Paris → Madrid | 1 050 | **6,06** | 5,77 | 16,94 € | 67,87 € |
+> | Paris → Casablanca | 1 900 | **7,66** | 4,03 | 20,62 € | 85,79 € |
+> | Paris → Dakar | 4 200 | **10,92** | 2,60 | 28,13 € | 122,30 € |
+> | Paris → Abidjan | 4 900 | **10,99** | 2,24 | 28,31 € | 123,09 € |
+> | Paris → Brazzaville | 5 000 | **12,00** | 2,40 | 30,91 € | 134,40 € |
+> | Paris → Dubaï | 5 250 | **9,02** | 1,72 | 23,75 € | 101,02 € |
+> | Paris → New York | 5 840 | **10,07** | 1,72 | 26,16 € | 112,78 € |
+> | Paris → Nairobi | 6 500 | **12,14** | 1,87 | 31,27 € | 135,97 € |
+> | Paris → Delhi | 6 600 | **11,13** | 1,69 | 28,67 € | 124,66 € |
+> | Paris → Pointe-à-Pitre | 6 800 | **9,12** | 1,34 | 23,98 € | 102,14 € |
+> | New York → Lagos | 8 400 | **13,29** | 1,58 | 34,24 € | 148,85 € |
+> | Paris → Shanghai | 9 200 | **12,32** | 1,34 | 31,74 € | 137,98 € |
+> | Paris → Sydney | 16 900 | **13,69** | 0,81 | 35,27 € | 153,33 € |
+> | Dubaï → Delhi | 2 200 | **7,71** | 3,50 | 20,73 € | 86,35 € |
+>
+> **① LE PRIX N'EST PAS PROPORTIONNEL À LA DISTANCE, ET C'EST VOULU.** Le €/kg pour 1 000 km s'écrase
+> d'un facteur **8** (6,44 en domestique → 0,81 vers Sydney). C'est la conséquence directe de PRC-05 :
+> **le corridor domine, la distance n'est qu'un correctif de ±10 %**. *À inscrire noir sur blanc : qui
+> lit ce tableau comme un tarif kilométrique y verra des anomalies partout.*
+>
+> **② UNE INVERSION ASSUMÉE, À REGARDER QUAND MÊME.** Paris → **Pointe-à-Pitre** (6 800 km) coûte
+> **9,12 €/kg**, soit **17 % de moins** que Paris → **Dakar** (4 200 km, 10,92 €/kg) — 2 600 km de plus
+> pour moins cher le kilo. Défendable (offre GP abondante, franchises bagages généreuses, pas de
+> douane) ; **mais c'est l'anomalie que l'œil d'un Expéditeur verra en premier**, et elle n'est écrite
+> nulle part.
+>
+> **③ LE VRAI TROU : PRC-10 N'EXISTE PAS DANS LE CODE.** Zéro mention d'un tarif express dans le
+> moteur, dans les corridors, dans les dictionnaires. Ni l'**ancre comparative** (« Total 28 € — vs
+> ~85 € chez DHL »), ni surtout le **plafond de sécurité** (« la suggestion ne dépasse jamais un
+> pourcentage du tarif express équivalent »). *C'est exactement la forme de GAR-06 avant R41.10 : une
+> règle métier écrite depuis six mois, qui n'existe nulle part.* ⚠️ À ne pas confondre avec le
+> **poids volumétrique** de PRC-03, lui bien présent (minimums par taille S/M/L) : il vient de la
+> logique express, mais ce n'est pas PRC-10.
+>
+> **④ OÙ LE PLAFOND MANQUANT MORD, STRUCTURELLEMENT.** Le total Yamba croît **linéairement avec le
+> poids** quand un tarif express croît par paliers : le risque de dépassement se concentre donc sur
+> les **corridors courts et les colis lourds** — Paris → Madrid, 10 kg, **67,87 €**. Le chiffrer
+> demande de **vraies grilles** (DHL, Colissimo) sur trois corridors : *on ne pose pas un plafond
+> contre un tarif qu'on n'a pas mesuré.*
+>
+> **⑤ CE QUI EST VÉRIFIABLE SANS GRILLE EXTERNE, ET QUI SORT DÉJÀ DU CADRE.** Le module des corridors
+> écrit lui-même que, en domestique, *« la référence de l'Expéditeur est le colis postal (≈ 7–10 €
+> pour 2 kg) »*. Mesuré : Paris → Bordeaux, 2 kg = **10,41 €** — **au-dessus de sa propre référence
+> écrite**, sur le corridor le moins cher du produit. Et la décomposition dit pourquoi : transport
+> 7,41 € (plancher de **2,3 kg**, D81) + commission **3,00 €** (le plancher D16), soit **29 % du
+> total**. *Sur le corridor le plus court, c'est le plancher de commission qui fixe le prix, pas le
+> marché.*
+>
+> **PLAN, dans cet ordre.** ① Mesurer trois grilles express réelles (court / moyen / long) — c'est le
+> prérequis de tout le reste. ② Poser `pricing.expressCapPct` au catalogue (D62) et faire **refuser le
+> serveur** au-delà, comme pour toute limite. ③ L'ancre comparative **après** le plafond, jamais avant :
+> *afficher « vs 85 € chez DHL » sans garantir qu'on reste dessous, c'est inviter à la comparaison qu'on
+> va perdre.* ④ Écrire le tableau ci-dessus dans la doc de prix, pour que l'absence de proportionnalité
+> soit une **décision lisible** et non une surprise.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ audit | ➖ | ➖ | ➖ **zéro ligne de produit** | PR à venir | ✅ `moyens-de-paiement.spec.ts` (**8**) — la seule garde posée : *PayPal passe par Stripe, ou ne passe pas* | **quatre décisions à toi** : ① l'assureur (sans lui, GAR-01 révisée tient) · ② l'**envoyeur SMS** (seul prérequis de l'échelon 2) · ③ PayPal **activé au Dashboard ?** (à cocher en recette) · ④ les **trois grilles express** avant tout plafond PRC-10 |
 
 - **R41.10** 🟡 **GAR-06 — le plafond d'indemnisation n'existait nulle part. FAIT (D318, #678), sauf le versement.**
 

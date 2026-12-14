@@ -1913,3 +1913,46 @@ typecheck **11/11** · i18n miroir parfait · builds 2/2 · smoke 6/6.
 **Rien n'a été vu à l'écran.** La recette : un Voyageur avec des versements sur **deux mois
 différents** → la rangée propose « Tout · 2026 · juil. · mai », le total suit la période choisie, la
 mention « dont X ce mois-ci » disparaît, et un mois sans ligne **n'est pas proposé**.
+
+## 14/12/2026 (fin de nuit) — R41.9 : l'audit des quatre points sensibles
+
+**Le dernier point ⬜ du parcours de réservation**, rendu **sans une ligne de produit**. Quatre volets,
+mesurés avec le code réel.
+
+### Les quatre réponses
+
+| volet | réponse mesurée |
+|---|---|
+| **① assurance** | l'offre payante est retirée (R41.11) et GAR-01 révisée : Yamba protège **le paiement**, pas le contenu. **Le plafond GAR-06 est affiché au médiateur et appliqué nulle part** — `deal-mediation.service.ts`, seul endroit qui déplace de l'argent en litige, ne le lit pas ; et le plafond du niveau de base n'est **configuré nulle part** |
+| **② identité** | **deux barreaux sur quatre** : e-mail ✅, téléphone ❌ (*il faut un envoyeur SMS*), KYC Stripe ✅ (verrou à la prise en charge, D324), pièce d'identité ❌ différée. Côté Expéditeur : 3DS décidé. Substitut actuel : les plafonds du TrustScore. **Rien de bloquant pour le lancement** |
+| **③ tunnel** | **la question était dépassée par les faits : PayPal est DÉJÀ proposé**, par Stripe, ordonné sur le site et nommé dans les deux dictionnaires du téléphone. Aucune intégration directe. Klarna, lui, est nommé et absent |
+| **④ prix / distance** | tableau de **15 corridors** calculé avec le code : le €/kg pour 1 000 km **s'écrase d'un facteur 8**. **PRC-10 n'existe pas dans le code** — ni ancre, ni plafond express |
+
+### Ce que la session a appris, et c'est une erreur de méthode
+
+- **Un périmètre de grep est une hypothèse, pas une mesure — repayé le même jour.** Mon premier
+  balayage concluait « zéro PayPal dans le code produit » : il était tubé dans un `head -20` dont les
+  vingt lignes tombaient toutes dans un handoff. Réel : **94 occurrences**. *La conclusion tenait par
+  chance ; le raisonnement, non.* Trois réflexes : **compter avant de lire**, **restreindre le
+  périmètre** plutôt que filtrer après, et **ne jamais conclure une absence sur une sortie tronquée**.
+- **Distinguer une idée dérivée d'une règle absente est tout le travail** : le moteur mentionne le
+  *poids volumétrique* de l'express (PRC-03), ce qui n'est **pas** PRC-10. Conclure l'inverse aurait
+  fermé la question.
+- **Comparer à une hypothèse écrite DANS le dépôt** vaut mieux qu'à une donnée externe invérifiable :
+  `pricing-corridors.ts` dit « ≈ 7–10 € pour 2 kg » en domestique, et le code rend **10,41 €**.
+- **Dixième faux positif du mois**, deux fois dans le même fichier : la garde PayPal a d'abord
+  interdit le **mot** (rougissant sur les commentaires qui l'expliquent), puis cherché `/paypal`
+  (rougissant sur « Klarna/PayPal » en prose).
+
+### Chiffres — MESURÉS, sans cache
+
+`moyens-de-paiement.spec.ts` (**8**, nouveau) · deal-service **1 029 → 1 037 / 70 suites** · tous les
+autres projets **intouchés** · typecheck **11/11**. **Aucune ligne de produit, aucun contrat, aucun
+dictionnaire.**
+
+### Les quatre décisions renvoyées au propriétaire
+
+① contractualiser un **assureur** (sans lui, GAR-01 révisée tient et le dit) · ② un **envoyeur SMS**
+(seul prérequis de l'échelon « contact confirmé ») · ③ **PayPal est-il activé au Dashboard ?** (à
+cocher en recette, avec les clés) · ④ **trois grilles express réelles** avant tout plafond PRC-10 —
+*on ne pose pas un plafond contre un tarif qu'on n'a pas mesuré.*
