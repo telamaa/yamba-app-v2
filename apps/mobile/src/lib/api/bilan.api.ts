@@ -88,9 +88,12 @@ export type BilanDuVoyageur = {
   pendingCents: number;
   blockedCents: number;
   sentCents: number;
-  sentThisMonthCents: number;
+  /** D328 — `null` dès qu'une période est choisie : « ce mois » dans « juillet 2026 » ne veut rien dire. */
+  sentThisMonthCents: number | null;
   currencyCode: string;
   items: LigneDeVersement[];
+  /** R42 / D328 — les mois qui ont au moins une ligne, calculés sur la projection NON filtrée. */
+  availablePeriods: string[];
 };
 
 export type BilanDeLExpediteur = {
@@ -99,14 +102,24 @@ export type BilanDeLExpediteur = {
   refundedCents: number;
   currencyCode: string;
   items: LigneDePaiement[];
+  /** R42 / D328 — idem : le même paramètre borne les deux rôles. */
+  availablePeriods: string[];
 };
 
 export type Bilan = {
+  /** R42 / D328 — la période réellement appliquée, renvoyée par le serveur. */
+  period: string | null;
   carrier: BilanDuVoyageur;
   shipper: BilanDeLExpediteur;
   generatedAt: string;
 };
 
-export function lireMonBilan(): Promise<Bilan> {
-  return apiFetch<Bilan>('/me/wallet');
+/**
+ * R42 / D328 — `periode` vaut `YYYY` ou `YYYY-MM`, et le serveur REFUSE tout le
+ * reste : *une période illisible est un refus, pas un repli.* Vide ou absente,
+ * le paramètre n'est pas envoyé du tout.
+ */
+export function lireMonBilan(periode?: string | null): Promise<Bilan> {
+  const query = periode && periode.length > 0 ? `?period=${encodeURIComponent(periode)}` : '';
+  return apiFetch<Bilan>(`/me/wallet${query}`);
 }

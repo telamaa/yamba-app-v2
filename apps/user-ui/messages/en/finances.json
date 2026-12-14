@@ -5,6 +5,12 @@
     "payments": "Payments",
     "wallet": "Wallet"
   },
+  "period": {
+    "label": "Period",
+    "all": "All",
+    "none": "No movement in the chosen month or year. Pick another period to see the rest.",
+    "noneTitle": "Nothing in this period"
+  },
   "loading": "Loading your finances…",
   "error": "Your finances cannot be loaded right now.",
   "retry": "Retry",

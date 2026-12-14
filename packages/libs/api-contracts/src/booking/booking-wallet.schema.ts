@@ -19,6 +19,47 @@ const corridor = z.object({ originCity: z.string(), destinationCity: z.string() 
 
 /* ══ Voyageur — versements ════════════════════════════════════ */
 
+/* ══ D328 — LA PÉRIODE ════════════════════════════════════════ */
+
+/**
+ * **Un seul paramètre, deux granularités** : `2026-07` (un mois) ou `2026` (une
+ * année). Deux paramètres `month` et `year` pourraient se contredire — *deux
+ * paramètres qui peuvent se contredire finissent par le faire.*
+ *
+ * Le format est celui du PRÉFIXE d'une date ISO, et ce n'est pas un hasard :
+ * `item.date` étant un instant UTC en ISO, « être dans la période » est un
+ * `startsWith`. Zéro arithmétique de dates, donc zéro bug de fuseau.
+ */
+export const WALLET_PERIOD_PATTERN = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
+export const WalletPeriodSchema = z
+  .string()
+  .regex(WALLET_PERIOD_PATTERN)
+  .meta({ id: "WalletPeriod", description: "YYYY or YYYY-MM (UTC) — the prefix of an ISO date" });
+
+/**
+ * **Une période illisible est un REFUS, pas un repli.** L'ignorer afficherait un
+ * total pour une période que le membre n'a pas demandée, sur l'écran de
+ * l'argent.
+ */
+export const WalletQuerySchema = z
+  .object({ period: WalletPeriodSchema.optional() })
+  .meta({ id: "WalletQuery", description: "GET /me/wallet — optional period filter (D328)" });
+export type WalletQuery = z.infer<typeof WalletQuerySchema>;
+
+/**
+ * **Le sélecteur ne propose que des périodes qui contiennent quelque chose.**
+ * Calculées sur la projection NON filtrée : une liste vide devient impossible,
+ * et le piège « une liste vide se lit *tu n'as rien gagné* » disparaît. C'est
+ * A205 appliqué à un filtre — *une porte qui ne mène nulle part n'est pas une
+ * porte.*
+ */
+const periodeServie = {
+  availablePeriods: z.array(WalletPeriodSchema).meta({
+    description:
+      "Months (YYYY-MM) that contain at least one row, newest first, computed on the UNFILTERED projection (D328)",
+  }),
+};
+
 export const WALLET_PAYOUT_STATES = ["UPCOMING", "PENDING", "BLOCKED", "FROZEN", "SENT", "HELD", "REVERSED"] as const;
 export const WalletPayoutStateSchema = z.enum(WALLET_PAYOUT_STATES).meta({
   id: "WalletPayoutState",
@@ -85,9 +126,19 @@ export const CarrierWalletSchema = z
     pendingCents: z.number().int().meta({ description: "Σ PENDING + BLOCKED + FROZEN" }),
     blockedCents: z.number().int().meta({ description: "Σ BLOCKED — drives the 'finish your Stripe account' banner" }),
     sentCents: z.number().int().meta({ description: "Σ SENT, all time" }),
-    sentThisMonthCents: z.number().int().meta({ description: "Σ SENT with payoutSentAt in the current calendar month (UTC)" }),
+    /**
+     * **D328 — `null` dès qu'une période est choisie.** « Ce mois » à
+     * l'intérieur de « juillet 2026 » est soit redondant soit contradictoire :
+     * la carte disparaît plutôt que de dire deux choses. *Dire moins, jamais
+     * faux.*
+     */
+    sentThisMonthCents: z.number().int().nullable().meta({
+      description:
+        "Σ SENT with payoutSentAt in the current calendar month (UTC) — null when a period filter is applied (D328)",
+    }),
     currencyCode: z.string(),
     items: z.array(WalletPayoutItemSchema).meta({ description: "Most recent first" }),
+    ...periodeServie,
   })
   .meta({ id: "CarrierWallet" });
 export type CarrierWallet = z.infer<typeof CarrierWalletSchema>;
@@ -130,6 +181,7 @@ export const ShipperWalletSchema = z
     refundedCents: z.number().int().meta({ description: "Σ refunds actually returned (REFUNDED + PARTIALLY_REFUNDED)" }),
     currencyCode: z.string(),
     items: z.array(WalletPaymentItemSchema).meta({ description: "Most recent first" }),
+    ...periodeServie,
   })
   .meta({ id: "ShipperWallet" });
 export type ShipperWallet = z.infer<typeof ShipperWalletSchema>;
@@ -137,6 +189,13 @@ export type ShipperWallet = z.infer<typeof ShipperWalletSchema>;
 export const WalletResponseSchema = z
   .object({
     success: z.literal(true),
+    /**
+     * D328 — la période RÉELLEMENT appliquée, renvoyée au client. Il n'a pas à
+     * déduire de sa propre requête ce que le serveur a fait : *un front qui
+     * suppose ce que le serveur a compris finit par afficher un total pour une
+     * autre période que celle demandée.*
+     */
+    period: WalletPeriodSchema.nullable().meta({ description: "The period actually applied, echoed back — null = all time" }),
     carrier: CarrierWalletSchema,
     shipper: ShipperWalletSchema,
     generatedAt: z.iso.datetime(),

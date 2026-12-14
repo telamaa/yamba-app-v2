@@ -2129,6 +2129,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
+| **R42** filtrer ses gains | **Tableau de bord → Finances** (site) · **Bilan** (téléphone), avec des versements sur **deux mois différents** | une rangée **Tout · 2026 · juil. 2026 · mai 2026**. En choisissant **juil. 2026** : seules ses lignes, le total « envoyé » **devient celui de juillet**, et la mention « dont X ce mois-ci » **disparaît**. Un mois **sans ligne n'est pas proposé**. Et en changeant de période, les montants ne montrent **jamais** ceux de la précédente |
 | **R41.14 ⑥** la réputation avant de confirmer | **Mes envois → un envoi REMIS** (site : la carte « Tout s'est bien passé ? » · téléphone : sous le nom du Voyageur) | le **niveau** et les **trois faits** « 48 Deals terminés · ★ 4,9 sur 31 avis · 0 annulation tardive ». Puis le **cas qui compte** : un Voyageur **NEW à zéro deal** doit afficher le **même bloc**, « Nouveau Voyageur · Aucun Deal terminé · pas encore d'avis ». Et le bouton « Confirmer la réception » reste **en contour**, jamais plein |
 | **R41.14 ③** le calendrier de Stripe | **Compte de versement** (site : Tableau de bord → Versements · téléphone : Réglages → Compte de versement), avec un compte **ACTIF** · puis **tableau de bord Stripe Express** → changer le calendrier | un bloc sous la carte d'état : « Stripe envoie l'argent sur ton compte bancaire **tous les jours** » + les jours de battement. En passant à **hebdomadaire** puis à **manuel**, les deux fronts suivent — et `manuel` s'affiche en **avertissement**. Un compte non actif n'affiche **aucun** bloc |
 | **R41.14 ⑤** le délai de versement | **le réglage d'abord** : back-office → Paramètres → groupe « dispute » → **Fenêtre de vérification avant versement**, la passer de **4 à 9** · puis, côté Expéditeur, **Mes envois → un envoi REMIS** (site **et** téléphone) · côté Voyageur, **sa remise** et **Mes trajets** | **les deux côtés disent 9**, sans redéploiement. Et un envoi **déjà remis avant le changement** garde son échéance (non rétroactif). Vérifier aussi **Versements** (compte actif) : « dès la fin de la période de vérification — tout de suite s'il confirme avant », et **aucun nombre** sur l'écran de paiement du tunnel |
@@ -4896,23 +4897,27 @@ signaler · **migrations additives et réversibles uniquement**.
 > *Une maquette qui survit devient une référence :* c'est aujourd'hui la seule page du produit qui
 > prétend savoir ce qu'on a gagné ce mois-ci.
 >
-> ### LES QUESTIONS À TRANCHER AVANT DE CODER
+> ### LES QUATRE QUESTIONS, ET LE CODE EN AVAIT DÉJÀ RÉPONDU DEUX (mesuré le 14/12, D328)
 >
-> **① Où filtre-t-on — serveur ou client ?** La route ne pagine pas : un membre actif depuis deux ans
-> fait tout descendre à chaque ouverture. *Un filtre posé côté client sur un tout qu'on télécharge
-> entièrement résout l'affichage et aggrave la lecture.* Le filtre a donc sa place **dans la requête**.
+> **② Quelle DATE fait foi ? — DÉJÀ TRANCHÉE PAR LE PRODUIT.** `toPayoutItem` pose **déjà** une
+> `date` par ligne, **choisie selon l'ÉTAT** : `UPCOMING` → `payoutDueAt`, `SENT` → `payoutSentAt`,
+> `FROZEN` → `updatedAt`, `HELD` → `refundedAt ?? updatedAt`. Et `sentThisMonthCents` la filtre déjà
+> avec `sameMonthUtc`. Le filtre se pose donc sur **la date que le membre VOIT** — *un filtre qui
+> filtre sur une autre date est invérifiable par celui qui le lit.* **Aucune nouvelle décision de
+> date n'était à prendre.**
 >
-> **② Quelle DATE fait foi pour « juillet » ?** Candidates mesurées sur une réservation :
-> `requestedAt` (la demande), `deliveredAt` (la remise), `payoutDueAt` (l'échéance),
-> `payoutSentAt` (le transfert). **Ce ne sont pas les mêmes mois** — un deal remis le 30 juin est
-> versé début juillet. *Un filtre de gains qui ne dit pas quelle date il filtre produit deux totaux
-> différents pour la même question.*
+> **① Où filtre-t-on ? — ET MON ÉNONCÉ CI-DESSUS AVAIT TORT.** J'avais écrit « le filtre a sa place
+> dans la requête ». La date affichée étant **dérivée par état**, **aucun `where` Prisma ne peut
+> l'exprimer** : le filtre est appliqué **sur la projection**, côté serveur — pour que les deux
+> fronts et les totaux disent la même chose. Un pré-filtre en base est **refusé avec sa raison** : il
+> devrait énumérer toutes les dates qu'un état peut choisir, et *le jour où un état en choisit une de
+> plus, il perdrait des lignes en silence.* **La pagination reste une dette NOMMÉE.**
 >
-> **③ Les deux rôles.** « Mes gains » est Voyageur ; l'onglet Paiements est Expéditeur. Le filtre
-> doit valoir pour les deux, ou dire lequel.
+> **③ Les deux rôles** — le même paramètre borne les deux onglets, parce que c'est la même réponse.
 >
-> **④ Et le TOTAL de la période.** Filtrer sans totaliser répond à moitié : la question « combien en
-> juillet 2026 ? » attend un **nombre**, pas seulement une liste plus courte.
+> **④ Le total de la période** — les totaux existants **se resserrent** avec elle, et `sentCents`
+> borné à juillet **EST** la réponse. `sentThisMonthCents` devient **nul** dans une période choisie :
+> « ce mois » dans « juillet 2026 » est soit redondant soit contradictoire.
 >
 > ### AXES NON DEMANDÉS, À CHALLENGER AVEC L'UTILISATEUR
 >
@@ -4924,7 +4929,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **les quatre questions ci-dessus se tranchent avant la première ligne** |
+| 🔵 rangée qui défile | 🔵 idem | 🔵 rangée de chips | ✅ `period` au contrat, filtre sur la PROJECTION, refus d'une période illisible | PR à venir | ✅ `periode-de-portefeuille.spec.ts` (**30**) · `finances/periodes.spec.ts` (**29**) · `periodes-des-deux-fronts.spec.ts` (**19**, contre-essai) · `wallet.service.spec.ts` 10 → **18** · deal **1 029 / 69** · user-ui **1 634 / 100** · mobile **4 487 / 192** mesurés | **la recette humaine** : deux mois de versements → la rangée propose « Tout · 2026 · juil. · mai », le total SUIT la période, « dont X ce mois-ci » disparaît, et un mois creux n'est pas proposé · **dettes nommées** : la pagination, l'export CSV de la période, le récapitulatif annuel, et la maquette `/finances/preview` |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

@@ -38,6 +38,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useTheme } from '@/hooks/use-theme';
 import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api/client';
 import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
@@ -53,7 +54,14 @@ import {
 } from '@/lib/bilan';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { intlTagFor } from '@/lib/number-format';
+import {
+  TOUTES_LES_PERIODES,
+  estUneAnnee,
+  libelleDeLaPeriode,
+  periodesAProposer,
+} from '@/lib/finances/periodes'; // R42 / D328 — jumeau octet pour octet du site
 import { libelleDuCorridor } from '@/lib/ville-et-pays';
+import { rangeeQuiDefile } from '@/lib/gabarit-de-page'; // R42 / D328
 import { formatLongDate } from '@/lib/trip-format';
 
 export default function BilanScreen() {
@@ -74,11 +82,27 @@ export default function BilanScreen() {
   // `useLocale()` rend une chaîne ; `formatLongDate` veut la langue FERMÉE du
   // contrat (D-1 : la liste des langues n'a qu'un domicile). Le typage force à
   // le dire ici plutôt qu'à l'accepter partout.
+  const theme = useTheme();
   const locale = useLocale() as SupportedLocale;
   const tag = intlTagFor(locale);
 
   const [bilan, setBilan] = useState<Bilan | null>(null);
   const [role, setRole] = useState<RoleDuBilan>('voyageur');
+  /**
+   * **R42 / D328 — la période.** Le serveur borne les lignes ET les totaux :
+   * `sentCents` borné à juillet EST la réponse à « combien j'ai gagné en
+   * juillet ». Le natif ne recalcule rien, comme pour tout le reste de cet écran
+   * (décision 2A d'A83).
+   */
+  const [periode, setPeriode] = useState<string>(TOUTES_LES_PERIODES);
+  /**
+   * **Les pastilles sont une NAVIGATION, les totaux sont la RÉPONSE.** La rangée
+   * est donc MÉMORISÉE — elle ne disparaît pas pendant le chargement — là où les
+   * montants ne s'affichent jamais tant que la nouvelle période n'est pas
+   * revenue. *Garder l'ancienne réponse sous la nouvelle étiquette serait
+   * exactement le mensonge qu'on cherche à éviter, et c'est l'écran de l'argent.*
+   */
+  const [moisConnus, setMoisConnus] = useState<string[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<{ message: string; correlationId: string | null } | null>(
     null
@@ -93,8 +117,16 @@ export default function BilanScreen() {
     useCallback(() => {
       setChargement(true);
       setErreur(null);
-      lireMonBilan()
-        .then(setBilan)
+      lireMonBilan(periode)
+        .then((recu) => {
+          setBilan(recu);
+          // Les périodes viennent de la projection NON filtrée : la liste ne se
+          // referme pas derrière la période choisie.
+          const servis = recu.carrier.availablePeriods ?? [];
+          const autres = recu.shipper.availablePeriods ?? [];
+          const union = [...new Set([...servis, ...autres])];
+          if (union.length > 0) setMoisConnus(union);
+        })
         .catch((e) =>
           setErreur({
             message: e instanceof ApiError ? e.message : t('erreur.corps'),
@@ -102,7 +134,7 @@ export default function BilanScreen() {
           })
         )
         .finally(() => setChargement(false));
-    }, [t])
+    }, [t, periode])
   );
 
   /**
@@ -126,6 +158,7 @@ export default function BilanScreen() {
   );
 
   const roleCourant = bilan === null ? null : role === 'voyageur' ? bilan.carrier : bilan.shipper;
+  const periodes = periodesAProposer(moisConnus);
 
   return (
     <ThemedView style={styles.ecran}>
@@ -147,6 +180,47 @@ export default function BilanScreen() {
             nomAccessible={t('roleAccessible')}
             formaterLeCompte={(libelle, compte) => t('compte', { libelle, count: compte })}
           />
+
+          {/* R42 / D328 — le sélecteur de période. Une rangée qui défile plutôt
+              qu'un `SegmentedControl` : celui-ci est fait pour deux ou trois
+              segments connus d'avance, pas pour une liste de mois qui grandit.
+              *Copier le widget de l'autre front est la mauvaise façon d'obtenir
+              la parité* (D101) — ici c'est la CONDITION et les MOTS qui sont
+              identiques, pas la forme. Elle n'apparaît qu'au-delà d'un choix :
+              *une porte qui ne mène qu'à l'endroit où l'on est déjà n'est pas une
+              porte* (A205). */}
+          {periodes.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.rangeeDePeriodes}
+              contentContainerStyle={styles.contenuDesPeriodes}
+              accessibilityRole="tablist"
+              accessibilityLabel={t('periode.label')}>
+              {periodes.map((p) => {
+                const actif = p === periode;
+                return (
+                  <Pressable
+                    key={p || 'tout'}
+                    onPress={() => setPeriode(p)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: actif }}
+                    style={[
+                      styles.pastilleDePeriode,
+                      {
+                        backgroundColor: actif ? theme.text : theme.backgroundElement,
+                      },
+                    ]}>
+                    <ThemedText
+                      type={estUneAnnee(p) ? 'smallBold' : 'small'}
+                      style={{ color: actif ? theme.background : theme.textSecondary }}>
+                      {libelleDeLaPeriode(p, tag, t('periode.all'))}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
 
           {chargement && bilan === null ? (
             <ActivityIndicator color={Brand.mango} style={styles.attente} />
@@ -223,10 +297,26 @@ export default function BilanScreen() {
               ) : null}
 
               {/* ── Les lignes ──────────────────────────────────────────── */}
+              {/* R42 / D328 — « rien du tout » et « rien CE mois-là » ne sont pas
+                  le même vide : une liste vide se lit « tu n'as rien gagné ». Le
+                  sélecteur ne propose que des mois qui ont une ligne, donc le cas
+                  est rare — *mais un cas rare non traité est un cas traité par
+                  hasard.* */}
               {roleCourant.items.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
-                  {t(TEXTES_DU_ROLE[role].aucuneLigne)}
-                </ThemedText>
+                periode === TOUTES_LES_PERIODES ? (
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
+                    {t(TEXTES_DU_ROLE[role].aucuneLigne)}
+                  </ThemedText>
+                ) : (
+                  <View style={styles.bloc}>
+                    <ThemedText type="smallBold" style={styles.centre}>
+                      {t('periode.noneTitle')}
+                    </ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.centre}>
+                      {t('periode.none')}
+                    </ThemedText>
+                  </View>
+                )
               ) : (
                 <BlocDeReglages titre={t(TEXTES_DU_ROLE[role].lignesTitre)}>
                   {roleCourant.items.map((ligne) => (
@@ -268,6 +358,9 @@ export default function BilanScreen() {
   );
 }
 
+/** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */
+const RANGEE = rangeeQuiDefile();
+
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
@@ -283,6 +376,18 @@ const styles = StyleSheet.create({
    */
   contenu: { ...ContenuDePagePoussee },
   attente: { marginTop: Spacing.six },
+  // R42 / D328 — la rangée de périodes : elle DÉFILE, parce que la liste des
+  // mois grandit. Le gabarit vient du dépôt (`rangeeQuiDefile`), pas d'une
+  // marge inventée ici.
+  rangeeDePeriodes: { ...RANGEE.conteneur, flexGrow: 0, marginBottom: Spacing.three },
+  contenuDesPeriodes: { ...RANGEE.contenu, gap: Spacing.two, alignItems: 'center' },
+  pastilleDePeriode: {
+    borderRadius: 999,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
   bloc: { padding: Spacing.four, gap: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
   centre: { textAlign: 'center' },

@@ -52836,3 +52836,118 @@ builds des deux fronts OK · smoke **6/6**.
 > « Cannot log after tests are done » — Nx l'a lui-même étiqueté **flaky**. Rejoué **trois fois**
 > isolément : 25/25 à chaque fois, et **aucun fichier de ce parcours n'est touché par la branche**.
 > *Un échec qu'on explique se nomme ; un échec qu'on n'explique pas se nomme aussi.*
+
+# R42 / D328 — Filtrer ses gains par mois et par année (PR à venir)
+
+## La demande, et les deux questions auxquelles le code avait déjà répondu
+
+*« Dans la page finance, penser aux filtres par mois, année — cas concret : l'user doit être capable
+de filtrer ses gains en Juillet 2026 »* (14/12/2026).
+
+L'entrée de backlog posait quatre questions. La mesure en a réglé deux, et **corrigé une troisième,
+qui était la mienne** :
+
+**② Quelle DATE fait foi ? — déjà tranchée par le produit.** `toPayoutItem` pose **déjà** une `date`
+par ligne, **choisie selon l'état** : `UPCOMING` → `payoutDueAt`, `SENT` → `payoutSentAt`,
+`FROZEN` → `updatedAt`, `HELD` → `refundedAt ?? updatedAt`. Et `sentThisMonthCents` la filtrait déjà
+avec `sameMonthUtc` depuis A83. Le filtre se pose donc sur **la date que le membre VOIT** — *un
+filtre qui filtre sur une autre date est invérifiable par celui qui le lit* : il compte des lignes
+qu'on ne voit pas, ou en oublie qu'on voit.
+
+**① Où filtre-t-on ? — et mon propre énoncé avait tort.** J'avais écrit « le filtre a sa place dans
+la requête ». La date affichée étant **dérivée par état**, **aucun `where` Prisma ne peut
+l'exprimer** : le filtre est appliqué **sur la projection**, côté serveur (pour que les deux fronts
+et les totaux disent la même chose). Un pré-filtre en base est **refusé avec sa raison** — il devrait
+énumérer toutes les dates qu'un état peut choisir, et *le jour où un état en choisit une de plus, il
+perdrait des lignes en silence.* **La pagination reste une dette nommée**, et une fiche épingle
+l'absence de `where` sur une date pour que le prochain lise d'abord cette raison.
+
+## Un préfixe, pas deux bornes
+
+`item.date` est un instant **UTC en ISO**. « Être dans juillet 2026 » est donc exactement
+`startsWith("2026-07-")`. **Zéro `new Date`, zéro arithmétique de mois, zéro bug de fuseau** — et une
+fiche vérifie que le module ne construit aucune `Date`. Le tiret final est la garde : sans lui,
+`2026` ramasserait une année `20261`. *Une garde qui tient parce que le format l'interdit s'écroule
+le jour où le format change.*
+
+**Un seul paramètre, deux granularités** : `period=2026-07` ou `period=2026`. Deux paramètres
+`month` et `year` pourraient se contredire — *deux paramètres qui peuvent se contredire finissent par
+le faire.*
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| **contrat** | `WalletPeriodSchema` + `WalletQuerySchema` (refus au contrat), `availablePeriods` sur les deux rôles, `period` renvoyé dans la réponse, `sentThisMonthCents` devenu **nullable** |
+| **règle pure** | `periode-de-portefeuille.ts` — `dansLaPeriode`, `periodesDisponibles`, `bornerALaPeriode`, `moisDeLaLigne` |
+| **service** | les deux `build*Wallet` bornent leurs lignes **et leurs totaux** |
+| **route** | `WalletQuerySchema.safeParse` → 400 `INVALID_WALLET_PERIOD` |
+| **site** | une rangée de chips (celle des onglets, réutilisée), les cartes bornées, `useWallet({ period })` |
+| **téléphone** | une **rangée qui défile** de pastilles, `lireMonBilan(periode)`, relecture au changement |
+
+## Les quatre gardes qui tiennent le lot
+
+**① Les totaux se resserrent, et c'est tout l'objet d'un filtre.** `sentCents` borné à juillet **EST**
+la réponse à « combien j'ai gagné en juillet 2026 ». Le front ne somme rien — décision 2A d'A83, et
+une fiche interdit tout `reduce` sur les lignes dans les deux écrans : *un filtre est exactement
+l'endroit où la tentation d'additionner revient.*
+
+**② `sentThisMonthCents` devient `null` dans une période choisie.** « Ce mois » à l'intérieur de
+« juillet 2026 » est soit redondant soit contradictoire : la carte disparaît plutôt que de dire deux
+choses. *Dire moins, jamais faux.*
+
+**③ Le sélecteur ne propose que des périodes qui contiennent quelque chose.** `availablePeriods` est
+calculé sur la projection **non filtrée** — sinon la liste se refermerait derrière la période
+choisie, *une porte qui se referme derrière soi*. Une liste vide devient **impossible**, ce qui
+supprime le piège nommé dans la demande : *une liste vide se lit « tu n'as rien gagné »*. Les **années
+sont déduites** d'un mois (son préfixe) : *on sert la granularité la plus fine, jamais les deux.*
+
+**④ Les chips sont une NAVIGATION, les totaux sont la RÉPONSE.** La rangée est **mémorisée** (elle ne
+disparaît pas pendant le chargement) ; les totaux, eux, n'affichent **jamais** l'ancienne période —
+la période fait partie de la **clé de cache** côté site, et le natif relit au changement. *Garder
+l'ancienne réponse sous la nouvelle étiquette serait exactement le mensonge qu'on cherche à éviter, et
+c'est l'écran de l'argent.*
+
+Et **« rien du tout » et « rien CE mois-là » ne sont pas le même vide** : proposer « deviens
+Voyageur » à un Voyageur qui a filtré un mois creux serait répondre à côté. Le cas est rare par
+construction — *mais un cas rare non traité est un cas traité par hasard.*
+
+## La parité se mesure sur la condition et les mots, pas sur la forme
+
+Le site aligne des chips, le téléphone fait **défiler une rangée de pastilles** : un
+`SegmentedControl` est fait pour deux ou trois segments connus d'avance, pas pour une liste de mois
+qui grandit. *Copier le widget de l'autre front est la mauvaise façon d'obtenir la parité* (D101). Ce
+qui est identique est gardé par une fiche : le module (**octet pour octet**, sixième fichier pur
+dupliqué du dépôt), la condition d'affichage, les phrases des quatre dictionnaires, et l'interdiction
+de recalculer.
+
+## Le tri des contrats, payé la veille, encaissé aujourd'hui
+
+Le lot précédent a fait **trier** `components.schemas` par le générateur. Résultat mesuré ici :
+**56 insertions / 6 suppressions** dans les cinq `openapi.json` (414 → **416** schémas — `WalletPeriod`
+et `WalletQuery`) là où la veille un seul champ en coûtait **15 211**. *Un artefact généré doit être
+stable sous tout ce qui ne change pas son sens.*
+
+## Chiffres
+
+`periode-de-portefeuille.spec.ts` (**30**, nouveau) · `wallet.service.spec.ts` 10 → **18** ·
+`finances/periodes.spec.ts` (**29**, nouveau) · `periodes-des-deux-fronts.spec.ts` (**19**, nouveau,
+contre-essai joué) · deal-service **992 → 1 029 / 69 suites** · user-ui **1 605 → 1 634 / 100** ·
+mobile **4 467 → 4 487 / 192** · auth **976**, trip **657**, message **157**, notification **137**,
+api-gateway **76** **inchangés**. Typecheck **11/11** · i18n miroir parfait · 5 `openapi.json`
+régénérés · builds des deux fronts OK · smoke **6/6**.
+
+> **Le recensement des textes a rougi, et il avait raison** : `periode.noneTitle` était servi au
+> téléphone et lu **nulle part** — l'état vide natif n'avait qu'une ligne. Corrigé en LUI DONNANT son
+> titre (les deux fronts disent maintenant les deux mêmes phrases), pas en retirant la clé : la
+> retirer aurait fait rougir la fiche de parité. *Deux fiches qui se répondent valent mieux qu'une
+> exception.*
+
+> **Neuvième faux positif du mois** : la garde « l'écran ne recalcule pas de date » interdisait
+> `toLocaleDateString` dans tout le fichier et rougissait sur le formatage des dates de l'**étape
+> bancaire**, qui n'a rien à voir. *Quand une fiche a tort, on change sa NATURE* (D110) : elle vise
+> désormais les **noms de mois en dur**, qui sont le vrai mode de défaillance.
+
+> **Le flake de `regenerateCode` est réapparu une fois** en `run-many --all`, puis **deux rejeux
+> complets de deal-service donnent 1 029/1 029**. Mêmes conclusions qu'hier : parallélisme, pas la
+> branche.

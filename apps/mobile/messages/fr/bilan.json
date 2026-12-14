@@ -2,6 +2,12 @@
   "titre": "Bilan",
   "retour": "Réglages",
   "roleAccessible": "Rôle du bilan",
+  "periode": {
+    "label": "Période",
+    "all": "Tout",
+    "noneTitle": "Rien sur cette période",
+    "none": "Aucun mouvement sur le mois ou l'année choisis. Change de période pour voir le reste."
+  },
   "compte": "{libelle} ({count})",
   "erreur": {
     "corps": "Impossible de charger ton bilan. Vérifie ta connexion et réessaie."

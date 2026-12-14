@@ -5,6 +5,12 @@
     "payments": "Paiements",
     "wallet": "Portefeuille"
   },
+  "period": {
+    "label": "Période",
+    "all": "Tout",
+    "none": "Aucun mouvement sur le mois ou l'année choisis. Change de période pour voir le reste.",
+    "noneTitle": "Rien sur cette période"
+  },
   "loading": "Chargement de tes finances…",
   "error": "Impossible de charger tes finances pour le moment.",
   "retry": "Réessayer",
