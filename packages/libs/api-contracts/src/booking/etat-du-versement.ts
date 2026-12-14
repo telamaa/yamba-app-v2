@@ -1,0 +1,176 @@
+/**
+ * etat-du-versement.ts — OÙ EST L'ARGENT, de bout en bout (R41.13 ③).
+ * ===================================================================
+ * **Pur, zéro import d'infrastructure.**
+ *
+ * ── LE DÉFAUT QUE CE MODULE CORRIGE ────────────────────────────────────────
+ * `payoutStatus` vaut `PENDING · SENT · FAILED · FROZEN · REVERSED`, et **`SENT`
+ * veut dire « le transfert est parti », pas « l'argent est à la banque »** :
+ *
+ * ```
+ * carte → [capture] → solde YAMBA → [transfer] → solde VOYAGEUR → [payout] → banque
+ *                      4 jours       payoutStatus = SENT          SENT S'ARRÊTE ICI
+ * ```
+ *
+ * La question de l'utilisateur — *« savoir où se trouve l'argent : bloqué chez
+ * Yamba, en cours de versement, versé »* — porte sur **trois endroits**, et un
+ * seul statut y répondait.
+ *
+ * ── LA SUBTILITÉ QUI COMMANDE LE MODÈLE, ET ELLE EST MESURÉE ───────────────
+ * **Le virement bancaire n'est pas par réservation.** Stripe **agrège** : un
+ * seul virement vers la banque couvre plusieurs transferts. Poser un statut
+ * bancaire sur le `Booking` serait donc **faux** — on écrirait N fois le même
+ * fait, et deux copies du même fait divergent.
+ *
+ * > *Le transfert appartient à la réservation. Le virement bancaire appartient
+ * > au Voyageur.*
+ *
+ * D'où **deux axes** et **un libellé dérivé** :
+ *   · **axe A**, par réservation : `payoutStatus` — où en est CE transfert ;
+ *   · **axe B**, par Voyageur : son compte peut-il être viré, et quand l'a-t-il
+ *     été — porté par `CarrierPage` ;
+ *   · le **libellé** est calculé des deux, et c'est LUI qu'on affiche. Jamais
+ *     les deux statuts bruts : *deux statuts côte à côte font deviner leur
+ *     composition au lecteur.*
+ *
+ * ── LE PIÈGE QUI COÛTERAIT DEUX FOIS ───────────────────────────────────────
+ * Quand la banque rejette, **l'argent n'est pas perdu : il revient sur le solde
+ * Stripe du Voyageur**. `payoutStatus` ne doit donc **surtout pas** passer à
+ * `FAILED` — le transfert, lui, a réussi. *Confondre les deux ferait croire à
+ * Yamba qu'elle doit re-transférer, et elle paierait deux fois.* Le rejet vit
+ * sur l'axe B, et ce module le garde séparé par construction.
+ *
+ * ── POURQUOI UN LIBELLÉ EN CLÉ, ET PAS UNE PHRASE ──────────────────────────
+ * La fonction rend une **clé i18n** et les données dont la phrase a besoin.
+ * Doctrine du dépôt : *une règle ne rend que des CODES* (D44) — c'est ce qui la
+ * rend testable sans dictionnaire, et traduisible sans la toucher.
+ */
+
+/** Axe A — l'état du TRANSFERT, par réservation. */
+export type EtatDuTransfert = "PENDING" | "SENT" | "FAILED" | "FROZEN" | "REVERSED" | null;
+
+/** Axe B — ce qui empêche le virement bancaire, par Voyageur. */
+export type BlocageBancaire =
+  | "AWAITING_BANK_ACCOUNT"
+  | "BANK_VERIFICATION"
+  | "BANK_REJECTED"
+  | "REQUIREMENTS_DUE"
+  | "ACCOUNT_RESTRICTED"
+  | null;
+
+/** L'issue du dernier virement bancaire connu, par Voyageur. */
+export type DernierVirementBancaire = "PAID" | "FAILED" | null;
+
+export type SignauxDeVersement = {
+  /** Axe A. */
+  transfert: EtatDuTransfert;
+  /** Axe B — `null` = rien ne bloque. */
+  blocage: BlocageBancaire;
+  /** Axe B — ce que Stripe a dit du dernier virement vers la banque. */
+  dernierVirement?: DernierVirementBancaire;
+  /** Fin de la fenêtre de vérification, quand elle est connue (ISO ou Date). */
+  echeance?: string | Date | null;
+};
+
+/**
+ * Les clés de libellé, **fermées**. Un ensemble fermé est ce qui permet à une
+ * fiche d'exiger que les deux fronts les traduisent TOUTES — l'angle mort de
+ * D83 (une clé calculée que ni `tsc` ni le contrôle i18n ne voient).
+ */
+export const CLES_DE_VERSEMENT = [
+  "awaitingHandover",
+  "scheduled",
+  "onItsWay",
+  "arrived",
+  "blockedBankVerification",
+  "blockedBankRejected",
+  "blockedNoBankAccount",
+  "blockedRequirements",
+  "blockedAccountRestricted",
+  "frozenDispute",
+  "reversedAdmin",
+  "unknown",
+] as const;
+
+export type CleDeVersement = (typeof CLES_DE_VERSEMENT)[number];
+
+export type LibelleDeVersement = {
+  cle: CleDeVersement;
+  /** `true` quand l'argent a quitté Yamba — l'attente n'est plus de son fait. */
+  partiDeChezYamba: boolean;
+  /** `true` quand quelque chose attend un geste du Voyageur. */
+  demandeUnGeste: boolean;
+  /** Reprise de l'échéance, seulement quand le libellé l'utilise. */
+  echeance: string | null;
+};
+
+const iso = (v: string | Date | null | undefined): string | null => {
+  if (!v) return null;
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString();
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
+/**
+ * **LE LIBELLÉ, DÉRIVÉ DES DEUX AXES.**
+ *
+ * L'ordre des cas porte la hiérarchie des explications, comme l'ordre des refus
+ * de `computeIndemnityCeiling` (D318) : d'abord ce qui FIGE le dossier (litige,
+ * renversement), ensuite ce qui BLOQUE une fois l'argent parti, enfin le cours
+ * normal. *Un litige en cours prime sur un compte bancaire incomplet : le
+ * second n'a aucune importance tant que le premier n'est pas tranché.*
+ */
+export function libelleDuVersement(signaux: SignauxDeVersement): LibelleDeVersement {
+  const echeance = iso(signaux.echeance);
+  const base = { partiDeChezYamba: false, demandeUnGeste: false, echeance: null as string | null };
+
+  // ① Ce qui fige le dossier, et qui n'a rien à voir avec la banque.
+  if (signaux.transfert === "FROZEN") return { ...base, cle: "frozenDispute" };
+  if (signaux.transfert === "REVERSED") return { ...base, cle: "reversedAdmin" };
+
+  // ② L'argent n'a pas encore quitté Yamba.
+  if (signaux.transfert === "PENDING" || signaux.transfert === null) {
+    return echeance
+      ? { ...base, cle: "scheduled", echeance }
+      : { ...base, cle: "awaitingHandover" };
+  }
+
+  // ③ `FAILED` est l'échec du TRANSFERT, pas du virement bancaire : l'argent est
+  //    encore chez Yamba, et c'est le compte du Voyageur qui n'est pas prêt.
+  if (signaux.transfert === "FAILED") {
+    switch (signaux.blocage) {
+      case "AWAITING_BANK_ACCOUNT":
+        return { ...base, cle: "blockedNoBankAccount", demandeUnGeste: true };
+      case "REQUIREMENTS_DUE":
+        return { ...base, cle: "blockedRequirements", demandeUnGeste: true };
+      case "ACCOUNT_RESTRICTED":
+        return { ...base, cle: "blockedAccountRestricted", demandeUnGeste: true };
+      default:
+        return { ...base, cle: "blockedNoBankAccount", demandeUnGeste: true };
+    }
+  }
+
+  // ④ `SENT` : le transfert a réussi. À partir d'ici, l'argent a QUITTÉ Yamba —
+  //    et c'est l'axe B qui dit ce qu'il devient.
+  const parti = { ...base, partiDeChezYamba: true };
+  switch (signaux.blocage) {
+    case "BANK_VERIFICATION":
+      return { ...parti, cle: "blockedBankVerification" };
+    case "BANK_REJECTED":
+      return { ...parti, cle: "blockedBankRejected", demandeUnGeste: true };
+    case "AWAITING_BANK_ACCOUNT":
+      return { ...parti, cle: "blockedNoBankAccount", demandeUnGeste: true };
+    case "REQUIREMENTS_DUE":
+      return { ...parti, cle: "blockedRequirements", demandeUnGeste: true };
+    case "ACCOUNT_RESTRICTED":
+      return { ...parti, cle: "blockedAccountRestricted", demandeUnGeste: true };
+    default:
+      break;
+  }
+  // Rien ne bloque : reste à savoir si la banque a confirmé.
+  if (signaux.dernierVirement === "PAID") return { ...parti, cle: "arrived" };
+  if (signaux.dernierVirement === "FAILED") {
+    return { ...parti, cle: "blockedBankRejected", demandeUnGeste: true };
+  }
+  return { ...parti, cle: "onItsWay" };
+}

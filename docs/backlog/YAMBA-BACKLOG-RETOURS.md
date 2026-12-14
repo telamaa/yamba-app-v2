@@ -4094,7 +4094,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② la clé de déduplication : FAIT** (#683) · **⑤ les clés sur `capture` et `cancel` : FAIT** · **⑥ le balayage : FAIT**, avec `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé côté fournisseur (A164) — voir la correction ci-dessus · ① la table générique `ProcessedStripeEvent` · ③ `payout.paid` écouté + axe B par Voyageur |
+| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② FAIT** (#683) · **⑤ FAIT** (#687) · **⑥ FAIT** (#687), `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé fournisseur (A164) · **③ FAIT** : `payout.paid` écouté, axe B écrit, libellé dérivé — ⚠️ **rien ne le LIT encore** (l'exposition dans les DTO et l'affichage restent à faire ; *écouter devait commencer avant d'afficher, un événement non écouté est perdu pour toujours*) · reste **① la table `ProcessedStripeEvent`** |
 
 - **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 

@@ -61,6 +61,46 @@ function verifyWithAnySecret(rawBody: Buffer, signature: string, secrets: string
   return null;
 }
 
+/**
+ * **R41.13 ③ — AXE B : l'issue du dernier virement BANCAIRE, par Voyageur.**
+ *
+ * Stripe **agrège** les virements vers la banque : un seul couvre plusieurs
+ * transferts. Ces champs vivent donc sur le `CarrierPage`, jamais sur une
+ * réservation — *le transfert appartient à la réservation, le virement bancaire
+ * appartient au Voyageur*, et l'écrire N fois serait écrire N fois le même fait.
+ *
+ * Un succès **efface** le blocage bancaire ; un échec le pose. Et dans les deux
+ * cas **`payoutStatus` n'est pas touché** : le transfert a réussi, l'argent est
+ * simplement revenu sur le solde du Voyageur.
+ */
+async function marquerVirementBancaire(
+  stripeAccountId: string,
+  issue: "PAID" | "FAILED",
+  arrivalAt: Date | null
+): Promise<boolean> {
+  const page = await prisma.carrierPage.findFirst({
+    where: { stripeAccountId },
+    select: { userId: true, payoutsBlockedReason: true },
+  });
+  if (!page) return false;
+  await prisma.carrierPage.update({
+    where: { userId: page.userId },
+    data: {
+      lastBankPayoutStatus: issue,
+      lastBankPayoutAt: arrivalAt ?? new Date(),
+      // Un virement qui ARRIVE lève le rejet précédent ; il ne touche à aucun
+      // autre blocage (dossier incomplet, compte restreint) qui, lui, subsiste.
+      payoutsBlockedReason:
+        issue === "PAID"
+          ? page.payoutsBlockedReason === "BANK_REJECTED"
+            ? null
+            : page.payoutsBlockedReason
+          : "BANK_REJECTED",
+    },
+  });
+  return true;
+}
+
 export function makeStripeWebhookHandler(service: DealLifecycleService, logger: Logger, settlement?: DealSettlementService) {
   return async (req: Request, res: Response): Promise<void> => {
     const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET]
@@ -136,8 +176,22 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
         logger.warn({ eventId: event.id, transferId: event.objectId, marked }, "Stripe webhook: transfer.reversed processed");
       } else if (event.type === "payout.failed" && event.account) {
         // Compte connecté : la banque du Voyageur a refusé le virement — on le prévient (RIB).
+        // R41.13 ③ — ET on l'ÉCRIT sur l'axe B. ⚠️ Jamais sur `payoutStatus` : le
+        // transfert, lui, a RÉUSSI, et l'argent est revenu sur le solde Stripe du
+        // Voyageur. *Confondre les deux ferait croire qu'il faut re-transférer.*
+        const marque = await marquerVirementBancaire(event.account, "FAILED", event.payout?.arrivalAt ?? null);
         const notified = await notifyCarrierPayoutFailed(event.account, event.id);
-        logger.warn({ eventId: event.id, account: event.account, notified }, "Stripe webhook: payout.failed processed");
+        logger.warn({ eventId: event.id, account: event.account, notified, marque }, "Stripe webhook: payout.failed processed");
+      } else if (event.type === "payout.paid" && event.account) {
+        /**
+         * **R41.13 ③ — LE TROU QUE LA DEMANDE VISAIT.** Yamba écoutait
+         * `payout.failed` et PAS `payout.paid` : elle apprenait qu'un virement
+         * bancaire avait échoué, **jamais qu'il avait réussi**. `payoutStatus`
+         * restait donc `SENT` à vie, et « bloqué chez Yamba / en cours de
+         * versement / versé » — trois endroits — n'avait qu'un seul statut.
+         */
+        const marque = await marquerVirementBancaire(event.account, "PAID", event.payout?.arrivalAt ?? null);
+        logger.info({ eventId: event.id, account: event.account, marque }, "Stripe webhook: payout.paid processed");
       }
       res.json({ received: true });
     } catch (err) {
