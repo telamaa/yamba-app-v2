@@ -6,11 +6,42 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (65)** — **tout est fusionné jusqu'à #708** (`764f771c`,
-D248 → **D327**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 14/12/2026 (66)** — **tout est fusionné jusqu'à #710** (`c63a6ae8`,
+D248 → **D328**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ #710 — R42 / D328 : FILTRER SES GAINS PAR MOIS ET PAR ANNÉE
+>
+> **Demandée et livrée le même jour.** Et la mesure a répondu à deux des quatre questions que
+> l'entrée posait — **en corrigeant la mienne**.
+>
+> **La date qui fait foi était déjà choisie par le produit** : `toPayoutItem` pose une `date` par
+> ligne, **selon l'état** (`UPCOMING` → `payoutDueAt`, `SENT` → `payoutSentAt`, `FROZEN` →
+> `updatedAt`), et `sentThisMonthCents` la filtrait déjà depuis A83. Le filtre se pose donc sur **la
+> date que le membre VOIT** — *un filtre qui filtre sur une autre date est invérifiable par celui qui
+> le lit.* Corollaire que j'avais écrit à l'envers : une donnée **dérivée par état** ne peut pas
+> devenir un `where` Prisma, donc le filtre vit sur la **projection**. **La pagination reste une
+> dette nommée**, et le pré-filtre en base est **refusé avec sa raison**.
+>
+> **Un préfixe, pas deux bornes** : `startsWith("2026-07-")` sur un ISO UTC — zéro `new Date`, zéro
+> bug de fuseau, et une fiche le vérifie.
+>
+> **Quatre gardes** : les totaux se resserrent (et le front n'additionne rien) · `sentThisMonthCents`
+> devient **nul** dans une période · le sélecteur ne propose que des périodes **non vides**, calculées
+> AVANT le filtre, *sinon la liste se referme derrière soi* · et la période entre dans la **clé de
+> cache**, parce que *garder l'ancienne réponse sous la nouvelle étiquette* serait un total de juin
+> sous le mot « juillet », sur l'écran de l'argent.
+>
+> `periode-de-portefeuille.spec.ts` (**30**) · `finances/periodes.spec.ts` (**29**) ·
+> `periodes-des-deux-fronts.spec.ts` (**19**) · deal **1 029 / 69** · user-ui **1 634 / 100** ·
+> mobile **4 487 / 192**.
+>
+> ### ✅ LE TRI DES CONTRATS, POSÉ LA VEILLE, EST ENCAISSÉ
+>
+> Deux schémas ajoutés = **56 insertions / 6 suppressions** dans les cinq `openapi.json`, là où un
+> seul champ en coûtait **15 211** la veille.
 
 > ### ▶︎ #708 — R41.14 ④ ÉCARTÉ, R41.14 ⑥ / D327 LIVRÉ
 >
@@ -203,7 +234,7 @@ n'est jamais ancêtre de `dev`*).
 > | | |
 > |---|---|
 > | **Écrans** (demandent un œil) | **plus rien de bloqué** — R41.8 ②③, R41.4, R41.5 et l'affichage de R41.13 ③ sont **livrés** (#697, #698, #701, #700, #702), tous 🔵 **jamais vus à l'écran** |
-> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) · **R42** (filtres par mois / année sur les gains — *quatre questions à trancher avant la première ligne*) |
+> | **Backend** | **R41.12 ②** (`card_payments` retiré — *demande un test Stripe réel*) · **R41.16** (téléphone vérifié, signal d'identité TrustScore) · **R42 suites proposées** (pagination de `/me/wallet`, export CSV de la période, récapitulatif annuel — *proposés, non décidés*) |
 > | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
 > | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
 >
