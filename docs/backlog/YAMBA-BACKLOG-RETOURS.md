@@ -4439,6 +4439,66 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🔵 5 textes d'envoi + publication | 🔵 idem | 🔵 6 textes, dont les 2 pages d'argent | ✅ `payoutDelayDays` servi à la vue **Expéditeur** aussi | **#704 FUSIONNÉE** le 14/12 (`45e1d7ec`, vérifiée par le CONTENU sur `dev`) | ✅ `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts` 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67** mesurés · 5 `openapi.json` régénérés | **la recette humaine** : lire « 4 jours » sur le suivi Expéditeur (site + mobile), puis **changer le réglage à 9 en back-office** et vérifier que les DEUX côtés suivent · les 3 textes sans nombre (paiement ×2, lancement de publication) |
 
+- **R41.14 ③** ⬜ **LA DATE D'ARRIVÉE RÉELLE — YAMBA TRANSFÈRE VERS UN SOLDE, PAS VERS UNE BANQUE.**
+
+> **Nommé par D323 (1F), mesuré le 14/12/2026 avant d'écrire une ligne.**
+>
+> ### LE CIRCUIT A TROIS SEGMENTS, ET LE PRODUIT N'EN ANNONCE QUE DEUX
+>
+> | segment | qui le fixe | ce que le produit en dit |
+> |---|---|---|
+> | ① la fenêtre de vérification | **Yamba** (`dispute.verificationWindowDays`) | ✅ servi depuis D323, dit juste depuis D325 |
+> | ② le **calendrier de versement du compte Stripe** | **Stripe / le Voyageur** (`settings.payouts.schedule`) | ❌ **RIEN. Zéro occurrence dans tout le dépôt.** |
+> | ③ le crédit de la banque | la banque | « sous 2 à 7 jours » (prose, estimation maison) |
+>
+> ### CE QUE `TRANSFER_PAYOUT` FAIT VRAIMENT
+>
+> `packages/libs/payments/src/index.ts:351` appelle **`stripe.transfers.create`** — l'argent arrive
+> dans le **solde Stripe** du compte connecté, **pas sur son compte bancaire**. Le virement vers la
+> banque part ensuite **selon le calendrier du compte**. Or les écrans disent « partis vers **ton
+> compte** le {date} · 2 à 7 jours pour arriver » : *ils sautent le segment ② en entier*, et « ton
+> compte » se lit comme le compte bancaire.
+>
+> **Si le calendrier est hebdomadaire, « 2 à 7 jours » peut être faux. S'il est MANUEL, l'argent ne
+> part jamais tout seul — et rien dans le produit ne le dirait.**
+>
+> ### LA DONNÉE EST À UN CHAMP, ET LE CODE LA JETTE
+>
+> `GET /carrier/onboarding/stripe/status` appelle **déjà** `stripe.accounts.retrieve`
+> (`carrier.controller.ts:391`) et lit `charges_enabled`, `payouts_enabled`, `details_submitted` et
+> les quatre tableaux de `requirements`. **`account.settings.payouts.schedule` est dans la MÊME
+> réponse.** Le servir ne coûte **aucun appel de plus**.
+>
+> *Un produit qui interroge un tiers et jette la moitié de sa réponse ne manque pas d'information :
+> il manque de lecture.*
+>
+> ### ET PERSONNE NE FIXE CE CALENDRIER
+>
+> `stripe.accounts.create` (`carrier.controller.ts:246`) **ne déclare pas** `settings.payouts.schedule` :
+> c'est le défaut de Stripe pour le pays qui s'applique — **inconnaissable depuis le code**. Et
+> `tos_acceptance.service_agreement: "full"` donne au Voyageur son tableau de bord Stripe Express,
+> donc la possibilité de changer son propre calendrier. *La seule façon de savoir quand il sera payé
+> est de le DEMANDER à Stripe.*
+>
+> ### CE QUE CE LOT NE FERA PAS, ET POURQUOI
+>
+> **① Annoncer une date d'arrivée TOTALE.** Stripe dit quand un virement **part**, jamais quand la
+> banque **crédite**. *On n'additionne pas un délai connu et un délai deviné pour annoncer une date*
+> — ce serait refaire, en pire, le défaut que D325 vient de corriger.
+>
+> **② Porter le calendrier dans les écrans de deal.** `DeliverSuccess` et `carrierDealAccepted`
+> devraient le recevoir par `deal-service`, donc un appel Stripe **par lecture de deal**. Hors de
+> proportion pour une phrase.
+>
+> **③ Imposer un calendrier à la création du compte.** Forcer `daily` changerait **quand le Voyageur
+> est payé** — une décision d'argent, dont l'effet ne s'observe que **chez Stripe**. C'est mot pour
+> mot l'arbitrage ⑤ de R41.13 et la leçon de #694 : *un changement dont l'effet ne s'observe que chez
+> un tiers ne se livre pas à l'aveugle.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout |
+
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« Est-ce possible d'avoir une solution où l'utilisateur
