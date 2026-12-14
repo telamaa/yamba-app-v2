@@ -119,7 +119,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
       </div>
 
       <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
-        {t("payment.note", { carrierFirstName })}
+        {t("payment.note", { carrierFirstName, days: booking.payoutDelayDays })}
       </p>
     </section>
   );

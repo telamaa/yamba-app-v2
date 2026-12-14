@@ -50738,3 +50738,202 @@ C'est le piège `null`/ABSENT de ce dépôt — payé six fois sur Prisma, une f
   traduction ? ». C'est une qualité, pas un coût.
 - **`toEqual` sur le cas vide** : le moins cher des contrats exacts. À garder sur toute
   structure servie à un front.
+
+# Chapitre — Quand un nombre est écrit dans une phrase (R41.14 ⑤ / D325)
+
+## Le concept : une chaîne de traduction est du CODE
+
+On range volontiers les fichiers `messages/*.json` du côté du « contenu ». C'est une erreur
+coûteuse : une phrase comme « {carrierFirstName} est payé seulement **3 jours** après livraison »
+contient **une constante métier**. Elle ne se compile pas, aucun `tsc` ne la relit, et le jour où
+la vraie constante bouge, rien ne la suit.
+
+Ce chapitre montre comment on retire une constante d'une phrase, et surtout comment on **empêche
+qu'elle y revienne**.
+
+## Étape 1 — mesurer avant d'écrire une ligne
+
+Le handoff annonçait « 22 proses ». Le premier réflexe aurait été de corriger 22 chaînes. Le bon
+réflexe est de **re-compter**, parce que l'inventaire précédent partait des **écrans connus** :
+
+```py
+Q = re.compile(r'\b\d+\s*(?:jours?|days?)\b|\b(?:deux|trois|quatre|…)\s+(?:jours?|days?)\b|\b[JD]\s*\+\s*\d+', re.I)
+P = re.compile(r'\{days[,}]')       # déjà paramétrée → conforme par construction
+```
+
+Résultat : **38 chaînes**, dont **28 fausses**, et **six** que personne n'avait vues — sur les
+deux pages qui parlent d'**argent** au Voyageur, qui annonçaient « deux jours ». *Un inventaire
+fondé sur les écrans que l'on connaît ne trouve que les écrans que l'on connaît.*
+
+Leçon transposable : quand un document vous donne un chiffre, **la bonne question n'est pas
+« est-il juste ? » mais « sur quelle LISTE a-t-il été obtenu ? »**.
+
+## Étape 2 — remonter à la source, pas corriger la feuille
+
+Le réflexe naturel est de remplacer `3` par `4`. Ce serait recommencer le défaut dans quatre
+mois. La question juste est : **qui connaît ce nombre ?** Le serveur. Et le servait-il ?
+
+```ts
+// packages/libs/api-contracts/src/booking/booking.schema.ts
+// CarrierBookingViewSchema — depuis D323
+payoutDelayDays: z.number().int().min(1)
+// ShipperBookingViewSchema — rien. Elle portait `payoutDueAt`, la DATE.
+```
+
+**Le champ existait pour un seul des deux rôles.** Et les écrans qui mentaient étaient ceux de
+l'autre. *Servir un nombre à un seul des deux côtés d'un même deal, c'est garantir qu'ils liront
+deux choses.*
+
+Le correctif tient en deux endroits : le schéma Zod, et le constructeur de vue —
+
+```ts
+// apps/deal-service/src/services/booking-view.mapper.ts
+payoutDelayDays: params.payoutDelayDays,   // les MÊMES params que la vue Voyageur
+```
+
+— et une fiche vérifie qu'il y en a bien **deux** occurrences, pas une.
+
+## Étape 3 — la doctrine en trois cas, et pourquoi pas un quatrième
+
+| l'écran énonce | il affiche |
+|---|---|
+| une **règle** (avant la remise) | le **nombre servi** |
+| une **échéance** | la **date servie** (`payoutDueAt`) |
+| rien n'est servi ici | **aucun nombre** |
+
+Le piège est le quatrième cas que l'on est tenté d'ajouter : « valeur par défaut si le champ
+manque ». C'est **exactement** le défaut que D323 avait corrigé (un front qui recalcule). D'où le
+choix d'un champ **requis** et l'absence totale de repli :
+
+```ts
+payoutDelayDays: number;   // et non `number | undefined`
+```
+
+Un champ optionnel obligerait **chaque** écran à décider quoi faire quand il manque — c'est-à-dire
+à réinventer la constante, à onze endroits.
+
+### Le troisième cas dans le code, pas seulement dans un dictionnaire
+
+```ts
+// apps/user-ui/src/components/dashboard/trips/trips.types.ts
+export function getTripPayoutDelayDays(trip: CarrierTripItem): number | null {
+  return trip.deals[0]?.payoutDelayDays ?? null;
+}
+```
+
+```tsx
+{isArrived && payoutDelayDays !== null
+  ? t("trip.kpiEarningsUpcoming", { days: payoutDelayDays })   // « à venir J+4 »
+  : earnings > 0 ? t("trip.kpiEarningsConfirmed") : t("trip.kpiEarnings")}
+```
+
+Un trajet sans aucun deal n'a **aucune** source : l'étiquette retombe sur un libellé qui n'énonce
+aucune règle. *Un repli dit moins, jamais faux.*
+
+## Étape 4 — là où une DATE existe, elle gagne
+
+Le cas le plus instructif est un e-mail qui portait **les deux** dans la même phrase :
+
+```ejs
+`Tu as 3 jours pour vérifier […] signale un problème avant le ${payoutDueAt}.`
+```
+
+Le nombre faux et la date juste, côte à côte. Le correctif ne demande **aucune plomberie** :
+
+```ejs
+`Tu as jusqu'au ${payoutDueAt} pour vérifier […] signale un problème avant ce terme.`
+```
+
+Même chose pour le rappel de vérification, dont le « remis il y a **trois jours** » était faux en
+principe : ce rappel part **à 24 h de l'échéance**, donc son décalage **suit** la fenêtre.
+
+Avant d'ajouter un paramètre à un gabarit, **regardez ce qu'il reçoit déjà**.
+
+## Étape 5 — la fiche qui empêche le retour
+
+### Pourquoi une LISTE NOMMÉE plutôt qu'un motif plus fin
+
+Le produit annonce légitimement **sept autres durées en jours**. Un motif qui prétendrait
+distinguer la fenêtre de vérification des sept autres *par la tournure* rougirait à faux — et
+*une fiche à faux positifs finit désactivée*. On nomme donc, une fois pour toutes, ce qui n'est
+pas elle :
+
+```ts
+const AUTRES_DELAIS: Record<string, string> = {
+  "user-ui:bookingTracker.report.process.step3": DECISION_DE_LITIGE,
+  "user-ui:finances.wallet.state.SENT": DELAI_BANCAIRE,
+  // … 30 clés, chacune avec une raison de plus de vingt caractères
+};
+```
+
+Trois gardes rendent la liste honnête, et chacune répond à un défaut déjà payé par ce dépôt :
+
+1. **la raison est obligatoire** (> 20 caractères) — *une exception sans raison est une omission
+   déguisée* ;
+2. **une clé nommée qui n'existe plus fait rougir** — sinon l'exception survit à son objet et
+   devient un mensonge archivé ;
+3. **une clé nommée qui ne porte plus de jours fait rougir aussi** — une exception gratuite
+   finira par masquer un vrai défaut.
+
+### Le balayage prouve qu'il a balayé
+
+```ts
+expect(TOUTES.length).toBeGreaterThan(8_000);   // 10 420 chaînes lues
+```
+
+*Un balayage qui ne balaie rien est vert pour la pire raison.* Et la fiche **teste son propre
+motif**, sur six vrais et six faux.
+
+### Les deux faux positifs payés en l'écrivant
+
+**« Choisis un jour »** rougissait, parce que le motif acceptait `un jour`. `un / une / one` en
+sont sortis.
+
+**« 14 jours » contient « 4 jours »** : le contrôle des e-mails faisait un `includes` nu et
+rougissait sur la fenêtre de *notation*. Il utilise maintenant des motifs à bornes :
+
+```ts
+/(?<!\d)4\s*jours?\b/i      // le lookbehind refuse le 4 de « 14 »
+```
+
+**Sixième fois ce mois-ci** qu'un balayage de ce dépôt vise une **orthographe** plutôt qu'un
+**usage**, et la deuxième fois dans le fichier chargé de l'éviter.
+
+### Fermer la boucle
+
+Une clé paramétrée dont personne ne passe la valeur affiche `{days}` tel quel. La fiche vérifie
+donc l'autre moitié : chaque écran consommateur lit `payoutDelayDays`, et **aucun** ne le
+multiplie pour s'en fabriquer une date.
+
+### Le contre-essai
+
+Une fiche n'est crue qu'après avoir été vue rouge. « Trois jours » réintroduit dans
+`shipment.next.inTransit.three` → **deux fiches rouges**, dont une qui nomme la clé **et** le
+texte :
+
+```
+"mobile:shipment.next.inTransit.three [fr] → « Trois jours de vérification commencent… »"
+```
+
+*Une fiche qui rougit doit dire QUOI corriger, pas seulement QU'il faut corriger.*
+
+## Pièges rencontrés
+
+- **`expect(valeur, "message")` n'existe pas en Jest** (c'est Vitest). Jest 30 répond
+  « Expect takes at most one argument ». On construit donc un **tableau** des fautifs et on le
+  compare à `[]` : le message d'échec devient la liste elle-même, ce qui est mieux.
+- **Deux `const earnings = …` dans le même fichier** : un remplacement par ancre a échoué
+  silencieusement sur le bon nombre d'occurrences. Il faut ancrer sur **deux lignes**, pas une.
+- **`nx build user-ui` réécrit `next-env.d.ts`** (`./.next/types/…` au lieu de
+  `./.next/dev/types/…`). Un `git status --short` après chaque build, et un `git checkout --`.
+
+## Pour aller plus loin
+
+- **ICU et l'apostrophe** : `'` est le caractère d'échappement. `d'une` est littéral tant qu'il
+  n'est pas suivi de `{`, `}` ou `#` ; `''` rend toujours une apostrophe. Le plus sûr reste
+  d'**éviter l'apostrophe** dans une phrase que l'on écrit de zéro.
+- **Lookbehind en JavaScript** : `(?<!\d)` est disponible depuis Node 8.3. C'est l'outil propre
+  pour refuser « 14 » quand on vise « 4 », sans découper la chaîne.
+- **Un champ requis dans un contrat partagé casse les fixtures, et c'est voulu** : le typecheck
+  a nommé les deux endroits (`trips.state.ts`, `fixtures.ts`) qui construisaient la vue à la
+  main. *Un type qui casse est un type qui fait son travail.*

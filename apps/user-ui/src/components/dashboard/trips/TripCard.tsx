@@ -14,6 +14,7 @@ import type { CarrierTripItem } from "./trips.types";
 import {
   getTripConfirmedEarnings,
   getTripEngagedCount,
+  getTripPayoutDelayDays,
   getTripPendingCount,
 } from "./trips.types";
 import {
@@ -43,6 +44,8 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
   const engagedCount = getTripEngagedCount(trip);
   const pendingCount = getTripPendingCount(trip);
   const earnings = getTripConfirmedEarnings(trip);
+  // D325 — la fenêtre est SERVIE : l'étiquette « à venir » l'écrivait en prose.
+  const payoutDelayDays = getTripPayoutDelayDays(trip);
   const toDeliverCount = trip.deals.filter(
     (d) => d.status === "PICKED_UP" && d.lastTrackingStep === "FLIGHT_ARRIVED"
   ).length;
@@ -142,8 +145,8 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
               {earnings > 0 ? formatMoney(locale, earnings) : "—"}
             </div>
             <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {isArrived
-                ? t("trip.kpiEarningsUpcoming")
+              {isArrived && payoutDelayDays !== null
+                ? t("trip.kpiEarningsUpcoming", { days: payoutDelayDays })
                 : earnings > 0
                   ? t("trip.kpiEarningsConfirmed")
                   : t("trip.kpiEarnings")}

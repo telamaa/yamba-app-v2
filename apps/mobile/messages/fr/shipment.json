@@ -38,7 +38,7 @@
     },
     "delivered": {
       "title": "Livré à {recipientFirstName}",
-      "body": "{carrierFirstName} a saisi le code à l'arrivée. Tu as trois jours pour t'assurer que tout va bien."
+      "body": "{carrierFirstName} a saisi le code à l'arrivée. Tu as {days} jours pour t'assurer que tout va bien."
     },
     "completed": {
       "title": "Envoi terminé",
@@ -191,7 +191,7 @@
     "refunded": "Remboursé",
     "retained": "Retenu",
     "noteAuthorized": "L'empreinte est posée sur ta carte. Elle ne devient un débit qu'à l'acceptation de {carrierFirstName}.",
-    "noteHeld": "Yamba garde les fonds. {carrierFirstName} n'est payé que trois jours après la livraison validée.",
+    "noteHeld": "Yamba garde les fonds. {carrierFirstName} n'est payé que {days} jours après la livraison validée.",
     "noteFrozen": "Aucun versement ne sera fait avant la fin de l'examen. Si un remboursement s'applique, il te sera confirmé par e-mail.",
     "noteReleased": "La transaction est close : les fonds sont partis chez {carrierFirstName}."
   },
@@ -219,10 +219,10 @@
     "inTransit": {
       "one": "{recipientFirstName} donne le code à {carrierFirstName} à l'arrivée.",
       "two": "La livraison est alors validée dans l'app.",
-      "three": "Trois jours de vérification commencent : tu peux signaler un problème."
+      "three": "{days} jours de vérification commencent : tu peux signaler un problème."
     },
     "delivered": {
-      "one": "Si tout va bien, tu n'as rien à faire : {carrierFirstName} est payé à la fin des trois jours.",
+      "one": "Si tout va bien, tu n'as rien à faire : {carrierFirstName} est payé à la fin des {days} jours.",
       "two": "Tu peux aussi confirmer tout de suite pour le payer plus tôt.",
       "three": "Si quelque chose ne va pas, signale-le avant la fin du délai : le paiement est gelé."
     },
@@ -500,7 +500,7 @@
     },
     "confirmDelivery": {
       "label": "Tout s'est bien passé",
-      "hint": "Confirme la réception pour payer {carrierFirstName} tout de suite, sans attendre les trois jours.",
+      "hint": "Confirme la réception pour payer {carrierFirstName} tout de suite, sans attendre les {days} jours.",
       "confirmTitle": "Confirmer définitivement ?",
       "confirmBody": "{carrierFirstName} sera payé immédiatement et tu ne pourras plus signaler de problème sur cet envoi.",
       "confirm": "Oui, tout est OK",

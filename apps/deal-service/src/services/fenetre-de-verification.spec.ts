@@ -23,7 +23,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { SETTINGS_CATALOG, SETTINGS_DEFAULTS, settingDefinition } from "@packages/api-contracts";
+import {
+  CarrierBookingViewSchema,
+  SETTINGS_CATALOG,
+  SETTINGS_DEFAULTS,
+  ShipperBookingViewSchema,
+  settingDefinition,
+} from "@packages/api-contracts";
 
 import { PAYOUT_DELAY_DAYS } from "./booking-state-machine";
 import { DEFAULT_VIEW_PARAMS, viewParamsFromSettings } from "./booking-view.mapper";
@@ -138,5 +144,46 @@ describe("le front Voyageur REÇOIT la fenêtre, il ne la déclare plus", () => 
     ["la remise (natif)", "apps/mobile/src/lib/remise.ts"],
   ])("%s lit toujours payoutDueAt", (_nom, chemin) => {
     expect(sansCommentaires(lire(chemin))).toContain("payoutDueAt");
+  });
+});
+
+/**
+ * D325 — LES DEUX CÔTÉS D'UN MÊME DEAL REÇOIVENT LE MÊME NOMBRE.
+ *
+ * D323 avait servi la fenêtre au Voyageur seul. La vue Expéditeur portait
+ * `payoutDueAt` (la DATE, qui n'existe qu'après la remise) et pas la RÈGLE — or
+ * les cinq écrans qui annonçaient « trois jours » sont les SIENS.
+ *
+ * *Servir un nombre à un seul des deux côtés d'un même deal, c'est garantir
+ * qu'ils liront deux choses.*
+ */
+describe("la fenêtre est servie aux DEUX rôles", () => {
+  it("les deux vues du contrat portent le champ", () => {
+    expect(ShipperBookingViewSchema.shape.payoutDelayDays).toBeDefined();
+    expect(CarrierBookingViewSchema.shape.payoutDelayDays).toBeDefined();
+  });
+
+  /**
+   * Requis des deux côtés, sans valeur par défaut : *un repli qui recalculerait
+   * serait le défaut de D323 qui revient.* Un champ optionnel obligerait chaque
+   * écran à inventer un nombre quand il manque — c'est-à-dire à recommencer.
+   */
+  it.each([
+    ["Expéditeur", ShipperBookingViewSchema],
+    ["Voyageur", CarrierBookingViewSchema],
+  ])("la vue %s le refuse absent", (_role, schema) => {
+    const resultat = schema.safeParse({});
+    expect(resultat.success).toBe(false);
+    const chemins = resultat.success
+      ? []
+      : resultat.error.issues.map((i) => i.path.join("."));
+    expect(chemins).toContain("payoutDelayDays");
+  });
+
+  it("les deux constructeurs de vue le posent depuis les MÊMES params", () => {
+    const src = sansCommentaires(lire("apps/deal-service/src/services/booking-view.mapper.ts"));
+    // Deux fois `params.payoutDelayDays` : une par rôle. Un seul des deux
+    // serait exactement le défaut que ce lot corrige.
+    expect(src.match(/payoutDelayDays:\s*params\.payoutDelayDays/g)).toHaveLength(2);
   });
 });

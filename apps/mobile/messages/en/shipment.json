@@ -38,7 +38,7 @@
     },
     "delivered": {
       "title": "Delivered to {recipientFirstName}",
-      "body": "{carrierFirstName} entered the code on arrival. You have three days to make sure everything is fine."
+      "body": "{carrierFirstName} entered the code on arrival. You have {days} days to make sure everything is fine."
     },
     "completed": {
       "title": "Shipment complete",
@@ -191,7 +191,7 @@
     "refunded": "Refunded",
     "retained": "Retained",
     "noteAuthorized": "The hold is on your card. It only becomes a charge when {carrierFirstName} accepts.",
-    "noteHeld": "Yamba holds the funds. {carrierFirstName} is only paid three days after delivery is validated.",
+    "noteHeld": "Yamba holds the funds. {carrierFirstName} is only paid {days} days after delivery is validated.",
     "noteFrozen": "No payout will be made before the review ends. If a refund applies, we'll confirm it by email.",
     "noteReleased": "The transaction is closed: the funds have gone to {carrierFirstName}."
   },
@@ -219,10 +219,10 @@
     "inTransit": {
       "one": "{recipientFirstName} gives the code to {carrierFirstName} on arrival.",
       "two": "Delivery is then validated in the app.",
-      "three": "Three verification days begin: you can report a problem."
+      "three": "{days} days of verification begin: you can report a problem."
     },
     "delivered": {
-      "one": "If all is well, you need do nothing: {carrierFirstName} is paid at the end of the three days.",
+      "one": "If all is well, you need do nothing: {carrierFirstName} is paid at the end of the {days} days.",
       "two": "You can also confirm right away to pay them sooner.",
       "three": "If something is wrong, report it before the deadline: the payment is frozen."
     },
@@ -500,7 +500,7 @@
     },
     "confirmDelivery": {
       "label": "Everything went well",
-      "hint": "Confirm receipt to pay {carrierFirstName} right away, without waiting the three days.",
+      "hint": "Confirm receipt to pay {carrierFirstName} right away, without waiting the {days} days.",
       "confirmTitle": "Confirm for good?",
       "confirmBody": "{carrierFirstName} will be paid immediately and you won't be able to report a problem on this shipment.",
       "confirm": "Yes, all good",

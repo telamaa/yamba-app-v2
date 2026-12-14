@@ -71,6 +71,7 @@ export function aShipment(patch: Partial<ShipperShipmentDto> = {}): ShipperShipm
     },
     requestedAt: '2027-03-15T09:00:00.000Z',
     expiresAt: '2027-03-16T09:00:00.000Z',
+    payoutDelayDays: 4, // D325 — la fenêtre, SERVIE (le défaut du catalogue)
     deliveryCode: null,
     codeRegenerationsLeft: 2,
     trackingEvents: [],

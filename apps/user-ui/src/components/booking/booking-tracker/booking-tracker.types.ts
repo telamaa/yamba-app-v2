@@ -107,6 +107,15 @@ export type Booking = {
   closedAt?: string;
   /** Fin de la fenêtre de vérification (J+4) — statut DELIVERED. */
   payoutDueAt?: string;
+  /**
+   * D325 — la fenêtre de vérification en JOURS, SERVIE.
+   *
+   * `payoutDueAt` ci-dessus est la DATE, et elle n'existe qu'après la remise.
+   * Avant elle, les cartes de paiement énoncent la RÈGLE — et l'écrivaient en
+   * toutes lettres, « 3 jours », quand la fenêtre en vaut quatre. Requis, sans
+   * repli : *un repli qui recalculerait serait le défaut de D323 qui revient.*
+   */
+  payoutDelayDays: number;
   /** Ticket YAM-XXXX si un litige est ouvert. */
   disputeTicket?: string;
   /** Ouverture du litige (ISO) — statut DISPUTED. */

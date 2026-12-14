@@ -1704,3 +1704,47 @@ prouve pas qu'on peut servir.*
   autrement (R31 demande VoiceOver, R27 ne se voit qu'au démarrage à froid).
 - **Le cahier navigateur n'est pas un contrôle de CI**, donc une dérive de fiche y reste invisible
   jusqu'à la prochaine passe manuelle — mesuré une fois à **dix-sept jours**.
+
+## 14/12/2026 — R41.14 ⑤ / D325 : un seul nombre pour un seul fait
+
+**Le lot** : la fenêtre de vérification avant versement était écrite **en toutes lettres** dans
+les dictionnaires des deux fronts et dans deux e-mails. Mesuré clé par clé : **38 textes visibles
+par un membre**, dont **28 énonçaient un nombre FAUX** — et le produit en donnait **trois
+différents pour un même fait** (2, 3 et 4 jours). Le côté qui **décide** — confirmer tout de
+suite ou attendre — lisait le faux.
+
+**La cause** : `payoutDelayDays` n'existait que dans `CarrierBookingViewSchema`. La vue
+Expéditeur portait `payoutDueAt` (la date, qui n'existe qu'après la remise) et pas la règle — or
+les cinq écrans qui mentaient sont les siens. *Servir un nombre à un seul des deux côtés d'un
+même deal, c'est garantir qu'ils liront deux choses.*
+
+### Ce que la session a appris, et qui vaut pour la suite
+
+- **Ma première mesure était courte de six, et la raison compte plus que le chiffre.** L'entrée
+  ouverte le matin annonçait 32/22 ; elle partait des **écrans connus** du lot. Le balayage
+  systématique des **dictionnaires** a trouvé six chaînes de plus, sur les deux pages qui parlent
+  d'argent au Voyageur. *Un inventaire fondé sur les écrans que l'on connaît ne trouve que les
+  écrans que l'on connaît* — on compare deux LISTES, jamais deux totaux (D164).
+- **Un nombre faux attire l'œil ; un déclencheur faux passe.** Les trois chaînes « deux jours »
+  disaient aussi « après sa confirmation par l'Expéditeur », alors qu'une confirmation explicite
+  verse **sur-le-champ**. Le nombre a été vu par un balayage ; la phrase, par la relecture.
+- **Là où une date existe, elle gagne — et elle était déjà dans le gabarit.** L'e-mail « colis
+  remis » portait le nombre faux et la date juste **dans la même phrase**. Zéro plomberie.
+- **Sixième balayage du mois à viser une orthographe plutôt qu'un usage**, et la deuxième fois
+  dans le fichier chargé de l'éviter : « 14 jours » contient « 4 jours », et « Choisis un jour »
+  n'est pas une durée.
+
+### Chiffres — MESURÉS, sans cache, le 14/12/2026
+
+`delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts`
+13 → **17** · user-ui **1 568 → 1 605 / 99 suites** · deal-service **975 → 979 / 67 suites** ·
+mobile **4 420** et notification-service **137** **inchangés**. Typecheck **11/11** · 8 projets
+verts · i18n miroir parfait · 5 `openapi.json` régénérés (+7 lignes chacun) · `nx build` des deux
+fronts OK · smoke **6/6**.
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette décisive tient en un geste : **changer
+`dispute.verificationWindowDays` de 4 à 9 en back-office**, puis vérifier que le suivi Expéditeur
+(site **et** mobile), l'écran de remise Voyageur et « Mes trajets » disent tous **9** — sans
+redéploiement, et sans qu'une échéance déjà posée ne bouge.

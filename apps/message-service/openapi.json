@@ -6699,6 +6699,12 @@
             ],
             "description": "PICKED_UP only: when the 'not delivered' dispute becomes possible (trip departure + 48h — B4/D51). Served, never computed by the front (A72). null otherwise."
           },
+          "payoutDelayDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Days after handover during which the shipper can dispute; the payout waits for the end of that window (B4). Served because it is a RULE the screen states before any date exists — after handover, payoutDueAt is the truth."
+          },
           "canShareTracking": {
             "type": "boolean",
             "description": "Whether POST /deals/:id/tracking-link would succeed for this deal — served, never deduced by a front (D137)"
@@ -6739,6 +6745,7 @@
           "cancellationPreview",
           "rating",
           "disputeOpensAt",
+          "payoutDelayDays",
           "canShareTracking",
           "trackingLinkIssuedAt"
         ],

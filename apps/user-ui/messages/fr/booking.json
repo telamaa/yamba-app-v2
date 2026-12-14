@@ -196,7 +196,7 @@
       "step2": "Rendez-vous avec le Voyageur pour la **remise du colis**, qu''il vérifiera et photographiera.",
       "step3": "Une fois le colis déposé, tu reçois ton **code à 6 chiffres**, à transmettre au destinataire.",
       "step4": "Le destinataire communique le code au Voyageur à l''arrivée, qui le saisit pour valider la livraison.",
-      "step5": "**3 jours après** la livraison validée, le Voyageur reçoit son paiement."
+      "step5": "**Une période de vérification** commence à la livraison validée : à son terme, le Voyageur reçoit son paiement."
     },
     "trustStripe": "Paiement sécurisé par Stripe. Yamba ne stocke jamais tes données bancaires."
   },

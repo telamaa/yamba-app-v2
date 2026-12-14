@@ -21442,3 +21442,52 @@ aucune échéance ne bouge, aucune porte ne s'ouvre ni ne se ferme.
 | 5 | dernier virement **arrivé** | « Dernier virement arrivé sur ton compte » + les 4 derniers chiffres |
 | 6 | justificatif attendu par Stripe | « Stripe attend un justificatif » |
 | 7 | comparer site et application | **la même phrase**, dans les deux langues |
+
+# R41.14 ⑤ — Un seul nombre pour un seul fait
+
+## Le besoin
+
+La fenêtre pendant laquelle l'Expéditeur peut contester une livraison — et que le versement du
+Voyageur attend — est réglable en back-office depuis D323. Mais les écrans l'annonçaient **en
+toutes lettres**, et pas de la même façon des deux côtés :
+
+- l'**Expéditeur** lisait « **trois jours** » sur cinq écrans, alors que la fenêtre en vaut
+  **quatre** ;
+- le **Voyageur** lisait « **J+4** », juste mais figé ;
+- les deux pages qui lui parlent d'argent (**versements**, **bilan**) annonçaient
+  « **deux jours** », et **après le mauvais événement**.
+
+**Trois nombres pour un même fait**, et c'est le côté qui **décide** — confirmer tout de suite
+ou attendre la fin de la fenêtre — qui lisait le faux.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-DLV-01** | Le délai de la fenêtre de vérification est **un seul nombre**, celui du back-office (`dispute.verificationWindowDays`, défaut **4**). Aucun écran, aucun e-mail ne le réécrit. |
+| **RG-DLV-02** | Les **deux** parties d'un même deal reçoivent **le même nombre**, de la même source : il est servi à la vue Expéditeur comme à la vue Voyageur. |
+| **RG-DLV-03** | Quand l'écran énonce une **règle** (avant la remise), il affiche le **nombre** servi. Quand il désigne une **échéance**, il affiche la **date** servie. |
+| **RG-DLV-04** | Quand aucune des deux n'est disponible à cet endroit, l'écran énonce la règle **sans la chiffrer** — jamais un nombre deviné. *Dire moins, jamais faux.* |
+| **RG-DLV-05** | Changer le réglage change **immédiatement** ce que lisent les deux fronts et les e-mails — mais **jamais** une échéance déjà posée : elle est figée à la remise (non rétroactif, A172 / PRC-08). |
+| **RG-DLV-06** | Les pages d'argent du Voyageur disent le **bon déclencheur** : l'argent part à la **fin de la période de vérification**, ou **tout de suite** si l'Expéditeur confirme avant. |
+| **RG-DLV-07** | Les autres durées du produit (décision d'un litige, délai bancaire, session, notation, rendez-vous, vérification Stripe) sont **d'autres règles** : elles ne suivent pas ce réglage et sont nommées comme telles. |
+
+## Ce qui ne change pas
+
+Aucun centime ne se déplace et aucune échéance ne bouge : le lot ne change **que ce qui est
+écrit**. Le défaut reste **4 jours**. La fermeture anticipée sur confirmation de l'Expéditeur
+existait déjà (R41.14 ②) — elle est désormais **dite** correctement, elle n'est pas modifiée.
+
+## Essais d'acceptation
+
+| n° | situation | attendu à l'écran |
+|---|---|---|
+| 1 | suivi Expéditeur, colis remis, réglage à **4** | « Tu as **4** jours pour t'assurer que tout va bien » — site **et** mobile |
+| 2 | le même, réglage passé à **9** en back-office | **les deux fronts** disent 9, sans redéploiement |
+| 3 | deal déjà remis avant le changement | son échéance ne bouge pas (la date servie est figée) |
+| 4 | écran Voyageur « ta remise » | « J+**4** », et la **date** sur l'écran de succès |
+| 5 | « Mes trajets », trajet atterri | « à venir J+**4** » ; **aucun** deal sur le trajet → « gains », sans nombre |
+| 6 | page **Versements**, compte actif | « dès la fin de la période de vérification — tout de suite s'il confirme avant » |
+| 7 | écran de paiement du tunnel | « Une période de vérification commence… » — **aucun nombre** |
+| 8 | e-mail « colis remis » | « Tu as jusqu'au **{date}** » — une date, pas un compte de jours |
+| 9 | comparer FR et EN | **le même nombre**, dans les deux langues, partout |

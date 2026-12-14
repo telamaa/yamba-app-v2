@@ -28,7 +28,7 @@
       "REVERSED": "Annulé"
     },
     "attenteTitre": "Ce que tu vas recevoir",
-    "attenteAide": "Yamba te verse l'argent d'une livraison deux jours après sa confirmation par l'Expéditeur.",
+    "attenteAide": "Yamba envoie l'argent d'une livraison dès la fin de la période de vérification de l'Expéditeur — tout de suite s'il confirme avant.",
     "histoireTitre": "Ce que tu as reçu",
     "histoireAide": "Calculé par Yamba à partir de tes livraisons."
   },

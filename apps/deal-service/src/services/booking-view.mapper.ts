@@ -463,6 +463,12 @@ export function toShipperBookingView(
     // B5 — état de notation du rôle Expéditeur.
     rating: toRatingState(booking, "SHIPPER", now),
 
+    // D325 — la fenêtre de vérification en JOURS, servie à l'Expéditeur comme
+    // elle l'est au Voyageur depuis D323. `payoutDueAt` ne naît qu'à la remise ;
+    // avant elle, cinq écrans énoncent la RÈGLE et l'écrivaient en toutes
+    // lettres — et faux.
+    payoutDelayDays: params.payoutDelayDays,
+
     // D137 2A — le droit de partager le lien de suivi est SERVI, de la règle
     // MÊME qui garde l'endpoint : trois déductions de front pour une question
     // qui n'en a qu'une, c'est trois réponses.

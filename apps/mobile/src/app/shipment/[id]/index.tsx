@@ -455,7 +455,7 @@ function ShipmentScreenContent() {
               {t(`status.${statusKey}.title`, { carrierFirstName, recipientFirstName })}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {t(`status.${statusKey}.body`, { carrierFirstName, recipientFirstName })}
+              {t(`status.${statusKey}.body`, { carrierFirstName, recipientFirstName, days: shipment.payoutDelayDays })}
             </ThemedText>
             <View style={styles.metaRow}>
               <ThemedText type="small" themeColor="textSecondary">
@@ -836,7 +836,11 @@ function ShipmentScreenContent() {
             <Section title={t('next.title')}>
               <Steps
                 items={['one', 'two', 'three'].map((n) =>
-                  t(`next.${NEXT_KEY[phase]}.${n}`, { carrierFirstName, recipientFirstName })
+                  t(`next.${NEXT_KEY[phase]}.${n}`, {
+                    carrierFirstName,
+                    recipientFirstName,
+                    days: shipment.payoutDelayDays,
+                  })
                 )}
               />
             </Section>
@@ -943,7 +947,7 @@ function ShipmentScreenContent() {
             {canConfirm ? (
               <>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {t('actions.confirmDelivery.hint', { carrierFirstName })}
+                  {t('actions.confirmDelivery.hint', { carrierFirstName, days: shipment.payoutDelayDays })}
                 </ThemedText>
                 <Action
                   label={t('actions.confirmDelivery.label')}
@@ -1535,7 +1539,7 @@ function paymentNote(
   if (phase === 'DISPUTED') return t('payment.noteFrozen');
   if (authorizedOnly) return t('payment.noteAuthorized', { carrierFirstName });
   if (phase === 'COMPLETED') return t('payment.noteReleased', { carrierFirstName });
-  return t('payment.noteHeld', { carrierFirstName });
+  return t('payment.noteHeld', { carrierFirstName, days: shipment.payoutDelayDays });
 }
 
 /** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */

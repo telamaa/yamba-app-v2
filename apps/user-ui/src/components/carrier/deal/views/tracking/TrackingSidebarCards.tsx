@@ -44,7 +44,7 @@ export function TrackingPaymentCard({ deal }: { deal: DealRequest }) {
           {t("payment.paidAtLabel")}
         </span>
         <span className="font-semibold text-slate-900 dark:text-white">
-          {t("payment.paidAtValue")}
+          {t("payment.paidAtValue", { days: deal.earnings.payoutDelayDays })}
         </span>
       </div>
       <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">

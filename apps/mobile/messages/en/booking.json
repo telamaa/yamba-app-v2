@@ -227,7 +227,7 @@
       "step2": "Meet the Traveler for the handover, which they will check and photograph.",
       "step3": "Once the parcel is handed over, you receive your 6-digit code to pass on to the recipient.",
       "step4": "The recipient gives the code to the Traveler on arrival, who enters it to confirm delivery.",
-      "step5": "3 days after the confirmed delivery, the Traveler receives their payment."
+      "step5": "A verification period starts at confirmed delivery: at its end, the Traveler receives their payment."
     },
     "trust": "Payment secured by Stripe. Yamba never stores your card details.",
     "notReady": "Payment is being prepared, one moment.",

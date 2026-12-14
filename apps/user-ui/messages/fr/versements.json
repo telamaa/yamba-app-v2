@@ -22,7 +22,7 @@
     },
     "ACTIF": {
       "titre": "Prêt à recevoir tes versements",
-      "texte": "Ton compte est vérifié. Yamba te verse l'argent d'une livraison deux jours après sa confirmation par l'Expéditeur."
+      "texte": "Ton compte est vérifié. Yamba envoie l'argent d'une livraison dès la fin de la période de vérification de l'Expéditeur — tout de suite s'il confirme avant."
     },
     "inconnu": {
       "titre": "État indisponible",

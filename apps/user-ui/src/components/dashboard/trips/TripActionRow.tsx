@@ -144,6 +144,7 @@ function buildLabels(
           shipperFirstName: firstName,
           recipientFirstName: deal.recipientFirstName ?? "",
           earnings,
+          days: deal.payoutDelayDays,
         }),
         badge: t("actionBadge.readyToDeliver"),
         badgeClass: BADGE_EMERALD,

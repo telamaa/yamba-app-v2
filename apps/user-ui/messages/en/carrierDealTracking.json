@@ -78,7 +78,7 @@
     "label": "YOUR PAYMENT",
     "netLabel": "Net for you",
     "paidAtLabel": "Paid at",
-    "paidAtValue": "D+4 after delivery",
+    "paidAtValue": "D+{days} after delivery",
     "note": "The countdown starts when {recipientFirstName} gives you her code and you validate the delivery."
   },
 

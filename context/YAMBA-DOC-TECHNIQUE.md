@@ -52446,3 +52446,130 @@ natif n'affiche pas de date) : **supprimées**, pas exemptées.
 n'ajoute aucune fiche native ni web, il en rend une juste (le recensement) et en fait rougir
 deux (la parité, le portefeuille). *Un compte stable n'est pas un front intouché.*
 Typecheck **11/11** · 8 projets verts · i18n miroir parfait · 5 `openapi.json` régénérés.
+
+# R41.14 ⑤ / D325 — Le nombre de jours cesse d'être de la prose (PR à venir)
+
+## Le constat, et il se COMPTE
+
+`#686` (D323) avait corrigé le front Voyageur qui inventait la **DATE** du versement. Les deux
+fronts inventaient toujours le **NOMBRE**, en prose. Mesuré clé par clé, pas estimé :
+
+| | clés | chaînes | nombre affiché |
+|---|---|---|---|
+| **Expéditeur** — site `booking` ①, `bookingTracker` ② · mobile `booking` ①, `shipment` ⑤ | 9 | 18 | « trois jours » / « 3 jours » — ❌ **FAUX** |
+| **Voyageur** — site `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ② · mobile `publish` ① | 5 | 10 | « J+4 » / « 4 jours » — ✅ mais **figé** |
+| **les deux** — `versements.etats.ACTIF` (site + mobile), `bilan.voyageur.attenteAide` | 3 | 6 | « **deux jours** » — ❌ **FAUX, et un TROISIÈME nombre** |
+| **e-mails** — `booking-delivered-shipper.ejs`, `settlement-emails.ts` | — | 4 | « 3 jours » / « il y a trois jours » — ❌ **FAUX** |
+
+**38 textes visibles par un membre, dont 28 énoncent un nombre faux**, et le produit en donnait
+**trois différents pour un même fait** : 2, 3 et 4. Le côté qui **décide** — confirmer tout de
+suite ou attendre — lisait le faux. Et depuis D323 la fenêtre est **réglable**
+(`dispute.verificationWindowDays`, BUSINESS, défaut 4) : toute prose la fige.
+
+> Le handoff annonçait « 22 proses ». C'était le compte des **fausses connues** au moment de
+> l'arrêt ; le balayage systématique en a trouvé **six de plus** (les deux pages d'argent) et
+> **dix gelées**. *Un chiffre repris sans être re-mesuré est un chiffre qu'on cite, pas un
+> chiffre qu'on connaît.*
+
+## Le trou qui expliquait tout : la vue Expéditeur ne portait pas la RÈGLE
+
+`payoutDelayDays` n'existait que dans `CarrierBookingViewSchema`. La vue Expéditeur portait
+`payoutDueAt` — la **date**, qui n'existe qu'**après** la remise — et rien avant elle. Or les
+cinq écrans qui mentaient sont les siens.
+
+*Servir un nombre à un seul des deux côtés d'un même deal, c'est garantir qu'ils liront deux
+choses.* Le champ rejoint donc `ShipperBookingViewSchema`, **requis**, et
+`toShipperBookingView` le pose depuis les **mêmes** `ViewParams` que `toCarrierBookingView`.
+
+## La doctrine, en trois cas et pas un de plus (D325 1C)
+
+| ce que l'écran énonce | ce qu'il affiche |
+|---|---|
+| une **RÈGLE** (avant toute remise) | le **nombre servi**, `payoutDelayDays` |
+| une **ÉCHÉANCE** | la **date servie**, `payoutDueAt` — prolongement direct de D323 |
+| rien de servi à cet endroit | une formulation **SANS nombre** |
+
+Le troisième cas est le plus important : **aucun repli ne recalcule**. Un repli qui
+reconstruirait le nombre serait exactement le défaut que D323 a corrigé. *Un repli dit moins,
+jamais faux.*
+
+**Six** clés sont dans ce cas, chacune nommée dans la fiche avec sa raison :
+`booking.step4.afterPayment.step5` (site) et `booking.payment.after.step5` (mobile) — l'écran
+de paiement du tunnel, où aucun deal n'existe encore —, `publish.launch.point3` (mobile),
+`versements.etats.ACTIF.texte` (les **deux** fronts) et `bilan.voyageur.attenteAide` (mobile).
+Elles adoptent le vocabulaire **déjà présent** dans le dépôt (« après la période de
+vérification », `carrierDealAccepted.payment.note`) : *la bonne formulation existait, trois
+fichiers plus loin.*
+
+Les trois dernières nommaient en prime le **mauvais déclencheur** — « deux jours après sa
+confirmation par l'Expéditeur » — alors qu'une confirmation explicite verse **sur-le-champ**
+(R41.14 ②). *Un nombre faux attire l'œil ; un déclencheur faux passe, parce qu'il a l'air d'une
+explication.*
+
+## Les e-mails disent la DATE, parce qu'ils l'avaient déjà
+
+`booking-delivered-shipper.ejs` écrivait « Tu as **3 jours** pour vérifier […] avant le
+`${payoutDueAt}` » — **le nombre faux et la date juste dans la même phrase**. Il dit maintenant
+« Tu as jusqu'au `${payoutDueAt}` ». Même traitement pour le rappel de vérification
+(`settlement-emails.ts`), dont le « remis il y a trois jours » était faux en principe : le
+rappel part **à 24 h de l'échéance**, donc son décalage SUIT la fenêtre.
+
+*Zéro plomberie nouvelle : la donnée juste était déjà dans le gabarit.*
+
+## Ce qui a été fait, fichier par fichier
+
+- `packages/libs/api-contracts/src/booking/booking.schema.ts` — `payoutDelayDays` sur
+  `ShipperBookingViewSchema` (requis) ; 5 `openapi.json` régénérés (+7 lignes chacun).
+- `apps/deal-service/src/services/booking-view.mapper.ts` — `toShipperBookingView` le pose.
+- Site : `booking-tracker.types.ts` + `.adapter.ts`, `BookingPaymentBlock`,
+  `SenderTrackingSideCards`, `TrackingSidebarCards`, `DealDeliverDesktop`, `my-deals.adapter`,
+  `trips.types` (+ `getTripPayoutDelayDays`), `TripActionRow`, `TripCard`, `trips.state` (mock).
+- Mobile : `shipment.api.ts` (DTO), `shipment/[id]/index.tsx` (4 appels), `fixtures.ts`.
+- Dictionnaires : 11 clés paramétrées, 3 reformulées, **dans les deux langues**.
+- E-mails : 2 fichiers, 4 chaînes.
+
+## `getTripPayoutDelayDays`, et pourquoi il rend `null`
+
+L'étiquette « à venir J+4 » de `TripCard` vit au niveau du **trajet**, pas du deal. Tous les
+deals d'une même lecture portent la même valeur (un seul réglage, servi) : on prend celle du
+premier, **sans jamais la recalculer**. Un trajet **sans aucun deal** n'a pas de source — la
+fonction rend `null` et l'étiquette retombe sur « gains », qui n'énonce aucune règle. *Troisième
+cas de la doctrine, appliqué dans le code et pas seulement dans un dictionnaire.*
+
+## La fiche, et les deux fois où elle a eu tort la première
+
+`apps/user-ui/src/lib/delais-en-prose.spec.ts` (**34 fiches**) balaie **les deux fronts × les
+deux langues** — 10 420 chaînes — et exige de toute quantité de jours qu'elle soit **paramétrée**
+(`{days}`) ou **NOMMÉE avec sa raison**. Pas de troisième cas.
+
+**Pourquoi une liste nommée plutôt qu'un motif plus fin** : le produit annonce légitimement
+**sept autres durées en jours** (décision d'un litige, délai bancaire, session, notation,
+rendez-vous, vérification KYC, durée d'ouverture d'une conversation). Un motif qui prétendrait
+les distinguer *par la tournure* rougirait à faux — et *une fiche à faux positifs finit
+désactivée* (D110). 30 clés sont donc nommées, chacune avec une raison de plus de vingt
+caractères, et **une clé nommée qui n'existe plus fait rougir** (A224 lot 5).
+
+Deux faux positifs payés en écrivant la fiche, tous deux du même genre :
+
+1. **« Choisis un jour »** rougissait, parce que le motif acceptait `un jour`. `un / une / one`
+   en sont sortis : *on vise un usage, jamais une orthographe.*
+2. **« 14 jours » contient « 4 jours »** — le contrôle des e-mails faisait un `includes` nu et
+   rougissait sur la fenêtre de **notation**. Il utilise maintenant des motifs à **bornes**
+   (`(?<!\d)4\s*jours?\b`). **Sixième fois du mois** qu'un balayage de ce dépôt vise une
+   orthographe plutôt qu'un usage, et la deuxième fois dans le fichier censé l'éviter.
+
+La fiche **se garde elle-même** (elle prouve qu'elle a lu plus de 8 000 chaînes dans les quatre
+dictionnaires), **vérifie son propre motif** sur six vrais et six faux, et **ferme la boucle** :
+chaque écran qui interpole `{days}` doit lire `payoutDelayDays`, et **aucun** ne doit le
+multiplier pour s'en fabriquer une date. **Contre-essai joué** : « Trois jours » réintroduit dans
+`shipment.next.inTransit.three` → **deux fiches rouges**, dont une qui nomme la clé ET le texte.
+
+`fenetre-de-verification.spec.ts` (deal-service) gagne **4 fiches** : les deux vues portent le
+champ, **chacune le refuse absent**, et le mapper le pose **deux fois** depuis les mêmes params.
+
+## Chiffres
+
+`delais-en-prose.spec.ts` (**37**) · user-ui **1 568 → 1 605 / 99 suites** · deal-service
+**975 → 979 / 67 suites** · mobile **4 420** et notification-service **137**, **inchangés**.
+Typecheck **11/11** · 8 projets verts · i18n miroir parfait (34 espaces, 68 fichiers) ·
+5 `openapi.json` régénérés · `nx build` des deux fronts OK · smoke **6/6**.

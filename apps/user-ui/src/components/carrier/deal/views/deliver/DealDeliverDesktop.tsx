@@ -160,7 +160,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
                     {t("sidebar.paidAtLabel")}
                   </span>
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {t("sidebar.paidAtValue")}
+                    {t("sidebar.paidAtValue", { days: deal.earnings.payoutDelayDays })}
                   </span>
                 </div>
                 <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
