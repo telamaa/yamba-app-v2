@@ -2129,6 +2129,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
+| **R41.14 ③** le calendrier de Stripe | **Compte de versement** (site : Tableau de bord → Versements · téléphone : Réglages → Compte de versement), avec un compte **ACTIF** · puis **tableau de bord Stripe Express** → changer le calendrier | un bloc sous la carte d'état : « Stripe envoie l'argent sur ton compte bancaire **tous les jours** » + les jours de battement. En passant à **hebdomadaire** puis à **manuel**, les deux fronts suivent — et `manuel` s'affiche en **avertissement**. Un compte non actif n'affiche **aucun** bloc |
 | **R41.14 ⑤** le délai de versement | **le réglage d'abord** : back-office → Paramètres → groupe « dispute » → **Fenêtre de vérification avant versement**, la passer de **4 à 9** · puis, côté Expéditeur, **Mes envois → un envoi REMIS** (site **et** téléphone) · côté Voyageur, **sa remise** et **Mes trajets** | **les deux côtés disent 9**, sans redéploiement. Et un envoi **déjà remis avant le changement** garde son échéance (non rétroactif). Vérifier aussi **Versements** (compte actif) : « dès la fin de la période de vérification — tout de suite s'il confirme avant », et **aucun nombre** sur l'écran de paiement du tunnel |
 | **R03** biométrie | **Réglages → section « Sécurité »** (téléphone) | une rangée nommée **« Face ID »** (ou « Empreinte ») avec son interrupteur. ⚠️ **Elle est MASQUÉE si le sondage de l'appareil échoue** — `interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Si la section est absente sur un iPhone à Face ID enrôlé, c'est le diagnostic |
 | **R05** connexion simplifiée | écran de connexion | une seule intention visible, les autres modes en retrait |
@@ -4369,7 +4370,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | **#686** | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | ~~**② la fermeture anticipée**~~ — **DÉJÀ SATISFAITE**, mesurée le 14/12 (voir ci-dessous) · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
+| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | **#686** | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | ~~**② la fermeture anticipée**~~ — **DÉJÀ SATISFAITE**, mesurée le 14/12 (voir ci-dessous) · ~~**③ la date d'arrivée RÉELLE**~~ — **LIVRÉE** (D326, voir ci-dessous) · ④ le délai lié à la réputation |
 
 > ### ✅ ANGLE ② — DÉJÀ SATISFAIT, ET C'EST LA SEPTIÈME DEMANDE DE R41 DANS CE CAS (14/12/2026)
 >
@@ -4438,6 +4439,66 @@ réessayable, et le cron des empreintes orphelines.)
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | 🔵 5 textes d'envoi + publication | 🔵 idem | 🔵 6 textes, dont les 2 pages d'argent | ✅ `payoutDelayDays` servi à la vue **Expéditeur** aussi | **#704 FUSIONNÉE** le 14/12 (`45e1d7ec`, vérifiée par le CONTENU sur `dev`) | ✅ `delais-en-prose.spec.ts` (**37**, contre-essai joué) · `fenetre-de-verification.spec.ts` 13 → **17** · user-ui **1 605 / 99** · deal **979 / 67** mesurés · 5 `openapi.json` régénérés | **la recette humaine** : lire « 4 jours » sur le suivi Expéditeur (site + mobile), puis **changer le réglage à 9 en back-office** et vérifier que les DEUX côtés suivent · les 3 textes sans nombre (paiement ×2, lancement de publication) |
+
+- **R41.14 ③** 🔵 **LA DATE D'ARRIVÉE RÉELLE — YAMBA TRANSFÈRE VERS UN SOLDE, PAS VERS UNE BANQUE.**
+
+> **Nommé par D323 (1F), mesuré le 14/12/2026 avant d'écrire une ligne.**
+>
+> ### LE CIRCUIT A TROIS SEGMENTS, ET LE PRODUIT N'EN ANNONCE QUE DEUX
+>
+> | segment | qui le fixe | ce que le produit en dit |
+> |---|---|---|
+> | ① la fenêtre de vérification | **Yamba** (`dispute.verificationWindowDays`) | ✅ servi depuis D323, dit juste depuis D325 |
+> | ② le **calendrier de versement du compte Stripe** | **Stripe / le Voyageur** (`settings.payouts.schedule`) | ❌ **RIEN. Zéro occurrence dans tout le dépôt.** |
+> | ③ le crédit de la banque | la banque | « sous 2 à 7 jours » (prose, estimation maison) |
+>
+> ### CE QUE `TRANSFER_PAYOUT` FAIT VRAIMENT
+>
+> `packages/libs/payments/src/index.ts:351` appelle **`stripe.transfers.create`** — l'argent arrive
+> dans le **solde Stripe** du compte connecté, **pas sur son compte bancaire**. Le virement vers la
+> banque part ensuite **selon le calendrier du compte**. Or les écrans disent « partis vers **ton
+> compte** le {date} · 2 à 7 jours pour arriver » : *ils sautent le segment ② en entier*, et « ton
+> compte » se lit comme le compte bancaire.
+>
+> **Si le calendrier est hebdomadaire, « 2 à 7 jours » peut être faux. S'il est MANUEL, l'argent ne
+> part jamais tout seul — et rien dans le produit ne le dirait.**
+>
+> ### LA DONNÉE EST À UN CHAMP, ET LE CODE LA JETTE
+>
+> `GET /carrier/onboarding/stripe/status` appelle **déjà** `stripe.accounts.retrieve`
+> (`carrier.controller.ts:391`) et lit `charges_enabled`, `payouts_enabled`, `details_submitted` et
+> les quatre tableaux de `requirements`. **`account.settings.payouts.schedule` est dans la MÊME
+> réponse.** Le servir ne coûte **aucun appel de plus**.
+>
+> *Un produit qui interroge un tiers et jette la moitié de sa réponse ne manque pas d'information :
+> il manque de lecture.*
+>
+> ### ET PERSONNE NE FIXE CE CALENDRIER
+>
+> `stripe.accounts.create` (`carrier.controller.ts:246`) **ne déclare pas** `settings.payouts.schedule` :
+> c'est le défaut de Stripe pour le pays qui s'applique — **inconnaissable depuis le code**. Et
+> `tos_acceptance.service_agreement: "full"` donne au Voyageur son tableau de bord Stripe Express,
+> donc la possibilité de changer son propre calendrier. *La seule façon de savoir quand il sera payé
+> est de le DEMANDER à Stripe.*
+>
+> ### CE QUE CE LOT NE FERA PAS, ET POURQUOI
+>
+> **① Annoncer une date d'arrivée TOTALE.** Stripe dit quand un virement **part**, jamais quand la
+> banque **crédite**. *On n'additionne pas un délai connu et un délai deviné pour annoncer une date*
+> — ce serait refaire, en pire, le défaut que D325 vient de corriger.
+>
+> **② Porter le calendrier dans les écrans de deal.** `DeliverSuccess` et `carrierDealAccepted`
+> devraient le recevoir par `deal-service`, donc un appel Stripe **par lecture de deal**. Hors de
+> proportion pour une phrase.
+>
+> **③ Imposer un calendrier à la création du compte.** Forcer `daily` changerait **quand le Voyageur
+> est payé** — une décision d'argent, dont l'effet ne s'observe que **chez Stripe**. C'est mot pour
+> mot l'arbitrage ⑤ de R41.13 et la leçon de #694 : *un changement dont l'effet ne s'observe que chez
+> un tiers ne se livre pas à l'aveugle.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | PR à venir | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 

@@ -26,6 +26,11 @@ import {
   estUnStatutDeVersement,
   nombreDExigences,
 } from '@/lib/etat-de-versement';
+import {
+  JOURS_DANCRAGE,
+  RYTHMES_DE_VERSEMENT,
+  lireLeCalendrier,
+} from '@/lib/calendrier-de-versement'; // R41.14 ③ / D326
 import { TONS } from '@/lib/ton-du-statut';
 
 const MOBILE = resolve(__dirname, '../..');
@@ -449,5 +454,181 @@ describe('⑤ ce que la doc Stripe impose, et que le code respecte', () => {
     const code = sansCommentaires(lire(WEB, 'src/components/carrier/StripeCallbackPage.tsx'));
     expect(code).not.toContain('detailsSubmitted');
     expect(code).not.toContain('chargesEnabled');
+  });
+});
+
+/**
+ * ⑥ LE SEGMENT DU MILIEU (R41.14 ③ / D326)
+ * =========================================
+ * Yamba transfère vers le **solde Stripe** du Voyageur, pas vers sa banque : le
+ * virement part ensuite selon le calendrier du compte, **que le produit
+ * n'annonçait nulle part**. Ces fiches gardent les trois choses qui dérivent
+ * dans ce dépôt — la liste recopiée, les clés CALCULÉES, et les deux copies du
+ * module pur — plus **ce que la lecture refuse de deviner**.
+ */
+describe('⑥ le calendrier de versement ne peut pas dériver du contrat', () => {
+  const CONTRAT = resolve(MOBILE, '../../packages/libs/api-contracts/src/auth/compte-de-paiement.ts');
+
+  it('les quatre rythmes sont ceux du contrat, dans le même ordre', () => {
+    // Lu au `readFileSync`, jamais importé : le contrat tire zod, que ni Metro
+    // ni le programme TypeScript de l'application ne connaissent (A223, D93).
+    const contrat = readFileSync(CONTRAT, 'utf8');
+    const bloc = contrat.slice(contrat.indexOf('RYTHMES_DE_VERSEMENT'));
+    const declares = bloc.slice(0, bloc.indexOf(']')).match(/"([A-Z_]+)"/g) ?? [];
+    expect(declares.map((d) => d.replaceAll('"', ''))).toEqual([...RYTHMES_DE_VERSEMENT]);
+  });
+
+  it('les sept ancrages sont ceux du contrat, dans le même ordre', () => {
+    const contrat = readFileSync(CONTRAT, 'utf8');
+    const bloc = contrat.slice(contrat.indexOf('JOURS_DANCRAGE ='));
+    const declares = bloc.slice(0, bloc.indexOf(']')).match(/"([a-z]+)"/g) ?? [];
+    expect(declares.map((d) => d.replaceAll('"', ''))).toEqual([...JOURS_DANCRAGE]);
+    expect(JOURS_DANCRAGE).toHaveLength(7);
+  });
+
+  it('les deux copies du front sont la MÊME, octet pour octet', () => {
+    // Cinquième fichier pur dupliqué entre les deux fronts, après
+    // `pricing-example`, `search-facets`, `parcel-weight` et `etat-de-versement`.
+    expect(lire(MOBILE, 'src/lib/calendrier-de-versement.ts')).toBe(
+      lire(WEB, 'src/lib/calendrier-de-versement.ts')
+    );
+  });
+
+  it('et ce module reste SANS AUCUN import', () => {
+    // Un seul import suffirait à le rendre inchargeable par ce harnais
+    // (`testEnvironment: node`) et à faire entrer le contrat dans le bundle.
+    expect(sansCommentaires(lire(MOBILE, 'src/lib/calendrier-de-versement.ts'))).not.toMatch(
+      /^\s*import\s/m
+    );
+  });
+});
+
+describe('⑥ bis ce que la lecture refuse de deviner', () => {
+  it('un rythme que ce front ne connaît pas ne dit RIEN', () => {
+    // Le serveur en ajoutera un jour ; les applications déjà installées ne le
+    // connaîtront pas. Même prudence que l'état inconnu de `etat-de-versement`.
+    expect(lireLeCalendrier({ rythme: 'TRIMESTRIEL' })).toBeNull();
+    expect(lireLeCalendrier(null)).toBeNull();
+    expect(lireLeCalendrier(undefined)).toBeNull();
+    expect(lireLeCalendrier('QUOTIDIEN')).toBeNull();
+  });
+
+  it('un rythme ancré sans son ancrage ne dit RIEN', () => {
+    // *La phrase de ces deux rythmes EST leur ancrage.*
+    expect(lireLeCalendrier({ rythme: 'HEBDOMADAIRE' })).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'HEBDOMADAIRE', jourDAncrage: 'lundi' })).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'MENSUEL' })).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'MENSUEL', quantiemeDAncrage: 32 })).toBeNull();
+  });
+
+  it('`MANUEL` avertit, et ne porte aucun battement', () => {
+    // *Un état qui bloque de l'argent ne se range pas à côté de ceux qui le datent.*
+    const lu = lireLeCalendrier({ rythme: 'MANUEL', joursDeBattement: 7 });
+    expect(lu).toEqual({
+      cle: 'calendrier.manuel',
+      cleDuJour: null,
+      quantieme: null,
+      battement: null,
+      avertissement: true,
+    });
+  });
+
+  it('les trois autres rythmes n’avertissent jamais', () => {
+    expect(lireLeCalendrier({ rythme: 'QUOTIDIEN' })?.avertissement).toBe(false);
+    expect(
+      lireLeCalendrier({ rythme: 'HEBDOMADAIRE', jourDAncrage: 'friday' })?.avertissement
+    ).toBe(false);
+    expect(
+      lireLeCalendrier({ rythme: 'MENSUEL', quantiemeDAncrage: 5 })?.avertissement
+    ).toBe(false);
+  });
+
+  it('un battement de zéro ne se dit pas', () => {
+    // « avec 0 jour de battement » inquiéterait pour rien : zéro ne retient rien.
+    expect(lireLeCalendrier({ rythme: 'QUOTIDIEN', joursDeBattement: 0 })?.battement).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'QUOTIDIEN', joursDeBattement: -3 })?.battement).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'QUOTIDIEN', joursDeBattement: 2.5 })?.battement).toBeNull();
+    expect(lireLeCalendrier({ rythme: 'QUOTIDIEN', joursDeBattement: 7 })?.battement).toBe(7);
+  });
+
+  it('le jour hebdomadaire sort en CLÉ, jamais en mot', () => {
+    // Un nom de jour écrit dans le module serait un dictionnaire de plus, en
+    // français seulement.
+    expect(lireLeCalendrier({ rythme: 'HEBDOMADAIRE', jourDAncrage: 'monday' })?.cleDuJour).toBe(
+      'calendrier.jours.monday'
+    );
+    expect(sansCommentaires(lire(MOBILE, 'src/lib/calendrier-de-versement.ts'))).not.toMatch(
+      /lundi|Monday/
+    );
+  });
+});
+
+describe('⑥ ter les clés CALCULÉES du calendrier existent dans les QUATRE dictionnaires', () => {
+  const dictionnaires = [
+    ['mobile/fr', join(MOBILE, 'messages/fr/versements.json')],
+    ['mobile/en', join(MOBILE, 'messages/en/versements.json')],
+    ['site/fr', join(WEB, 'messages/fr/versements.json')],
+    ['site/en', join(WEB, 'messages/en/versements.json')],
+  ] as const;
+
+  /** Les quatre clés que `lireLeCalendrier` peut rendre, demandées à la RÈGLE. */
+  const CLES_DE_RYTHME = [
+    lireLeCalendrier({ rythme: 'QUOTIDIEN' })!.cle,
+    lireLeCalendrier({ rythme: 'HEBDOMADAIRE', jourDAncrage: 'monday' })!.cle,
+    lireLeCalendrier({ rythme: 'MENSUEL', quantiemeDAncrage: 1 })!.cle,
+    lireLeCalendrier({ rythme: 'MANUEL' })!.cle,
+  ];
+
+  it.each(dictionnaires)('%s porte les quatre phrases, le titre et le battement', (_nom, chemin) => {
+    const dico = JSON.parse(readFileSync(chemin, 'utf8')) as {
+      calendrier: Record<string, unknown>;
+    };
+    expect(CLES_DE_RYTHME).toHaveLength(4);
+    for (const cle of CLES_DE_RYTHME) {
+      const feuille = cle.split('.').slice(1);
+      expect(typeof dico.calendrier[feuille[0]]).toBe('string');
+      expect((dico.calendrier[feuille[0]] as string).length).toBeGreaterThan(20);
+    }
+    expect((dico.calendrier.titre as string)?.length ?? 0).toBeGreaterThan(10);
+    expect(dico.calendrier.battement as string).toContain('{jours');
+  });
+
+  it.each(dictionnaires)('%s nomme les sept jours', (_nom, chemin) => {
+    const dico = JSON.parse(readFileSync(chemin, 'utf8')) as {
+      calendrier: { jours: Record<string, string> };
+    };
+    expect(Object.keys(dico.calendrier.jours).sort()).toEqual([...JOURS_DANCRAGE].sort());
+    for (const jour of JOURS_DANCRAGE) {
+      expect(dico.calendrier.jours[jour].length).toBeGreaterThan(2);
+    }
+  });
+
+  /**
+   * **« le 1 de chaque mois » est faux en français.** Le quantième est un
+   * ORDINAL : seul ICU sait que 1 donne « 1er » et 21 « 21 », et que l'anglais
+   * fait « 1st / 2nd / 3rd / 4th ». Une interpolation nue aurait l'air juste
+   * quatre fois sur cinq — *le pire taux d'erreur qui soit, celui qu'on ne
+   * remarque pas.*
+   */
+  it.each(dictionnaires)('%s rend le quantième en ORDINAL, pas en nombre nu', (_nom, chemin) => {
+    const dico = JSON.parse(readFileSync(chemin, 'utf8')) as {
+      calendrier: { mensuel: string };
+    };
+    expect(dico.calendrier.mensuel).toContain('selectordinal');
+  });
+
+  it('les deux écrans lisent le calendrier, et aucun ne le devine', () => {
+    for (const [racine, chemin] of [
+      [MOBILE, 'src/app/versements.tsx'],
+      [WEB, 'src/components/dashboard/sections/VersementsSection.tsx'],
+    ] as const) {
+      const code = sansCommentaires(lire(racine, chemin));
+      expect(code).toContain('lireLeCalendrier');
+      // Aucun rythme en dur dans l'écran : la lecture décide, l'écran affiche.
+      expect(code).not.toMatch(/'QUOTIDIEN'|"QUOTIDIEN"|'MANUEL'|"MANUEL"/);
+      // Et il n'est lu que pour un compte ACTIF — un compte qui ne verse pas
+      // n'a pas de calendrier à annoncer.
+      expect(code).toMatch(/actif \? lireLeCalendrier/);
+    }
   });
 });

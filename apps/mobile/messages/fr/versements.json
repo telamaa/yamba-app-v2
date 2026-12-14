@@ -29,6 +29,23 @@
       "texte": "Nous n'arrivons pas à lire l'état de ton compte de versement. Réessaie dans un moment ; si cela persiste, écris-nous."
     }
   },
+  "calendrier": {
+    "titre": "Quand Stripe envoie l'argent sur ta banque",
+    "quotidien": "Stripe envoie l'argent sur ton compte bancaire tous les jours.",
+    "hebdomadaire": "Stripe envoie l'argent sur ton compte bancaire chaque {jour}.",
+    "mensuel": "Stripe envoie l'argent sur ton compte bancaire le {quantieme, selectordinal, one {#er} other {#}} de chaque mois.",
+    "manuel": "Aucun virement automatique n'est programmé : l'argent reste sur ton compte Stripe jusqu'à ce que tu déclenches toi-même un virement.",
+    "battement": "{jours, plural, one {# jour de battement} other {# jours de battement}} avant qu'un montant reçu devienne virable.",
+    "jours": {
+      "monday": "lundi",
+      "tuesday": "mardi",
+      "wednesday": "mercredi",
+      "thursday": "jeudi",
+      "friday": "vendredi",
+      "saturday": "samedi",
+      "sunday": "dimanche"
+    }
+  },
   "exigences": {
     "compte": "{nombre, plural, one {# information à fournir} other {# informations à fournir}}"
   },

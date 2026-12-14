@@ -52573,3 +52573,141 @@ champ, **chacune le refuse absent**, et le mapper le pose **deux fois** depuis l
 **975 → 979 / 67 suites** · mobile **4 420** et notification-service **137**, **inchangés**.
 Typecheck **11/11** · 8 projets verts · i18n miroir parfait (34 espaces, 68 fichiers) ·
 5 `openapi.json` régénérés · `nx build` des deux fronts OK · smoke **6/6**.
+
+# R41.14 ③ / D326 — Yamba transfère vers un SOLDE, pas vers une banque (PR à venir)
+
+## Le constat
+
+D323 (1F) avait nommé l'écart sans le résoudre : *« après le transfert, le calendrier de versement
+de Stripe ajoute le sien, et rien dans le produit ne l'annonce »*. Mesuré avant d'écrire une ligne,
+c'est plus précis que ça — **le circuit a trois segments et le produit n'en annonçait que deux** :
+
+| segment | qui le fixe | ce que le produit en disait |
+|---|---|---|
+| ① la fenêtre de vérification | **Yamba** (`dispute.verificationWindowDays`) | servi depuis D323, dit juste depuis D325 |
+| ② le **calendrier de versement du compte Stripe** | **Stripe et le Voyageur** (`settings.payouts.schedule`) | **rien — zéro occurrence dans tout le dépôt** |
+| ③ le crédit de la banque | la banque | « sous 2 à 7 jours » (estimation maison) |
+
+`packages/libs/payments/src/index.ts:351` appelle **`stripe.transfers.create`** : l'argent arrive
+dans le **solde Stripe** du compte connecté, **pas sur son compte bancaire**. Le virement vers la
+banque part ensuite selon le calendrier de ce compte. Or les écrans disaient « partis vers **ton
+compte** le {date} · 2 à 7 jours pour arriver » — *ils sautaient le segment ② en entier*, et « ton
+compte » se lit comme le compte bancaire.
+
+**Si le calendrier est hebdomadaire, « 2 à 7 jours » peut être faux. S'il est MANUEL, l'argent ne
+part jamais tout seul — et rien dans le produit ne le dirait.**
+
+## La donnée était à un champ, et le code la jetait
+
+`GET /carrier/onboarding/stripe/status` appelle **déjà** `stripe.accounts.retrieve`
+(`carrier.controller.ts:391`) et lit six champs de la réponse : les trois drapeaux et les quatre
+tableaux de `requirements`. **`account.settings.payouts.schedule` est dans la même réponse.** Le
+servir ne coûte **aucun appel de plus** — une fiche vérifie d'ailleurs qu'il n'y a toujours qu'un
+seul `accounts.retrieve` dans la route.
+
+> *Un produit qui interroge un tiers et jette la moitié de sa réponse ne manque pas d'information :
+> il manque de lecture.*
+
+Et **personne ne fixe ce calendrier** : `stripe.accounts.create` ne déclare pas
+`settings.payouts.schedule`, donc c'est le défaut de Stripe **pour le pays** qui s'applique —
+inconnaissable depuis le code — et `tos_acceptance.service_agreement: "full"` donne au Voyageur son
+tableau de bord Express, donc la possibilité de changer le sien. *La seule façon de savoir quand il
+sera payé est de le demander à Stripe.*
+
+## Ce qui a été fait
+
+**Le contrat** (`packages/libs/api-contracts/src/auth/compte-de-paiement.ts`) — quatre rythmes
+nommés **en français** (`QUOTIDIEN`, `HEBDOMADAIRE`, `MENSUEL`, `MANUEL`), les sept ancrages, et un
+`CalendrierDeVersement` qui porte le battement, le jour et le quantième. *Aucun nom de champ Stripe
+ne traverse le contrat* : Stripe peut renommer `weekly_anchor` sans nous prévenir, et les deux
+fronts recopieraient alors la même dérive.
+
+**La règle** (`apps/auth-service/src/utils/calendrier-de-versement.rules.ts`, pure, à côté de son
+jumeau `statut-de-versement.rules.ts`) — elle est le seul endroit du dépôt qui connaisse
+l'orthographe anglaise des intervalles.
+
+**La route** sert `calendrier`, et la branche « pas de compte » le sert à `null` plutôt que de
+l'omettre : *un même `undefined` qui voudrait dire « pas de compte » ici et « illisible » là est le
+piège de D106.*
+
+**Les deux écrans** (`VersementsSection.tsx`, `versements.tsx`) affichent un bloc sous la carte
+d'état, **uniquement pour un compte ACTIF** — un compte qui ne verse rien n'a pas de calendrier à
+annoncer.
+
+**Le module de front** `calendrier-de-versement.ts`, **cinquième fichier pur dupliqué octet pour
+octet** entre les deux fronts après `pricing-example` (D99), `search-facets` (D100),
+`parcel-weight` (D101) et `etat-de-versement` (D168). Il rend des **clés**, jamais des mots : un nom
+de jour écrit dedans serait un dictionnaire de plus, en français seulement.
+
+## Les trois refus, qui sont le cœur du lot
+
+| situation | ce qui est rendu |
+|---|---|
+| un `interval` inconnu, absent, non textuel | `null` — **l'écran ne dit rien** |
+| un `weekly`/`monthly` **sans ancrage lisible** | `null` — *la phrase de ces rythmes EST leur ancrage* |
+| un battement nul, négatif, fractionnaire, textuel | le rythme oui, le battement `null` |
+
+Supposer « tous les jours » parce que c'est le cas le plus fréquent serait exactement le défaut que
+D323 puis D325 ont corrigé. *Dire moins, jamais faux* — troisième cas de D325 (1C), appliqué ici à
+un **bloc entier** plutôt qu'à une phrase.
+
+## `MANUEL` n'est pas un rythme, c'est un arrêt
+
+Les trois autres disent **quand** l'argent part ; celui-ci dit qu'il **ne part pas** tant que le
+Voyageur ne déclenche pas un virement. Il porte donc `avertissement: true`, prend le ton
+`attention` des deux côtés, et **ne porte jamais de battement** même quand Stripe en donne un : rien
+n'est retenu « avant » un virement qui n'est pas programmé. *Un état qui bloque de l'argent ne se
+range pas à côté de ceux qui le datent.*
+
+## Le quantième est un ORDINAL, et c'est l'erreur qu'on ne remarque pas
+
+« le **1** de chaque mois » est faux en français ; « le 1er » l'est. Seul ICU sait que 1 donne
+« 1er » et 21 « 21 », et que l'anglais fait « 1st / 2nd / 3rd / 4th ». Les quatre dictionnaires
+utilisent donc `selectordinal`, et une fiche l'exige : **une interpolation nue aurait l'air juste
+quatre fois sur cinq — le pire taux d'erreur qui soit, celui qu'on ne remarque pas.**
+
+## Ce que le lot ne fait pas, et c'est la moitié de la décision
+
+**① Aucune date d'arrivée TOTALE.** Stripe dit quand un virement **part**, jamais quand la banque
+**crédite**. *On n'additionne pas un délai connu et un délai deviné pour annoncer une date* — ce
+serait refaire, en pire, le défaut que D325 vient de corriger. Le « 2 à 7 jours » du segment ③ reste
+donc, nommé comme délai **bancaire** dans `delais-en-prose.spec.ts`.
+
+**② Pas de calendrier dans les écrans de deal.** `DeliverSuccess` et `carrierDealAccepted`
+devraient le recevoir par `deal-service`, donc **un appel Stripe par lecture de deal**. Hors de
+proportion pour une phrase.
+
+**③ Aucun calendrier IMPOSÉ à la création du compte.** Forcer `daily` changerait **quand le
+Voyageur est payé** — une décision d'argent dont l'effet ne s'observe que **chez Stripe**. C'est mot
+pour mot l'arbitrage ⑤ de R41.13 et la leçon de #694. **Une fiche garde cette non-décision** : elle
+rougit si `accounts.create` se met à écrire un `payouts: {`, et le registre devra l'avoir dit
+d'abord.
+
+## Les fiches
+
+`apps/auth-service/src/utils/calendrier-de-versement.spec.ts` (**27**) — les quatre rythmes, la
+casse et les espaces de Stripe, les sept ancrages, **les onze refus**, le fait que la route n'ajoute
+aucun appel, et la non-décision de `accounts.create`.
+
+`apps/mobile/src/lib/versements-natifs.spec.ts` passe de **37 à 60** : les listes recopiées
+confrontées au contrat lu au `readFileSync`, les deux copies du module **octet pour octet**, son
+absence totale d'`import`, les trois refus, les clés calculées dans les **quatre** dictionnaires,
+les sept jours, le `selectordinal`, et le fait que **les deux écrans lisent la règle sans jamais
+écrire un rythme en dur**.
+
+**Contre-essais joués** : un `selectordinal` retiré d'un seul dictionnaire → **deux** fiches rouges
+(l'ordinal, et la parité octet pour octet des deux `versements.json`, qui ne lâche rien).
+
+**Un faux positif payé en écrivant la fiche**, et c'est le septième du mois : le premier jet de la
+garde de non-décision découpait le contrôleur entre `accounts.create` et `accounts.retrieve` et
+rougissait sur le `payouts_enabled` d'une fonction voisine. Il vise désormais l'**écriture**
+(`payouts: {`) et non le mot — *on vise un usage, jamais une orthographe.*
+
+## Chiffres
+
+`calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60** ·
+auth-service **949 → 976 / 88 suites** · mobile **4 420 → 4 443 / 190** · user-ui **1 605 / 99**
+**inchangé** (une exception nommée au recensement, aucune fiche ajoutée) · deal, trip, message,
+notification et api-gateway **intouchés**. Typecheck **11/11** · 8 projets verts · i18n miroir
+parfait · **aucun `openapi.json` ne bouge** (le contrat ajouté est du type pur, sans zod) ·
+`nx build` des deux fronts OK · smoke **6/6**.

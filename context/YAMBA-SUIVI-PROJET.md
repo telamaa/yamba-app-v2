@@ -1748,3 +1748,52 @@ fronts OK · smoke **6/6**.
 `dispute.verificationWindowDays` de 4 à 9 en back-office**, puis vérifier que le suivi Expéditeur
 (site **et** mobile), l'écran de remise Voyageur et « Mes trajets » disent tous **9** — sans
 redéploiement, et sans qu'une échéance déjà posée ne bouge.
+
+## 14/12/2026 (soir) — R41.14 ③ / D326 : le segment du milieu, enfin lu
+
+**Le lot** : D323 (1F) avait nommé l'écart sans le résoudre. Mesuré avant le code, le circuit de
+l'argent a **trois** segments et le produit n'en annonçait que **deux** — ① la fenêtre de
+vérification (Yamba), ② **le calendrier de versement du compte Stripe**, ③ le crédit bancaire.
+`TRANSFER_PAYOUT` appelle `stripe.transfers.create` : l'argent arrive dans le **solde Stripe** du
+Voyageur, pas sur sa banque. Les écrans disaient « partis vers ton compte · 2 à 7 jours pour
+arriver » — ils sautaient ② en entier.
+
+### Ce que la session a appris, et qui vaut pour toute intégration
+
+- **La donnée était à un champ, et le code la jetait.** La route appelait déjà
+  `accounts.retrieve` et lisait six champs ; le calendrier est dans la **même** réponse. *Un produit
+  qui interroge un tiers et jette la moitié de sa réponse ne manque pas d'information : il manque de
+  lecture.* Réflexe à prendre : avant d'écrire « il faudrait demander X », regarder ce qu'on demande
+  déjà.
+- **Quand un texte produit et un appel d'API parlent du même objet, vérifier qu'ils parlent du même
+  objet.** « ton compte » se lit comme le compte bancaire ; `transfers.create` alimente un solde.
+- **Un état qui bloque de l'argent n'est pas une information.** `manual` n'est pas un rythme, c'est
+  un arrêt : avertissement, et jamais de battement même quand Stripe en donne un.
+- **Le pire taux d'erreur est celui qu'on ne remarque pas.** « le 1 de chaque mois » est faux une
+  fois sur cinq ; `selectordinal` est exigé dans les quatre dictionnaires.
+- **Septième faux positif du mois à viser une orthographe plutôt qu'un usage** : la garde de
+  non-décision rougissait sur un `payouts_enabled` voisin. Le discriminant juste est la FORME de
+  l'accès — `payouts?.` lit, `payouts: {` écrit.
+
+### Chiffres — MESURÉS, sans cache, le 14/12/2026
+
+`calendrier-de-versement.spec.ts` (**27**, nouveau) · `versements-natifs.spec.ts` **37 → 60**
+(contre-essais joués) · auth-service **949 → 976 / 88 suites** · mobile **4 420 → 4 443 / 190** ·
+user-ui **1 605 / 99** inchangé · deal, trip, message, notification, api-gateway **intouchés**.
+Typecheck **11/11** · 8 projets verts · i18n miroir parfait · **aucun `openapi.json` ne bouge** (le
+contrat ajouté est du type pur, sans zod) · builds des deux fronts OK · smoke **6/6**.
+
+### Dettes NOMMÉES par ce lot, non corrigées
+
+| | |
+|---|---|
+| **la date d'arrivée TOTALE reste impossible** | Stripe dit quand un virement **part**, jamais quand la banque **crédite**. Le « 2 à 7 jours » du segment ③ reste une estimation maison, nommée comme délai **bancaire** dans `delais-en-prose.spec.ts` |
+| **les écrans de deal gardent leur formulation** | leur servir le calendrier demanderait un appel Stripe **par lecture de deal** |
+| **Yamba n'impose aucun calendrier** | le faire changerait **quand le Voyageur est payé**, et l'effet ne s'observe que chez Stripe (#694). Une fiche garde la non-décision |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette demande un vrai compte Stripe connecté : lire le bloc sur
+**Compte de versement** (site **et** téléphone), puis **changer le calendrier dans le tableau de bord
+Stripe Express** (quotidien → hebdomadaire → manuel) et vérifier que les deux fronts suivent — et
+qu'un intervalle inconnu n'affiche **rien** plutôt qu'une approximation.

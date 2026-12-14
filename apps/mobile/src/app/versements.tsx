@@ -86,6 +86,7 @@ import {
   nombreDExigences,
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
+import { lireLeCalendrier } from '@/lib/calendrier-de-versement'; // R41.14 ③ / D326
 import { habillageDuTon } from '@/lib/ton-du-statut';
 import { revenir } from '@/lib/revenir';
 
@@ -291,6 +292,19 @@ function Contenu() {
   const exigences = echec ? 0 : nombreDExigences(etat?.exigences ?? {});
   const ouvre = GESTES_QUI_OUVRENT.includes(apparence.geste);
   const actif = !echec && etat?.statut === 'ACTIF';
+  /**
+   * **Le segment du milieu, et seulement quand il a un sens.** Un compte qui
+   * n'est pas encore actif ne verse rien : annoncer son calendrier répondrait à
+   * une question que personne ne pose. Et un calendrier illisible rend `null` :
+   * l'écran ne dit alors **rien**, plutôt que de supposer le rythme le plus
+   * fréquent (D325 1C, D326 1E).
+   */
+  const calendrier = actif ? lireLeCalendrier(etat?.calendrier) : null;
+  // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
+  const habillageDuCalendrier = habillageDuTon(
+    calendrier?.avertissement === true ? 'attention' : 'neutre',
+    sombre
+  );
 
   return (
     <ThemedView style={styles.ecran}>
@@ -319,6 +333,37 @@ function Contenu() {
               </ThemedText>
             ) : null}
           </View>
+
+          {calendrier !== null ? (
+            <View
+              style={[
+                styles.carte,
+                styles.calendrier,
+                { backgroundColor: habillageDuCalendrier.fond },
+              ]}>
+              <ThemedText type="smallBold" style={{ color: habillageDuCalendrier.encre }}>
+                {t('calendrier.titre')}
+              </ThemedText>
+              <ThemedText
+                type="small"
+                style={[styles.carteTexte, { color: habillageDuCalendrier.encre }]}>
+                {t(calendrier.cle, {
+                  ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                  ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                })}
+              </ThemedText>
+              {/* Les jours de battement : le délai que le Voyageur VIT en plus de
+                  la fenêtre de Yamba. Zéro n'est pas affiché — il ne retient
+                  rien, et sa phrase inquiéterait pour rien. */}
+              {calendrier.battement !== null ? (
+                <ThemedText
+                  type="small"
+                  style={[styles.carteTexte, { color: habillageDuCalendrier.encre }]}>
+                  {t('calendrier.battement', { jours: calendrier.battement })}
+                </ThemedText>
+              ) : null}
+            </View>
+          ) : null}
 
           {message !== null ? (
             <ThemedText type="small" style={styles.message} accessibilityRole="alert">
@@ -454,6 +499,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   carteTexte: { marginTop: 0 },
+  calendrier: { marginTop: Spacing.two },
   message: { marginTop: Spacing.three },
   bloc: { marginTop: Spacing.four, gap: Spacing.two },
   /**

@@ -40,10 +40,18 @@ import {
   type GesteDeVersement,
   type TonDeVersement,
 } from "@/lib/etat-de-versement";
+import { lireLeCalendrier } from "@/lib/calendrier-de-versement"; // R41.14 ③ / D326
 
 /** Ce que `GET /carrier/onboarding/stripe/status` sert depuis le lot 1a. */
 type EtatServi = {
   statut?: string;
+  /**
+   * R41.14 ③ / D326 — le calendrier de versement du compte connecté, SERVI.
+   * `unknown` à dessein : la forme est validée par `lireLeCalendrier`, qui rend
+   * `null` sur tout ce qu'il ne reconnaît pas. *Typer ce qui vient du réseau
+   * comme si on en était sûr, c'est cacher la question, pas y répondre.*
+   */
+  calendrier?: unknown;
   exigences?: {
     dusMaintenant?: string[];
     dusEnRetard?: string[];
@@ -206,6 +214,14 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
   const Icone = ICONE[apparence.ton];
   const ouvre = GESTES_QUI_OUVRENT.includes(apparence.geste);
   const actif = !echec && etat?.statut === "ACTIF";
+  /**
+   * **Le segment du milieu, et seulement quand il a un sens.** Un compte qui
+   * n'est pas encore actif ne verse rien : annoncer son calendrier répondrait à
+   * une question que personne ne pose (même arbitrage que RG-BNK-06). Et un
+   * calendrier illisible rend `null` : l'écran ne dit alors **rien**, plutôt que
+   * de supposer le rythme le plus fréquent (D325 1C, D326 1E).
+   */
+  const calendrier = actif ? lireLeCalendrier(etat?.calendrier) : null;
 
   return (
     <div>
@@ -244,6 +260,37 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           </div>
         </div>
       </div>
+
+      {calendrier !== null && (
+        <div
+          className={`mt-3 rounded-xl border p-4 ${
+            calendrier.avertissement ? PEINTURE.attention : PEINTURE.neutre
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {calendrier.avertissement && (
+              <AlertTriangle size={18} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <h3 className="text-intertitre font-semibold">{t("calendrier.titre")}</h3>
+              <p className="mt-1 text-corps leading-relaxed opacity-90">
+                {t(calendrier.cle, {
+                  ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                  ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                })}
+              </p>
+              {/* Les jours de battement : le délai que le Voyageur VIT en plus de
+                  la fenêtre de Yamba. Zéro n'est pas affiché — il ne retient
+                  rien, et sa phrase inquiéterait pour rien. */}
+              {calendrier.battement !== null && (
+                <p className="mt-1 text-corps leading-relaxed opacity-90">
+                  {t("calendrier.battement", { jours: calendrier.battement })}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {message !== null && (
         <p role="alert" className="mt-3 text-corps text-red-700 dark:text-red-400">

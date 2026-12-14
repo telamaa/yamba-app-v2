@@ -50937,3 +50937,179 @@ texte :
 - **Un champ requis dans un contrat partagé casse les fixtures, et c'est voulu** : le typecheck
   a nommé les deux endroits (`trips.state.ts`, `fixtures.ts`) qui construisaient la vue à la
   main. *Un type qui casse est un type qui fait son travail.*
+
+# Chapitre — Lire toute la réponse d'un tiers (R41.14 ③ / D326)
+
+## Le concept : une intégration a deux moitiés, et on n'en écrit qu'une
+
+Quand on intègre une API tierce, on écrit soigneusement ce qu'on lui **envoie**, et on lit d'elle
+**ce qu'on était venu chercher**. Le reste de sa réponse est jeté sans que personne n'y pense — et
+c'est souvent là que vit la réponse à la question que le produit pose depuis des mois.
+
+Ici, `GET /carrier/onboarding/stripe/status` appelait `stripe.accounts.retrieve` et lisait **six
+champs** : trois drapeaux, quatre tableaux de `requirements`. Le calendrier de versement était dans
+la même réponse, et **zéro ligne du dépôt ne le mentionnait**.
+
+> *Un produit qui interroge un tiers et jette la moitié de sa réponse ne manque pas d'information :
+> il manque de lecture.*
+
+Le réflexe à prendre : avant d'écrire « il faudrait demander X à Stripe », **regarder ce qu'on lui
+demande déjà**.
+
+## Étape 1 — nommer les segments avant d'écrire une phrase
+
+Le produit annonçait « 4 jours » puis « 2 à 7 jours ». Deux nombres, donc deux segments. Or il y en
+a trois :
+
+```
+remise ──① fenêtre de vérification (Yamba) ──▶ transfers.create
+       ──② calendrier du compte Stripe ──▶ payout
+       ──③ règlement interbancaire ──▶ crédit
+```
+
+La découverte vient d'une lecture du code de paiement, pas d'une lecture d'écran :
+
+```ts
+// packages/libs/payments/src/index.ts
+const t = await this.stripe.transfers.create({ destination: input.destinationAccountId, … });
+```
+
+`transfers.create` alimente un **solde**, pas une banque. Les écrans disaient « partis vers **ton
+compte** » — un mot qui, lu par un Voyageur, désigne son compte bancaire.
+
+**Leçon générale : quand un texte produit et un appel d'API parlent du même objet, vérifier qu'ils
+parlent du même objet.**
+
+## Étape 2 — le contrat ne parle pas la langue du tiers
+
+Stripe nomme les intervalles `daily` / `weekly` / `monthly` / `manual`, et les ancrages
+`weekly_anchor` / `monthly_anchor`. Rien de tout cela ne traverse le contrat :
+
+```ts
+export const RYTHMES_DE_VERSEMENT = ["QUOTIDIEN", "HEBDOMADAIRE", "MENSUEL", "MANUEL"] as const;
+```
+
+Pourquoi : si les deux fronts lisaient `interval === "weekly"`, un renommage chez Stripe ferait
+dériver **les deux** de la même façon — et le jour où un troisième client arrive, il recopie la même
+dérive. Un seul fichier du dépôt connaît l'orthographe anglaise, et c'est la règle serveur.
+
+```ts
+switch (typeof schedule.interval === "string" ? schedule.interval.trim().toLowerCase() : null) {
+```
+
+Le `trim().toLowerCase()` n'est pas de la superstition : **ce qui vient du réseau n'a pas de
+garantie de casse**, et une fiche l'éprouve (`" Daily "`).
+
+## Étape 3 — typer LARGE ce qui vient du réseau
+
+```ts
+export type CalendrierStripe = {
+  interval?: string | null;
+  delay_days?: number | null;
+  weekly_anchor?: string | null;
+  monthly_anchor?: number | null;
+};
+```
+
+Volontairement **pas** le type du SDK. Deux raisons :
+
+1. la règle doit rester éprouvable avec des objets nus (pas de mock Stripe) ;
+2. `interval` est une **chaîne ouverte** côté API : le SDK peut ne pas connaître une valeur que le
+   réseau renvoie déjà.
+
+> *Un type qui promet plus que le réseau ne tient pas la promesse, il la cache.*
+
+Même choix côté front, un cran plus loin :
+
+```ts
+calendrier?: unknown;                        // dans le DTO
+export function lireLeCalendrier(servi: unknown): LectureDuCalendrier | null
+```
+
+C'est **la validation qui porte le type**, pas la déclaration.
+
+## Étape 4 — l'absence est un RÉSULTAT, pas un repli
+
+La partie qui demande le plus de discipline :
+
+```ts
+if (!estUnRythmeDeVersement(brut.rythme)) return null;
+if (rythme === 'HEBDOMADAIRE' && !estUnJourDAncrage(brut.jourDAncrage)) return null;
+```
+
+Un rythme hebdomadaire **sans son jour** rend `null` et l'écran se tait. La tentation est forte de
+dire « chaque semaine » — mais *la phrase de ce rythme EST son jour*, et annoncer un rythme dont on
+ne peut pas nommer le jour, c'est annoncer qu'on ne sait pas **avec l'air de savoir**.
+
+C'est la troisième application d'affilée de la même doctrine dans ce dépôt (D323, D325, D326), et
+elle vaut pour n'importe quelle intégration : **quand la source ne parle pas, le produit se tait.**
+
+## Étape 5 — un état qui bloque de l'argent n'est pas une information
+
+```ts
+if (rythme === 'MANUEL') {
+  return { cle: CLES.MANUEL, …, battement: null, avertissement: true };
+}
+```
+
+Deux détails portent toute la décision :
+
+- `avertissement: true` — l'écran le peint comme un avertissement, pas comme une ligne d'information.
+  *Un état qui bloque de l'argent ne se range pas à côté de ceux qui le datent.*
+- `battement: null` **même quand Stripe en donne un** — rien n'est retenu « avant » un virement qui
+  n'est pas programmé. Servir le nombre ferait écrire une attente qui n'existe pas.
+
+## Étape 6 — le piège linguistique : « le 1 de chaque mois »
+
+Un quantième est un **ordinal**, pas un cardinal. En français, seul 1 fait « 1er » ; en anglais il
+faut « 1st / 2nd / 3rd / 4th ». ICU sait le faire :
+
+```json
+"mensuel": "… le {quantieme, selectordinal, one {#er} other {#}} de chaque mois."
+"mensuel": "… on the {quantieme, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of each month."
+```
+
+Une interpolation nue (`le {quantieme} de chaque mois`) aurait eu l'air juste **quatre fois sur
+cinq** : le 5, le 12, le 20 passent sans rien signaler, et seul le 1 est faux. **C'est le pire taux
+d'erreur qui soit, celui qu'on ne remarque pas** — d'où une fiche qui exige `selectordinal` dans les
+quatre dictionnaires.
+
+## Étape 7 — garder une NON-décision
+
+Le lot décide aussi de **ne pas** imposer de calendrier à la création du compte, parce que cela
+changerait quand le Voyageur est payé et que l'effet ne s'observe que chez Stripe. Une décision de ce
+genre s'évapore si rien ne la garde :
+
+```ts
+it("la création de compte n'impose AUCUN calendrier", () => {
+  expect(src).toContain("stripe.accounts.create");
+  expect(src).not.toMatch(/payouts\s*:\s*\{/);   // une ÉCRITURE
+});
+```
+
+Le jour où ce sera décidé, cette fiche rougit — et le registre devra l'avoir dit d'abord. *Une
+propriété que rien ne garde se fait défaire par quelqu'un de bien intentionné.*
+
+## Pièges rencontrés
+
+- **Viser un mot au lieu d'un usage, septième fois du mois.** Le premier jet de la garde ci-dessus
+  découpait le contrôleur entre `accounts.create` et `accounts.retrieve` et rougissait sur le
+  `payouts_enabled` d'une fonction voisine. Le discriminant juste est la FORME de l'accès :
+  `payouts?.` est une lecture, `payouts: {` est une écriture.
+- **Un nouveau fichier dans `src/lib` fait rougir le recensement** (A224 lot 5), et c'est son
+  travail. Il entre comme **exception nommée**, avec une raison qui est une **propriété du fichier**
+  (il est identique à l'octet, et le harnais d'en face le compare) — jamais un coût (D109).
+- **Réécrire un JSON avec `json.dump` reformate tout le fichier.** On préserve l'ordre avec
+  `object_pairs_hook=collections.OrderedDict`, on réinsère la clé à sa place, et on **vérifie le
+  diff** : 17 insertions, zéro suppression.
+
+## Pour aller plus loin
+
+- **`selectordinal` et CLDR** : les catégories ordinales ne sont pas les catégories cardinales. En
+  français, l'ordinal n'a que `one` (1) et `other` ; en anglais il en a quatre. Écrire `one` en
+  pensant « singulier » donne un texte faux dans l'une des deux langues.
+- **Une fiche de parité octet pour octet est une contrainte forte et bienvenue** : elle oblige à
+  répondre à « où cette phrase vit-elle ? » avant « comment la traduire ? ». Ici elle a attrapé, en
+  contre-essai, une modification faite d'un seul côté — alors qu'elle n'avait pas été écrite pour ça.
+- **Lire la réponse entière d'un tiers une fois par an** : lister les champs qu'on reçoit et ceux
+  qu'on utilise. L'écart est une liste de fonctionnalités gratuites.
