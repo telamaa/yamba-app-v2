@@ -652,12 +652,32 @@ export default function StepParcel({
           {(["S", "M", "L"] as SizeClass[]).map((sz) => {
             const active = draft.sizeClass === sz;
             const delta = sizeDeltaCents?.[sz] ?? 0;
+            /**
+             * **R41.4 — LE MONTANT NOMME SA CAUSE.** Il affichait « +24,47 € »
+             * seul, et la question posée était : *d'où sort ce nombre ?* La
+             * réponse n'est pas un coefficient : **depuis D81, la taille ne
+             * multiplie rien — elle pose un poids FACTURÉ MINIMUM**, c'est-à-dire
+             * la place qu'elle prend dans le bagage (CAP-01).
+             *
+             * Un colis d'1 kg déclaré « demi-valise » est donc facturé 6 kg : le
+             * supplément n'est pas une majoration, c'est **la place réservée**.
+             * *Un montant sans sa cause se lit comme une taxe.*
+             *
+             * Le minimum vient du moteur (`sizeMinKg`, paramètre de plateforme
+             * D62), jamais d'un nombre écrit ici.
+             */
+            const minKg = pricingParams.sizeMinKg?.[sz] ?? 0;
             const detail =
               sizeDeltaCents === null
                 ? null
                 : delta === 0
                   ? t("step1.parcelCard.sizeIncluded")
-                  : t("step1.size.extra", { amount: formatMoney(delta / 100, intlTagFor(locale)) });
+                  : minKg > 0
+                    ? t("step1.size.extraWithMin", {
+                        kg: minKg,
+                        amount: formatMoney(delta / 100, intlTagFor(locale)),
+                      })
+                    : t("step1.size.extra", { amount: formatMoney(delta / 100, intlTagFor(locale)) });
             return (
               <button
                 key={sz}

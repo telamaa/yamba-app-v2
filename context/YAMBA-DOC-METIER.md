@@ -21367,3 +21367,40 @@ Le moment du versement, les montants, la fenêtre de litige, les relances, et la
 | 6 | changement de RIB | « ton nouveau compte est en vérification », **sans rien demander** |
 | 7 | litige ouvert pendant la fenêtre | « gelé, litige en cours » — même si le compte est incomplet |
 | 8 | transfert renversé | « un administrateur doit trancher » |
+
+---
+
+# R41.4 — D'où sort le « +24,47 € » de la taille (PR à venir)
+
+## La question, et pourquoi sa réponse surprend
+
+Tu demandais si la classe L applique « ×1,25 sur le prix au kilo » et si le montant **dépend du corridor**. **Les deux hypothèses sont fausses**, et la vraie réponse est plus simple à expliquer à un Expéditeur.
+
+## La réponse
+
+- **Ce n'est pas une majoration, c'est de la place.** Chaque taille a un **poids facturé minimum** : **0 kg** pour « une boîte à chaussures », **3 kg** pour « un sac à dos », **6 kg** pour « une demi-valise ». Un colis d'1 kg déclaré demi-valise occupe la place de 6 kg dans le bagage du Voyageur : il est facturé 6 kg.
+- **La preuve** : un colis **lourd** coûte **exactement le même prix** dans les trois tailles — parce que son poids réel dépasse déjà tous les minimums.
+- **Le corridor n'y entre pas.** Il sert à **suggérer** un tarif au Voyageur ; le prix appliqué est **le tarif qu'il a fixé**.
+- **La surcharge de catégorie est séparée**, et affichée en pourcentage.
+
+## Les règles
+
+- **RG-PRC-20 — La taille fixe un poids facturé minimum, jamais un coefficient.** Le supplément affiché est la différence entre ce minimum et le poids qui serait facturé autrement.
+- **RG-PRC-21 — Le montant affiché nomme sa cause.** « Facturée 6 kg minimum · +24,47 € », jamais un montant seul.
+- **RG-PRC-22 — Le minimum vient du moteur**, c'est-à-dire d'un paramètre de plateforme : aucun écran ne l'écrit en dur.
+- **RG-PRC-23 — Les deux fronts disent la même phrase**, au caractère près.
+
+## Ce qui ne change pas
+
+Le prix, le total, la place réservée, le plancher du trajet, et la ligne de détail du récapitulatif — qui disait déjà « Transport · 3 kg · 4,50 €/kg · taille L » et la raison du poids facturé.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | un colis d'**1 kg**, taille « demi-valise » | « **facturée 6 kg minimum · +…** » |
+| 2 | un colis de **12 kg**, les trois tailles | **le même prix partout**, et « sans supplément » |
+| 3 | le même colis sur deux trajets de **corridors différents, même tarif** | **le même supplément** |
+| 4 | un trajet dont le tarif au kilo est **doublé** | le supplément **double** |
+| 5 | la même page en anglais | la phrase porte les kilos **et** le montant |
+| 6 | comparer site et application | **la même phrase** |

@@ -69,7 +69,8 @@
       "L": "half a suitcase",
       "hintPending": "It tells the Traveler whether your parcel fits in their bag. Enter the weight to see what it costs.",
       "hintFlat": "At this weight, size does not change the price — your parcel already weighs more than every minimum. It tells the Traveler whether your parcel fits in their bag.",
-      "extra": "+{amount}"
+      "extra": "+{amount}",
+      "extraWithMin": "billed as {kg, number} kg minimum · +{amount}"
     },
     "requiredBadge": "Required",
     "parcelCard": {
