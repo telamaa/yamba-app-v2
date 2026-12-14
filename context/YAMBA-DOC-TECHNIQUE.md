@@ -52134,3 +52134,57 @@ La fiche interdit `window.open(` **dans ces deux écrans seulement** — il rest
 ## Chiffres
 
 `enrolement-sans-webview.spec.ts` (**12**) · **aucune ligne de produit modifiée** · typecheck **11/11** · 8 projets verts.
+
+---
+
+# R41.8 ② — L'écran d'attente : un temps qui coule, et une action qu'on n'a pas mise (PR à venir)
+
+## Ce que l'écran disait, et ce qu'il demandait au lecteur
+
+> « Sans réponse, elle expire le 15 décembre à 09:41. »
+
+Une date **demande une soustraction**. Le compte à rebours la donne : « **Réponse attendue sous 23 h 12 min** ». Et il change de ton quand il reste peu — trois libellés, dont un qui **cesse de parler en heures** dans la dernière heure (« Plus que 12 min »).
+
+## Le hook RECALCULE, il ne décrémente pas
+
+```ts
+const relire = () => setReste(tempsRestant(echeance, new Date(), debut));
+```
+
+C'est **toute** la différence avec un minuteur ordinaire :
+
+> *Le minuteur n'est pas la source de vérité : il est la raison de relire l'horloge.*
+
+Un minuteur qui **décrémente** dérive, s'arrête en arrière-plan, et repart faux au réveil. Un minuteur qui **déclenche un recalcul** depuis `expiresAt` est juste à chaque battement — **et juste aussi s'il en rate cent**. La fiche interdit toute arithmétique sur l'état précédent.
+
+**`visibilitychange`, pas `focus`** : sur mobile, revenir dans l'application émet le premier ; le second ne part pas toujours. D320 avait payé cette confusion sur TanStack Query — *on écoute l'événement que la plateforme ÉMET, pas celui dont le nom nous arrange.*
+
+**30 secondes, et pas une** : l'affichage est à la minute, battre chaque seconde ferait 59 rendus inutiles sur 60. *Une cadence se règle sur la précision AFFICHÉE, pas sur la précision disponible.* Et la constante est **exportée** — *une constante cachée ne se discute pas.*
+
+## La barre respecte le `null` de la règle
+
+`avancement` vaut `null` quand on ignore le début, et l'écran **respecte ce `null`** au lieu de le remplacer par zéro : *une barre sans origine invente son échelle.* Elle porte `role="progressbar"`, ses bornes et un libellé ; le texte est en `aria-live="polite"` — annoncé, sans voler le focus.
+
+## ⚠️ L'action qu'on n'a PAS mise, et c'est elle que la fiche garde
+
+R41.8 proposait « annuler » parmi les actions utiles. Elle n'y est pas.
+
+> *Une action irréversible ne se pose pas à côté d'un compte à rebours, où l'on clique par impatience.*
+
+Annuler engage de l'argent ; cet écran est une page d'information surmontée d'un chronomètre. L'annulation reste là où elle était, avec sa confirmation. Les deux actions offertes sont des **navigations** — relancer par message, chercher un autre trajet — donc **sans conséquence**, et la fiche exige que le bloc ne contienne **aucun `onClick`**.
+
+## L'explication de l'expiration était à moitié écrite
+
+Elle disait « expire, et tu es remboursé·e ». **Les kilos libérés manquaient** — et c'est la partie qui explique pourquoi le trajet redevient disponible pour quelqu'un d'autre. Les deux langues le disent maintenant, et une fiche l'exige.
+
+## Un piège repayé deux fois dans la même nuit
+
+La fiche « aucune action d'annulation » cherchait `/Cancel/i` dans tout le fichier et rougissait sur le **statut** `CANCELLED`, nom d'état parfaitement légitime. **Septième occurrence** de « viser une orthographe plutôt qu'un usage » dans ce dépôt, et la **deuxième de la nuit** après le `setInterval` cité dans un commentaire. La fiche vise désormais **la région des actions**, et y interdit `onClick`.
+
+## Et le piège de build, évité
+
+`nx build user-ui` **réécrit `next-env.d.ts`**, qui est suivi. `git status` l'a montré, et il a été **restauré** plutôt que commité — *le bruit dans `git status` est l'endroit où un vrai changement va se cacher* (mesuré 29/11 : une ligne modifiée cachée par 70 dossiers non suivis).
+
+## Chiffres
+
+`compte-a-rebours-ecran.spec.ts` (**16**) · user-ui **1 529 → 1 545 / 96** · typecheck **11/11** · 8 projets verts · **`nx build user-ui` vert**.

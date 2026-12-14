@@ -3672,11 +3672,25 @@ réservation).
 > de 24 h : une fiche interdit le nombre dans le module — *un front qui redéclare une fenêtre serveur
 > ment le jour où elle change.*
 >
-> ### ⬜ ② LES ÉCRANS — la moitié visible, non faite
+> ### 🔵 ② L'ÉCRAN DE L'EXPÉDITEUR — FAIT le 14/12, non vu
 >
-> « Réponse attendue sous 23 h 12 min », la **barre de progression**, l'explication de l'expiration
-> (remboursement intégral, kilos libérés) et les actions utiles. *Une barre de progression se décide à
-> l'écran*, et rien n'a pu être vu cette nuit.
+> « Réponse attendue sous 23 h 12 min », avec **trois tons** (dont un qui cesse de parler en heures dans
+> la dernière heure), la **barre de progression** (qui respecte le `null` de la règle), l'explication
+> **complétée** (elle disait « expire et tu es remboursé·e » — **les kilos libérés manquaient**), et
+> **deux actions qui sont des navigations**.
+>
+> **Le hook RECALCULE, il ne décrémente pas** : *le minuteur n'est pas la source de vérité, il est la
+> raison de relire l'horloge.* Il écoute `visibilitychange` et non `focus` (D320), bat toutes les
+> **30 s** parce que l'affichage est à la minute, et sa cadence est **exportée**.
+>
+> ### ⚠️ L'ACTION QU'ON N'A PAS MISE, ET LA FICHE LA GARDE
+>
+> R41.8 proposait « annuler » parmi les actions utiles. **Elle n'y est pas** : *une action irréversible
+> ne se pose pas à côté d'un compte à rebours, où l'on clique par impatience.* Annuler engage de
+> l'argent ; cet écran est une page d'information surmontée d'un chronomètre. L'annulation reste là où
+> elle était, avec sa confirmation — et la fiche interdit tout `onClick` dans le bloc d'actions.
+>
+> ### ⬜ RESTE : l'écran NATIF, et la vue Voyageur
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|

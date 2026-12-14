@@ -19,6 +19,19 @@ import { CheckCircle2, Clock3, Info, ShieldAlert, XCircle } from "lucide-react";
 import type { Booking, BookingStatus } from "../../booking-tracker.types";
 import { formatMoneyFromCents } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import Link from "next/link";
+import { presseDeRepondre } from "@/lib/compte-a-rebours"; // R41.8
+import { useTempsRestant } from "@/hooks/useTempsRestant"; // R41.8
+
+/**
+ * R41.8 ② — la fenêtre de réponse, en heures, pour le libellé accessible de la
+ * barre. Elle vient du serveur par `expiresAt` ; ce nombre ne sert QU'À la
+ * phrase — *un libellé n'est pas une règle*, et aucune décision ne le lit.
+ */
+const HEURES_DE_FENETRE = 24;
+
+/** Hauteur de commande compacte (D317 : un bouton n'a que deux hauteurs). */
+const HAUTEUR_COMPACTE = "min-h-[36px]";
 
 type NoticeStatus = Extract<
   BookingStatus,
@@ -60,6 +73,13 @@ const MESSAGE_KEYS: Record<NoticeStatus, string> = {
 
 export default function BookingStatusNotice({ booking, onBackAction }: Props) {
   const t = useTranslations("bookingTracker.statusNotice");
+  /**
+   * R41.8 ② — RECALCULÉ depuis `expiresAt`, jamais décrémenté. Le hook rend la
+   * vérité de l'instant ; il est appelé inconditionnellement (règle des hooks),
+   * et c'est le RENDU qui décide de montrer ou non.
+   */
+  const reste = useTempsRestant(booking.expiresAt, booking.createdAt);
+  const presse = presseDeRepondre(reste);
   const format = useFormatter();
   const locale = useLocale();
   // Les montants sont des CENTS entiers (A2) : la conversion n'a lieu qu'ici.
@@ -114,6 +134,42 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
           {booking.trip.originCity} → {booking.trip.destinationCity} ·{" "}
           {booking.parcel.weightKg} kg
         </p>
+        {/* R41.8 ② — LE COMPTE À REBOURS, et il remplace un point final par un
+            temps qui coule. « Expire le 15 décembre à 09:41 » demande au lecteur
+            de faire une soustraction ; « sous 23 h 12 min » la lui donne.
+            La valeur est RECALCULÉE depuis `expiresAt` (jamais décrémentée) par
+            `useTempsRestant`, et la phrase change de ton quand il reste peu. */}
+        {status === "AWAITING_CARRIER" && !reste.expire && reste.secondes > 0 ? (
+          <p
+            className={`mt-3 text-corps font-bold ${
+              presse ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-700 dark:text-slate-300"
+            }`}
+            aria-live="polite"
+          >
+            {reste.heures === 0
+              ? t("awaiting.countdownLastHour", { minutes: reste.minutes })
+              : presse
+                ? t("awaiting.countdownSoon", { heures: reste.heures, minutes: reste.minutes })
+                : t("awaiting.countdown", { heures: reste.heures, minutes: reste.minutes })}
+          </p>
+        ) : null}
+        {/* La barre n'apparaît QUE si l'on connaît le début : *une barre sans
+            origine invente son échelle* (la règle rend alors `null`). */}
+        {status === "AWAITING_CARRIER" && reste.avancement !== null ? (
+          <div
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(reste.avancement * 100)}
+            aria-label={t("awaiting.progressLabel", { total: HEURES_DE_FENETRE })}
+          >
+            <div
+              className={`h-full rounded-full transition-[width] ${presse ? "bg-mango" : "bg-teal-600 dark:bg-teal-500"}`}
+              style={{ width: `${Math.round(reste.avancement * 100)}%` }}
+            />
+          </div>
+        ) : null}
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {t(`${key}.message`)}
           {date ? " " + t(`${key}.dateLine`, { date }) : ""}
@@ -156,6 +212,27 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
               retentionCents={booking.retentionCents ?? null}
               compact
             />
+          </div>
+        ) : null}
+        {/* R41.8 ② — LES ACTIONS UTILES pendant l'attente. Deux NAVIGATIONS, et
+            volontairement pas d'annulation : annuler engage de l'argent, et cet
+            écran est une page d'information. *Une action irréversible ne se pose
+            pas à côté d'un compte à rebours, où l'on clique par impatience.*
+            L'annulation reste là où elle était, avec sa confirmation. */}
+        {status === "AWAITING_CARRIER" ? (
+          <div className="mt-5 flex flex-col items-center gap-2">
+            <Link
+              href={`/${locale}/messages`}
+              className={`${HAUTEUR_COMPACTE} inline-flex items-center justify-center rounded-full border border-slate-300 px-5 text-corps font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900`}
+            >
+              {t("awaiting.actionMessage", { carrierFirstName: booking.carrier.firstName })}
+            </Link>
+            <Link
+              href={`/${locale}/search`}
+              className={`${HAUTEUR_COMPACTE} inline-flex items-center justify-center rounded-full px-5 text-corps font-semibold text-slate-600 underline-offset-2 hover:underline dark:text-slate-300`}
+            >
+              {t("awaiting.actionSearch")}
+            </Link>
           </div>
         ) : null}
         <button

@@ -434,7 +434,13 @@
     "awaiting": {
       "title": "Waiting for the Traveler",
       "message": "Your request is sent and your payment is authorized — nothing is charged until the Traveler accepts.",
-      "dateLine": "Without an answer, it expires on {date} and you are fully refunded."
+      "dateLine": "Without a reply it expires on {date}: you are fully refunded and the kilos go back to the trip.",
+      "countdown": "Reply expected within {heures}h {minutes}m",
+      "countdownSoon": "Only {heures}h {minutes}m left to reply",
+      "countdownLastHour": "Only {minutes}m left to reply",
+      "actionMessage": "Nudge {carrierFirstName}",
+      "actionSearch": "Find another trip",
+      "progressLabel": "Time elapsed of the {total}h reply window"
     },
     "declined": {
       "title": "Request not accepted",
