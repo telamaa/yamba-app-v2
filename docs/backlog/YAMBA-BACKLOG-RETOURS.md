@@ -3739,7 +3739,7 @@ réservation).
 > **Deux fiches, deux portées écrites dedans** : la fiche de source dit ce que le code **demande**,
 > le cahier dit ce que la plateforme **fait**.
 
-- **R41.8** 🟡 **« En attente du voyageur » : compte à rebours — LA RÈGLE est faite (14/12), les écrans non.**
+- **R41.8** 🔵 **« En attente du voyageur » : compte à rebours — LA RÈGLE est faite (14/12), les écrans non.**
 
 > ### ✅ ① LA RÈGLE, et c'est elle qui portait le risque
 >
@@ -3778,7 +3778,7 @@ réservation).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ écran | ⬜ écran | ⬜ écran | ➖ `expiresAt` déjà servi | PR à venir | ✅ `compte-a-rebours.spec.ts` (21) + parité (3) · user-ui **1 529 / 95** · mobile **4 403 / 188** | **② les écrans**, sur les trois plateformes |
+| 🔵 écran d'attente | 🔵 idem | 🔵 idem | ➖ `expiresAt` déjà servi | **#693** (la règle) · **#697** (l'écran) · **#698** (la parité) | ✅ `compte-a-rebours.spec.ts` (21) + parité (3) · user-ui **1 529 / 95** · mobile **4 403 / 188**, mesurés au lot | **la recette humaine** : voir le temps COULER sur les trois plateformes — *un compte à rebours qui a dormi ment* |
 
 > **L'énoncé d'origine :**
   Sur « Réponse attendue », ajouter un **compte à rebours** jusqu'à l'expiration (**24 h**,
@@ -4087,7 +4087,7 @@ réessayable, et le cron des empreintes orphelines.)
 > **Ordre validé** : R41.13, puis R41.15, puis R41.14, puis R41.12 — et il n'est pas l'ordre de la
 > friction ressentie, il est celui du **risque sur l'argent**.
 
-- **R41.13** ⬜ **OÙ EST L'ARGENT, DE BOUT EN BOUT — et l'idempotence de tout appel sortant.**
+- **R41.13** 🔵 **OÙ EST L'ARGENT, DE BOUT EN BOUT — et l'idempotence de tout appel sortant.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« Il faut des statuts précis dans Yamba pour savoir où
 > se trouve l'argent, si c'est bloqué chez Yamba Stripe, en cours de versement dans le compte, c'est
@@ -4219,10 +4219,10 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② FAIT** (#683) · **⑤ FAIT** (#687) · **⑥ FAIT** (#687), `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé fournisseur (A164) · **③ FAIT** : `payout.paid` écouté, axe B écrit, libellé dérivé — ⚠️ **rien ne le LIT encore** (l'exposition dans les DTO et l'affichage restent à faire ; *écouter devait commencer avant d'afficher, un événement non écouté est perdu pour toujours*) · **① FAIT** : `ProcessedStripeEvent` en claim-first, motif de `ConsumedEvent` réutilisé plutôt que réinventé — **R41.13 est CLOS**, sauf l'affichage de ③ |
+| 🔵 axe B à l'écran | 🔵 idem | 🔵 idem | ✅ ①②③⑤⑥ · ➖ ④ écarté (relevé fournisseur, A164) | **#683** ② · **#687** ⑤⑥ · **#689** ③ serveur · **#690** ① · **#702** ③ affichage | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · `etape-bancaire.spec.ts` (14) · deal **890 → 975** mesuré au lot | **R41.13 est CLOS, affichage compris** (#702). Reste **la recette humaine** : voir l'étape bancaire apparaître sur les deux fronts. ⚠️ `authorize` reste SANS clé d'idempotence, **exception nommée et mesurée** — *un rejeu rendrait la réponse d'origine, donc une empreinte annulée rendrait le paiement impossible jusqu'à 24 h* |
 | ⬜ | ⬜ | 🔵 | 🔵 **③ affiché** | **PR à venir** ③ | ✅ `etape-bancaire.spec.ts` (14) · deal **961 → 975** mesuré · mobile **4 420** et user-ui **1 568** inchangés | **③ AFFICHÉ** : l'axe B arrive à l'écran, un bloc **par Voyageur** (Stripe *agrège* les virements — une ligne par réservation mentirait) sur `FinancesSection` et `bilan.tsx`, sept états fermés, `bank: null` distinct de `bankNoAccount`. **Trois fiches ont rougi et chacune a dit quelque chose** : le `toEqual` du portefeuille a signalé le champ AJOUTÉ (les quinze `toMatchObject` voisins n'ont rien vu) · la parité a montré que `versements.json` est un **jumeau octet pour octet**, donc les libellés ont **déménagé** dans `bilan.json`, jumeau du `finances.json` du site, plutôt que d'être recopiés dans un parcours qui ne les affiche pas · et le recensement a déclaré mortes **neuf clés vivantes**, parce que son motif visait `t(` À LA LETTRE et ne voyait **aucun traducteur aliasé** (`tVersements(`) — *le défaut que son propre en-tête dénonce, dans l'outil chargé de l'éviter*, sixième balayage du mois à viser une orthographe plutôt qu'un usage. Motif élargi, **zéro exception ajoutée** ; et les deux clés réellement mortes côté natif (`lastPayoutAt`, `changedAt` — le bloc natif n'affiche pas de date) **supprimées**. 🔵 **jamais vu à l'écran** : `/dashboard` → Finances, et onglet **Bilan** sur le téléphone, en étant Voyageur |
 
-- **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
+- **R41.15** 🔵 **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 
 > **Trouvé le 13/12/2026 en répondant à la question KYC de l'utilisateur**, pas cherché.
 >
@@ -4316,7 +4316,7 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | ➖ pas de badge natif | ➖ | ✅ libellés + accueil | ✅ **un écrivain, deux appelants** | PR à venir | ✅ `compte-de-paiement.spec.ts` (11) + `badge-de-verification.spec.ts` (12) · deal **868 / 59** · user-ui **1 494 / 92** · auth **934 / 85**, mesurés | **la recette humaine** : voir le badge APPARAÎTRE, et vérifier la largeur des pastilles · le badge Expéditeur attend B5 |
 
-- **R41.14** ⬜ **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
+- **R41.14** 🟡 **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
 
 > **Question de l'utilisateur, 13/12/2026** : *« 4 jours n'est-ce pas trop ? qu'en penses-tu ? peux-tu
 > challenger ? »* — oui, sur trois angles.
@@ -4575,7 +4575,7 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | — | — | **ÉCARTÉ**, et c'est l'utilisateur qui a tranché le 14/12 après lecture de la mesure : il choisit **R41.14 ⑥** plutôt que d'indexer la fenêtre ou de découpler le versement. *Un point écarté n'est pas effacé : il garde sa mesure, pour qu'on ne la redécouvre pas.* |
 
-- **R41.14 ⑥** ⬜ **LA RÉPUTATION AU MOMENT OÙ L'EXPÉDITEUR DÉCIDE — le droit est à lui, c'est l'information qui manquait.**
+- **R41.14 ⑥** 🔵 **LA RÉPUTATION AU MOMENT OÙ L'EXPÉDITEUR DÉCIDE — le droit est à lui, c'est l'information qui manquait.**
 
 > **Arbitrage de l'utilisateur, 14/12/2026**, après la mesure de ④ : *« R41.14 ⑥ — servir la
 > réputation au moment où l'Expéditeur décide »*. Les trois autres voies (découpler le versement de
@@ -4630,7 +4630,7 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🔵 sous le nom du Voyageur | 🔵 idem | 🔵 dans la carte « Tout s'est bien passé ? » | ✅ `reputation` au contrat, par RÔLE, **sans un appel de plus** | **#708 FUSIONNÉE** le 14/12 (`764f771c`, vérifiée par le CONTENU sur `dev`) | ✅ `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts` 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **979 → 992 / 68** · mobile **4 443 → 4 467 / 191** mesurés | **la recette humaine** : un envoi REMIS, lire le bloc sur les deux fronts · puis un Voyageur **NEW à zéro deal**, vérifier qu'il s'affiche **pareil** · et que le bouton reste en contour sur le site |
 
-- **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
+- **R41.12** 🟡 **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« Est-ce possible d'avoir une solution où l'utilisateur
 > ajoute juste son RIB sur l'appli et que Yamba se charge de verser directement dans son compte ? »*
@@ -4689,7 +4689,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | les quatre points · **le PDF `docs/YAMBA-PROCESSUS-ARGENT.pdf` sert de référence du circuit** |
+| 🔵 ③ gardé · ④ le refus nommé | 🔵 idem | 🔵 idem | ✅ ① `payouts_enabled` · ✅ ③ gardé sur les 4 entrées · ✅ ④ le verrou à la PRISE EN CHARGE (**D324**) | **#694** ① · **#696** ③ · **#699** ④ | ✅ `enrolement-sans-webview.spec.ts` (12) · `garde-d-enrolement` + contre-essai joué | **② `card_payments` retiré** — *son effet ne s'observe que chez Stripe, et une erreur casserait l'activation de TOUS les Voyageurs* : demande un vrai compte · **le PDF `docs/YAMBA-PROCESSUS-ARGENT.pdf` sert de référence du circuit** |
 
 - **A229** 🟡 **DEUX RÉGLAGES DÉCLARÉS « RÉGLABLES EN LIGNE » ÉTAIENT INÉDITABLES — trouvé le 14/12/2026.**
 
@@ -4738,7 +4738,7 @@ réessayable, et le cron des empreintes orphelines.)
 > test**. La CI joue `TypeScript (admin-ui)` et **aucun** `Tests unitaires (admin-ui)`. C'est pourquoi
 > la fiche de ce lot a dû être écrite **dans user-ui** et lire la source d'admin-ui.
 
-- **R41.16** ⬜ **L'ÉCHELLE D'IDENTITÉ À QUATRE BARREAUX — validée le 13/12/2026, et CNF-05 est RÉVISÉE.**
+- **R41.16** 🟡 **L'ÉCHELLE D'IDENTITÉ À QUATRE BARREAUX — validée le 13/12/2026, et CNF-05 est RÉVISÉE.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« challenge le choix de vérification d'identité et fais
 > moi des propositions de solution et workflow cible »*, puis *« je valide l'échelle et l'option 1 »*.
@@ -4840,7 +4840,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **D322 au registre d'abord** · puis R41.16.1 → .4 (coût zéro) · R41.16.5 différé · **vérifier si `isSuperCarrier` a le même défaut d'écrivain** |
+| ➖ | ➖ | 🔵 | ✅ ② `eventually_due` lu (un SUR-ENSEMBLE) · ✅ ③ 3DS décidée au lieu de subie | **#691** ② · **#692** ③ | ✅ `verification-differee.spec.ts` · `authentification-forte.spec.ts` | **① le téléphone vérifié** — *différé exprès : il faut un envoyeur SMS, absent du dépôt* · **④ le signal d'identité du TrustScore** · ⑤ différé · `isSuperCarrier` a bien un écrivain (vérifié le 14/12 : `reputation.service.ts`, cinq appelants) |
 
 ### Méthode imposée par la demande
 
@@ -4874,7 +4874,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 ## R42 — Filtrer ses gains par mois et par année (page Finances)
 
-- **R42** ⬜ **LA PAGE FINANCES NE SAIT PAS RÉPONDRE À « COMBIEN EN JUILLET 2026 ? »**
+- **R42** 🔵 **LA PAGE FINANCES NE SAIT PAS RÉPONDRE À « COMBIEN EN JUILLET 2026 ? »**
 
 > **Demande de l'utilisateur, 14/12/2026** : *« dans la page finance penser aux filtres par mois,
 > année — cas concret : l'user doit être capable de filtrer ses gains en Juillet 2026 »*.

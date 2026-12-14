@@ -12,6 +12,35 @@ supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
 
+> ## ▶︎ LA ROADMAP, EN UNE TABLE (relue et RECONCILIÉE le 14/12/2026)
+>
+> | jalon | état | ce qui reste, nommément |
+> |---|---|---|
+> | **1 — boucle transactionnelle** (réserver, payer, livrer, noter) | **SOLDÉ** | rien de bloquant. Différés hors lancement : URLs signées ImageKit, rotation de la clé AES, page admin des corridors |
+> | **2 — plateforme opérable** (admin-ui, outillage) · *le lancement = fin du jalon 2* | **SOLDÉ au code** | **les sauvegardes Atlas** (à ta main) · **les clés** : ImageKit (absentes — tout téléversement échoue), PostHog, Google, Sentry, webhooks Stripe · **les quatre cahiers de recette** à jouer |
+> | **3 — expansion** (chat, locales, reco) | **🟡 partiel** | messagerie FAITE en sondage (D61) ; bascule Socket.io aux seuils graves · **l'espagnol** (critère de fin de l'i18n) puis le portugais · recommandations ML après PostHog |
+> | **4 — mobile Android** | **🟡 le PRODUIT est complet, la LIVRAISON non** | les deux parcours sont COMPLETS en natif. Restent : **push** (décidé sans code, D120) · **expo-dev-client + EAS** · **CI EAS Build** · **Play Console** + politique de confidentialité / data safety · Detox/Maestro · **schéma de deep link publié** |
+> | **5 — iOS** | **⬜ ouvert** | Sign in with Apple (**la route serveur existe depuis D144**, reste le bouton et la feuille) · Apple Pay · textes d'usage des permissions · TestFlight · review App Store |
+>
+> **Et le vrai goulot n'est pas du code** : *tout ce qui est livré depuis le 09/11 est **🔵 — jamais
+> vu à l'écran**.* La section « 🔵 LIVRÉ MAIS JAMAIS VU » dit pour chaque point l'écran et le geste.
+>
+> ### ⚠︎ HUIT MARQUEURS DU BACKLOG MENTAIENT, DANS L'AUTRE SENS
+>
+> Relevé le 14/12 en répondant à « qu'est-ce qui reste ? » : **huit points portaient ⬜ ou 🟡 alors
+> qu'ils étaient livrés et fusionnés** (R41.8, R41.12, R41.13, R41.14 et son ⑥, R41.15, R41.16, R42),
+> et **quatre tableaux de suivi n'avaient pas bougé depuis dix PR**. Corrigé, avec les numéros de PR.
+>
+> **C'est le défaut de la section 🔵 pris à l'envers.** Le 10/12, dix-sept points ✅ masquaient une
+> recette jamais jouée ; ici des points ⬜ masquaient du travail fait — et surtout **ils noyaient le
+> seul point réellement pas commencé** (R41.9) dans une liste de huit. *Un état faux dans un sens
+> cache ce qui reste à faire ; dans l'autre, il cache ce qui est fait — les deux coûtent la même
+> chose : on ne sait plus où l'on en est.*
+>
+> **Après réconciliation, sur 22 points de R41/R42 :** **10 🔵** (livrés, jamais vus) · **9 🟡** ·
+> **1 ⬜** (R41.9, l'audit en quatre volets) · **1 ⛔** (R41.6, les trois liens juridiques) ·
+> **1 ➖** (R41.14 ④, écarté avec mesures).
+
 > ### ▶︎ #710 — R42 / D328 : FILTRER SES GAINS PAR MOIS ET PAR ANNÉE
 >
 > **Demandée et livrée le même jour.** Et la mesure a répondu à deux des quatre questions que
