@@ -434,7 +434,13 @@
     "awaiting": {
       "title": "En attente du Voyageur",
       "message": "Ta demande est envoyée et ton paiement est autorisé — rien n'est débité tant que le Voyageur n'a pas accepté.",
-      "dateLine": "Sans réponse, elle expire le {date} et tu es intégralement remboursé·e."
+      "dateLine": "Sans réponse, elle expire le {date} : tu es intégralement remboursé·e et les kilos retournent au trajet.",
+      "countdown": "Réponse attendue sous {heures} h {minutes} min",
+      "countdownSoon": "Plus que {heures} h {minutes} min pour répondre",
+      "countdownLastHour": "Plus que {minutes} min pour répondre",
+      "actionMessage": "Relancer {carrierFirstName}",
+      "actionSearch": "Chercher un autre trajet",
+      "progressLabel": "Temps écoulé sur les {total} h de réponse"
     },
     "declined": {
       "title": "Demande non acceptée",
