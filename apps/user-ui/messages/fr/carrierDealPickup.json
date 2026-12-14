@@ -131,6 +131,7 @@
     "dealChanged": "Ce deal a changé entre-temps. On recharge la page.",
     "loadTitle": "Cette prise en charge ne se lit pas",
     "loadBody": "On n'arrive pas à relire ce deal pour l'instant. Reviens à la demande, rien n'a été envoyé.",
-    "loadBack": "Revenir à la demande"
+    "loadBack": "Revenir à la demande",
+    "payoutSetupRequired": "Avant de prendre le colis, termine la configuration de tes versements — sinon tu ne pourras pas être payé."
   }
 }

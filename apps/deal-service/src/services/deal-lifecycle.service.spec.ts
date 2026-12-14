@@ -194,16 +194,36 @@ describe("A — accept (capture D39, gate D31)", () => {
       expect(provider.capture).not.toHaveBeenCalled();
     });
 
-    it("Stripe non configuré → 409 CARRIER_ONBOARDING_REQUIRED", async () => {
+    /**
+     * **R41.12 ④ — CETTE FICHE GARDAIT L'ANCIEN COMPORTEMENT, et le lot le
+     * change.** Elle exigeait un refus d'ACCEPTATION quand Stripe n'est pas
+     * configuré. Le verrou de paiement a migré à la **prise en charge** : le
+     * compte Stripe n'a aucun rôle au moment d'accepter, *l'argent étant capturé
+     * sur le compte de Yamba* (D39).
+     *
+     * Elle garde donc désormais **l'inverse**, et c'est délibéré — la décision
+     * est l'échelon 3 de l'échelle d'identité (D322 1B), validée par
+     * l'utilisateur. *Quand un changement fait rougir une fiche, elle doit
+     * parfois dire autre chose — mais jamais rien.*
+     *
+     * La contrepartie est gardée ailleurs : `garde-d-enrolement.spec.ts` exige
+     * que **tout ce qui bloque l'acceptation bloque aussi la prise en charge**,
+     * et que la prise en charge exige en plus les versements.
+     */
+    it("Stripe non configuré n'empêche PLUS d'accepter — le verrou est à la prise en charge", async () => {
       prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord());
       prismaMock.carrierPage.findUnique.mockResolvedValue({
         onboardingStep: "STRIPE",
         stripeOnboardingComplete: true,
-        stripeChargesEnabled: false,
+        stripePayoutsEnabled: false,
       });
+      const provider = stripeStub();
       await expect(
-        makeService(stripeStub()).accept(CARRIER, BOOKING_ID, { charterAccepted: true })
-      ).rejects.toMatchObject({ code: "CARRIER_ONBOARDING_REQUIRED" });
+        makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })
+      ).resolves.toMatchObject({ status: "ACCEPTED" });
+      // Et l'argent est bien capturé : il va sur le compte de YAMBA, pas sur
+      // celui du Voyageur — c'est précisément pourquoi son compte peut attendre.
+      expect(provider.capture).toHaveBeenCalled();
     });
 
     it("gate passé → la capture a lieu", async () => {

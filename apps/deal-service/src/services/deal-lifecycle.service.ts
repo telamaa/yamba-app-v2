@@ -62,6 +62,7 @@ import { recomputeBookingParties } from "./reputation.service";
 import { cancellationParamsForBooking, cancellationParamsFromSettings } from "./booking-lifecycle";
 import { platformSettings } from "@packages/libs/settings/default";
 import type { SettingsReader } from "@packages/libs/settings";
+import { refusPourAccepter } from "./garde-d-enrolement"; // R41.12 ④
 
 export type RequestingUser = { id: string };
 
@@ -140,23 +141,38 @@ export function makeDealLifecycleService(
       }
       const { to } = assertTransition(booking, "accept", "CARRIER", now);
 
-      // ── Gate D31 : profil + Stripe exigés au moment où l'argent est réel.
-      // Sauté avec le Fake (dev sans clés — refusé en production de toute façon).
+      /**
+       * ── R41.12 ④ — LE VERROU DE PAIEMENT A QUITTÉ CETTE PORTE ────────────
+       *
+       * Le gate D31 exigeait ici le profil **ET** le compte Stripe : le Voyageur
+       * devait donc remplir un formulaire de paiement **avant même de savoir
+       * s'il transportera**. Seule la condition de **profil** reste ici — elle
+       * dit qui se présente à un Expéditeur.
+       *
+       * Le compte Stripe n'a **aucun rôle au moment d'accepter** : *l'argent est
+       * capturé sur le compte de Yamba* (D39), pas sur celui du Voyageur. Il est
+       * exigé à la **prise en charge**, qui est le dernier moment où un refus ne
+       * coûte rien à l'Expéditeur — et la seule vérification d'identité du côté
+       * qui TRANSPORTE (D322 1B, échelon 3 de l'échelle).
+       *
+       * Sauté avec le Fake (dev sans clés — refusé en production de toute façon).
+       */
       if (provider.name !== "FAKE") {
         const carrierPage = await prisma.carrierPage.findUnique({
           where: { userId: booking.carrierId },
-          select: { onboardingStep: true, stripeOnboardingComplete: true, stripeChargesEnabled: true },
+          select: { onboardingStep: true, stripeOnboardingComplete: true, stripePayoutsEnabled: true },
         });
-        if (!carrierPage || carrierPage.onboardingStep === "PROFILE") {
+        const refus = refusPourAccepter({
+          pageExiste: carrierPage !== null,
+          etape: carrierPage?.onboardingStep ?? null,
+          dossierEnvoye: carrierPage?.stripeOnboardingComplete ?? false,
+          versementsActifs: carrierPage?.stripePayoutsEnabled ?? false,
+        });
+        if (refus !== null) {
           throw new BookingLifecycleError(
             "CARRIER_ONBOARDING_REQUIRED",
-            "Complete your carrier profile to accept this deal."
-          );
-        }
-        if (!carrierPage.stripeOnboardingComplete || !carrierPage.stripeChargesEnabled) {
-          throw new BookingLifecycleError(
-            "CARRIER_ONBOARDING_REQUIRED",
-            "Finish your Stripe onboarding to accept this deal."
+            "Complete your carrier profile to accept this deal.",
+            { reason: refus }
           );
         }
       }

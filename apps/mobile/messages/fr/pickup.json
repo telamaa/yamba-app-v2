@@ -75,5 +75,6 @@
     "valeur": "Valeur déclarée",
     "description": "Description",
     "lieu": "Lieu de remise convenu"
-  }
+  },
+  "payoutSetupRequired": "Avant de prendre le colis, termine la configuration de tes versements — sinon tu ne pourras pas être payé."
 }

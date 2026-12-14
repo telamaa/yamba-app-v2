@@ -144,6 +144,19 @@ export default function DealPickupClient({ dealId }: Props) {
   }, [queryClient, dealId]);
 
   const handleTransitionError = (e: unknown, fallback: string) => {
+    /**
+     * **R41.12 ④ — le verrou de paiement tombe DÉSORMAIS ICI.** Il était à
+     * l'acceptation ; il est à la prise en charge, qui est le dernier moment où
+     * un refus ne coûte rien à l'Expéditeur. Sans cette branche, le Voyageur
+     * lirait un message générique **au pire moment** : devant l'Expéditeur, le
+     * colis à la main. *Un refus déplacé qui n'emporte pas son message laisse un
+     * mur à la place d'une porte.*
+     */
+    if (e instanceof DealApiError && e.code === "CARRIER_ONBOARDING_REQUIRED") {
+      toast.error(t("errors.payoutSetupRequired"));
+      router.push(`/dashboard/payouts`);
+      return;
+    }
     if (e instanceof DealApiError && e.code === "TRANSITION_NOT_ALLOWED") {
       // Le deal a changé entre-temps (annulé, déjà pris en charge…) : on relit.
       toast.error(t("errors.dealChanged"));

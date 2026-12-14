@@ -52231,3 +52231,56 @@ C'est cette dernière qui compte : elle est née d'un écart que j'ai créé moi
 ## Chiffres
 
 mobile **4 403 → 4 408** · typecheck **11/11** · 8 projets verts · i18n miroir parfait · les deux jumeaux **toujours identiques à l'octet**.
+
+---
+
+# R41.12 ④ — Le verrou d'enrôlement change de porte (D324, PR à venir)
+
+## Deux conditions dans un seul verrou, qui ne gardaient pas la même chose
+
+Le gate D31 exigeait à l'**acceptation** le **profil** et le **compte Stripe**.
+
+| la condition | ce qu'elle garde |
+|---|---|
+| le profil | **qui se présente** à un Expéditeur |
+| le compte Stripe | **comment on sera payé** — aucun rôle au moment d'accepter |
+
+*L'argent est capturé sur le compte de Yamba* (D39), pas sur celui du Voyageur. Le Voyageur devait donc remplir un formulaire de paiement **avant même de savoir s'il transportera** — la friction que R41.12 vise.
+
+## Pourquoi à la prise en charge, et pas au versement
+
+**① C'est le dernier moment où un refus ne coûte rien à l'Expéditeur** : son colis n'a pas encore quitté ses mains. Au versement, le transport a eu lieu — refuser n'y change plus rien.
+
+**② C'est la seule vérification d'identité du côté qui TRANSPORTE.** Stripe vérifie le Voyageur **pour le payer** ; reculer ce verrou jusqu'au versement laisserait *un inconnu non vérifié prendre un colis*. C'est l'échelon 3 de l'échelle d'identité (**D322**), que l'utilisateur a validée.
+
+## Une seule règle, deux portes
+
+`garde-d-enrolement.ts` est **pure** et rend un **code** (`PROFILE_INCOMPLETE` | `PAYOUTS_NOT_READY`), jamais une phrase. Et une fiche exige que **tout ce qui bloque l'acceptation bloque aussi la prise en charge** :
+
+> *La garde avale ne se déduit pas, elle se vérifie.*
+
+Et c'est **`payouts`, pas `charges`** : exiger `charges_enabled` était un **drapeau emprunté** (#694) — le compte d'un Voyageur n'encaisse jamais, et ce drapeau empêchait de retirer `card_payments`.
+
+## ⚠️ La moitié qu'on oublie : un refus déplacé doit emporter son message
+
+Le natif ne nommait que `TRANSITION_NOT_ALLOWED` et retombait sur « échec ». Le Voyageur aurait lu un message **générique** au pire moment : **devant l'Expéditeur, le colis à la main**.
+
+> *Un refus déplacé qui n'emporte pas son message laisse un mur à la place d'une porte.*
+
+Les **deux** fronts le nomment désormais, avec une **porte de sortie** vers la configuration des versements, et la phrase existe dans les **quatre** dictionnaires.
+
+## Une fiche réécrite, pas relâchée
+
+`deal-lifecycle.service.spec.ts` exigeait un **refus** d'acceptation sans Stripe. Elle exige maintenant **l'inverse** — et, en plus, **que la capture ait bien lieu** (puisque c'est le compte de Yamba qui encaisse, et c'est précisément pourquoi le compte du Voyageur peut attendre).
+
+> *Quand un changement fait rougir une fiche, elle doit parfois dire autre chose — mais jamais rien.*
+
+## Le risque, nommé
+
+Un Voyageur peut transporter sans jamais achever son dossier : les fonds restent chez Yamba. Mais **Yamba les détient de toute façon pendant la fenêtre de vérification**, et la machinerie existe (`payoutStatus`, `payoutNextRetryAt`, relances A148).
+
+> *Le pire cas est un versement en attente, pas un trou.*
+
+## Chiffres
+
+`garde-d-enrolement.spec.ts` (**23**) · deal-service **953 → 961 / 66**, mesuré · typecheck **11/11** · 8 projets verts · i18n miroir parfait · `generate:openapi` sans diff.
