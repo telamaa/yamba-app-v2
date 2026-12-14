@@ -4368,7 +4368,61 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | PR à venir | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | **② la fermeture anticipée** sur confirmation de l'Expéditeur — *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée* · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
+| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | **#686** | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | **② la fermeture anticipée** sur confirmation de l'Expéditeur — *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée* · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
+
+> ### ✅ ANGLE ② — DÉJÀ SATISFAIT, ET C'EST LA SEPTIÈME DEMANDE DE R41 DANS CE CAS (14/12/2026)
+>
+> Vérifié de bout en bout **avant d'écrire une ligne** : `confirmEarly` existe dans la machine
+> (`DELIVERED → COMPLETED`, acteur `SHIPPER`, effet **`TRANSFER_PAYOUT`**, **sans garde** — délibéré :
+> `onlyIfPayoutDue` rendrait la fermeture anticipée impossible), la route existe
+> (`POST /deals/:id/confirm`), l'action est au contrat (`BOOKING_ACTIONS`), **et les deux fronts la
+> lisent dans `allowedActions` sans jamais décider** (`ConfirmAllGoodCard.tsx:34`,
+> `shipment/[id]/index.tsx:336`). Les deux avertissent même que l'argent part immédiatement, dans les
+> deux langues.
+>
+> **La prémisse de D323 (1E) était donc FAUSSE** — « l'argent attend quatre jours même quand
+> l'Expéditeur a déjà confirmé et noté » : confirmer **termine** le deal et déclenche le transfert
+> sur-le-champ, et noter est **impossible** avant `COMPLETED` (`deal-settlement.service.ts:603`).
+> Inscrit **à côté** de D323, jamais à la place : *une prémisse corrigée ne s'efface pas, sinon on
+> redécouvre le raisonnement qui l'avait rendue plausible.*
+
+- **R41.14 ⑤** ⬜ **LE NOMBRE DE JOURS EST ÉCRIT EN PROSE — 32 CHAÎNES, DONT 22 FAUSSES.**
+
+> **Trouvé en vérifiant ②**, pas cherché. `#686` avait corrigé le front Voyageur qui inventait la
+> **DATE**. Les deux fronts inventent toujours le **NOMBRE**, en prose — **et le côté qui décide lit
+> le faux.**
+>
+> | côté | ce que le membre lit | juste ? |
+> |---|---|---|
+> | **Expéditeur** — site `booking.json` ①, `bookingTracker.json` ② · mobile `booking.json` ①, `shipment.json` ⑤ · e-mails ② | « **trois jours** » / « 3 jours » | ❌ **FAUX** — la fenêtre vaut **4** |
+> | **Voyageur** — site `carrierDealDeliver`, `carrierDealTracking`, `myTrips` ② · mobile `publish.json` ① | « **J+4** » / « 4 jours » | ✅ mais **figé** |
+>
+> **La mesure, re-comptée clé par clé** : **14 clés de dictionnaire × 2 langues = 28 chaînes**, plus
+> **4 chaînes d'e-mail** (`booking-delivered-shipper.ejs` FR+EN, le rappel de vérification de
+> `settlement-emails.ts` FR+EN) = **32 chaînes visibles par un membre**, dont **22 énoncent un nombre
+> FAUX**. *Le handoff en annonçait 22 : c'était le compte des fausses, pas celui des gelées.*
+>
+> **Pire depuis `#686`** : la fenêtre est désormais **réglable**
+> (`dispute.verificationWindowDays`, BUSINESS) — *un nombre écrit en toutes lettres est une constante
+> que personne ne peut faire bouger, et celle-ci était fausse avant même de devenir réglable.*
+>
+> ### LE GABARIT EXISTE DÉJÀ DANS LE DÉPÔT
+>
+> `ViewParams.payoutDelayDays` est au contrat (`booking.schema.ts:404`) et le site Voyageur le
+> **consomme déjà juste** (`DealPaymentBlock.tsx:48` — `t("payment.inlineFormat", { days })`). Il ne
+> reste qu'à l'appliquer, et à **interdire le littéral par une fiche** (gabarit **D110** : le nombre
+> n'existe qu'à un endroit, une fiche le refuse ailleurs).
+>
+> ### LE TROU MESURÉ EN CHEMIN : **LA VUE EXPÉDITEUR NE REÇOIT PAS LE NOMBRE**
+>
+> `payoutDelayDays` n'est **que** dans `CarrierBookingViewSchema`. `ShipperBookingViewSchema` porte
+> `payoutDueAt` (la DATE) mais pas la RÈGLE — or c'est **l'Expéditeur** qui lit le faux, sur cinq
+> écrans. *Servir un nombre à un seul des deux côtés d'un même deal, c'est garantir qu'ils liront
+> deux choses.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
