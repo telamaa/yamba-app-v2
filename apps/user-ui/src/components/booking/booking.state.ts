@@ -22,9 +22,27 @@ export function buildInitialDraft(trip: TripContext): Draft {
     family: getFirstAcceptedFamily(trip),
     // D33 : sans poids mémorisé, on part du colis de référence (2 kg) — jamais un 0 € muet
     weightKg: weightKg || "2",
-    // un seul lieu = pré-sélectionné ; plusieurs = le premier, modifiable
-    pickupLocationId: trip.pickupOptions[0]?.id ?? null,
-    deliveryLocationId: trip.deliveryOptions[0]?.id ?? null,
+    /**
+     * **R41.5 — UN SEUL LIEU EST PRÉ-SÉLECTIONNÉ ; PLUSIEURS NE LE SONT PAS.**
+     *
+     * Le commentaire précédent disait « plusieurs = le premier, modifiable ».
+     * Deux conséquences, et la seconde est celle qui tranche.
+     *
+     * ① **Un rendez-vous pré-choisi est un rendez-vous que personne n'a pris** :
+     * l'Expéditeur pouvait traverser l'étape sans regarder les lieux, et le
+     * Voyageur attendait à un endroit que personne n'avait considéré.
+     *
+     * ② **Cela rendait la validation du site INATTEIGNABLE.** `booking.config.ts`
+     * refuse de continuer quand `pickupOptions.length > 1 && !pickupLocationId`
+     * — une règle écrite, correcte, et que la pré-sélection empêchait de se
+     * déclencher. *Une validation qui ne peut jamais échouer n'est pas une
+     * validation : c'est un commentaire.*
+     *
+     * Le natif faisait déjà juste (`pickupIndex: length === 1 ? 0 : null`) : le
+     * site le rejoint, et une fiche garde désormais les deux ensemble.
+     */
+    pickupLocationId: trip.pickupOptions.length === 1 ? trip.pickupOptions[0].id : null,
+    deliveryLocationId: trip.deliveryOptions.length === 1 ? trip.deliveryOptions[0].id : null,
   };
 }
 

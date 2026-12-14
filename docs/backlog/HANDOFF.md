@@ -6,11 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (59)** — **tout est fusionné jusqu'à #694** (`30be6133`,
-D248 → **D323**). **Le dépôt n'a plus que `dev` et `main`** : les treize branches de la nuit sont
+**Dernière mise à jour : 14/12/2026 (60)** — **tout est fusionné jusqu'à #699** (`54681225`,
+D248 → **D324**), plus le lot R41.5 en cours. **Le dépôt n'a plus que `dev` et `main`** : les treize branches de la nuit sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`).
 
+> ### ▶︎ SIX LOTS DE PLUS — #695 → #700
+>
+> | PR | lot | la trouvaille |
+> |---|---|---|
+> | **#695** | handoff | la session de treize lots, close et datée |
+> | **#696** | R41.12 ③ | l'enrôlement sans WebView était **déjà fait** sur les 4 entrées, la garde n'en couvrait **qu'1** |
+> | **#697** | R41.8 ② | l'écran d'attente : un temps qui coule, et **l'action qu'on n'a pas mise** |
+> | **#698** | R41.8 ③ | **j'avais créé un écart** en n'enrichissant qu'un front — la fiche en est née |
+> | **#699** | R41.12 ④ (**D324**) | le verrou gardait **deux choses différentes**, et le refus ne savait pas voyager |
+> | **#700** | R41.5 | **une validation que la pré-sélection rendait inatteignable** |
+>
+> ### ⚠️ SIX DEMANDES DE R41 ÉTAIENT DÉJÀ SATISFAITES — et c'est le chiffre de la session
+>
+> Le prénom (**D172** : on normalise à l'écriture, 487 sites de lecture) · l'écart en euros de la classe
+> de taille (**PRC-03**, déjà calculé par le moteur) · le navigateur intégré (**les quatre entrées**) ·
+> le décompte natif (**D112**) · les lieux de rendez-vous (`MeetingPoints`, les trois états) · la
+> confidentialité des lieux (**D232** : le nom avant acceptation, la précision après).
+>
+> *Vérifier avant d'implémenter a économisé six lots* — et dans quatre cas, j'avais commencé à écrire
+> le code avant de lire la décision qui l'interdisait. **Ce qui restait à chaque fois était la GARDE**,
+> pas la fonctionnalité : *une propriété que rien ne garde se fait défaire par quelqu'un de bien
+> intentionné.*
+>
+> ### ⚠️ ET DEUX FOIS, MA PROPRE MESURE ÉTAIT FAUSSE
+>
+> J'ai annoncé « le site n'envoie aucun lieu » — **faux** : `booking.api.ts:134` les envoie, et mon
+> grep ne couvrait pas `src/services`. Puis « le site choisit silencieusement le premier lieu » —
+> **vrai seulement de l'initialisation**, l'écran laissant changer. *Un périmètre de grep est une
+> hypothèse, pas une mesure.*
+>
 > ### ▶︎ LES TREIZE LOTS DE LA NUIT — #682 → #694
 >
 > | PR | lot | la trouvaille |
@@ -63,12 +93,12 @@ un commit de `dev` portant `(#NNN)`).
 >
 > ### LES FICHES, MESURÉES LE 14/12 APRÈS #694
 >
-> | projet | fiches |
+> | projet | fiches (14/12, après #699 + R41.5) |
 > |---|---|
-> | deal-service | **938** |
+> | deal-service | **961** |
 > | auth-service | **949** |
-> | user-ui | **1 529** |
-> | mobile | **4 403** |
+> | user-ui | **1 555** |
+> | mobile | **4 420** |
 
 > # ▶︎ HANDOFF DE SESSION — nuit du 13 au 14/12/2026
 >
