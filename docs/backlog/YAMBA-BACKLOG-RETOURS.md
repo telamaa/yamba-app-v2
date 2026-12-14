@@ -4870,6 +4870,61 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ✅ R41.1 · R41.3 · ➖ R41.7 (déjà juste) | ✅ R41.1 · R41.3 · ➖ R41.7 | ✅ **R41.1 · R41.3 · R41.7 · R41.10** | ✅ **R41.10** · ➖ les autres (déjà justes) | **#677** R41.7 · **#678** R41.10 (D318) · **#679** R41.1 (D319) · **#680** R41.3 (D320) — **toutes fusionnées** | 5 fiches + 23 + 9 + 29 · cahiers `WEB-RSV-R41-7`, `-R41-1`, `-R41-3`, `-R41-3b`, `ADM-MED-10` **joués dans Chrome** · user-ui 1 439 → **1 482** / 91 · deal 819 → **842** / 57 | **⛔ R41.6** (décision juridique) · **R41.2, R41.4, R41.5, R41.8** · la **recette humaine** de tout (le harnais a joué, pas un œil) |
 
+## R42 — Filtrer ses gains par mois et par année (page Finances)
+
+- **R42** ⬜ **LA PAGE FINANCES NE SAIT PAS RÉPONDRE À « COMBIEN EN JUILLET 2026 ? »**
+
+> **Demande de l'utilisateur, 14/12/2026** : *« dans la page finance penser aux filtres par mois,
+> année — cas concret : l'user doit être capable de filtrer ses gains en Juillet 2026 »*.
+>
+> ### CE QUI EXISTE, MESURÉ AVANT TOUTE LIGNE (14/12/2026)
+>
+> | | état |
+> |---|---|
+> | **La route** `GET /me/wallet` (`wallet.controller.ts:38`) | **aucun filtre, aucune pagination** : deux `findMany` sur TOUTES les réservations du membre, dans les DEUX rôles, `orderBy requestedAt desc` |
+> | **Le dictionnaire** `finances.json` | **aucune clé de filtre** — `tabs`, `wallet`, `payments`, `bank`, rien d'autre |
+> | **L'écran** (`WalletRows.tsx`) | les lignes affichent `day + month` et **rien ne les regroupe** |
+> | **Le mobile** (`bilan.tsx`) | à mesurer dans le lot |
+>
+> ### LE SEUL ENDROIT QUI DIT DÉJÀ « CE MOIS » EST UNE MAQUETTE, ET ELLE CUMULE DEUX DÉFAUTS
+>
+> `FinancesPreview.tsx:134` (route `/dashboard/finances/preview`) affiche
+> `value="267,90 €"` et `change="+89,30 € ce mois"` — **des montants écrits en dur** — et le fait
+> avec un `isFr ? "Versé (total)" : "Paid out (total)"`, c'est-à-dire **le `fr ? … : …` que le
+> `CLAUDE.md` interdit mot pour mot** (« Never write a new `fr ? … : …` — add a dictionary entry »).
+> *Une maquette qui survit devient une référence :* c'est aujourd'hui la seule page du produit qui
+> prétend savoir ce qu'on a gagné ce mois-ci.
+>
+> ### LES QUESTIONS À TRANCHER AVANT DE CODER
+>
+> **① Où filtre-t-on — serveur ou client ?** La route ne pagine pas : un membre actif depuis deux ans
+> fait tout descendre à chaque ouverture. *Un filtre posé côté client sur un tout qu'on télécharge
+> entièrement résout l'affichage et aggrave la lecture.* Le filtre a donc sa place **dans la requête**.
+>
+> **② Quelle DATE fait foi pour « juillet » ?** Candidates mesurées sur une réservation :
+> `requestedAt` (la demande), `deliveredAt` (la remise), `payoutDueAt` (l'échéance),
+> `payoutSentAt` (le transfert). **Ce ne sont pas les mêmes mois** — un deal remis le 30 juin est
+> versé début juillet. *Un filtre de gains qui ne dit pas quelle date il filtre produit deux totaux
+> différents pour la même question.*
+>
+> **③ Les deux rôles.** « Mes gains » est Voyageur ; l'onglet Paiements est Expéditeur. Le filtre
+> doit valoir pour les deux, ou dire lequel.
+>
+> **④ Et le TOTAL de la période.** Filtrer sans totaliser répond à moitié : la question « combien en
+> juillet 2026 ? » attend un **nombre**, pas seulement une liste plus courte.
+>
+> ### AXES NON DEMANDÉS, À CHALLENGER AVEC L'UTILISATEUR
+>
+> · **l'export CSV de la période** — `packages/libs/csv` existe déjà (C-PR7a, D60 2A) et un Voyageur
+> qui déclare ses revenus en a plus besoin que d'un filtre ;
+> · **le récapitulatif ANNUEL** — la vraie question de janvier n'est pas « juillet » mais « 2026 » ;
+> · **une borne de rétention** : filtrer sur une période que la purge a vidée doit le DIRE
+> (`packages/libs/retention`), pas rendre une liste vide qui se lit comme « tu n'as rien gagné ».
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **les quatre questions ci-dessus se tranchent avant la première ligne** |
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
