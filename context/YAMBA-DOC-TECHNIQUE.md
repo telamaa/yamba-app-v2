@@ -52046,3 +52046,45 @@ Les **écrans** : afficher « Réponse attendue sous 23 h 12 min », la barre de
 ## Chiffres
 
 `compte-a-rebours.spec.ts` (**21**) · `compte-a-rebours-parite.spec.ts` (**3**) · user-ui **1 508 → 1 529 / 95** · mobile **4 400 → 4 403 / 188** — mesurés · typecheck **11/11** · 8 projets verts.
+
+---
+
+# R41.12 ① — Un Voyageur est prêt quand il peut être PAYÉ (PR à venir)
+
+## Le drapeau emprunté
+
+La porte d'activation lisait `charges_enabled` :
+
+```ts
+if (detailsSubmitted && chargesEnabled && carrierPage.onboardingStep !== "COMPLETE") { … }
+```
+
+Or **le compte d'un Voyageur n'encaisse jamais** : Yamba est le **marchand de référence** — elle capture sur SON compte, puis transfère. `charges_enabled` était donc un drapeau **emprunté** : vrai au même moment que l'autre par coïncidence de parcours, et **faux pour la question posée**.
+
+## Deux conséquences, et la seconde est la raison du lot
+
+**① Ce qu'on activait pouvait ne pas pouvoir être payé.** Stripe peut ouvrir l'encaissement **avant** les versements : le Voyageur était alors activé, acceptait des demandes, et **se bloquait au versement**.
+
+> *Activer quelqu'un sur une capacité dont il ne se sert pas, c'est l'activer sur rien.*
+
+**② Cette porte empêchait de retirer `card_payments`.** Un compte qui ne fait que **recevoir** a des exigences bien plus légères qu'un compte marchand — c'est **l'allègement d'enrôlement visé par R41.12**. Mais le retirer rendait `charges_enabled` faux à jamais, donc **plus aucun Voyageur activé**.
+
+> *Un drapeau emprunté devient un verrou quand on veut déménager.*
+
+## Les deux fronts avaient déjà cessé d'y croire
+
+`StripeCallbackPage.tsx` porte en commentaire que « la version précédente décidait avec `detailsSubmitted && chargesEnabled` », et le client natif dit la même chose. **Le serveur était le dernier à s'y fier** — et c'est lui qui décidait.
+
+## Ce que ce lot ne fait PAS, et pourquoi
+
+**`card_payments` est encore demandé.** Son retrait ne s'observe que contre un **vrai compte Stripe traversant l'enrôlement**, et une erreur y casserait l'activation de **tous** les Voyageurs.
+
+> *Un changement dont l'effet ne s'observe que chez un tiers ne se livre pas à l'aveugle.*
+
+La porte est corrigée **pour que ce retrait devienne possible** : c'est le but du lot. Et la fiche garde **l'état intermédiaire explicite** (`card_payments` encore présent, `transfers` aussi) plutôt que de le laisser deviner — *un état transitoire non écrit se lit comme un oubli.*
+
+`charges_enabled` reste par ailleurs **lu et servi** : le back-office l'affiche, et il dit quelque chose de vrai sur le compte. Il ne **décide** simplement plus. *Retirer une donnée et cesser de s'y fier sont deux gestes différents.*
+
+## Chiffres
+
+`pret-a-etre-paye.spec.ts` (**6**, lues dans la source — *une condition se lit*) · auth-service **943 → 949 / 87**, mesuré · typecheck **11/11** · 8 projets verts.
