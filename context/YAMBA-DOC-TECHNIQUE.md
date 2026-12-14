@@ -51915,3 +51915,48 @@ Et le marquage du succès est **best effort** (`.catch(() => undefined)`) : l'ef
 ## Chiffres
 
 deal-service **912 → 933 / 64 suites**, mesuré · typecheck **11/11** · 8 projets verts · `generate:openapi` sans diff · **migration additive** · `smoke-services.sh` : **6/6 bundles démarrent**.
+
+---
+
+# R41.16 ② — La vérification différée : lire ce qui ATTEND, pas seulement ce qui bloque (PR à venir)
+
+## Le constat, mesuré
+
+`statut-de-versement.rules.ts` lisait **trois** tableaux de `requirements` — `currently_due`, `past_due`, `pending_verification` — et **jamais `eventually_due`**.
+
+> *Le code lisait ce qui BLOQUE, jamais ce qui ATTEND.*
+
+Il ne pouvait donc pas dire « **tu peux être payé, un justificatif te sera demandé plus tard** », alors que **Stripe le lui répondait déjà**. C'est le mécanisme de la vérification **différée**, celui qui rend l'enrôlement d'Airbnb et de BlaBlaCar si léger : *l'hôte n'échappe pas au KYC, il le rencontre quand il a déjà gagné de l'argent.*
+
+## Le piège : `eventually_due` est un SUR-ENSEMBLE
+
+Chez Stripe, `eventually_due` **contient** `currently_due` (et `past_due`). Servir la liste brute annoncerait comme « à venir » ce qui est **déjà réclamé** :
+
+```ts
+export function justificatifsAVenir(s: SignauxDeVersement): readonly string[] {
+  const dejaReclames = new Set([...s.dusMaintenant, ...s.dusEnRetard]);
+  return (s.dusPlusTard ?? []).filter((exigence) => !dejaReclames.has(exigence));
+}
+```
+
+> *Une liste qui en contient une autre n'est pas une liste de plus : c'est un sur-ensemble, et l'afficher telle quelle dit deux fois la même chose.*
+
+## La propriété la plus importante : cela ne BLOQUE rien
+
+`dusPlusTard` **n'entre dans aucune condition** de `statutDeVersement`, et une fiche l'exige par **contrefactuel sur les neuf états possibles** : le statut calculé avec et sans justificatif à venir est **identique**, dans tous les cas.
+
+> *Mélanger un justificatif à venir aux exigences actuelles transformerait une information en alarme* — le défaut inverse de celui que D168 a corrigé (confondre « on attend un verdict » et « on attend un document »).
+
+## Le champ reste OBLIGATOIRE, et c'est un choix
+
+Le rendre optionnel aurait évité de toucher les fixtures. Mais un constructeur de signaux pourrait alors **l'oublier en silence** et ne jamais annoncer la vérification différée. Obligatoire, **le compilateur trouve tous les sites** — et c'est exactement ce qu'il a fait : `TypeScript (fiches de test)` a rougi sur la fixture de `statut-de-versement.spec.ts`, invisible aux neuf autres contrôles qui excluent les `*.spec.ts`. **Deuxième fois cette nuit.**
+
+## Les fiches
+
+`verification-differee.spec.ts` (**9**) : rien à venir quand Stripe ne demande rien · ce qui est annoncé est rendu · **la soustraction de ce qui est déjà dû, maintenant et en retard** · rien à venir quand tout est déjà réclamé · l'ordre de Stripe préservé · **un compte actif reste ACTIF** · **le contrefactuel sur les neuf états** · et la règle reste **sans aucun import**.
+
+## Chiffres
+
+auth-service **934 → 943 / 86 suites**, mesuré · typecheck **11/11** · 8 projets verts.
+
+**Reste de l'option 1 de R41.16** : le 3DS **décidé** au lieu d'être subi, le téléphone du membre vérifié (`phoneVerifiedAt` n'existe pas), et un signal d'identité dans le TrustScore (`checkCaps` est le consommateur tout prêt).

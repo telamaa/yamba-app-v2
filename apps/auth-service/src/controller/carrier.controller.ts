@@ -1,6 +1,7 @@
 import type { Response, NextFunction } from "express";
 import prisma from "@packages/libs/prisma";
 import {
+  justificatifsAVenir,
   statutDeVersement,
   type SignauxDeVersement,
 } from "../utils/statut-de-versement.rules";
@@ -350,6 +351,7 @@ const SANS_COMPTE: SignauxDeVersement = {
   dusMaintenant: [],
   dusEnRetard: [],
   enVerification: [],
+  dusPlusTard: [],
   erreurs: [],
   motifDeDesactivation: null,
 };
@@ -436,6 +438,8 @@ export const checkStripeStatus = async (
       dusMaintenant: exigences?.currently_due ?? [],
       dusEnRetard: exigences?.past_due ?? [],
       enVerification: exigences?.pending_verification ?? [],
+      // R41.16 ② — la vérification DIFFÉRÉE : ce que Stripe demandera plus tard.
+      dusPlusTard: exigences?.eventually_due ?? [],
       // On ne rend que le NOM de l'exigence fautive : le `reason` de Stripe est en
       // anglais et destiné au développeur (défaut D83 — jamais un texte brut à l'écran).
       erreurs: (exigences?.errors ?? []).map((e) => e.requirement),
@@ -453,6 +457,10 @@ export const checkStripeStatus = async (
         dusMaintenant: signaux.dusMaintenant,
         dusEnRetard: signaux.dusEnRetard,
         enVerification: signaux.enVerification,
+        // R41.16 ② — soustrait de ce qui est déjà réclamé (`eventually_due` est un
+        // SUR-ENSEMBLE de `currently_due`) : sinon on annoncerait deux fois la
+        // même exigence, une fois comme due et une fois comme à venir.
+        aVenir: justificatifsAVenir(signaux),
         erreurs: signaux.erreurs,
       },
       motifDeDesactivation: signaux.motifDeDesactivation,
