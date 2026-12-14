@@ -4498,7 +4498,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | PR à venir | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
+| 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | **#706 FUSIONNÉE** le 14/12 (`9d9e43ca`, vérifiée par le CONTENU sur `dev`) | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
