@@ -4500,7 +4500,7 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | **#706 FUSIONNÉE** le 14/12 (`9d9e43ca`, vérifiée par le CONTENU sur `dev`) | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
 
-- **R41.14 ④** 🟠 **LE DÉLAI LIÉ À LA RÉPUTATION — MESURÉ LE 14/12/2026, ET LA PRÉMISSE NE TIENT PAS.**
+- **R41.14 ④** ➖ **ÉCARTÉ LE 14/12/2026 PAR L'UTILISATEUR, MESURES À L'APPUI — remplacé par R41.14 ⑥.**
 
 > **L'énoncé d'origine** (angle ② du challenge du 13/12) : *« Le délai ne devrait pas être une
 > constante. Le produit calcule déjà un TrustScore et un niveau de réputation (D71, REP-03). Un délai
@@ -4571,7 +4571,62 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | — | — | **ÉCARTÉ EN L'ÉTAT, mesures à l'appui** — le propriétaire peut trancher autrement (la version « découplée » est nommée ci-dessus et demande son arbitrage) |
+| ➖ | ➖ | ➖ | ➖ | — | — | **ÉCARTÉ**, et c'est l'utilisateur qui a tranché le 14/12 après lecture de la mesure : il choisit **R41.14 ⑥** plutôt que d'indexer la fenêtre ou de découpler le versement. *Un point écarté n'est pas effacé : il garde sa mesure, pour qu'on ne la redécouvre pas.* |
+
+- **R41.14 ⑥** ⬜ **LA RÉPUTATION AU MOMENT OÙ L'EXPÉDITEUR DÉCIDE — le droit est à lui, c'est l'information qui manquait.**
+
+> **Arbitrage de l'utilisateur, 14/12/2026**, après la mesure de ④ : *« R41.14 ⑥ — servir la
+> réputation au moment où l'Expéditeur décide »*. Les trois autres voies (découpler le versement de
+> la fenêtre, indexer la fenêtre sur la réputation, s'arrêter à la mesure) sont écartées par lui.
+>
+> ### LE CONSTAT
+>
+> `confirmEarly` existe, les deux fronts l'exposent, et les deux avertissent que l'argent part
+> immédiatement (R41.14 ②). **Mais au moment où l'Expéditeur décide, `BookingCounterpartSchema` ne
+> lui sert que quatre choses** : `firstName`, `lastInitial`, `avatarUrl`, `publicSlug`. **Aucune
+> réputation** — alors qu'elle est **publique** sur le profil que ce lien ouvre, et déjà servie par
+> `PublicReputationSchema` (niveau + quatre faits).
+>
+> *Le droit est à l'Expéditeur ; c'est l'information qui manquait.*
+>
+> ### CE QUI SERA FAIT
+>
+> ① `BookingCounterpartSchema` porte `reputation` (le contrat **existant**, réutilisé) ;
+> ② `loadCounterparts` la lit **dans le même `select`** — la relation `carrierPage` côté Voyageur,
+> les champs `shipper*` de `User` côté Expéditeur : **aucune requête de plus** ;
+> ③ `toCounterpart` prend le **RÔLE JOUÉ DANS CE DEAL** — servir la réputation d'Expéditeur d'un
+> Voyageur serait un vrai bug, beaucoup de membres sont les deux ;
+> ④ la carte « Tout s'est bien passé ? » des **deux fronts** affiche le **libellé du niveau** et les
+> **trois faits**, repris des dictionnaires du **profil public** — `user-profile.reputation` /
+> `publicProfile.reputation`, qui portent déjà `label`, `criteria` et la chaîne `facts`.
+>
+> **ZÉRO clé i18n nouvelle**, et c'est le point : *une source de vérité que l'on ne réutilise pas est
+> un commentaire* (D110). Précédent exact : `versements.tsx` lit `auth` pour les mots d'un code
+> e-mail plutôt que de les recopier.
+>
+> ### LES TROIS GARDES QUI TIENNENT LE LOT
+>
+> **① Le bloc s'affiche pour TOUS les Voyageurs, y compris un `NEW` à zéro deal.** *Un signal qui
+> n'apparaît que quand il est favorable est de la publicité, pas de l'information.*
+>
+> **② Des FAITS, jamais un conseil.** D29 ① : « des faits explicables que le membre contrôle, jamais
+> une note opaque ». Le bloc n'écrit pas « tu peux confirmer, il est fiable ».
+>
+> **③ Le bouton ne change pas.** A71 l'a fait **secondaire** exprès — *« un clic trop rapide retire
+> le droit de signaler »*. La réputation informe, elle ne pousse pas : ni couleur pleine, ni
+> promotion, ni réordonnancement.
+>
+> ### DETTE NOMMÉE, TROUVÉE EN CHEMIN (non corrigée ici)
+>
+> `UserHero.tsx` affiche le niveau **Voyageur** à tous les niveaux mais **cache le niveau Expéditeur
+> quand il vaut `NEW`** (`level !== "NEW"`) — *lis les lignes voisines ensemble : toute différence est
+> soit une décision, soit un bug*, et celle-ci n'est écrite nulle part. Il y recopie en outre la table
+> niveau → couleur **deux fois en ligne** (le défaut de D110). Corriger la page de profil public est un
+> lot à part : **elle demande un œil**, et ce lot-ci n'y touche pas.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
