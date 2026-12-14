@@ -75,5 +75,6 @@
     "valeur": "Declared value",
     "description": "Description",
     "lieu": "Agreed handover place"
-  }
+  },
+  "payoutSetupRequired": "Before taking the parcel, finish setting up your payouts — otherwise you cannot be paid."
 }

@@ -131,6 +131,7 @@
     "dealChanged": "This deal changed in the meantime. Reloading.",
     "loadTitle": "This hand-over cannot be read",
     "loadBody": "We cannot read this deal right now. Go back to the request — nothing has been sent.",
-    "loadBack": "Back to the request"
+    "loadBack": "Back to the request",
+    "payoutSetupRequired": "Before taking the parcel, finish setting up your payouts — otherwise you cannot be paid."
   }
 }

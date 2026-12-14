@@ -180,11 +180,20 @@ function PriseEnChargeContent() {
     return t(`missing.${manque.quoi}`);
   };
 
-  /** Le refus du serveur, dit avec ses mots à lui quand il en a. */
-  const echec = (erreur: unknown): string =>
-    erreur instanceof ApiError && erreur.code === 'TRANSITION_NOT_ALLOWED'
-      ? t('dealChanged')
-      : t('failed');
+  /**
+   * Le refus du serveur, dit avec ses mots à lui quand il en a.
+   *
+   * **R41.12 ④ — `CARRIER_ONBOARDING_REQUIRED` peut tomber ICI** depuis que le
+   * verrou de paiement a quitté l'acceptation. Sans cette branche, le Voyageur
+   * lirait « échec » **devant l'Expéditeur, le colis à la main** : *un refus
+   * déplacé qui n'emporte pas son message laisse un mur à la place d'une porte.*
+   */
+  const echec = (erreur: unknown): string => {
+    if (!(erreur instanceof ApiError)) return t('failed');
+    if (erreur.code === 'CARRIER_ONBOARDING_REQUIRED') return t('payoutSetupRequired');
+    if (erreur.code === 'TRANSITION_NOT_ALLOWED') return t('dealChanged');
+    return t('failed');
+  };
 
   const envoyer = useCallback(async () => {
     const corps = corpsDeLaPriseEnCharge(formulaire);

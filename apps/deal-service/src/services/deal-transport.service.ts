@@ -29,6 +29,7 @@ import prisma from "@packages/libs/prisma";
 import { ForbiddenError } from "@packages/error-handler";
 import type { PaymentProvider } from "@packages/payments";
 import { platformSettings } from "@packages/libs/settings/default"; // R41.14 / D323
+import { refusPourPrendreEnCharge } from "./garde-d-enrolement"; // R41.12 ④
 import type { SettingsReader } from "@packages/libs/settings";
 import type {
   BookingActor,
@@ -107,6 +108,40 @@ export function makeDealTransportService(
       const booking = await loadBookingForWrite(dealId);
       assertCarrier(booking, user, "confirm the pickup of");
       const { to } = assertTransition(booking, "pickup", "CARRIER", now);
+
+      /**
+       * ── R41.12 ④ — LE VERROU DE PAIEMENT EST ICI, ET PLUS À L'ACCEPTATION ─
+       *
+       * **Le dernier moment où un refus ne coûte rien à l'Expéditeur** : son
+       * colis n'a pas encore quitté ses mains. Et **la seule vérification
+       * d'identité du côté qui TRANSPORTE** — Stripe vérifie le Voyageur pour le
+       * payer ; reculer ce verrou jusqu'au versement laisserait un inconnu non
+       * vérifié prendre un colis (D322 1B, échelon 3 de l'échelle d'identité).
+       *
+       * Il lit les **versements**, jamais l'encaissement : le compte d'un
+       * Voyageur n'encaisse jamais (#694).
+       *
+       * Sauté avec le Fake, comme l'était le gate D31 côté acceptation.
+       */
+      if (provider.name !== "FAKE") {
+        const page = await prisma.carrierPage.findUnique({
+          where: { userId: booking.carrierId },
+          select: { onboardingStep: true, stripeOnboardingComplete: true, stripePayoutsEnabled: true },
+        });
+        const refus = refusPourPrendreEnCharge({
+          pageExiste: page !== null,
+          etape: page?.onboardingStep ?? null,
+          dossierEnvoye: page?.stripeOnboardingComplete ?? false,
+          versementsActifs: page?.stripePayoutsEnabled ?? false,
+        });
+        if (refus !== null) {
+          throw new BookingLifecycleError(
+            "CARRIER_ONBOARDING_REQUIRED",
+            "Finish your payout setup before picking up this parcel.",
+            { reason: refus }
+          );
+        }
+      }
 
       // D43 — le code naît ici, sous ses deux formes, écrites en transaction.
       const code = await issueDeliveryCode();
