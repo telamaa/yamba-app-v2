@@ -9,7 +9,8 @@
 import type { NextFunction, Response } from "express";
 import prisma from "@packages/libs/prisma";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
-import type { WalletResponse } from "@packages/api-contracts";
+import { WalletQuerySchema, type WalletResponse } from "@packages/api-contracts"; // R42 / D328
+import { ValidationError } from "@packages/error-handler";
 import { buildCarrierWallet, buildShipperWallet, type WalletBookingRecord, type WalletCounterparts } from "../services/wallet.service";
 
 const WALLET_SELECT = {
@@ -37,6 +38,20 @@ const WALLET_SELECT = {
 
 export async function getMyWallet(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
+    /**
+     * **R42 / D328 — une période illisible est un REFUS, pas un repli.**
+     * L'ignorer afficherait un total pour une période que le membre n'a pas
+     * demandée, sur l'écran de l'argent. Le contrat refuse, avec son code.
+     */
+    const query = WalletQuerySchema.safeParse({
+      ...(typeof req.query.period === "string" ? { period: req.query.period } : {}),
+    });
+    if (!query.success) {
+      return next(
+        new ValidationError("Invalid period.", { code: "INVALID_WALLET_PERIOD" })
+      );
+    }
+    const periode = query.data.period ?? null;
     const userId = req.user.id;
     const now = new Date();
     const [asCarrier, asShipper] = await Promise.all([
@@ -63,8 +78,11 @@ export async function getMyWallet(req: AuthenticatedRequest, res: Response, next
 
     const body: WalletResponse = {
       success: true,
-      carrier: buildCarrierWallet(asCarrier as unknown as WalletBookingRecord[], counterparts, now, page),
-      shipper: buildShipperWallet(asShipper as unknown as WalletBookingRecord[], counterparts),
+      // D328 — la période appliquée est RENVOYÉE : un front qui suppose ce que
+      // le serveur a compris finit par afficher un total pour une autre période.
+      period: periode,
+      carrier: buildCarrierWallet(asCarrier as unknown as WalletBookingRecord[], counterparts, now, page, periode),
+      shipper: buildShipperWallet(asShipper as unknown as WalletBookingRecord[], counterparts, periode),
       generatedAt: now.toISOString(),
     };
     return res.status(200).json(body);

@@ -10,7 +10,7 @@
  * Passé sous next-intl (espace `finances`, 5A) — fin du `isFr` inline.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreditCard, ExternalLink, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -28,6 +28,12 @@ import { PaymentRow, PayoutRow, formatCents } from "@/components/dashboard/finan
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
+import {
+  TOUTES_LES_PERIODES,
+  estUneAnnee,
+  libelleDeLaPeriode,
+  periodesAProposer,
+} from "@/lib/finances/periodes"; // R42 / D328
 type FinancesTab = "payments" | "wallet";
 
 export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
@@ -41,7 +47,31 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
   // Stripe. L'onglet est désormais DÉRIVÉ tant que le membre n'a rien choisi.
   const [choix, setTab] = useState<FinancesTab | null>(null);
   const tab: FinancesTab = choix ?? (isCarrier ? "wallet" : "payments");
-  const { data, isPending, isError, refetch } = useWallet();
+  /**
+   * **R42 / D328 — la période.** Elle fait partie de la clé de cache du hook :
+   * deux périodes sont deux réponses, et un total de juin sous l'étiquette de
+   * juillet serait pire qu'un écran vide.
+   */
+  const [periode, setPeriode] = useState<string>(TOUTES_LES_PERIODES);
+  const { data, isPending, isError, refetch } = useWallet({ period: periode });
+
+  /**
+   * **Les chips sont une NAVIGATION, les totaux sont la RÉPONSE** — et les deux
+   * n'ont pas le même droit à la latence. La rangée est donc MÉMORISÉE (elle ne
+   * disparaît pas pendant le chargement), là où les totaux n'affichent jamais
+   * rien tant que la nouvelle période n'est pas revenue. *Garder l'ancienne
+   * réponse sous la nouvelle étiquette serait exactement le mensonge qu'on
+   * cherche à éviter.*
+   *
+   * `availablePeriods` est calculé par le serveur sur la projection NON filtrée :
+   * la liste ne se referme donc pas derrière la période choisie.
+   */
+  const [moisConnus, setMoisConnus] = useState<string[]>([]);
+  const moisServis = data ? (tab === "wallet" ? data.carrier.availablePeriods : data.shipper.availablePeriods) : null;
+  useEffect(() => {
+    if (moisServis && moisServis.length > 0) setMoisConnus(moisServis);
+  }, [moisServis?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const periodes = periodesAProposer(moisServis ?? moisConnus);
 
   const chipBase = `${COMMANDE_COMPACTE} rounded-full px-3.5 py-1.5 text-corps font-semibold transition-colors `;
   const chipActive = "bg-slate-900 text-white dark:bg-white dark:text-slate-900";
@@ -57,6 +87,34 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
           </button>
         ))}
       </div>
+
+      {/* R42 / D328 — le sélecteur de période. Il n'apparaît que s'il y a plus
+          d'un choix : *une porte qui ne mène qu'à l'endroit où l'on est déjà
+          n'est pas une porte* (A205). */}
+      {periodes.length > 1 && (
+        <div
+          role="group"
+          aria-label={t("period.label")}
+          className="mb-5 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        >
+          {periodes.map((p) => (
+            <button
+              key={p || "tout"}
+              type="button"
+              onClick={() => setPeriode(p)}
+              aria-pressed={periode === p}
+              className={
+                chipBase +
+                "flex-shrink-0 " +
+                (periode === p ? chipActive : chipInactive) +
+                (estUneAnnee(p) ? " font-black" : "")
+              }
+            >
+              {libelleDeLaPeriode(p, locale, t("period.all"))}
+            </button>
+          ))}
+        </div>
+      )}
 
       {isPending ? (
         /* Skeleton fidèle : les trois cartes de totaux puis les rangées — plus de texte « Chargement… » */
@@ -80,9 +138,9 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
           </button>
         </div>
       ) : tab === "wallet" ? (
-        <WalletTab data={data.carrier} isCarrier={isCarrier} locale={locale} sudoCopy={copy.sudo} onBecomeCarrierAction={() => router.push("/carrier/onboarding")} />
+        <WalletTab data={data.carrier} isCarrier={isCarrier} locale={locale} sudoCopy={copy.sudo} periodeActive={periode !== TOUTES_LES_PERIODES} onBecomeCarrierAction={() => router.push("/carrier/onboarding")} />
       ) : (
-        <PaymentsTab data={data.shipper} locale={locale} onSearchAction={() => router.push("/search")} />
+        <PaymentsTab data={data.shipper} locale={locale} periodeActive={periode !== TOUTES_LES_PERIODES} onSearchAction={() => router.push("/search")} />
       )}
     </div>
   );
@@ -90,14 +148,18 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
 
 /* ── Portefeuille Voyageur ───────────────────────────────────── */
 
-function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }: {
+function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, periodeActive }: {
+  periodeActive: boolean;
   sudoCopy: DashboardCopy["sudo"];
-  data: { upcomingCents: number; pendingCents: number; blockedCents: number; sentCents: number; sentThisMonthCents: number; currencyCode: string; items: Parameters<typeof PayoutRow>[0]["item"][]; bank?: BankLeg | null };
+  data: { upcomingCents: number; pendingCents: number; blockedCents: number; sentCents: number; sentThisMonthCents: number | null; currencyCode: string; items: Parameters<typeof PayoutRow>[0]["item"][]; bank?: BankLeg | null };
   isCarrier: boolean;
   locale: string;
   onBecomeCarrierAction: () => void;
 }) {
   const t = useTranslations("finances.wallet");
+  // Les mots de la période vivent au niveau de `finances`, pas de l'onglet : ils
+  // servent les DEUX onglets (D110).
+  const tp = useTranslations("finances");
   const [opening, setOpening] = useState(false);
   const cur = data.currencyCode;
 
@@ -119,8 +181,18 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
     }
   };
 
+  /**
+   * **R42 / D328 — « rien du tout » et « rien CE mois-là » ne sont pas le même
+   * vide.** Proposer « deviens Voyageur » à un Voyageur qui a simplement filtré
+   * un mois creux serait répondre à côté — et une liste vide se lit « tu n'as
+   * rien gagné ». La construction rend ce cas quasi impossible (le sélecteur ne
+   * propose que des mois qui ont une ligne), mais *un cas rare non traité est un
+   * cas traité par hasard.*
+   */
   if (data.items.length === 0) {
-    return (
+    return periodeActive ? (
+      <EmptyState icon={Wallet} title={tp("period.noneTitle")} description={tp("period.none")} />
+    ) : (
       <EmptyState
         icon={Wallet}
         title={t("empty.title")}
@@ -140,7 +212,14 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
         <StatCard
           label={t("stats.sent")}
           value={formatCents(data.sentCents, cur, locale)}
-          change={data.sentThisMonthCents > 0 ? t("stats.sentThisMonth", { amount: formatCents(data.sentThisMonthCents, cur, locale) }) : undefined}
+          /* D328 — `null` quand une période est choisie : « ce mois » dedans ne
+             veut rien dire, et la mention disparaît plutôt que de dire deux
+             choses. *Dire moins, jamais faux.* */
+          change={
+            data.sentThisMonthCents !== null && data.sentThisMonthCents > 0
+              ? t("stats.sentThisMonth", { amount: formatCents(data.sentThisMonthCents, cur, locale) })
+              : undefined
+          }
         />
         <StatCard label={t("stats.pending")} value={formatCents(data.pendingCents, cur, locale)} change={t("stats.pendingHint")} />
       </div>
@@ -182,15 +261,22 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
 
 /* ── Paiements Expéditeur ────────────────────────────────────── */
 
-function PaymentsTab({ data, locale, onSearchAction }: {
+function PaymentsTab({ data, locale, onSearchAction, periodeActive }: {
+  periodeActive: boolean;
   data: { heldCents: number; spentCents: number; refundedCents: number; currencyCode: string; items: Parameters<typeof PaymentRow>[0]["item"][] };
   locale: string;
   onSearchAction: () => void;
 }) {
   const t = useTranslations("finances.payments");
+  const tp = useTranslations("finances");
   const cur = data.currencyCode;
   if (data.items.length === 0) {
-    return <EmptyState icon={CreditCard} title={t("empty.title")} description={t("empty.text")} actionLabel={t("empty.cta")} onAction={onSearchAction} />;
+    // Voir WalletTab : « rien du tout » et « rien CE mois-là » ne sont pas le même vide.
+    return periodeActive ? (
+      <EmptyState icon={CreditCard} title={tp("period.noneTitle")} description={tp("period.none")} />
+    ) : (
+      <EmptyState icon={CreditCard} title={t("empty.title")} description={t("empty.text")} actionLabel={t("empty.cta")} onAction={onSearchAction} />
+    );
   }
   return (
     <div className="space-y-5">

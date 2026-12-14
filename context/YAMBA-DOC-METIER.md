@@ -21581,3 +21581,44 @@ et aucune réputation ne décide quoi que ce soit : elle **informe celui qui dé
 | 5 | Voyageur dont le compte a été effacé | **aucun bloc** |
 | 6 | comparer site et application, FR et EN | **les mêmes phrases**, et la note dans la langue du lecteur |
 | 7 | le bouton « Confirmer la réception » | toujours **en contour**, jamais plein ; l'avertissement « définitif » reste |
+
+# R42 — « Combien ai-je gagné en juillet 2026 ? »
+
+## Le besoin
+
+La page Finances listait **tout**, sans aucun moyen de borner une période. Un Voyageur qui veut
+savoir ce qu'il a gagné un mois donné — pour le déclarer, ou simplement pour le savoir — devait
+compter à la main.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-FIN-01** | Le membre peut borner sa page Finances à **un mois** ou à **une année**. Le filtre vaut pour les **deux onglets** (ses gains de Voyageur, ses paiements d'Expéditeur). |
+| **RG-FIN-02** | Le filtre porte sur **la date affichée sur la ligne** — celle que le membre voit —, qui dépend de l'état : versement à venir → l'échéance, versement parti → la date du virement, litige → la date du gel. |
+| **RG-FIN-03** | Les **totaux se resserrent** avec la période : « envoyé » borné à juillet est ce qui est parti en juillet. Le serveur calcule, l'écran n'additionne jamais. |
+| **RG-FIN-04** | La mention « dont X ce mois-ci » **disparaît** dans une période choisie : « ce mois » à l'intérieur de « juillet 2026 » ne veut rien dire. |
+| **RG-FIN-05** | Le sélecteur ne propose que des **périodes qui contiennent au moins une ligne** : on ne peut pas choisir un mois vide. |
+| **RG-FIN-06** | Si une période se révèle malgré tout vide, l'écran dit **« rien sur cette période »** — jamais « tu n'as encore rien gagné », et jamais une invitation à devenir Voyageur. |
+| **RG-FIN-07** | Une période **illisible** est refusée par le serveur : il ne retombe jamais sur « tout », ce qui afficherait un total pour une période non demandée. |
+| **RG-FIN-08** | Les deux fronts proposent **les mêmes périodes et les mêmes mots**, et le mois s'écrit dans la langue du lecteur. |
+
+## Ce qui ne change pas
+
+Aucune règle d'argent : le lot **borne une lecture**. Aucun montant n'est recalculé, aucune échéance
+ne bouge, et le serveur reste seul à totaliser.
+
+## Essais d'acceptation
+
+| n° | situation | attendu à l'écran |
+|---|---|---|
+| 1 | Voyageur avec des versements en juillet et en mai 2026 | la rangée propose **Tout · 2026 · juil. 2026 · mai 2026** |
+| 2 | il choisit **juil. 2026** | seules les lignes de juillet, et « envoyé » = le total de juillet |
+| 3 | il choisit **2026** | juillet **et** mai, et le total de l'année |
+| 4 | une période est choisie | la mention « dont X ce mois-ci » **n'apparaît plus** |
+| 5 | juin 2026 n'a aucune ligne | **juin n'est pas proposé** |
+| 6 | il bascule sur l'onglet **Paiements** | le même filtre s'applique à ses paiements d'Expéditeur |
+| 7 | il change de période | les montants ne montrent **jamais** ceux de la période précédente |
+| 8 | un membre sans aucun mouvement | **aucune rangée de périodes** (il n'y a qu'un choix) |
+| 9 | appel manuel `?period=2026-13` | **refus** du serveur, pas un retour silencieux à « tout » |
+| 10 | comparer site et téléphone, FR et EN | les mêmes périodes, les mêmes phrases, le mois dans la langue |

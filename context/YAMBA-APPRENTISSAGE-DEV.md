@@ -51281,3 +51281,157 @@ d'aucun projet Nx : une fiche posée à côté du générateur ne serait jouée 
   qu'un test de couverture.
 - **Stabilité des artefacts générés** : trier, horodater le moins possible, et comparer **par
   structure** avant de lire un diff de 15 000 lignes.
+
+# Chapitre — Filtrer sur une donnée DÉRIVÉE (R42 / D328)
+
+## Le concept : un filtre doit filtrer sur ce qui est affiché
+
+La première question d'un filtre n'est pas « où le poser ? » mais **« sur quoi porte-t-il, du point
+de vue de celui qui le lit ? »**. Un membre vérifie un filtre en comptant les lignes qu'il voit. Si le
+filtre porte sur un champ qu'il ne voit pas, il n'est pas vérifiable — et un filtre invérifiable sur
+l'écran de l'argent est pire qu'une absence de filtre.
+
+Ici, la bonne réponse était déjà dans le code :
+
+```ts
+// apps/deal-service/src/services/wallet.service.ts
+if (…) return { …, state: "UPCOMING", date: iso(b.payoutDueAt) };
+if (…) return { …, state: "SENT",     date: iso(b.payoutSentAt) };
+if (…) return { …, state: "FROZEN",   date: iso(b.updatedAt) };
+```
+
+**La ligne porte une `date` choisie selon son état.** La question « `requestedAt` ou `deliveredAt` ou
+`payoutSentAt` ? » n'avait donc pas à être posée : la réponse est « celle que la ligne affiche ».
+
+> **Réflexe à prendre** : avant de choisir sur quel champ filtrer, regarder **quel champ l'écran
+> affiche déjà**. Si l'écran affiche une valeur dérivée, c'est elle le sujet du filtre.
+
+## Étape 1 — ce que cela interdit, et il faut l'assumer
+
+Une donnée dérivée par état **ne peut pas** devenir un `where` SQL/Prisma. Trois conséquences, et la
+troisième est la plus importante :
+
+1. le filtre s'applique **après** la projection ;
+2. il reste **côté serveur**, pour que les deux fronts et les totaux disent la même chose ;
+3. **la lecture en base n'est pas réduite** — et c'est une dette qu'on **nomme** plutôt que de la
+   masquer par un pré-filtre.
+
+Le pré-filtre était tentant : un `OR` sur les six dates possibles serait un sur-ensemble correct. Il
+est refusé pour une raison de maintenance, pas de performance :
+
+> *Il devrait énumérer toutes les dates qu'un état peut choisir. Le jour où un état en choisit une de
+> plus, il perdrait des lignes en silence.*
+
+Une fiche épingle l'absence :
+
+```ts
+const lecture = src.slice(src.indexOf("prisma.booking.findMany"), src.indexOf("carrierPage.findUnique"));
+expect(lecture).not.toContain("gte");
+```
+
+Elle ne dit pas « n'optimise jamais » : elle dit « si tu optimises, tu passes d'abord par cette
+raison ».
+
+## Étape 2 — un préfixe vaut mieux que deux bornes
+
+`item.date` est un instant **UTC en ISO**. Alors :
+
+```ts
+export function dansLaPeriode(date: string | null | undefined, periode: string): boolean {
+  return typeof date === "string" && date.startsWith(`${periode}-`);
+}
+```
+
+- `"2026-07"` → `startsWith("2026-07-")`
+- `"2026"` → `startsWith("2026-")`
+
+**Zéro `new Date`, zéro arithmétique de mois, zéro bug de fuseau** — et une fiche le vérifie en
+lisant le fichier :
+
+```ts
+expect(src).not.toContain("new Date");
+```
+
+Le tiret final n'est pas décoratif : sans lui, `"2026"` ramasserait `"20261-…"`. *Une garde qui tient
+parce que le format l'interdit s'écroule le jour où le format change.*
+
+**Et un seul paramètre pour deux granularités** : `period=2026-07` ou `period=2026`. Deux paramètres
+`month` et `year` pourraient se contredire — *deux paramètres qui peuvent se contredire finissent par
+le faire.*
+
+## Étape 3 — le piège du sélecteur qui se referme
+
+Le réflexe naïf : calculer les périodes disponibles à partir des lignes **retournées**. Au premier
+clic, la liste ne contient plus que la période choisie — *une porte qui se referme derrière soi*.
+
+```ts
+const availablePeriods = periodesDisponibles(toutes);   // AVANT le filtre
+const items = bornerALaPeriode(toutes, periode);        // APRÈS
+```
+
+Deux lignes, dans cet ordre, et une fiche qui pin l'ordre en comparant les listes entre périodes :
+
+```ts
+const tout = buildCarrierWallet(bookings, cp, NOW).availablePeriods;
+expect(buildCarrierWallet(bookings, cp, NOW, null, "2026-07").availablePeriods).toEqual(tout);
+```
+
+**Effet de bord bénéfique** : puisque le sélecteur ne propose que des périodes non vides, **une liste
+vide devient impossible**. Le piège « une liste vide se lit *tu n'as rien gagné* » disparaît par
+construction — ce qui est toujours mieux qu'un message d'erreur bien rédigé.
+
+## Étape 4 — navigation et réponse n'ont pas le même droit à la latence
+
+C'est le point le plus subtil du lot.
+
+- La **rangée de périodes** doit rester visible pendant le chargement (sinon elle clignote à chaque
+  clic) → elle est **mémorisée**.
+- Les **totaux** ne doivent **jamais** rester affichés pendant le chargement de la période suivante →
+  la période entre dans la **clé de cache**.
+
+```ts
+queryKey: [...WALLET_QUERY_KEY, period] as const,
+```
+
+Sans cela, TanStack rendrait la réponse précédente sous la nouvelle étiquette : **un total de juin
+sous le mot « juillet »**, sur l'écran de l'argent. Et une fiche interdit `keepPreviousData` /
+`placeholderData` à cet endroit précis — *le confort visuel ne s'achète pas avec un chiffre faux.*
+
+## Étape 5 — refuser plutôt que retomber
+
+```ts
+const query = WalletQuerySchema.safeParse({ … });
+if (!query.success) return next(new ValidationError("Invalid period.", { code: "INVALID_WALLET_PERIOD" }));
+```
+
+Ignorer une période illisible afficherait un total pour une période que le membre n'a pas demandée.
+Le refus porte un `details.code` qui **atteint le client** (A146).
+
+## Pièges rencontrés
+
+- **Le recensement des textes a rougi, et il avait raison.** `periode.noneTitle` était servi au
+  téléphone et lu nulle part. Corrigé en **lui donnant son titre** (les deux fronts disent maintenant
+  les deux mêmes phrases), pas en retirant la clé — la retirer aurait fait rougir la fiche de parité.
+  *Deux fiches qui se répondent valent mieux qu'une exception.*
+- **Neuvième faux positif du mois.** La garde « l'écran ne recalcule pas de date » interdisait
+  `toLocaleDateString` dans tout le fichier, et rougissait sur le formatage des dates de l'étape
+  bancaire. *Quand une fiche a tort, on change sa NATURE* : elle vise désormais les **noms de mois en
+  dur**.
+- **`Intl` et le 1ᵉʳ du mois.** `new Date(Date.UTC(a, m, 1))` à **minuit** bascule au mois précédent
+  dans un fuseau négatif : le sélecteur afficherait « juin » pour `2026-07`. On passe **midi UTC**, et
+  une fiche vérifie **les douze mois** — *un bug de bascule ne se montre qu'à une frontière.*
+- **Un millésime n'est pas un nombre à séparer.** `Intl` écrirait « 2 026 » en français : la branche
+  « année » rend la chaîne telle quelle.
+- **Un `toEqual` sur le portefeuille vide a signalé le champ ajouté.** C'est son travail — on écrit
+  dans la fiche *pourquoi* `availablePeriods: []` et non absent : *aucune période* est une réponse.
+
+## Pour aller plus loin
+
+- **Filtrer une projection** : dès qu'un écran affiche une valeur calculée, le filtre doit vivre là où
+  le calcul vit. Sinon le filtre et l'affichage divergent, et c'est l'utilisateur qui arbitre.
+- **Clé de cache et étiquette** : toute donnée dont l'affichage porte un libellé variable (période,
+  onglet, tri) doit faire partie de la clé. Le test : *existe-t-il un instant où l'étiquette et le
+  contenu peuvent se contredire ?*
+- **Le tri des artefacts générés, encaissé** : grâce au tri posé la veille, l'ajout de deux schémas
+  coûte **56 lignes de diff** au lieu de 15 211. Un artefact généré doit être stable sous tout ce qui
+  ne change pas son sens.

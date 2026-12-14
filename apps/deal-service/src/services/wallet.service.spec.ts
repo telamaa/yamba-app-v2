@@ -87,7 +87,9 @@ describe("Voyageur — buildCarrierWallet", () => {
     // seul endroit où un champ AJOUTÉ se signale tout seul.* Le `null` est ici
     // l'attendu, pas un remplissage : sans compte de versement lu, l'étape
     // bancaire n'est pas « inconnue », elle est ABSENTE.
-    expect(buildCarrierWallet([], counterparts, NOW)).toEqual({ upcomingCents: 0, pendingCents: 0, blockedCents: 0, sentCents: 0, sentThisMonthCents: 0, currencyCode: "EUR", items: [], bank: null });
+    // R42 / D328 — `availablePeriods: []` et non absent : *aucune période* est une
+    // réponse, et ce `toEqual` a signalé le champ ajouté, ce qui est son travail.
+    expect(buildCarrierWallet([], counterparts, NOW)).toEqual({ upcomingCents: 0, pendingCents: 0, blockedCents: 0, sentCents: 0, sentThisMonthCents: 0, currencyCode: "EUR", items: [], bank: null, availablePeriods: [] });
   });
 });
 
@@ -141,5 +143,90 @@ describe("Expéditeur — toPaymentItem / buildShipperWallet", () => {
     expect(wallet.refundedCents).toBe(500);
     expect(wallet.items[0]).toMatchObject({ partialKind: "AFTER_COMPLETION", retentionCents: null, keptCents: 2457 });
     expect(() => ShipperWalletSchema.parse(wallet)).not.toThrow();
+  });
+});
+
+/* ══ R42 / D328 — la période ═══════════════════════════════════ */
+
+/**
+ * **Les totaux se RESSERRENT avec la période, et c'est tout l'objet d'un
+ * filtre.** `sentCents` borné à juillet EST la réponse à « combien j'ai gagné en
+ * juillet 2026 ». Et `sentThisMonthCents` devient nul dedans : « ce mois » à
+ * l'intérieur de « juillet 2026 » est soit redondant soit contradictoire.
+ */
+describe("borner le portefeuille à un mois ou une année", () => {
+  const JUILLET = new Date("2026-07-15T12:00:00.000Z");
+
+  function envoye(jour: string, cents: number) {
+    return rec({
+      status: "COMPLETED",
+      payoutStatus: "SENT",
+      payoutSentAt: new Date(jour),
+      pricing: { transportCents: cents, totalShipperCents: cents + 500, currencyCode: "EUR" },
+    });
+  }
+
+  const bookings = [
+    envoye("2026-07-03T14:00:00.000Z", 2400),
+    envoye("2026-07-28T09:00:00.000Z", 3600),
+    envoye("2026-05-02T09:00:00.000Z", 1000),
+    envoye("2025-12-24T09:00:00.000Z", 500),
+  ];
+
+  it("sans période : tout, et « ce mois » répond", () => {
+    const w = buildCarrierWallet(bookings, counterparts, JUILLET);
+    expect(w.items).toHaveLength(4);
+    expect(w.sentCents).toBe(2400 + 3600 + 1000 + 500);
+    expect(w.sentThisMonthCents).toBe(2400 + 3600);
+  });
+
+  it("un mois : les lignes ET le total de ce mois", () => {
+    const w = buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026-07");
+    expect(w.items).toHaveLength(2);
+    expect(w.sentCents).toBe(2400 + 3600);
+  });
+
+  it("une année : ses mois, pas ceux d'à côté", () => {
+    const w = buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026");
+    expect(w.items).toHaveLength(3);
+    expect(w.sentCents).toBe(2400 + 3600 + 1000);
+  });
+
+  /** *Dire moins, jamais faux* — la carte « ce mois » disparaît dans une période. */
+  it("« ce mois » devient NUL dans une période choisie", () => {
+    expect(buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026-07").sentThisMonthCents).toBeNull();
+    expect(buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026").sentThisMonthCents).toBeNull();
+    expect(buildCarrierWallet(bookings, counterparts, JUILLET).sentThisMonthCents).not.toBeNull();
+  });
+
+  /**
+   * **LA GARDE CENTRALE.** Les périodes sont calculées sur la projection NON
+   * filtrée : sans cela le sélecteur ne proposerait plus que la période déjà
+   * choisie — *une porte qui se referme derrière soi.*
+   */
+  it("les périodes proposées ne se referment pas derrière la période choisie", () => {
+    const tout = buildCarrierWallet(bookings, counterparts, JUILLET).availablePeriods;
+    expect(tout).toEqual(["2026-07", "2026-05", "2025-12"]);
+    expect(buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026-07").availablePeriods).toEqual(tout);
+    expect(buildCarrierWallet(bookings, counterparts, JUILLET, null, "2025-12").availablePeriods).toEqual(tout);
+  });
+
+  it("le même paramètre borne l'onglet Expéditeur", () => {
+    const paiements = [
+      rec({ status: "COMPLETED", capturedAt: new Date("2026-07-01T09:00:00.000Z"), completedAt: new Date("2026-07-10T09:00:00.000Z") }),
+      rec({ status: "COMPLETED", capturedAt: new Date("2026-05-01T09:00:00.000Z"), completedAt: new Date("2026-05-10T09:00:00.000Z") }),
+    ];
+    expect(buildShipperWallet(paiements, counterparts).items).toHaveLength(2);
+    expect(buildShipperWallet(paiements, counterparts, "2026-07").items).toHaveLength(1);
+    expect(buildShipperWallet(paiements, counterparts, "2026-07").availablePeriods).toEqual(["2026-07", "2026-05"]);
+  });
+
+  /** Une période sans aucune ligne rend une liste vide — jamais la liste entière. */
+  it("une période creuse ne retombe PAS sur tout", () => {
+    const w = buildCarrierWallet(bookings, counterparts, JUILLET, null, "2026-06");
+    expect(w.items).toEqual([]);
+    expect(w.sentCents).toBe(0);
+    // …mais le sélecteur sait toujours où aller.
+    expect(w.availablePeriods).toHaveLength(3);
   });
 });

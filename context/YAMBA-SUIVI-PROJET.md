@@ -1860,3 +1860,56 @@ mois.
 | `UserHero.tsx` | cache le niveau **Expéditeur** quand il vaut `NEW` mais montre toujours celui du Voyageur, et recopie la table niveau → couleur **deux fois en ligne** |
 | `BookingCarrierCard.tsx` | branche **morte** depuis B5 que la réputation servie pourrait nourrir en deux lignes — mais c'est un **second changement visuel** sur un écran jamais vu |
 | le bouton de confirmation | **secondaire** sur le site (A71), **`primary`** sur le téléphone (qui ouvre une feuille de confirmation) — divergence **préexistante**, mesurée ici |
+
+## 14/12/2026 (nuit, suite) — R42 / D328 : filtrer ses gains par mois et par année
+
+**La demande du jour, livrée dans la foulée de son enregistrement.** La page Finances listait tout,
+sans aucun moyen de borner une période.
+
+### Ce que la session a appris
+
+- **Un filtre doit filtrer sur ce qui est AFFICHÉ.** La question « quelle date fait foi ? » n'avait
+  pas à être posée : `toPayoutItem` pose déjà une `date` par ligne, choisie selon l'état, et
+  `sentThisMonthCents` la filtrait déjà depuis A83. *Avant de choisir un champ, regarder celui que
+  l'écran affiche déjà.*
+- **Et mon propre énoncé de backlog avait tort** (« le filtre a sa place dans la requête ») : une
+  donnée dérivée par état ne peut pas devenir un `where`. Le filtre vit sur la **projection**, côté
+  serveur, et le pré-filtre en base est **refusé avec sa raison** — il devrait énumérer toutes les
+  dates qu'un état peut choisir.
+- **Un préfixe vaut mieux que deux bornes.** `startsWith("2026-07-")` sur un ISO UTC : zéro
+  arithmétique de dates, zéro bug de fuseau. Le tiret final est la garde.
+- **Le sélecteur qui se referme derrière soi** : les périodes se calculent **avant** le filtre, sinon
+  le premier clic ne laisse que la période choisie. Effet bénéfique — *une liste vide devient
+  impossible par construction*, ce qui vaut mieux qu'un message d'erreur bien rédigé.
+- **Navigation et réponse n'ont pas le même droit à la latence** : la rangée est mémorisée, les
+  totaux jamais. La période entre dans la **clé de cache** — sinon un total de juin s'affiche sous le
+  mot « juillet », sur l'écran de l'argent.
+- **Neuvième faux positif du mois**, et le recensement des textes a rougi **à raison** sur une clé
+  servie et jamais lue : corrigée en lui donnant son titre, pas en la retirant.
+
+### Chiffres — MESURÉS, sans cache, le 14/12/2026
+
+`periode-de-portefeuille.spec.ts` (**30**) · `wallet.service.spec.ts` 10 → **18** ·
+`finances/periodes.spec.ts` (**29**) · `periodes-des-deux-fronts.spec.ts` (**19**, contre-essai joué) ·
+deal **992 → 1 029 / 69** · user-ui **1 605 → 1 634 / 100** · mobile **4 467 → 4 487 / 192** · auth
+**976**, trip **657**, message **157**, notification **137**, api-gateway **76** inchangés ·
+typecheck **11/11** · i18n miroir parfait · builds 2/2 · smoke 6/6.
+
+> **Le tri des contrats, posé la veille, encaissé aujourd'hui** : l'ajout de **deux** schémas
+> (`WalletPeriod`, `WalletQuery` — 414 → 416) coûte **56 insertions / 6 suppressions** dans les cinq
+> `openapi.json`, là où un seul champ en coûtait **15 211** la veille.
+
+### Dettes NOMMÉES par ce lot
+
+| | |
+|---|---|
+| **la pagination** | `GET /me/wallet` descend toujours toutes les réservations des deux rôles. Le filtre ne la réduit pas, et le pré-filtre en base est refusé avec sa raison |
+| **l'export CSV de la période** | la brique existe (`packages/libs/csv`, C-PR7a) — proposé, non décidé |
+| **le récapitulatif annuel** | la vraie question de janvier n'est pas « juillet » mais « 2026 » — proposé, non décidé |
+| **`FinancesPreview.tsx`** | la maquette `/dashboard/finances/preview` garde ses montants en dur et son `isFr ? … : …`, le `fr ? … : …` que le `CLAUDE.md` interdit. *Une maquette qui survit devient une référence* |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : un Voyageur avec des versements sur **deux mois
+différents** → la rangée propose « Tout · 2026 · juil. · mai », le total suit la période choisie, la
+mention « dont X ce mois-ci » disparaît, et un mois sans ligne **n'est pas proposé**.

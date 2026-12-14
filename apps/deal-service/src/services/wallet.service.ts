@@ -12,6 +12,7 @@
 
 import type { CarrierWallet, ShipperWallet, WalletPaymentItem, WalletPayoutItem } from "@packages/api-contracts";
 import { libelleDeLaBanque } from "@packages/api-contracts"; // R41.13 ③
+import { bornerALaPeriode, periodesDisponibles } from "./periode-de-portefeuille"; // R42 / D328
 
 /** Sous-ensemble Booking lu par le portefeuille (mêmes noms que Prisma). */
 export type WalletBookingRecord = {
@@ -125,12 +126,21 @@ export function buildCarrierWallet(
   bookings: WalletBookingRecord[],
   counterparts: WalletCounterparts,
   now: Date,
-  bank: CarrierBankRecord = null
+  bank: CarrierBankRecord = null,
+  /** R42 / D328 — `YYYY` ou `YYYY-MM`, validé au contrat. `null` = tout. */
+  periode: string | null = null
 ): CarrierWallet {
-  const items = bookings
+  const toutes = bookings
     .map((b) => toPayoutItem(b, counterparts))
     .filter((i): i is WalletPayoutItem => i !== null)
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  /**
+   * **Les périodes se calculent sur la projection NON filtrée**, sinon le
+   * sélecteur ne proposerait plus que la période déjà choisie — une porte qui
+   * se referme derrière soi.
+   */
+  const availablePeriods = periodesDisponibles(toutes);
+  const items = bornerALaPeriode(toutes, periode);
   const of = (state: WalletPayoutItem["state"]) => items.filter((i) => i.state === state);
   const sent = of("SENT");
   return {
@@ -138,9 +148,18 @@ export function buildCarrierWallet(
     pendingCents: sum(of("PENDING")) + sum(of("BLOCKED")) + sum(of("FROZEN")),
     blockedCents: sum(of("BLOCKED")),
     sentCents: sum(sent),
-    sentThisMonthCents: sum(sent.filter((i) => i.date !== null && sameMonthUtc(new Date(i.date), now))),
+    /**
+     * D328 — **nul dès qu'une période est choisie** : « ce mois » à l'intérieur
+     * de « juillet 2026 » est soit redondant soit contradictoire, et l'écran
+     * retire la carte plutôt que de dire deux choses. *Dire moins, jamais faux.*
+     */
+    sentThisMonthCents:
+      periode === null
+        ? sum(sent.filter((i) => i.date !== null && sameMonthUtc(new Date(i.date), now)))
+        : null,
     currencyCode: bookings[0]?.pricing.currencyCode ?? "EUR",
     items,
+    availablePeriods,
     // R41.13 ③ — l'étape que `SENT` ne savait pas dire.
     bank: toBankLeg(bank),
   };
@@ -202,10 +221,17 @@ export function toPaymentItem(b: WalletBookingRecord, counterparts: WalletCounte
   }
 }
 
-export function buildShipperWallet(bookings: WalletBookingRecord[], counterparts: WalletCounterparts): ShipperWallet {
-  const items = bookings
+export function buildShipperWallet(
+  bookings: WalletBookingRecord[],
+  counterparts: WalletCounterparts,
+  /** R42 / D328 — le MÊME paramètre borne les deux onglets : c'est la même réponse. */
+  periode: string | null = null
+): ShipperWallet {
+  const toutes = bookings
     .map((b) => toPaymentItem(b, counterparts))
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const availablePeriods = periodesDisponibles(toutes);
+  const items = bornerALaPeriode(toutes, periode);
   const held = items.filter((i) => i.state === "HELD");
   const released = items.filter((i) => i.state === "RELEASED");
   const partial = items.filter((i) => i.state === "PARTIALLY_REFUNDED");
@@ -216,5 +242,6 @@ export function buildShipperWallet(bookings: WalletBookingRecord[], counterparts
     refundedCents: [...refunded, ...partial].reduce((acc, i) => acc + (i.refundAmountCents ?? 0), 0),
     currencyCode: bookings[0]?.pricing.currencyCode ?? "EUR",
     items,
+    availablePeriods,
   };
 }

@@ -8,11 +8,21 @@ import type { WalletResponse } from "@/components/dashboard/finances/wallet.type
 
 export const WALLET_QUERY_KEY = ["wallet"] as const;
 
-export function useWallet(options?: { enabled?: boolean }) {
+/**
+ * R42 / D328 — la période fait partie de la CLÉ de cache : deux périodes sont
+ * deux réponses. Sans elle, TanStack rendrait la précédente pendant que la
+ * nouvelle charge — un total pour un mois sous l'étiquette d'un autre, sur
+ * l'écran de l'argent.
+ */
+export function useWallet(options?: { enabled?: boolean; period?: string }) {
+  const period = options?.period && options.period.length > 0 ? options.period : null;
   return useQuery({
-    queryKey: WALLET_QUERY_KEY,
+    queryKey: [...WALLET_QUERY_KEY, period] as const,
     queryFn: async () => {
-      const res = await apiClient.get<WalletResponse>("/me/wallet", { requireAuth: true });
+      const res = await apiClient.get<WalletResponse>("/me/wallet", {
+        requireAuth: true,
+        ...(period ? { params: { period } } : {}),
+      });
       return res.data;
     },
     staleTime: 30_000,

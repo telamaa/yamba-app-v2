@@ -2,6 +2,12 @@
   "titre": "Balance",
   "retour": "Settings",
   "roleAccessible": "Balance role",
+  "periode": {
+    "label": "Period",
+    "all": "All",
+    "noneTitle": "Nothing in this period",
+    "none": "No movement in the chosen month or year. Pick another period to see the rest."
+  },
   "compte": "{libelle} ({count})",
   "erreur": {
     "corps": "Could not load your balance. Check your connection and try again."

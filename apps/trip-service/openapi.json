@@ -11892,10 +11892,17 @@
             "description": "Σ SENT, all time"
           },
           "sentThisMonthCents": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Σ SENT with payoutSentAt in the current calendar month (UTC)"
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Σ SENT with payoutSentAt in the current calendar month (UTC) — null when a period filter is applied (D328)"
           },
           "currencyCode": {
             "type": "string"
@@ -11906,6 +11913,13 @@
               "$ref": "#/components/schemas/WalletPayoutItem"
             },
             "description": "Most recent first"
+          },
+          "availablePeriods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletPeriod"
+            },
+            "description": "Months (YYYY-MM) that contain at least one row, newest first, computed on the UNFILTERED projection (D328)"
           }
         },
         "required": [
@@ -11916,7 +11930,8 @@
           "sentCents",
           "sentThisMonthCents",
           "currencyCode",
-          "items"
+          "items",
+          "availablePeriods"
         ],
         "additionalProperties": false
       },
@@ -22593,6 +22608,13 @@
               "$ref": "#/components/schemas/WalletPaymentItem"
             },
             "description": "Most recent first"
+          },
+          "availablePeriods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletPeriod"
+            },
+            "description": "Months (YYYY-MM) that contain at least one row, newest first, computed on the UNFILTERED projection (D328)"
           }
         },
         "required": [
@@ -22600,7 +22622,8 @@
           "spentCents",
           "refundedCents",
           "currencyCode",
-          "items"
+          "items",
+          "availablePeriods"
         ],
         "additionalProperties": false
       },
@@ -26207,12 +26230,38 @@
         ],
         "description": "UPCOMING = delivered, shipper verification running (payoutDueAt) · PENDING = being sent / retried · BLOCKED = carrier Stripe account not ready (CTA onboarding) · FROZEN = dispute open · SENT = transfer executed (payoutSentAt) · HELD = late cancellation after departure, retention held for mediation (no amount) · REVERSED = Stripe reversed the transfer, under review (A87)"
       },
+      "WalletPeriod": {
+        "type": "string",
+        "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+        "description": "YYYY or YYYY-MM (UTC) — the prefix of an ISO date"
+      },
+      "WalletQuery": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/WalletPeriod"
+          }
+        },
+        "additionalProperties": false,
+        "description": "GET /me/wallet — optional period filter (D328)"
+      },
       "WalletResponse": {
         "type": "object",
         "properties": {
           "success": {
             "type": "boolean",
             "const": true
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The period actually applied, echoed back — null = all time"
           },
           "carrier": {
             "$ref": "#/components/schemas/CarrierWallet"
@@ -26228,6 +26277,7 @@
         },
         "required": [
           "success",
+          "period",
           "carrier",
           "shipper",
           "generatedAt"
