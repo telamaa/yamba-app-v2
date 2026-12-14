@@ -2129,6 +2129,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
+| **R41.14 ⑥** la réputation avant de confirmer | **Mes envois → un envoi REMIS** (site : la carte « Tout s'est bien passé ? » · téléphone : sous le nom du Voyageur) | le **niveau** et les **trois faits** « 48 Deals terminés · ★ 4,9 sur 31 avis · 0 annulation tardive ». Puis le **cas qui compte** : un Voyageur **NEW à zéro deal** doit afficher le **même bloc**, « Nouveau Voyageur · Aucun Deal terminé · pas encore d'avis ». Et le bouton « Confirmer la réception » reste **en contour**, jamais plein |
 | **R41.14 ③** le calendrier de Stripe | **Compte de versement** (site : Tableau de bord → Versements · téléphone : Réglages → Compte de versement), avec un compte **ACTIF** · puis **tableau de bord Stripe Express** → changer le calendrier | un bloc sous la carte d'état : « Stripe envoie l'argent sur ton compte bancaire **tous les jours** » + les jours de battement. En passant à **hebdomadaire** puis à **manuel**, les deux fronts suivent — et `manuel` s'affiche en **avertissement**. Un compte non actif n'affiche **aucun** bloc |
 | **R41.14 ⑤** le délai de versement | **le réglage d'abord** : back-office → Paramètres → groupe « dispute » → **Fenêtre de vérification avant versement**, la passer de **4 à 9** · puis, côté Expéditeur, **Mes envois → un envoi REMIS** (site **et** téléphone) · côté Voyageur, **sa remise** et **Mes trajets** | **les deux côtés disent 9**, sans redéploiement. Et un envoi **déjà remis avant le changement** garde son échéance (non rétroactif). Vérifier aussi **Versements** (compte actif) : « dès la fin de la période de vérification — tout de suite s'il confirme avant », et **aucun nombre** sur l'écran de paiement du tunnel |
 | **R03** biométrie | **Réglages → section « Sécurité »** (téléphone) | une rangée nommée **« Face ID »** (ou « Empreinte ») avec son interrupteur. ⚠️ **Elle est MASQUÉE si le sondage de l'appareil échoue** — `interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Si la section est absente sur un iPhone à Face ID enrôlé, c'est le diagnostic |
@@ -4626,7 +4627,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout |
+| 🔵 sous le nom du Voyageur | 🔵 idem | 🔵 dans la carte « Tout s'est bien passé ? » | ✅ `reputation` au contrat, par RÔLE, **sans un appel de plus** | PR à venir | ✅ `reputation-au-moment-de-decider.spec.ts` (**24**, 2 contre-essais) · `booking-view.mapper.spec.ts` 44 → **51** · `contrat-stable.spec.ts` (**6**) · deal **979 → 992 / 68** · mobile **4 443 → 4 467 / 191** mesurés | **la recette humaine** : un envoi REMIS, lire le bloc sur les deux fronts · puis un Voyageur **NEW à zéro deal**, vérifier qu'il s'affiche **pareil** · et que le bouton reste en contour sur le site |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 

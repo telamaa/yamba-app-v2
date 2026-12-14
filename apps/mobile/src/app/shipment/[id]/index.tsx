@@ -75,6 +75,7 @@ import { couperLeLienDeSuivi, obtenirLeLienDeSuivi } from '@/lib/api/tracking-li
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { natureDeLEchec } from '@/lib/nature-de-l-echec'; // D142 1A
+import { formatRating, intlTagFor } from '@/lib/number-format'; // D327 — la note dans la langue du lecteur (D108)
 import { habillageDuTon } from '@/lib/ton-du-statut'; // D133 — l'encre d'un ton, jamais un littéral
 import {
   closureDate,
@@ -172,6 +173,14 @@ export default function ShipmentScreen() {
 function ShipmentScreenContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations('shipment');
+  /**
+   * **D327 — les mots de la réputation ne sont pas ceux de cet écran.** Ils
+   * vivent dans le dictionnaire du profil public, seule surface où ces phrases
+   * ont été rédigées et relues ; les recopier ici en ferait une seconde version
+   * à garder en phase (D110). Même précédent que `versements.tsx`, qui lit
+   * `auth` pour les mots d'un code e-mail.
+   */
+  const tp = useTranslations('publicProfile');
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -676,6 +685,43 @@ function ShipmentScreenContent() {
                   <ThemedText type="small" themeColor="textSecondary">
                     {carrierLine(phase, t)}
                   </ThemedText>
+                ) : null}
+                {/**
+                  * **D327 — SUR QUI PORTE LA DÉCISION.** Affiché exactement quand
+                  * `confirmEarly` est offert : ce geste paie le Voyageur
+                  * sur-le-champ et ferme le droit de signaler, et l'Expéditeur
+                  * décidait jusqu'ici sur un prénom. *Quand une décision
+                  * appartient à quelqu'un, on l'informe ; on ne décide pas à sa
+                  * place par un barème* (R41.14 ④, écarté pour cette raison).
+                  *
+                  * Le site le met sur sa carte de confirmation ; ici il vient se
+                  * poser sous le nom, là où le Voyageur est déjà nommé. *La
+                  * parité se mesure sur la CONDITION et les MOTS, pas sur la
+                  * position* (D101) — une fiche compare les deux.
+                  *
+                  * Pour TOUS, `NEW` à zéro deal compris : *un signal qui
+                  * n'apparaît que quand il est favorable est de la publicité,
+                  * pas de l'information.* Et des FAITS, jamais un conseil (D29 ①).
+                  */}
+                {canConfirm && shipment.carrier.reputation ? (
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {tp(`reputation.carrier.${shipment.carrier.reputation.level}.label`)}
+                    </ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {tp('reputation.facts', {
+                        deals: shipment.carrier.reputation.completedDealsCount,
+                        // Pas d'avis : un tiret, jamais un « 0 » — une moyenne de
+                        // zéro se lit comme la pire note alors qu'elle n'existe pas.
+                        avg:
+                          shipment.carrier.reputation.ratingsCount > 0
+                            ? formatRating(shipment.carrier.reputation.ratingsAvg, intlTagFor(locale))
+                            : '—',
+                        count: shipment.carrier.reputation.ratingsCount,
+                        late: shipment.carrier.reputation.lateCancellationsCount,
+                      })}
+                    </ThemedText>
+                  </>
                 ) : null}
               </View>
             </View>

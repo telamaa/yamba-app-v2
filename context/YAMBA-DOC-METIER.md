@@ -21538,3 +21538,46 @@ changerait quand il est payé, et cela se décide, cela ne se glisse pas dans un
 | 6 | Stripe renvoie un intervalle que Yamba ne connaît pas | **aucun bloc calendrier** — rien d'inventé |
 | 7 | battement de **0 jour** | le rythme, **sans** ligne de battement |
 | 8 | comparer site et application, FR et EN | **la même phrase**, et l'ordinal correct dans chaque langue |
+
+# R41.14 ⑥ — L'Expéditeur décide, donc l'Expéditeur est informé
+
+## Le besoin
+
+Confirmer la réception avant la fin de la période de vérification paie le Voyageur
+**immédiatement** et **ferme définitivement** le droit de signaler un problème. C'est le geste le
+plus engageant du parcours Expéditeur — et il le prenait en ne sachant du Voyageur que son prénom,
+son initiale et sa photo.
+
+Le challenge d'origine (R41.14 ④) proposait de raccourcir la période pour un Voyageur bien noté.
+**Écarté** : la période est le droit de l'**Expéditeur**, pas une retenue infligée au Voyageur ; la
+raccourcir lui prendrait des jours sans contrepartie. *Quand une décision appartient à quelqu'un, on
+l'informe ; on ne décide pas à sa place par un barème.*
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-REP-01** | La réputation publique du Voyageur est montrée à l'Expéditeur **exactement quand la confirmation anticipée lui est offerte**, et nulle part ailleurs dans ce parcours. |
+| **RG-REP-02** | Ce sont des **faits** : niveau, deals terminés, note et nombre d'avis, annulations tardives. **Jamais un conseil**, jamais une note opaque (D29 ①). |
+| **RG-REP-03** | Le bloc s'affiche pour **tous** les Voyageurs, y compris un nouveau à zéro livraison. *Un signal qui n'apparaît que quand il est favorable est de la publicité, pas de l'information.* |
+| **RG-REP-04** | La réputation montrée est celle du **rôle joué dans ce deal** : celle de Voyageur à l'Expéditeur, celle d'Expéditeur au Voyageur. Beaucoup de membres sont les deux. |
+| **RG-REP-05** | Un compte **effacé** (RGPD) n'affiche **aucune** réputation — jamais un « nouveau » à zéro, qui ferait passer un effacement pour un débutant. |
+| **RG-REP-06** | Le bouton de confirmation **reste secondaire** : la réputation informe, elle ne pousse pas. |
+| **RG-REP-07** | Les mots sont **ceux du profil public**, mot pour mot, dans les deux langues et sur les deux fronts. |
+
+## Ce qui ne change pas
+
+**Aucune règle d'argent.** La période de vérification garde sa durée, l'argent part au même moment,
+et aucune réputation ne décide quoi que ce soit : elle **informe celui qui décide**.
+
+## Essais d'acceptation
+
+| n° | situation | attendu à l'écran |
+|---|---|---|
+| 1 | envoi **remis**, Voyageur « Top » à 48 deals | sous le nom : « Top Voyageur », puis « 48 Deals terminés · ★ 4,9 sur 31 avis · 0 annulation tardive » |
+| 2 | même écran, Voyageur **nouveau** à 0 deal | **le même bloc** : « Nouveau Voyageur » + « Aucun Deal terminé · pas encore d'avis · 0 annulation tardive » |
+| 3 | envoi **accepté** ou **en transit** (pas encore remis) | **aucun bloc** — la décision n'est pas offerte |
+| 4 | envoi **terminé** | **aucun bloc** |
+| 5 | Voyageur dont le compte a été effacé | **aucun bloc** |
+| 6 | comparer site et application, FR et EN | **les mêmes phrases**, et la note dans la langue du lecteur |
+| 7 | le bouton « Confirmer la réception » | toujours **en contour**, jamais plein ; l'avertissement « définitif » reste |

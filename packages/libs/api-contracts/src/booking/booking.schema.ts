@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../common";
+import { PublicReputationSchema } from "../auth/member-auth.schema"; // D327 — la MÊME réputation que le profil public
 import { LocationKindSchema, ParcelCategorySchema } from "../trip/trip.enums";
 import {
   BookingStatusSchema,
@@ -176,6 +177,29 @@ export const BookingCounterpartSchema = z
     lastInitial: z.string().meta({ description: "Last-name initial, '' if absent (privacy)" }),
     avatarUrl: z.string().nullable(),
     publicSlug: z.string().nullable().meta({ description: "Public profile slug (/u/[slug]) — null for accounts without one (A45)" }),
+
+    /**
+     * D327 — LA RÉPUTATION DU RÔLE JOUÉ DANS CE DEAL.
+     *
+     * Elle est servie parce qu'une décision appartient à l'Expéditeur :
+     * `confirmEarly` paie le Voyageur sur-le-champ et ferme son propre droit de
+     * signaler. Il décidait jusqu'ici sur un prénom, une initiale, un avatar et
+     * un lien — alors que la réputation est **publique** sur le profil que ce
+     * lien ouvre. *Quand une décision appartient à quelqu'un, on l'informe ; on
+     * ne décide pas à sa place par un barème* (c'est ce qui a fait écarter
+     * R41.14 ④, qui aurait raccourci la fenêtre de l'Expéditeur).
+     *
+     * **Celle du RÔLE joué ici** : la réputation de Voyageur dans la vue
+     * Expéditeur, celle d'Expéditeur dans la vue Voyageur. Beaucoup de membres
+     * sont les deux, et servir la mauvaise serait un vrai bug.
+     *
+     * `null` quand le compte a été purgé (RGPD) ou n'a pas de page Voyageur.
+     */
+    reputation: PublicReputationSchema.nullable().meta({
+      description:
+        "Public reputation of the counterpart IN THE ROLE THEY PLAY IN THIS DEAL (D29 ①, REP-03) — level plus the " +
+        "four facts, exactly as the public profile serves them. null when the account was erased or has no carrier page.",
+    }),
   })
   .meta({
     id: "BookingCounterpart",

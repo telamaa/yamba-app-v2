@@ -5,6 +5,7 @@ import { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
 import { ReviewKind } from "@prisma/client";
 import { blocagePose, type BlocageDb } from "@packages/libs/blocage/load"; // D245
 import { publicProfileWhere } from "../utils/public-visibility";
+import { reputationPublique } from "@packages/api-contracts"; // D327 — une seule projection, deux écrivains
 
 // Helper pour les logs avec timestamp précis
 function ts(): string {
@@ -391,24 +392,27 @@ export const getUserPublic: RequestHandler = async (
       },
 
       // B5 / D29① — réputation visible : niveau + faits (calculés par le deal-service, dénormalisés)
+      // D327 — la projection vient du contrat, elle n'est plus recopiée ici : la
+      // contrepartie d'un deal sert exactement la même (deal-service). *Deux
+      // copies d'une même projection sont deux projections.*
       reputation: {
         carrier:
           isCarrier && carrierPage
-            ? {
-                level: carrierPage.reputationLevel ?? "NEW",
+            ? reputationPublique({
+                level: carrierPage.reputationLevel,
                 ratingsAvg: carrierPage.ratingsAvg,
                 ratingsCount: carrierPage.ratingsCount,
                 completedDealsCount: carrierPage.completedDealsCount,
                 lateCancellationsCount: carrierPage.lateCancellationsCount,
-              }
+              })
             : null,
-        shipper: {
-          level: user.shipperReputationLevel ?? "NEW",
+        shipper: reputationPublique({
+          level: user.shipperReputationLevel,
           ratingsAvg: user.shipperRatingsAvg,
           ratingsCount: user.shipperRatingsCount,
           completedDealsCount: user.shipperCompletedDealsCount,
           lateCancellationsCount: user.shipperLateCancellationsCount,
-        },
+        }),
       },
 
       tripper:

@@ -26,9 +26,33 @@ const TARGETS = [
   { name: "message-service", out: "../apps/message-service/openapi.json", build: buildMessageDocument },
   { name: "auth-service", out: "../apps/auth-service/openapi.json", build: buildAuthDocument },
 ];
+/**
+ * D327 — `components.schemas` EST TRIÉ, ET C'EST UNE QUESTION DE DIFF.
+ *
+ * L'ordre des clés venait de l'ordre d'ENREGISTREMENT dans le registre Zod,
+ * c'est-à-dire de l'ordre d'ÉVALUATION des modules. Ajouter un `import` entre
+ * deux fichiers de contrats suffisait donc à **réordonner les 414 schémas** des
+ * cinq documents : mesuré ce jour, **15 211 lignes ajoutées et 15 199 retirées
+ * pour UN champ ajouté**, avec les 413 autres schémas identiques au caractère
+ * près.
+ *
+ * *Du bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement
+ * va se cacher* (la leçon du 29/11, mesurée à une ligne perdue pendant toute
+ * une session). L'ordre des clés d'un objet JSON n'ayant aucun sens pour un
+ * lecteur d'API, on le rend **stable** : le fichier généré ne bouge plus que
+ * lorsque son CONTENU bouge.
+ */
+function schemasTries(document: ReturnType<(typeof TARGETS)[number]["build"]>) {
+  const schemas = document.components?.schemas as Record<string, unknown> | undefined;
+  if (!schemas) return document;
+  const tries: Record<string, unknown> = {};
+  for (const cle of Object.keys(schemas).sort()) tries[cle] = schemas[cle];
+  return { ...document, components: { ...document.components, schemas: tries } };
+}
+
 for (const t of TARGETS) {
   const outPath = resolve(__dirname, t.out);
-  const document = t.build();
+  const document = schemasTries(t.build());
   writeFileSync(outPath, JSON.stringify(document, null, 2) + "\n", "utf-8");
   const schemaCount = Object.keys(
     (document.components?.schemas as object) ?? {}

@@ -18,7 +18,7 @@ import {
   cancellationParamsFromSettings,
   type CancellationParams,
 } from "./booking-lifecycle";
-import { DISPUTE_RESPONSE_DELAY_HOURS, type DisputeResolutionView, type PlatformSettingsValues, type RetentionDecisionView } from "@packages/api-contracts";
+import { DISPUTE_RESPONSE_DELAY_HOURS, reputationPublique, type DisputeResolutionView, type FaitsDeReputation, type PlatformSettingsValues, type RetentionDecisionView } from "@packages/api-contracts";
 import { recipientForCarrier, type RecipientSnapshot } from "../lib/recipient-minimisation";
 import { canIssueTrackingLink } from "../lib/tracking-link.rules"; // D137 2A
 
@@ -230,6 +230,14 @@ export type CounterpartRecord = {
   lastName: string | null;
   avatarUrl: string | null;
   publicSlug?: string | null; // A45 — lien « Voir profil » (/u/[slug])
+  /**
+   * D327 — les faits de réputation, PAR RÔLE. Les deux sont portés parce que la
+   * même contrepartie est un Voyageur dans une vue et un Expéditeur dans
+   * l'autre ; c'est `toCounterpart` qui choisit, en recevant le rôle.
+   * Absent = compte purgé (RGPD) ou sans page Voyageur → `reputation: null`.
+   */
+  carrierReputation?: FaitsDeReputation | null;
+  shipperReputation?: FaitsDeReputation | null;
 };
 
 /* ══ Helpers ══════════════════════════════════════════════════ */
@@ -240,13 +248,24 @@ const toIso = (d: Date | null | undefined): string | null =>
 const toIsoRequired = (d: Date): string => d.toISOString();
 
 /** Privacy (pattern PublicTripper) : initiale du nom, '' si absent. */
-const toCounterpart = (u: CounterpartRecord) => ({
-  id: u.id,
-  firstName: u.firstName ?? null,
-  lastInitial: u.lastName?.trim().charAt(0).toUpperCase() ?? "",
-  avatarUrl: u.avatarUrl,
-  publicSlug: u.publicSlug ?? null,
-});
+/**
+ * D327 — `role` est le rôle que la contrepartie joue DANS CE DEAL, pas celui du
+ * lecteur : `"CARRIER"` dans la vue Expéditeur, `"SHIPPER"` dans la vue
+ * Voyageur. *Beaucoup de membres sont les deux, et servir la mauvaise
+ * réputation serait un vrai bug* — d'où un paramètre obligatoire plutôt qu'un
+ * défaut, qui aurait fini par être le mauvais quelque part.
+ */
+const toCounterpart = (u: CounterpartRecord, role: "CARRIER" | "SHIPPER") => {
+  const faits = role === "CARRIER" ? u.carrierReputation : u.shipperReputation;
+  return {
+    id: u.id,
+    firstName: u.firstName ?? null,
+    lastInitial: u.lastName?.trim().charAt(0).toUpperCase() ?? "",
+    avatarUrl: u.avatarUrl,
+    publicSlug: u.publicSlug ?? null,
+    reputation: faits ? reputationPublique(faits) : null,
+  };
+};
 
 /**
  * D232 (3c) — LE NOM TOUJOURS, LA PRÉCISION À PARTIR DE L'ACCEPTATION.
@@ -437,7 +456,7 @@ export function toShipperBookingView(
     recipient: booking.recipient,
     pickupPlace: toPlace(booking.pickupPlace, booking.status),
     deliveryPlace: toPlace(booking.deliveryPlace, booking.status),
-    carrier: toCounterpart(carrier),
+    carrier: toCounterpart(carrier, "CARRIER"),
 
     ...toMilestones(booking),
 
@@ -535,7 +554,7 @@ export function toCarrierBookingView(
     recipient: recipientForCarrier(booking.recipient as RecipientSnapshot, booking.status),
     pickupPlace: toPlace(booking.pickupPlace, booking.status),
     deliveryPlace: toPlace(booking.deliveryPlace, booking.status),
-    shipper: toCounterpart(shipper),
+    shipper: toCounterpart(shipper, "SHIPPER"),
 
     ...toMilestones(booking),
 

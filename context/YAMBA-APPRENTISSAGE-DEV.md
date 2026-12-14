@@ -51113,3 +51113,171 @@ propriété que rien ne garde se fait défaire par quelqu'un de bien intentionn�
   contre-essai, une modification faite d'un seul côté — alors qu'elle n'avait pas été écrite pour ça.
 - **Lire la réponse entière d'un tiers une fois par an** : lister les champs qu'on reçoit et ceux
   qu'on utilise. L'écart est une liste de fonctionnalités gratuites.
+
+# Chapitre — Lire une machine à états avant de croire un énoncé (R41.14 ④ → ⑥ / D327)
+
+## Le concept : une garde dit QUI paie
+
+On lit souvent une machine à états pour savoir *ce qui est permis*. On la lit plus rarement pour
+savoir **à qui appartient** ce qui est permis — et c'est pourtant la question qui a renversé ce lot.
+
+L'énoncé était : « le délai de versement devrait dépendre de la réputation du Voyageur ». Trois
+lignes de la machine suffisent à y répondre :
+
+```ts
+{ from: "DELIVERED", action: "dispute",      actor: "SHIPPER", guard: beforePayoutDue },
+{ from: "DELIVERED", action: "autoComplete", actor: "SYSTEM",  guard: onlyIfPayoutDue },
+// … et zéro transition `from: "COMPLETED"`
+```
+
+`payoutDueAt` est **un seul instant** qui garde **deux** droits, dont l'un appartient à quelqu'un
+qui n'était pas dans l'énoncé. Raccourcir le délai, c'est retirer des jours à l'**Expéditeur**.
+
+**La méthode, transposable** : devant une demande qui change un délai, un seuil ou un plafond,
+cherchez **toutes** les gardes qui lisent la même valeur. Une valeur lue par deux gardes porte deux
+promesses, et la demande n'en nomme généralement qu'une.
+
+```sh
+grep -n "payoutDueAt\|beforePayoutDue\|onlyIfPayoutDue" booking-state-machine.ts
+grep -n 'from: "COMPLETED"' booking-state-machine.ts   # zéro = aucune sortie
+```
+
+## Étape 1 — vérifier que la machinerie invoquée existe vraiment
+
+L'énoncé s'appuyait sur « le produit calcule déjà un TrustScore et un niveau de réputation ». Ce
+dépôt a déjà payé un badge **sans écrivain** (D322 : `isVerified` n'était posé nulle part). Donc on
+vérifie :
+
+```sh
+grep -rn "recomputeBookingParties\|recomputeReputation" apps packages | grep -v spec
+# → cinq appelants réels : transport, règlement, notation, médiation, cycle de vie
+```
+
+Elle existait et elle était saine. *Le problème n'était pas qu'elle soit faible : c'est qu'elle
+n'avait rien à décider là.* **Une mesure qui innocente est aussi utile qu'une mesure qui accuse** —
+elle ferme une piste au lieu de la laisser traîner.
+
+## Étape 2 — un paramètre obligatoire plutôt qu'un défaut
+
+La réputation servie doit être celle du **rôle joué dans ce deal**. La tentation est un défaut :
+
+```ts
+const toCounterpart = (u: CounterpartRecord, role: "CARRIER" | "SHIPPER" = "CARRIER") => …
+```
+
+C'est un piège : beaucoup de membres sont **les deux**, et une erreur de rôle **ne fait planter
+personne** — elle affiche un chiffre faux. Le paramètre est donc requis, et `tsc` nomme les deux
+appelants.
+
+> *Un défaut sur un paramètre qui change le SENS d'une donnée finit par être le mauvais quelque
+> part. Un paramètre obligatoire fait parler le compilateur.*
+
+## Étape 3 — une projection n'a qu'un domicile
+
+Le profil public composait la réputation à la main :
+
+```ts
+level: carrierPage.reputationLevel ?? "NEW",
+ratingsAvg: carrierPage.ratingsAvg,
+// … cinq champs
+```
+
+En écrire une deuxième copie dans le deal-service aurait été la sixième duplication de ce genre dans
+ce dépôt. La projection part donc dans le contrat :
+
+```ts
+export function reputationPublique(faits: FaitsDeReputation): PublicReputation
+```
+
+**Totale par construction** : elle rend toujours un objet, et c'est **l'appelant** qui décide de la
+nullité (compte purgé, pas de page Voyageur). Ce découpage évite les `!` et met la décision là où
+l'information se trouve.
+
+Le `?? "NEW"` est sa seule décision, et ce n'est pas un repli qui devine : **`NEW` est le plancher
+de l'échelle**, et c'est exactement ce que `computeReputationLevel` rend pour des faits à zéro. Les
+faits étant affichés **à côté** du niveau, un niveau incohérent **se voit** au lieu de se taire.
+
+## Étape 4 — zéro clé de traduction nouvelle
+
+Le réflexe aurait été d'écrire quatre libellés dans `bookingTracker.json`. Ils existaient déjà, dans
+le dictionnaire du profil public, **relus** :
+
+```tsx
+const tr = useTranslations("userProfile.reputation");   // site
+const tp = useTranslations('publicProfile');            // téléphone
+```
+
+Un écran qui tient deux espaces de noms les nomme ; c'est le précédent de `versements.tsx`, qui lit
+`auth` pour les mots d'un code e-mail. *Une source de vérité que l'on ne réutilise pas est un
+commentaire.*
+
+Au passage, `reputation.facts` était une clé **morte sur le téléphone** (le profil natif a sa propre
+table `facts.*`). Elle vit maintenant — et les deux fronts disent la même phrase au même moment.
+
+## Étape 5 — la garde qui distingue l'information de la publicité
+
+```ts
+expect(src).not.toMatch(/level\s*!==\s*['"]NEW['"]/);
+expect(src).not.toMatch(/isSuperCarrier/);
+```
+
+C'est la fiche la plus importante du lot, et elle ne teste **rien de visible** : elle interdit de
+n'afficher le bloc que lorsqu'il flatte. *Un signal qui n'apparaît que quand il est favorable est de
+la publicité, pas de l'information.*
+
+La seconde du même genre refuse les mots d'un conseil (`fiable`, `confiance`, `recommandé`,
+`trusted`…) dans les deux écrans : le produit montre des faits, il ne prend pas parti.
+
+## Étape 6 — 15 000 lignes de diff pour un champ, et ce n'était rien
+
+En régénérant les contrats : **15 211 insertions, 15 199 suppressions** dans cinq fichiers pour
+**un** champ ajouté. **On classe avant d'accepter**, jamais l'inverse :
+
+```py
+a, b = avant['components']['schemas'], apres['components']['schemas']
+print(set(a) == set(b))                                      # mêmes 414 noms
+print([k for k in a if dumps(a[k]) != dumps(b.get(k))])      # ['BookingCounterpart']
+print(list(a) == list(b))                                    # False → l'ORDRE
+```
+
+Un seul schéma change de contenu ; tout le reste a **bougé de place**, parce qu'un nouvel `import`
+entre deux fichiers de contrats change l'ordre d'évaluation des modules, donc l'ordre
+d'enregistrement dans le registre Zod.
+
+Le remède tient en quatre lignes dans le générateur :
+
+```ts
+const tries: Record<string, unknown> = {};
+for (const cle of Object.keys(schemas).sort()) tries[cle] = schemas[cle];
+```
+
+> *Du bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement va se cacher.*
+> Un artefact généré et versionné doit être **stable sous tout ce qui ne change pas son sens**.
+
+Et la fiche qui garde le tri vit **loin du script**, parce que `scripts/` n'est dans les `roots`
+d'aucun projet Nx : une fiche posée à côté du générateur ne serait jouée par aucun contrôle de CI.
+
+## Pièges rencontrés
+
+- **`slice(indexOf(x))` puis `slice(0, indexOf('>'))` sur du JSX** s'arrête sur le `>` de la flèche
+  `=>` d'un gestionnaire. On borne sur `</button>` et on **vérifie la longueur** de la tranche.
+- **Une fiche qui vise un `import` ne garde pas un usage.** Contre-essai : le composant partagé
+  remplacé par du JSX recopié laisse l'`import` en place → fiche verte. Elle vise désormais le
+  **montage** (`<ReputationFacts`). Huitième fois ce mois-ci qu'on vise une orthographe plutôt qu'un
+  usage, et cette fois dans la fiche elle-même.
+- **Un `toEqual` de privacy rougit sur un champ AJOUTÉ, et c'est son travail.** On ne l'élargit pas :
+  on **écrit dans la fiche pourquoi** le nouveau champ a le droit de traverser.
+- **Un échec de batterie n'est pas forcément le vôtre.** `regenerateCode` a rougi une fois en
+  parallèle (« Cannot log after tests are done »), Nx l'a étiqueté flaky, trois rejeux isolés sont
+  verts, et aucun fichier de ce parcours n'est touché. *On le nomme, on ne le lisse pas.*
+
+## Pour aller plus loin
+
+- **Gardes partagées** : quand deux transitions lisent la même date, documentez-le **dans la date**,
+  pas dans les transitions. C'est le lecteur du champ qui a besoin de savoir qu'il porte deux
+  promesses.
+- **Projections publiques** : dès qu'une même donnée est servie par deux services, la projection
+  descend dans le contrat. Le test « combien d'endroits construisent cet objet ? » est plus utile
+  qu'un test de couverture.
+- **Stabilité des artefacts générés** : trier, horodater le moins possible, et comparer **par
+  structure** avant de lire un diff de 15 000 lignes.

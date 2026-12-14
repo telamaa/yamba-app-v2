@@ -1,5 +1,6 @@
 "use client";
 
+import ReputationFacts from "@/components/shared/reputation/ReputationFacts"; // D327 — une seule copie
 import { useTranslations, useLocale } from "next-intl";
 import { Send, Star, ThumbsUp, ThumbsDown, Flag } from "lucide-react";
 import type {
@@ -47,7 +48,7 @@ export default function ShipperBlock({
         </h2>
       </header>
 
-      {reputation && <ReputationFacts reputation={reputation} />}
+      {reputation && <ReputationFacts role="shipper" reputation={reputation} />}
 
       <div className="mb-6 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-900/40">
@@ -207,26 +208,5 @@ function ReportReviewLink({ reviewId }: { reviewId: string }) {
       <Flag size={10} aria-hidden="true" />
       {t("report")}
     </a>
-  );
-}
-
-function ReputationFacts({ reputation }: { reputation: PublicReputation }) {
-  const t = useTranslations("userProfile.reputation");
-  const locale = useLocale();
-  const nextKey = reputation.level === "NEW" ? "nextConfirmed" : reputation.level === "CONFIRMED" ? "nextTop" : null;
-  return (
-    <div className="mb-5 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
-      <p className="text-corps text-slate-700 dark:text-slate-300">
-        {t("facts", {
-          deals: reputation.completedDealsCount,
-          avg: reputation.ratingsCount > 0 ? formatRating(reputation.ratingsAvg, intlTagFor(locale)) : "—",
-          count: reputation.ratingsCount,
-          late: reputation.lateCancellationsCount,
-        })}
-      </p>
-      {nextKey && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(`shipper.${nextKey}`)}</p>
-      )}
-    </div>
   );
 }

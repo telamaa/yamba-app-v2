@@ -59,6 +59,25 @@ async function loadCounterparts(
       lastName: true,
       publicSlug: true,
       avatar: { select: { url: true } },
+      /**
+       * D327 — la réputation PUBLIQUE de la contrepartie, dans le MÊME `select`.
+       * Les faits sont déjà dénormalisés par `reputation.service.ts` : aucune
+       * requête de plus, même doctrine que D326.
+       */
+      shipperReputationLevel: true,
+      shipperRatingsAvg: true,
+      shipperRatingsCount: true,
+      shipperCompletedDealsCount: true,
+      shipperLateCancellationsCount: true,
+      carrierPage: {
+        select: {
+          reputationLevel: true,
+          ratingsAvg: true,
+          ratingsCount: true,
+          completedDealsCount: true,
+          lateCancellationsCount: true,
+        },
+      },
     },
   });
 
@@ -71,6 +90,24 @@ async function loadCounterparts(
         lastName: u.lastName ?? null,
         avatarUrl: u.avatar?.url ?? null,
         publicSlug: u.publicSlug ?? null,
+        // D327 — `null` côté Voyageur quand le membre n'a pas de page Voyageur :
+        // ce n'est pas un trou, c'est quelqu'un qui n'a jamais transporté.
+        carrierReputation: u.carrierPage
+          ? {
+              level: u.carrierPage.reputationLevel,
+              ratingsAvg: u.carrierPage.ratingsAvg,
+              ratingsCount: u.carrierPage.ratingsCount,
+              completedDealsCount: u.carrierPage.completedDealsCount,
+              lateCancellationsCount: u.carrierPage.lateCancellationsCount,
+            }
+          : null,
+        shipperReputation: {
+          level: u.shipperReputationLevel,
+          ratingsAvg: u.shipperRatingsAvg,
+          ratingsCount: u.shipperRatingsCount,
+          completedDealsCount: u.shipperCompletedDealsCount,
+          lateCancellationsCount: u.shipperLateCancellationsCount,
+        },
       },
     ])
   );
@@ -83,6 +120,11 @@ const GHOST_COUNTERPART = (id: string): CounterpartRecord => ({
   lastName: null,
   avatarUrl: null,
   publicSlug: null,
+  // D327 — un compte purgé n'a pas de réputation : `null` des deux côtés, et
+  // surtout pas un `NEW` à zéro deal, qui ferait passer un effacement RGPD pour
+  // un débutant.
+  carrierReputation: null,
+  shipperReputation: null,
 });
 
 /* ══ GET /deals/:id — vue par rôle ════════════════════════════ */

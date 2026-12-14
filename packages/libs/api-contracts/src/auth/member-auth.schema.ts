@@ -215,6 +215,41 @@ export const PublicTripPreviewSchema = z
   .object({ id: ObjectIdSchema, transportMode: z.string().nullable(), originCity: z.string().nullable(), destinationCity: z.string().nullable(), departureAt: iso.nullable(), flightType: z.string().nullable(), trainTripType: z.string().nullable(), carTripFlexibility: z.string().nullable(), minPriceCents: z.number().int().nullable(), currencyCode: z.string() })
   .meta({ id: "PublicTripPreview" });
 export const PublicReputationSchema = z.object({ level: z.enum(["NEW", "CONFIRMED", "TOP"]), ratingsAvg: z.number(), ratingsCount: z.number().int(), completedDealsCount: z.number().int(), lateCancellationsCount: z.number().int() }).meta({ id: "PublicReputation" });
+export type PublicReputation = z.infer<typeof PublicReputationSchema>;
+
+/**
+ * D327 — LA PROJECTION DE LA RÉPUTATION PUBLIQUE N'A QU'UN DOMICILE.
+ *
+ * Les faits sont dénormalisés par `reputation.service.ts` sur `CarrierPage`
+ * (Voyageur) et sur `User` (Expéditeur, champs `shipper*`). Deux surfaces les
+ * projettent maintenant : le **profil public** (auth-service) et la
+ * **contrepartie d'un deal** (deal-service). *Deux copies d'une même projection
+ * sont deux projections* — ce dépôt l'a payé six fois.
+ *
+ * Le `?? "NEW"` est la seule décision du module, et ce n'est pas un repli qui
+ * devine : **`NEW` est le plancher de l'échelle**, et c'est exactement ce que
+ * `computeReputationLevel` rend pour des faits à zéro. Les faits étant affichés
+ * À CÔTÉ du niveau (D29 ①), un niveau incohérent se VOIT au lieu de se taire.
+ */
+export type FaitsDeReputation = {
+  level?: string | null;
+  ratingsAvg?: number | null;
+  ratingsCount?: number | null;
+  completedDealsCount?: number | null;
+  lateCancellationsCount?: number | null;
+};
+
+/** Totale par construction : la NULLITÉ (compte purgé, pas de page Voyageur) se décide chez l'appelant. */
+export function reputationPublique(faits: FaitsDeReputation): PublicReputation {
+  const niveau = faits.level;
+  return {
+    level: niveau === "TOP" || niveau === "CONFIRMED" ? niveau : "NEW",
+    ratingsAvg: faits.ratingsAvg ?? 0,
+    ratingsCount: faits.ratingsCount ?? 0,
+    completedDealsCount: faits.completedDealsCount ?? 0,
+    lateCancellationsCount: faits.lateCancellationsCount ?? 0,
+  };
+}
 export const PublicUserProfileSchema = z
   .object({
     publicSlug: z.string(), firstName: z.string(), lastInitial: z.string(), avatarUrl: z.string().nullable(), memberSince: iso,

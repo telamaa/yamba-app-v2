@@ -8,6 +8,8 @@
  * propres états visibles côté Sender.
  */
 
+import type { PublicReputation } from "@/lib/public-user.types"; // D327 — la MÊME réputation que le profil public
+
 export type BookingStatus =
   | "AWAITING_CARRIER" // PENDING serveur — en attente de réponse du Voyageur
   | "ACCEPTED" // Un Voyageur a accepté (Phase 3 actuelle)
@@ -30,6 +32,16 @@ export type BookingCarrier = {
   dealCount?: number;
   isVerified?: boolean;
   avatarUrl?: string;
+  /**
+   * D327 — LA RÉPUTATION PUBLIQUE, SERVIE.
+   *
+   * Le type RÉUTILISE celui du profil public (`lib/public-user.types`) plutôt
+   * que d'en déclarer une sixième copie : c'est la même donnée, servie par le
+   * même contrat. Optionnelle parce qu'un compte purgé n'en a pas — et parce
+   * qu'une application déjà installée ne la recevra pas le temps d'un
+   * déploiement. Absente, le bloc ne s'affiche pas : *dire moins, jamais faux.*
+   */
+  reputation?: PublicReputation;
 };
 
 export type BookingTrip = {

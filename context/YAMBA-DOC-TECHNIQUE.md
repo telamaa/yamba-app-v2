@@ -52711,3 +52711,128 @@ auth-service **949 → 976 / 88 suites** · mobile **4 420 → 4 443 / 190** · 
 notification et api-gateway **intouchés**. Typecheck **11/11** · 8 projets verts · i18n miroir
 parfait · **aucun `openapi.json` ne bouge** (le contrat ajouté est du type pur, sans zod) ·
 `nx build` des deux fronts OK · smoke **6/6**.
+
+# R41.14 ④ écarté, R41.14 ⑥ / D327 — la réputation au moment où l'Expéditeur décide (PR à venir)
+
+## Le challenge était à l'envers, et c'est la machine qui le dit
+
+L'angle ② du challenge R41.14 demandait d'indexer le délai de versement sur la réputation du
+Voyageur : *« un délai uniforme fait payer aux fiables le risque des inconnus »*. Mesuré avant
+toute ligne :
+
+| transition | acteur | garde | ce qu'elle décide |
+|---|---|---|---|
+| `DELIVERED → DISPUTED` | **SHIPPER** | **`beforePayoutDue`** | **le droit de l'Expéditeur de signaler** |
+| `DELIVERED → COMPLETED` | SYSTEM | `onlyIfPayoutDue` | le versement part |
+
+**`payoutDueAt` est un seul instant qui garde deux droits**, et **aucune transition ne sort de
+`COMPLETED`** (zéro `from: "COMPLETED"` dans la machine). La fenêtre n'est donc **pas** une retenue
+infligée au Voyageur : c'est une **protection accordée à l'Expéditeur**, dont l'attente du Voyageur
+est la conséquence. La raccourcir parce que le Voyageur est fiable, c'est **retirer des jours à
+l'Expéditeur**, qui n'est pour rien dans cette réputation.
+
+Trois autres raisons, mesurées : deux Expéditeurs au colis identique auraient 2 ou 4 jours selon le
+Voyageur choisi (et il faudrait le **dire**) · ce serait le **premier effet automatique d'une
+réputation sur de l'argent** — `isSuperCarrier` ne fait aujourd'hui que peindre un badge et donner
+**+5** au classement (`feed-ranking.ts:135`) · et `recomputeReputation` tourne à **cinq** endroits,
+donc la protection dépendrait d'un score calculé à un instant que l'Expéditeur ne peut pas consulter.
+
+**Vérifié sain au passage** : la machinerie de réputation n'a aucun défaut de D322 — cinq appelants
+réels, dénormalisation sur `CarrierPage` / `User`, seuils déjà réglables en ligne. *Le problème
+n'était pas qu'elle soit faible : c'est qu'elle n'avait rien à décider là.*
+
+**L'utilisateur a tranché** après lecture de la mesure : R41.14 ④ est écarté, R41.14 ⑥ est fait.
+
+## Le constat de ⑥
+
+`confirmEarly` existe, les deux fronts l'exposent, les deux préviennent que l'argent part
+immédiatement. **Mais `BookingCounterpartSchema` ne servait que quatre choses** — prénom, initiale,
+avatar, slug — et **aucune réputation**, alors qu'elle est **publique** sur le profil que ce slug
+ouvre. *Le droit est à l'Expéditeur ; c'est l'information qui manquait.*
+
+## Ce qui a été fait
+
+**Le contrat** — `BookingCounterpartSchema` porte `reputation`, et c'est
+`PublicReputationSchema` **réutilisé**, pas une sixième copie. Le module gagne
+`reputationPublique(faits)`, **la projection à un seul domicile** : le profil public la composait à
+la main (`?? "NEW"` et cinq champs) et la contrepartie allait en écrire une deuxième.
+
+**`toCounterpart(u, role)`** — le rôle est **obligatoire**, et c'est le point de correction du lot :
+*beaucoup de membres sont à la fois Voyageur et Expéditeur, et servir la mauvaise réputation ne
+ferait planter personne — elle afficherait un chiffre faux.* Un défaut par défaut aurait fini par
+être le mauvais quelque part.
+
+**`loadCounterparts`** lit les faits **dans le même `select`** (relation `carrierPage` + les cinq
+champs `shipper*` de `User`) : **aucune requête de plus**, même doctrine que D326. Une fiche vérifie
+qu'il n'y a toujours **qu'un** `prisma.user.findMany` dans le chargeur.
+
+**Les deux fronts** affichent le niveau et les faits **sous la même condition** (`confirmEarly`
+offert) : le site dans sa carte « Tout s'est bien passé ? », le téléphone sous le nom du Voyageur,
+là où il est déjà nommé. *La parité se mesure sur la CONDITION et les MOTS, pas sur la position*
+(D101).
+
+**ZÉRO clé i18n nouvelle.** Le niveau et les faits sont lus dans les dictionnaires du **profil
+public** (`userProfile.reputation` / `publicProfile.reputation`), seule surface où ces phrases
+avaient été rédigées et relues. *Une source de vérité que l'on ne réutilise pas est un commentaire*
+(D110) — précédent exact : `versements.tsx`, qui lit `auth` pour les mots d'un code e-mail.
+
+## Les trois gardes, et elles sont le lot
+
+| garde | pourquoi |
+|---|---|
+| le bloc s'affiche pour **TOUS**, `NEW` à zéro deal compris | *un signal qui n'apparaît que quand il est favorable est de la publicité, pas de l'information* |
+| des **FAITS**, jamais un conseil | D29 ① ; une fiche refuse « fiable », « confiance », « recommandé »… dans les deux écrans |
+| le **bouton ne change pas** | A71 l'a fait secondaire exprès — *« un clic trop rapide retire le droit de signaler »*. Une fiche borne la classe de contour |
+
+Et un compte purgé rend **`null`**, pas un `NEW` à zéro : *un effacement RGPD n'est pas un débutant,
+et l'Expéditeur déciderait sur une fiction.*
+
+## Deux duplications tuées en chemin
+
+**`ReputationFacts` vivait en DEUX copies identiques** (`TripperBlock`, `ShipperBlock`), ne
+différant que par le préfixe `carrier.` / `shipper.`, et ce lot en voulait une troisième. Il devient
+`components/shared/reputation/ReputationFacts.tsx`, avec `role` et `showNextLevelAction` — la ligne
+« prochain niveau » parle de la **progression du membre** : elle a sa place sur son profil, pas sur
+un écran où quelqu'un d'autre décide à son sujet.
+
+**`reputation.facts` était une clé MORTE sur le téléphone** : le profil public natif a sa propre
+table `facts.*` et personne ne lisait la phrase d'une ligne. Elle vit maintenant — et les deux
+fronts disent la **même phrase** au même moment.
+
+## Le contrat généré churnait de 15 000 lignes pour un champ
+
+Mesuré en régénérant : **15 211 lignes ajoutées, 15 199 retirées** dans les **cinq**
+`openapi.json`… pour **un** champ. Classé avant d'accepter : **414 schémas des deux côtés, les mêmes
+noms, un seul contenu modifié (`BookingCounterpart`), le reste du document identique** — c'était un
+pur **réordonnancement**, causé par le nouvel `import` entre deux fichiers de contrats, qui change
+l'ordre d'évaluation des modules donc l'ordre d'enregistrement Zod.
+
+*Du bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement va se cacher* (mesuré
+une fois à une ligne perdue pendant toute une session, 29/11). Le générateur **trie** désormais
+`components.schemas` : le fichier ne bouge plus que lorsque son contenu bouge. `contrat-stable.spec.ts`
+garde le tri **et** le fait qu'il vienne du générateur — un tri fait à la main repartirait en
+désordre à la régénération suivante. La fiche vit dans `deal-service` et non à côté du script,
+parce que **`scripts/` n'est dans les `roots` d'aucun projet Nx** (dette A228 1G).
+
+## Dettes NOMMÉES, non corrigées
+
+| | |
+|---|---|
+| `UserHero.tsx` | affiche le niveau **Voyageur** à tous les niveaux mais **cache** le niveau Expéditeur quand il vaut `NEW`, et y recopie la table niveau → couleur **deux fois en ligne**. *Lis les lignes voisines ensemble* — la page de profil public demande un œil à part |
+| `BookingCarrierCard.tsx` | porte une branche **morte** depuis B5 (`booking.carrier.rating !== undefined`) que la réputation servie pourrait enfin nourrir. Deux lignes d'adaptateur — mais c'est un **second changement visuel**, sur un écran que personne n'a vu : nommé, pas fait |
+| le bouton de confirmation | **secondaire** sur le site (A71, avec sa raison écrite), **`tone="primary"`** sur le téléphone — qui ouvre en revanche une feuille de confirmation avant d'agir. Une divergence **préexistante**, mesurée ici, pas introduite |
+
+## Chiffres
+
+`booking-view.mapper.spec.ts` **51** (+7) · `contrat-stable.spec.ts` (**6**, nouveau) ·
+`reputation-au-moment-de-decider.spec.ts` (**24**, nouveau, deux contre-essais joués) ·
+deal-service **979 → 992 / 68 suites** · mobile **4 443 → 4 467 / 191** · auth-service **976** et
+user-ui **1 605** **inchangés** (un refactor sans fiche neuve d'un côté, un composant hors `src/lib`
+de l'autre). Typecheck **11/11** · i18n miroir parfait · 5 `openapi.json` régénérés ET TRIÉS ·
+builds des deux fronts OK · smoke **6/6**.
+
+> **Un échec de batterie, nommé et non lissé** : `deal-transport.service.spec.ts`
+> (« regenerateCode nominal ») a rougi **une fois** en `run-many --all`, avec
+> « Cannot log after tests are done » — Nx l'a lui-même étiqueté **flaky**. Rejoué **trois fois**
+> isolément : 25/25 à chaque fois, et **aucun fichier de ce parcours n'est touché par la branche**.
+> *Un échec qu'on explique se nomme ; un échec qu'on n'explique pas se nomme aussi.*
