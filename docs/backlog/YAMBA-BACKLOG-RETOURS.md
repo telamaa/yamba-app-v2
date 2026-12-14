@@ -3655,7 +3655,34 @@ réservation).
 > **Deux fiches, deux portées écrites dedans** : la fiche de source dit ce que le code **demande**,
 > le cahier dit ce que la plateforme **fait**.
 
-- **R41.8** ⬜ **« En attente du voyageur » : compte à rebours de réponse.**
+- **R41.8** 🟡 **« En attente du voyageur » : compte à rebours — LA RÈGLE est faite (14/12), les écrans non.**
+
+> ### ✅ ① LA RÈGLE, et c'est elle qui portait le risque
+>
+> **Le temps restant se calcule depuis `expiresAt` SERVI, et depuis l'horloge au moment où on regarde —
+> jamais depuis un minuteur local.** Un minuteur dérive, **s'arrête en arrière-plan** sur mobile, et
+> repart faux au réveil : *un compte à rebours qui a dormi ment avec aplomb.* La fiche interdit
+> `setInterval` et `setTimeout` dans le module.
+>
+> Trois décisions : on **arrondit vers le bas** (annoncer « 24 h » à 23 h 59 serait une promesse non
+> tenue) · une **échéance absente n'est pas une échéance dépassée** (famille de « NaN mois », A224
+> lot 3) · l'avancement vaut **`null` sans début connu** — *une barre sans origine invente son échelle*.
+>
+> **Règle jumelle, huitième fichier dupliqué à l'octet près.** Et elle **ne redéclare pas** la fenêtre
+> de 24 h : une fiche interdit le nombre dans le module — *un front qui redéclare une fenêtre serveur
+> ment le jour où elle change.*
+>
+> ### ⬜ ② LES ÉCRANS — la moitié visible, non faite
+>
+> « Réponse attendue sous 23 h 12 min », la **barre de progression**, l'explication de l'expiration
+> (remboursement intégral, kilos libérés) et les actions utiles. *Une barre de progression se décide à
+> l'écran*, et rien n'a pu être vu cette nuit.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ écran | ⬜ écran | ⬜ écran | ➖ `expiresAt` déjà servi | PR à venir | ✅ `compte-a-rebours.spec.ts` (21) + parité (3) · user-ui **1 529 / 95** · mobile **4 403 / 188** | **② les écrans**, sur les trois plateformes |
+
+> **L'énoncé d'origine :**
   Sur « Réponse attendue », ajouter un **compte à rebours** jusqu'à l'expiration (**24 h**,
   `expiresAt` **renvoyé par le serveur**), ex. « Réponse attendue sous 23 h 12 min », avec un
   indicateur visuel de progression. Expliquer **ce qui se passe à l'expiration** (demande expirée,

@@ -52002,3 +52002,47 @@ Et la raison est gardée dans le fichier à dessein : *un réglage de sécurité
 ## Chiffres
 
 `authentification-forte.spec.ts` (**5**) · deal-service **933 → 938**, mesuré · typecheck **11/11** · 8 projets verts.
+
+---
+
+# R41.8 ① — Le temps qu'il reste, calculé juste (PR à venir)
+
+## La règle qui tient tout le lot
+
+> **Le temps restant se calcule depuis `expiresAt`, SERVI par le serveur, et depuis l'horloge au moment où on regarde. Jamais depuis un minuteur local.**
+
+Un minuteur qui décrémente une valeur initiale se trompe de **trois** façons : il dérive (`setInterval` n'est pas une horloge), il **s'arrête en arrière-plan** sur mobile, et il repart faux au réveil.
+
+> *Un compte à rebours qui a dormi ment avec aplomb* — il affiche « 3 h » quand il en reste une, et personne ne le soupçonne.
+
+D'où la forme : une **fonction pure du couple (échéance, maintenant)**. Le rendu peut la rappeler toutes les secondes, au retour d'arrière-plan, ou une seule fois — elle rend toujours la vérité de l'instant où on l'appelle. Et la fiche interdit `setInterval` / `setTimeout` **dans le module**.
+
+## Trois décisions dans quatre lignes
+
+**① On arrondit vers le BAS.** À 23 h 59 min 40 s, arrondir au supérieur afficherait « 24 h » — *plus* de temps qu'il n'en reste, au moment précis où l'exactitude compte. *Un délai annoncé plus long que le délai réel est une promesse non tenue.*
+
+**② Une échéance absente n'est PAS une échéance dépassée.** Rendre « expiré » pour une donnée manquante afficherait « demande expirée » sur une demande vivante — la famille de `formatExpiresIn`, qui rendait « NaN mois » (A224 lot 3). Le module rend un état **inconnu**, distinct des deux autres.
+
+**③ `avancement` vaut `null` sans début connu.** *Une barre sans origine est une barre qui invente son échelle.* Et il reste **borné entre 0 et 1** : une horloge locale en avance ne doit pas sortir la barre de son cadre.
+
+## Ce que le module ne décide pas, et ne redéclare pas
+
+Il ne dit pas ce qui se passe à l'expiration : la demande expire **côté serveur** (SYSTEM, machine à états), avec remboursement intégral et kilos libérés. *Le front ne décide jamais d'une expiration ; il la montre venir.*
+
+Et il **ne redéclare pas la fenêtre de 24 h** (`ACCEPTANCE_WINDOW_HOURS`, DEA-01) : il reçoit `expiresAt`. Une fiche interdit littéralement le nombre `24` dans le module — *un front qui redéclare une fenêtre serveur ment le jour où elle change.*
+
+## Règle jumelle — huitième fichier sous ce régime
+
+Dupliqué à l'octet près entre le site et le natif, après `pricing-example`, `search-facets`, `parcel-weight`, `price-gauge`, `bag-products`, `capacite-restante` et `familles-affichees`. *Deux copies d'un même arrondi sont deux arrondis* — un compte à rebours qui arrondirait vers le haut d'un côté afficherait deux durées pour la même demande, sans que rien ne rougisse.
+
+## Un piège repayé, et cette fois par moi
+
+La fiche « aucun import, donc aucun minuteur possible » est passée au **rouge sur le commentaire** qui explique pourquoi un minuteur est proscrit — il le nomme. *On dépouille les commentaires avant de chercher une chaîne* : sixième fois dans ce dépôt, première fois que je me l'inflige moi-même.
+
+## ⚠️ Ce qui reste de R41.8, et c'est la moitié visible
+
+Les **écrans** : afficher « Réponse attendue sous 23 h 12 min », la barre de progression, l'explication de ce qui se passe à l'expiration, et les actions utiles (relancer, chercher un autre trajet, annuler). *Une barre de progression se décide à l'écran* — ce lot livre la règle, pas le dessin.
+
+## Chiffres
+
+`compte-a-rebours.spec.ts` (**21**) · `compte-a-rebours-parite.spec.ts` (**3**) · user-ui **1 508 → 1 529 / 95** · mobile **4 400 → 4 403 / 188** — mesurés · typecheck **11/11** · 8 projets verts.
