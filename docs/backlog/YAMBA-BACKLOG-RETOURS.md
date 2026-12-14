@@ -4896,23 +4896,27 @@ signaler · **migrations additives et réversibles uniquement**.
 > *Une maquette qui survit devient une référence :* c'est aujourd'hui la seule page du produit qui
 > prétend savoir ce qu'on a gagné ce mois-ci.
 >
-> ### LES QUESTIONS À TRANCHER AVANT DE CODER
+> ### LES QUATRE QUESTIONS, ET LE CODE EN AVAIT DÉJÀ RÉPONDU DEUX (mesuré le 14/12, D328)
 >
-> **① Où filtre-t-on — serveur ou client ?** La route ne pagine pas : un membre actif depuis deux ans
-> fait tout descendre à chaque ouverture. *Un filtre posé côté client sur un tout qu'on télécharge
-> entièrement résout l'affichage et aggrave la lecture.* Le filtre a donc sa place **dans la requête**.
+> **② Quelle DATE fait foi ? — DÉJÀ TRANCHÉE PAR LE PRODUIT.** `toPayoutItem` pose **déjà** une
+> `date` par ligne, **choisie selon l'ÉTAT** : `UPCOMING` → `payoutDueAt`, `SENT` → `payoutSentAt`,
+> `FROZEN` → `updatedAt`, `HELD` → `refundedAt ?? updatedAt`. Et `sentThisMonthCents` la filtre déjà
+> avec `sameMonthUtc`. Le filtre se pose donc sur **la date que le membre VOIT** — *un filtre qui
+> filtre sur une autre date est invérifiable par celui qui le lit.* **Aucune nouvelle décision de
+> date n'était à prendre.**
 >
-> **② Quelle DATE fait foi pour « juillet » ?** Candidates mesurées sur une réservation :
-> `requestedAt` (la demande), `deliveredAt` (la remise), `payoutDueAt` (l'échéance),
-> `payoutSentAt` (le transfert). **Ce ne sont pas les mêmes mois** — un deal remis le 30 juin est
-> versé début juillet. *Un filtre de gains qui ne dit pas quelle date il filtre produit deux totaux
-> différents pour la même question.*
+> **① Où filtre-t-on ? — ET MON ÉNONCÉ CI-DESSUS AVAIT TORT.** J'avais écrit « le filtre a sa place
+> dans la requête ». La date affichée étant **dérivée par état**, **aucun `where` Prisma ne peut
+> l'exprimer** : le filtre est appliqué **sur la projection**, côté serveur — pour que les deux
+> fronts et les totaux disent la même chose. Un pré-filtre en base est **refusé avec sa raison** : il
+> devrait énumérer toutes les dates qu'un état peut choisir, et *le jour où un état en choisit une de
+> plus, il perdrait des lignes en silence.* **La pagination reste une dette NOMMÉE.**
 >
-> **③ Les deux rôles.** « Mes gains » est Voyageur ; l'onglet Paiements est Expéditeur. Le filtre
-> doit valoir pour les deux, ou dire lequel.
+> **③ Les deux rôles** — le même paramètre borne les deux onglets, parce que c'est la même réponse.
 >
-> **④ Et le TOTAL de la période.** Filtrer sans totaliser répond à moitié : la question « combien en
-> juillet 2026 ? » attend un **nombre**, pas seulement une liste plus courte.
+> **④ Le total de la période** — les totaux existants **se resserrent** avec elle, et `sentCents`
+> borné à juillet **EST** la réponse. `sentThisMonthCents` devient **nul** dans une période choisie :
+> « ce mois » dans « juillet 2026 » est soit redondant soit contradictoire.
 >
 > ### AXES NON DEMANDÉS, À CHALLENGER AVEC L'UTILISATEUR
 >
@@ -4924,7 +4928,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **les quatre questions ci-dessus se tranchent avant la première ligne** |
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | en cours — **D328 gravée avant la première ligne** |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
