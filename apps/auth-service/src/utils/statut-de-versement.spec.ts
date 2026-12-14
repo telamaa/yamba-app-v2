@@ -26,6 +26,10 @@ const ACTIF: SignauxDeVersement = {
   dusMaintenant: [],
   dusEnRetard: [],
   enVerification: [],
+  // R41.16 ② — `dusPlusTard` rejoint les signaux et reste OBLIGATOIRE : optionnel,
+  // un constructeur de signaux pourrait l'oublier en silence et ne jamais annoncer
+  // la vérification différée. Cette fiche ne le teste pas, elle le renseigne.
+  dusPlusTard: [],
   erreurs: [],
   motifDeDesactivation: null,
 };

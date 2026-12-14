@@ -77,6 +77,22 @@ export type SignauxDeVersement = {
   readonly dusEnRetard: readonly string[];
   /** `requirements.pending_verification` */
   readonly enVerification: readonly string[];
+  /**
+   * **`requirements.eventually_due` — le champ de la vérification DIFFÉRÉE.**
+   *
+   * Mesuré le 13/12/2026 : cette règle lisait `currently_due`, `past_due` et
+   * `pending_verification`, **jamais celui-ci**. *Le code lisait ce qui BLOQUE,
+   * jamais ce qui ATTEND* — il ne pouvait donc pas dire « tu peux être payé, un
+   * justificatif te sera demandé plus tard », alors que Stripe le lui répondait
+   * déjà.
+   *
+   * ⚠️ **Chez Stripe, `eventually_due` INCLUT `currently_due`.** La liste brute
+   * annoncerait donc comme « à venir » ce qui est **déjà réclamé** — d'où
+   * `justificatifsAVenir`, qui soustrait. *Une liste qui en contient une autre
+   * n'est pas une liste de plus : c'est un sur-ensemble, et l'afficher telle
+   * quelle dit deux fois la même chose.*
+   */
+  readonly dusPlusTard: readonly string[];
   /** `requirements.errors[].requirement` — une soumission refusée. */
   readonly erreurs: readonly string[];
   /** `requirements.disabled_reason`, tel quel. */
@@ -101,8 +117,30 @@ const motifReel = (motif: string | null): string | null => {
 };
 
 /**
+ * **CE QUI SERA DEMANDÉ PLUS TARD, ET QUI NE L'EST PAS ENCORE.**
+ *
+ * `eventually_due` étant un **sur-ensemble** de `currently_due` (et de
+ * `past_due`), on soustrait : ce qui reste est exactement ce que le Voyageur
+ * n'a **pas** à fournir maintenant.
+ *
+ * **Cette information ne change AUCUN statut**, et c'est tout son intérêt : un
+ * justificatif à venir ne bloque rien. *Le mélanger aux exigences actuelles
+ * transformerait une information en alarme* — c'est le défaut inverse de celui
+ * que D168 a corrigé (confondre « on attend un verdict » et « on attend un
+ * document »).
+ */
+export function justificatifsAVenir(s: SignauxDeVersement): readonly string[] {
+  const dejaReclames = new Set([...s.dusMaintenant, ...s.dusEnRetard]);
+  return (s.dusPlusTard ?? []).filter((exigence) => !dejaReclames.has(exigence));
+}
+
+/**
  * Le statut d'un compte de versement, et **rien d'autre** : cette fonction ne lit
  * pas, n'écrit pas, n'appelle pas Stripe. Elle tranche.
+ *
+ * ⚠️ **`dusPlusTard` n'entre dans AUCUNE de ses conditions**, et une fiche
+ * l'exige : un justificatif à venir ne bloque rien et ne doit pas faire basculer
+ * un compte actif en « action requise ».
  */
 export function statutDeVersement(s: SignauxDeVersement): StatutDeVersement {
   if (!s.compteExiste) return 'NON_CONFIGURE';
