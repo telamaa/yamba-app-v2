@@ -52088,3 +52088,49 @@ La porte est corrigée **pour que ce retrait devienne possible** : c'est le but 
 ## Chiffres
 
 `pret-a-etre-paye.spec.ts` (**6**, lues dans la source — *une condition se lit*) · auth-service **943 → 949 / 87**, mesuré · typecheck **11/11** · 8 projets verts.
+
+---
+
+# R41.12 ③ — L'enrôlement ne quitte pas l'app : déjà fait, désormais GARDÉ (PR à venir)
+
+## Le constat : la demande était déjà satisfaite
+
+R41.12 ③ réclamait un **navigateur intégré** pour l'enrôlement Stripe. Mesuré :
+
+| front | ce qui existait déjà |
+|---|---|
+| natif | `WebBrowser.openAuthSessionAsync` — `ASWebAuthenticationSession` sur iOS, Custom Tab sur Android |
+| site | `window.location.href` — **même onglet**, dans les deux entrées |
+
+**Troisième demande de R41 déjà satisfaite** (après le prénom de R41.2 ③ et l'écart en euros de R41.4). *Vérifier avant d'implémenter a économisé trois lots cette nuit.*
+
+## Mais la garde était plus étroite que la règle
+
+`versements-natifs.spec.ts` gardait déjà **un** écran (« le téléphone ouvre un navigateur SYSTÈME, jamais une WebView »). N'étaient gardés par **rien** :
+
+- **la seconde entrée native** — `devenir-voyageur/versement.tsx` ;
+- **les deux entrées du site**.
+
+> *Une garde n'est jamais plus large que sa liste d'écrans* — le constat de R40.7, vérifié une fois de plus.
+
+## Pourquoi « pas de WebView » n'est pas une préférence
+
+Un fournisseur d'identité refuse l'authentification dans une WebView embarquée — c'est la raison citée par l'en-tête de `versements.tsx`. Et au-delà de la règle : une WebView ne partage ni les cookies ni le gestionnaire de mots de passe du système.
+
+> *C'est une fenêtre qui ressemble à un navigateur sans en être un, et l'utilisateur ne peut pas vérifier où il tape son mot de passe.*
+
+## Et pourquoi le MÊME onglet côté site
+
+Un nouvel onglet **perd le retour** : la page d'enrôlement revient par une URL de retour que l'onglet d'origine n'entend pas.
+
+> *Un parcours qui se termine dans un onglet que personne ne regarde est un parcours abandonné.*
+
+La fiche interdit `window.open(` **dans ces deux écrans seulement** — il reste légitime ailleurs (profil public, tableau de bord Stripe). *Une interdiction qui déborde de son objet finit désactivée.*
+
+## Contre-essai joué
+
+`openAuthSessionAsync` → `openBrowserAsync` dans la seconde entrée native : **1 fiche rouge**. Rustine remise : **12 vertes**, et le fichier restauré à l'identique (`git status` vide). *Une fiche qui ne rougit pas sans le correctif ne prouve rien* — et ici il n'y a pas de correctif, seulement une garde : la vérifier était donc d'autant plus nécessaire.
+
+## Chiffres
+
+`enrolement-sans-webview.spec.ts` (**12**) · **aucune ligne de produit modifiée** · typecheck **11/11** · 8 projets verts.
