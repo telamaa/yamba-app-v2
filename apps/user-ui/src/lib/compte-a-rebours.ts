@@ -18,6 +18,22 @@
  * rendu peut la rappeler toutes les secondes, au retour d'arrière-plan, ou une
  * seule fois — elle rend toujours la vérité de l'instant où on l'appelle.
  *
+ *
+ * ── ⚠️ IL EXISTE UNE SECONDE RÈGLE DE DÉCOMPTE, ET C'EST VOULU ─────────────
+ * `apps/mobile/src/lib/shipment-view.ts` porte `remainingUntil` /
+ * `remainingLabel` (D112), utilisées par **trois écrans natifs**. Elles comptent
+ * en **JOURS** (le versement est à J+4) et rendent `null` à l'échéance, ce qui
+ * convient à une liste.
+ *
+ * Celle-ci sert **une fenêtre unique** : elle distingue « échu » de « inconnu »
+ * — pour ne jamais afficher « expiré » sur une donnée manquante — et rend un
+ * **avancement** pour une barre.
+ *
+ * **Les fusionner demanderait de réécrire trois écrans natifs sans rien changer
+ * à l'affichage** : *une unification qui touche trois écrans pour un bénéfice
+ * invisible est un risque sans contrepartie.* Dette **nommée, non payée**, et
+ * gardée par `apps/mobile/src/lib/compte-a-rebours-recouvrement.spec.ts`, qui
+ * vérifie notamment que **les deux arrondissent pareil**.
  * ── CE QUE CE MODULE NE DÉCIDE PAS ─────────────────────────────────────────
  * Il ne dit pas ce qui se passe à l'expiration : la demande expire **côté
  * serveur** (SYSTEM, machine à états), avec remboursement intégral et kilos

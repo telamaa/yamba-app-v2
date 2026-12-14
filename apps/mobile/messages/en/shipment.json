@@ -75,7 +75,7 @@
   "refusalReason": "Reason: {reason}",
   "countdown": {
     "acceptanceTitle": "Reply expected",
-    "acceptanceBody": "Without a reply by then, the request expires and you are refunded in full.",
+    "acceptanceBody": "Without a reply by then the request expires: you are fully refunded and the kilos go back to the trip.",
     "payoutTitle": "Automatic payout",
     "payoutBody": "After that, {carrierFirstName} is paid without anything else from you.",
     "remainingDays": "{days, plural, =1 {# day} other {# days}} {hours}h",
