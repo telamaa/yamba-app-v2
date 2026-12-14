@@ -1606,6 +1606,35 @@ model ConsumedEvent {
   @@unique([consumerGroup, eventId])
 }
 
+/// R41.13 ① — DÉDUPLICATION DES WEBHOOKS STRIPE, par `event.id`.
+///
+/// Stripe redélivre **au moins une fois** : le même événement peut arriver deux
+/// fois, et il arrive alors avec le MÊME `event.id`. Le contrôleur le
+/// journalisait sans jamais s'en servir.
+///
+/// **Le motif est celui de `ConsumedEvent`, pas un nouveau** — *un motif employé
+/// à un endroit et oublié chez le voisin* est le défaut que ce lot corrige, et
+/// l'inventer une seconde fois serait le commettre. Claim-first :
+///   1. create PENDING (P2002 → déjà vu : PROCESSED = on saute,
+///      PENDING/FAILED = retraitement autorisé, les traitements étant idempotents)
+///   2. traitement
+///   3. update PROCESSED — ou FAILED + lastError, pour que Stripe réessaie.
+///
+/// ⚠️ `eventId` n'est PAS un ObjectId : c'est l'identifiant de Stripe (`evt_…`).
+model ProcessedStripeEvent {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  /// `event.id` de Stripe — `evt_…`, jamais un ObjectId.
+  eventId     String              @unique
+  /// `event.type` — utile au diagnostic, jamais à la décision.
+  type        String
+  status      ConsumedEventStatus @default(PENDING)
+  lastError   String?
+  processedAt DateTime?
+  claimedAt   DateTime            @default(now())
+
+  @@index([status, claimedAt])
+}
+
 /// Statut d'un envoi d'email transactionnel (D41/A36).
 enum EmailDeliveryStatus {
   PENDING

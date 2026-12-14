@@ -43,6 +43,56 @@ import { constructStripeWebhookEvent, type PaymentWebhookEvent } from "@packages
 import type { DealLifecycleService } from "../services/deal-lifecycle.service";
 import type { DealSettlementService } from "../services/deal-settlement.service";
 import { notifyCarrierPayoutFailed } from "../services/ops-notify.service";
+import {
+  estUnDoublon,
+  faut_il_traiter,
+  motifDuSaut,
+  type Reclamation,
+} from "../services/webhook-deja-vu"; // R41.13 ①
+
+/**
+ * **R41.13 ① — CLAIM-FIRST : on réclame l'événement AVANT de le traiter.**
+ *
+ * Le motif est celui de `ConsumedEvent` (outbox), pas un nouveau. C'est **la
+ * base** qui arbitre, par son index unique : *l'unicité se demande à la base,
+ * qui sait sérialiser ; pas à notre code, qui ne sait pas.* Deux livraisons
+ * simultanées passeraient un `findUnique` préalable avant qu'aucune n'ait écrit.
+ */
+async function reclamerLEvenement(eventId: string, type: string): Promise<Reclamation> {
+  try {
+    await prisma.processedStripeEvent.create({ data: { eventId, type } });
+    return { deja: false };
+  } catch (err) {
+    if (!estUnDoublon(err)) throw err;
+    const vu = await prisma.processedStripeEvent.findUnique({
+      where: { eventId },
+      select: { status: true },
+    });
+    // Course rarissime : la ligne a disparu entre le refus et la lecture.
+    // On retraite plutôt que de sauter — *mieux vaut refaire que perdre.*
+    if (!vu) return { deja: false };
+    return vu.status === "PROCESSED"
+      ? { deja: true, statut: "PROCESSED" }
+      : { deja: true, statut: vu.status === "FAILED" ? "FAILED" : "PENDING" };
+  }
+}
+
+/** Succès : l'événement est clos, une redélivrance le sautera. */
+async function marquerTraite(eventId: string): Promise<void> {
+  await prisma.processedStripeEvent
+    .updateMany({ where: { eventId }, data: { status: "PROCESSED", processedAt: new Date(), lastError: null } })
+    .catch(() => undefined); // best effort : ne jamais transformer un succès en 500
+}
+
+/**
+ * Échec : on RELÂCHE, pour que la redélivrance de Stripe soit retraitée.
+ * *Un verrou qui ne sait pas se relâcher est une perte de données.*
+ */
+async function marquerEchoue(eventId: string, motif: string): Promise<void> {
+  await prisma.processedStripeEvent
+    .updateMany({ where: { eventId }, data: { status: "FAILED", lastError: motif.slice(0, 500) } })
+    .catch(() => undefined);
+}
 
 /**
  * A87 — un seul URL, DEUX endpoints Stripe : les événements de la plateforme
@@ -126,6 +176,31 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
       return;
     }
 
+    /**
+     * R41.13 ① — la garde générique, AVANT tout traitement.
+     *
+     * **Sous son propre `try`, et une fiche l'a exigé** : une panne de base
+     * pendant la réclamation sortait du gestionnaire en rejet non capturé, là où
+     * Stripe a besoin d'un **500 pour réessayer**. *Une garde qui tombe doit
+     * tomber comme le reste : en 500, pas en silence.*
+     */
+    let reclamation: Reclamation;
+    try {
+      reclamation = await reclamerLEvenement(event.id, event.type);
+    } catch (err) {
+      logger.error({ err, eventId: event.id, eventType: event.type }, "Stripe webhook: claim failed");
+      res.status(500).json({ error: "Webhook processing failed." });
+      return;
+    }
+    if (!faut_il_traiter(reclamation)) {
+      logger.info(
+        { eventId: event.id, eventType: event.type, raison: motifDuSaut(reclamation) },
+        "Stripe webhook: redélivrance sautée (déjà traitée)"
+      );
+      res.json({ received: true, skipped: true });
+      return;
+    }
+
     try {
       if (event.type === "payment_intent.canceled" && event.paymentIntentId) {
         const cancelled = await service.cancelBookingForDeadPayment(event.paymentIntentId);
@@ -193,9 +268,12 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
         const marque = await marquerVirementBancaire(event.account, "PAID", event.payout?.arrivalAt ?? null);
         logger.info({ eventId: event.id, account: event.account, marque }, "Stripe webhook: payout.paid processed");
       }
+      await marquerTraite(event.id);
       res.json({ received: true });
     } catch (err) {
-      // Échec transitoire (base indisponible…) : 500 → Stripe réessaie.
+      // Échec transitoire (base indisponible…) : 500 → Stripe réessaie, et la
+      // réclamation est RELÂCHÉE pour que la redélivrance soit retraitée.
+      await marquerEchoue(event.id, err instanceof Error ? err.message : String(err));
       logger.error({ err, eventId: event.id, eventType: event.type }, "Stripe webhook processing failed");
       res.status(500).json({ error: "Webhook processing failed." });
     }

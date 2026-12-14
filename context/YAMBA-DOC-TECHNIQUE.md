@@ -51857,3 +51857,61 @@ Reste donc : l'exposition dans les DTO (Voyageur et admin) et l'affichage — **
 ## Chiffres
 
 deal-service **890 → 912 / 63 suites**, mesuré · typecheck **11/11** · 8 projets de tests verts · `generate:openapi` **sans diff** · **migration additive** (cinq champs optionnels, aucun défaut à poser).
+
+---
+
+# R41.13 ① — Un événement Stripe n'est traité qu'une fois (PR à venir)
+
+## Le constat, et il tenait dans un mot
+
+Le contrôleur **journalisait `event.id` dans chaque branche** et ne s'en servait **jamais**. Or Stripe redélivre **au moins une fois** — c'est son contrat, pas une panne : le même événement revient avec **le même `event.id`**, typiquement quand notre `200` s'est perdu.
+
+## Le motif est celui du dépôt, pas un nouveau
+
+`ConsumedEvent` fait exactement cela pour les événements d'outbox, en **claim-first**, et son commentaire décrit la séquence. *Un motif employé à un endroit et oublié chez le voisin* est le défaut que ce lot corrige : **l'inventer une seconde fois serait le commettre.**
+
+```prisma
+model ProcessedStripeEvent {
+  eventId     String              @unique   // `evt_…`, PAS un ObjectId
+  type        String
+  status      ConsumedEventStatus @default(PENDING)
+  lastError   String?
+  processedAt DateTime?
+  claimedAt   DateTime            @default(now())
+}
+```
+
+## Les trois designs possibles, et pourquoi celui-ci
+
+| | ce qui se passe |
+|---|---|
+| **insérer APRÈS le succès** | deux livraisons simultanées passent toutes deux le contrôle avant qu'aucune n'ait écrit |
+| **insérer AVANT, sans jamais retraiter** | un traitement qui échoue rend l'événement **définitivement perdu** : Stripe réessaie, on saute |
+| **claim-first à trois états** | ✅ `PENDING`/`FAILED` autorisent le retraitement, `PROCESSED` seul fait sauter |
+
+> *L'unicité se demande à la base, qui sait sérialiser ; pas à notre code, qui ne sait pas.*
+> *Et un verrou qui ne sait pas se relâcher est une perte de données.*
+
+Le retraitement est **sûr** parce que les traitements sont déjà idempotents : clés stables sur `capture`, `cancel`, `refund`, `transfer` (⑤), gardes d'état sur les transitions, verrou de notification par `event.id` (②). **Mieux vaut refaire que perdre.**
+
+## La règle est PURE, le service ne fait que lire et écrire
+
+`webhook-deja-vu.ts` porte `faut_il_traiter`, `motifDuSaut` et `estUnDoublon` — **zéro import d'infrastructure**, donc testables sans base (frontière A223/A224). `estUnDoublon` reconnaît **P2002 par son CODE** : *le message d'une erreur Prisma n'est pas un contrat.*
+
+## Un défaut introduit, puis trouvé par sa propre fiche
+
+Le premier jet plaçait la réclamation **hors du `try`** : une panne de base pendant la réclamation sortait du gestionnaire en **rejet non capturé**, là où Stripe a besoin d'un **500 pour réessayer**. La fiche « une erreur de base qui n'est pas P2002 remonte en 500 » est passée au rouge immédiatement.
+
+> *Une garde qui tombe doit tomber comme le reste : en 500, pas en silence.*
+
+Et le marquage du succès est **best effort** (`.catch(() => undefined)`) : l'effet est déjà produit, et une erreur d'écriture de la trace ferait **rejouer** l'événement par Stripe. Une fiche l'exige.
+
+## Les fiches
+
+`webhook-deja-vu.spec.ts` (**15**) : la règle pure (jamais vu → traiter · `PROCESSED` → sauter · `PENDING`/`FAILED` → **retraiter** · une seule forme fait sauter · P2002 par son code, jamais par son message, et aucune valeur étrange ne passe) **plus** la position de la garde lue dans la source — **après** la vérification de signature (*on ne réclame pas un faux événement*) et **avant** le premier traitement.
+
+`stripe-webhook.controller.spec.ts` (+6) : la redélivrance **vue du contrôleur** — un `PROCESSED` est sauté **sans retraitement**, un `PENDING`/`FAILED` est **retraité**, une erreur non-P2002 remonte en **500**, le succès clôt en `PROCESSED`, l'échec **relâche** en `FAILED`.
+
+## Chiffres
+
+deal-service **912 → 933 / 64 suites**, mesuré · typecheck **11/11** · 8 projets verts · `generate:openapi` sans diff · **migration additive** · `smoke-services.sh` : **6/6 bundles démarrent**.

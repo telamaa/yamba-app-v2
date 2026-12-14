@@ -4094,7 +4094,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② FAIT** (#683) · **⑤ FAIT** (#687) · **⑥ FAIT** (#687), `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé fournisseur (A164) · **③ FAIT** : `payout.paid` écouté, axe B écrit, libellé dérivé — ⚠️ **rien ne le LIT encore** (l'exposition dans les DTO et l'affichage restent à faire ; *écouter devait commencer avant d'afficher, un événement non écouté est perdu pour toujours*) · reste **① la table `ProcessedStripeEvent`** |
+| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② FAIT** (#683) · **⑤ FAIT** (#687) · **⑥ FAIT** (#687), `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé fournisseur (A164) · **③ FAIT** : `payout.paid` écouté, axe B écrit, libellé dérivé — ⚠️ **rien ne le LIT encore** (l'exposition dans les DTO et l'affichage restent à faire ; *écouter devait commencer avant d'afficher, un événement non écouté est perdu pour toujours*) · **① FAIT** : `ProcessedStripeEvent` en claim-first, motif de `ConsumedEvent` réutilisé plutôt que réinventé — **R41.13 est CLOS**, sauf l'affichage de ③ |
 
 - **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 
