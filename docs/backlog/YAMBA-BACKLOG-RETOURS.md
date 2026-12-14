@@ -4500,6 +4500,79 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🔵 bloc sur **Compte de versement** | 🔵 idem | 🔵 idem | ✅ `settings.payouts.schedule` lu et servi, **sans un appel de plus** | **#706 FUSIONNÉE** le 14/12 (`9d9e43ca`, vérifiée par le CONTENU sur `dev`) | ✅ `calendrier-de-versement.spec.ts` (**27**) · `versements-natifs.spec.ts` **37 → 60**, contre-essais joués · auth **949 → 976 / 88** · mobile **4 420 → 4 443 / 190** mesurés | **la recette humaine, et il faut un VRAI compte Stripe** : lire le bloc sur les deux fronts, puis changer le calendrier dans le tableau de bord Express (quotidien → hebdomadaire → **manuel**) et vérifier que les deux suivent · la date d'arrivée TOTALE reste impossible (segment ③), les écrans de deal gardent leur formulation, et Yamba n'impose toujours aucun calendrier |
 
+- **R41.14 ④** 🟠 **LE DÉLAI LIÉ À LA RÉPUTATION — MESURÉ LE 14/12/2026, ET LA PRÉMISSE NE TIENT PAS.**
+
+> **L'énoncé d'origine** (angle ② du challenge du 13/12) : *« Le délai ne devrait pas être une
+> constante. Le produit calcule déjà un TrustScore et un niveau de réputation (D71, REP-03). Un délai
+> uniforme fait payer aux fiables le risque des inconnus. »*
+>
+> ### ⚠️ CE QUE LA MESURE DIT, ET ELLE RENVERSE LA PHRASE
+>
+> **`payoutDueAt` est UN SEUL INSTANT qui garde DEUX droits**, et ce n'est pas celui qu'on croit :
+>
+> | transition | acteur | garde | ce qu'elle décide |
+> |---|---|---|---|
+> | `DELIVERED → DISPUTED` | **SHIPPER** | **`beforePayoutDue`** | **le droit de l'Expéditeur de signaler un problème** |
+> | `DELIVERED → COMPLETED` | SYSTEM | `onlyIfPayoutDue` | le versement part |
+>
+> Et **aucune transition ne sort de `COMPLETED`** (vérifié : zéro `from: "COMPLETED"` dans la
+> machine). Une fois la fenêtre close, l'Expéditeur **ne peut plus jamais** ouvrir de litige.
+>
+> **La fenêtre n'est donc pas une retenue infligée au Voyageur : c'est une protection accordée à
+> l'Expéditeur, dont l'attente du Voyageur est la CONSÉQUENCE.** Raccourcir la fenêtre parce que le
+> **Voyageur** est fiable, c'est **retirer des jours à l'Expéditeur** — qui n'est pour rien dans cette
+> réputation et n'y gagne rien.
+>
+> *« Un délai uniforme fait payer aux fiables le risque des inconnus » attribue le coût au mauvais
+> côté du deal.*
+>
+> ### TROIS AUTRES RAISONS, MESURÉES
+>
+> **① Deux Expéditeurs identiques auraient des droits différents.** Même colis, même prix, mais 2 ou 4
+> jours pour signaler selon le Voyageur choisi. Et il faudrait le **dire** : le badge « Top Voyageur »
+> deviendrait, lu côté Expéditeur, *« tu as moins de temps pour te plaindre »*.
+>
+> **② Ce serait le PREMIER effet automatique d'une réputation sur de l'argent.** Aujourd'hui
+> `isSuperCarrier` ne fait que deux choses : peindre un badge, et donner **+5** au classement du flux
+> (`feed-ranking.ts:135`). Le TrustScore, lui, porte une consigne écrite au `CLAUDE.md` :
+> *« calculé à la LECTURE, jamais stocké, jamais servi à un membre, jamais une sanction
+> automatique »*. Indexer la fenêtre ferait **décider de l'argent par un score** — un arbitrage de
+> politique, pas un réglage.
+>
+> **③ Le niveau bouge, et l'Expéditeur ne le voit pas bouger.** `recomputeReputation` tourne à chaque
+> révélation d'avis, à chaque `COMPLETED` et à chaque annulation (cinq appelants mesurés). La fenêtre
+> serait figée à la remise (A172, PRC-08, et c'est juste) — donc **la protection d'un Expéditeur
+> dépendrait d'un score calculé à un instant qu'il ne peut pas consulter.**
+>
+> ### CE QUI EST VÉRIFIÉ ET SAIN, AU PASSAGE
+>
+> La machinerie de réputation **n'a aucun défaut de D322** : `recomputeReputation` est appelée depuis
+> **cinq** services (transport, règlement, notation, médiation, cycle de vie), elle dénormalise sur
+> `CarrierPage` / `User`, et ses seuils sont déjà des **paramètres de plateforme**
+> (`reputation.carrier.topMinDeals` = 10, `topMinRating` = 4,8, `topMaxLateCancellations` = 0).
+> *Le problème n'est pas que la réputation soit faible : c'est qu'elle n'a rien à décider ici.*
+>
+> ### LA VERSION QUI MARCHERAIT, ET CE QU'ELLE COÛTE
+>
+> **Découpler les deux droits** : payer le Voyageur fiable **tôt** sans fermer la fenêtre de
+> l'Expéditeur — Yamba avance l'argent et garde le risque. Techniquement possible (le renversement de
+> transfert existe, C-PR5), **mais** : si le Voyageur a déjà fait partir le virement vers sa banque,
+> le renversement échoue et **Yamba porte la perte**. *C'est une décision de FINANCEMENT, pas
+> d'interface*, et elle demande un arbitrage du propriétaire.
+>
+> ### CE QUI EST LIVRABLE AUJOURD'HUI, SANS RIEN RETIRER À PERSONNE → **R41.14 ⑥**
+>
+> Le levier qui paie un Voyageur fiable plus tôt **existe déjà** et appartient à l'Expéditeur :
+> `confirmEarly` (R41.14 ②). Mais **au moment où il décide, le produit ne lui dit rien de celui sur
+> qui il décide** : `BookingCounterpartSchema` porte le prénom, l'initiale, l'avatar et un lien — et
+> **aucune réputation**, alors qu'elle est publique sur le profil que ce lien ouvre.
+>
+> *Le droit est à l'Expéditeur ; c'est l'information qui manquait.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | — | — | **ÉCARTÉ EN L'ÉTAT, mesures à l'appui** — le propriétaire peut trancher autrement (la version « découplée » est nommée ci-dessus et demande son arbitrage) |
+
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 
 > **Demande de l'utilisateur, 13/12/2026** : *« Est-ce possible d'avoir une solution où l'utilisateur
