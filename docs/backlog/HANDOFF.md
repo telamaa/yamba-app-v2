@@ -6,8 +6,69 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (58)** — **tout est fusionné jusqu'à #687** (`fafe629a`,
-D248 → **D323**). Le dépôt n'a que `dev`, `main` et la branche du lot en cours.
+**Dernière mise à jour : 14/12/2026 (59)** — **tout est fusionné jusqu'à #694** (`30be6133`,
+D248 → **D323**). **Le dépôt n'a plus que `dev` et `main`** : les treize branches de la nuit sont
+supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
+un commit de `dev` portant `(#NNN)`).
+
+> ### ▶︎ LES TREIZE LOTS DE LA NUIT — #682 → #694
+>
+> | PR | lot | la trouvaille |
+> |---|---|---|
+> | **#682** | R41.11 (D321) | on retire l'**offre**, jamais le **type** · refus **aux deux portes** |
+> | **#683** | R41.13 ② | la clé de déduplication était `randomBytes(12)`, **tirée deux fois** |
+> | **#684** | R41.15 (D322) | le badge était lu 5 fois, donnait **+3 au classement**, **écrit nulle part** |
+> | **#685** | A229 | un groupe absent de la liste qui **pilote le rendu** → deux réglages invisibles |
+> | **#686** | R41.14 ① (D323) | le front **inventait** le délai, alors que `payoutDueAt` était déjà servi |
+> | **#687** | R41.13 ⑤⑥ | clés sur `capture`/`cancel` · balayage · **`authorize` écarté, mesuré** |
+> | **#688** | R41.2 | règle jumelle · **D172 interdisait** de reformater le prénom ici |
+> | **#689** | R41.13 ③ | **`payout.paid` n'était pas écouté** · deux axes · libellé dérivé |
+> | **#690** | R41.13 ① | claim-first, motif de `ConsumedEvent` **réutilisé** et non réinventé |
+> | **#691** | R41.16 ② | `eventually_due` jamais lu — et c'est un **sur-ensemble** |
+> | **#692** | R41.16 ③ | **aucune configuration 3DS** dans le dépôt : un défaut par défaut |
+> | **#693** | R41.8 ① | la règle du compte à rebours — *un compte à rebours qui a dormi ment* |
+> | **#694** | R41.12 ① | la porte d'activation lisait un **drapeau emprunté** (`charges_enabled`) |
+>
+> **R41.13 est CLOS** (sauf l'affichage de ③). **D321, D322, D323** gravées **avant** leur code.
+>
+> ### ⚠️ CINQ FOIS OÙ CE QUI ÉTAIT DEMANDÉ A ÉTÉ ÉCARTÉ, MESURES À L'APPUI
+>
+> **①** « Le seul trou qui puisse faire agir deux fois sur de l'argent » → **faux** : trois couches
+> protègent déjà, dont **A164** qui révèle que la clé Stripe ne vaut que **24 h**.
+> **②** La clé sur `authorize` → **pire que le défaut** : un rejeu rend la réponse d'origine, donc une
+> empreinte annulée → **paiement impossible jusqu'à 24 h**.
+> **③** « Le prénom suit l'utilitaire partagé » → **déjà satisfait autrement** (D172 : 487 sites de
+> lecture, on normalise à l'écriture ; le faire ici serait le 488ᵉ).
+> **④** Le **TrustScore** n'a pas été touché : changer un score change les plafonds, donc l'argent.
+> **⑤** `card_payments` n'a pas été retiré : son effet ne s'observe que **chez Stripe**, et une erreur
+> casserait l'activation de **tous** les Voyageurs. *Un changement dont l'effet ne s'observe que chez
+> un tiers ne se livre pas à l'aveugle.*
+>
+> ### CE QUI RESTE, PAR NATURE
+>
+> | | |
+> |---|---|
+> | **Écrans** (demandent un œil) | **R41.8 ②** (texte, barre, actions) · **R41.4** (ventilation du calcul ; l'écart en euros est déjà là) · **R41.5** (lieux de rendez-vous) · l'**affichage** de R41.13 ③ |
+> | **Backend** | **R41.12 ②③④** (`card_payments` retiré *après test Stripe*, navigateur intégré, **verrou à la prise en charge**) · **R41.14 ②③** (fermeture anticipée, date d'arrivée réelle) |
+> | **Différé exprès** | le téléphone vérifié (il faut un envoyeur SMS, absent) · le signal d'identité du TrustScore |
+> | **⛔ Bloqué** | **R41.6** — trois liens juridiques à **404**, mesurés |
+>
+> ### ⚠️ ET RIEN N'A ÉTÉ VU À L'ÉCRAN — pour AUCUN des treize lots
+>
+> Le harnais a joué, pas un œil. **Ce qui demande un écran, nommément** : le badge
+> « Paiement vérifié » doit être vu **apparaître** et la **largeur des pastilles** vérifiée · le tunnel
+> **sans palier payant** sur iOS, Android et web · le **repli des familles** à partir de **cinq**
+> familles acceptées · et le fait qu'un Voyageur dont Stripe ouvre l'encaissement sans les versements
+> **n'est plus activé** (#694).
+>
+> ### LES FICHES, MESURÉES LE 14/12 APRÈS #694
+>
+> | projet | fiches |
+> |---|---|
+> | deal-service | **938** |
+> | auth-service | **949** |
+> | user-ui | **1 529** |
+> | mobile | **4 403** |
 
 > # ▶︎ HANDOFF DE SESSION — nuit du 13 au 14/12/2026
 >
