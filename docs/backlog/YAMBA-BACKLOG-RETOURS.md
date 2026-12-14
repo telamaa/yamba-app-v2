@@ -3428,7 +3428,40 @@ réservation).
 > |---|---|---|---|---|---|---|
 > | ✅ | ✅ | ✅ | ➖ *(déjà juste)* | **#679** (D319) | `bagage-sans-place.spec.ts` **9 fiches** · cahier **WEB-RSV-R41-1** joué dans Chrome · user-ui 1 444 → **1 453** / 89 suites | les familles acceptables en **cabine** (à valider) · le mode fantôme **`BUS`** |
 
-- **R41.2** ⬜ **« Qu'est-ce que tu envoies ? » : catégories acceptées.**
+- **R41.2** 🟡 **« Qu'est-ce que tu envoies ? » : catégories acceptées — FAIT le 14/12/2026.**
+
+> ### ✅ LIVRÉ — et un troisième point de la demande était DÉJÀ satisfait, autrement
+>
+> **① Le bloc NOMME le Voyageur.** L'indice disait « Le Voyageur choisit ce qu'il accepte de
+> transporter » : une généralité sur le **fonctionnement du produit**, là où l'Expéditeur veut savoir
+> ce que **CETTE personne** accepte. Il dit « [Prénom] accepte de transporter : », et la ligne des
+> refus « [Prénom] refuse de transporter : » au lieu de **compter** des familles.
+>
+> **② Le repli vit dans une règle PURE ET JUMELLE** — `familles-affichees.ts`, **dupliqué à l'octet
+> près** entre le site et le natif : **septième fichier du dépôt sous ce régime**, après
+> `pricing-example`, `search-facets`, `parcel-weight`, `price-gauge`, `bag-products` et
+> `capacite-restante`. *Deux copies d'un même seuil sont deux seuils.*
+>
+> **Et le seuil n'est pas « 3 » tout court** : on ne replie **jamais pour une seule famille cachée**
+> (« Voir la 1 autre » coûte un geste pour gagner une ligne), donc quatre familles s'affichent en
+> entier. Le repli **dit combien il cache**, avec l'accord du pluriel dans les deux langues — *un repli
+> muet se lit comme une fin de liste.*
+>
+> ### ⚠️ ③ « LE PRÉNOM SUIT L'UTILITAIRE PARTAGÉ (R07.5) » — SATISFAIT, MAIS PAS ICI
+>
+> **D172 a tranché : on normalise à la FRONTIÈRE D'ÉCRITURE, pas à l'affichage.** `.firstName` est lu
+> **487 fois dans 196 fichiers** ; le mettre en forme dans le tunnel serait le **488ᵉ site**, c'est-à-dire
+> exactement ce que cette décision refuse. Le nom arrive **déjà juste** (inscription, profil) — *une
+> donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+>
+> La fiche garde donc **l'ABSENCE de formatage** dans les deux écrans : sans elle, un futur lot
+> « corrigerait » ce point en toute bonne foi et défferait D172.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | PR à venir | ✅ `familles-affichees.spec.ts` (8) + `familles-nommees.spec.ts` (10) · user-ui **1 508 / 94** · mobile **4 400 / 187** mesurés | **la recette humaine** : voir le repli à partir de **cinq** familles acceptées |
+
+> **L'énoncé d'origine :**
   « Le voyageur choisit ce qu'il accepte de transporter » → **« [Prénom] accepte de transporter : »**.
   **3 premières** familles affichées, les autres dans un **accordéon** (« Voir les X autres »).
   « 1 famille refusée par Thomas » → **« [Prénom] refuse de transporter : »** suivi de la liste.

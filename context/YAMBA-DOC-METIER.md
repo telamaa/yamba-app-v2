@@ -21298,3 +21298,34 @@ La création d'une empreinte (le tout premier blocage sur la carte) **ne reçoit
 | 2 | l'Expéditeur abandonne le tunnel, puis le ménage automatique passe sur la même empreinte | **une seule** libération |
 | 3 | chercher une référence de rejeu construite sur l'heure ou le hasard | **introuvable** |
 | 4 | double envoi du formulaire de paiement | deux blocages **passagers** possibles sur le relevé, nettoyés par le ménage — **documenté**, et le paiement reste possible |
+
+---
+
+# R41.2 — Savoir ce que CETTE personne accepte (PR à venir)
+
+## Le besoin
+
+Ta demande : remplacer « Le voyageur choisit ce qu'il accepte de transporter » par « **[Prénom] accepte de transporter :** », afficher **trois** familles et replier les autres, et dire « **[Prénom] refuse de transporter :** » suivi de la liste.
+
+## Les règles
+
+- **RG-C-30 — Le bloc des familles nomme le Voyageur.** Les deux listes sont introduites par son prénom, jamais par une généralité sur le produit ni par un décompte.
+- **RG-C-31 — Trois familles visibles, le reste replié — sauf s'il n'en reste qu'une.** Un repli pour une seule famille cachée coûte un geste et ne gagne rien : à quatre familles acceptées, tout s'affiche.
+- **RG-C-32 — Le repli annonce combien il cache**, avec l'accord du pluriel dans chaque langue.
+- **RG-C-33 — Le seuil est le même sur le site et sur l'application**, garanti par une règle unique recopiée à l'identique et comparée par un test.
+
+## Ce qui ne change pas
+
+Les familles elles-mêmes, leurs libellés, les surcharges de catégorie, le refus d'une famille non acceptée (côté serveur), et **la façon dont les prénoms sont écrits** — ils sont mis en forme à la saisie, pas à l'affichage.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | un trajet acceptant **3** familles | les trois s'affichent, **aucun repli** |
+| 2 | un trajet acceptant **4** familles | les quatre s'affichent, **aucun repli** |
+| 3 | un trajet acceptant **6** familles | trois visibles + « **Voir les 3 autres familles** » |
+| 4 | déplier, puis replier | les six apparaissent, le libellé devient « Replier » |
+| 5 | un trajet refusant **1** famille | « [Prénom] refuse de transporter : » + la famille |
+| 6 | la même page en anglais | « [Prénom] agrees to carry: » / « refuses to carry: », pluriel correct |
+| 7 | comparer site et application | **mêmes phrases, même seuil** |

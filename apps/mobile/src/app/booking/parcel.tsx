@@ -45,6 +45,7 @@ import { BAG_FRANCHISE_KG, bagActive, bagLabelKey, type BagProduct } from '@/lib
 // R41.3 — la place annoncée et ce qui a changé, règle pure dupliquée à l'octet
 // près avec le site.
 import { changementDeCapacite, placeAnnoncee } from '@/lib/capacite-restante';
+import { partagerLesFamilles } from '@/lib/familles-affichees'; // R41.2
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
@@ -107,6 +108,8 @@ export default function BookingParcelScreen() {
   const [params, setParams] = useState(currentPricingParams);
   const [showErrors, setShowErrors] = useState(false);
   const [showRefused, setShowRefused] = useState(false);
+  // R41.2 — le repli des familles acceptées au-delà du seuil partagé.
+  const [showMore, setShowMore] = useState(false);
   /** Le clavier ne monte QUE si on le demande, en touchant la valeur. */
   const [editingWeight, setEditingWeight] = useState(false);
   const draft = useBookingDraft();
@@ -174,6 +177,19 @@ export default function BookingParcelScreen() {
     () => (trip ? PARCEL_FAMILIES.filter((f) => familyStance(trip, f).mode !== 'REFUSE') : []),
     [trip]
   );
+  /**
+   * **R41.2 — le prénom N'EST PAS reformaté ici, et c'est une décision.**
+   * D172 a tranché : *on normalise à la FRONTIÈRE d'écriture, pas à
+   * l'affichage* — `.firstName` est lu **487 fois dans 196 fichiers**, et
+   * mettre en forme au 488ᵉ site est précisément ce que cette décision refuse.
+   * Le nom arrive déjà juste (inscription, profil). *Une donnée correcte rend
+   * corrects les consommateurs qu'on n'a pas recensés.*
+   */
+  const { visibles: famillesVisibles, repliees: famillesRepliees } = useMemo(
+    () => partagerLesFamilles(acceptedFamilies),
+    [acceptedFamilies]
+  );
+
   const refusedFamilies = useMemo(
     () => (trip ? PARCEL_FAMILIES.filter((f) => familyStance(trip, f).mode === 'REFUSE') : []),
     [trip]
@@ -382,9 +398,13 @@ export default function BookingParcelScreen() {
               les COMPTE : la porte fermée est dite (« pourquoi ma famille n'est
               pas là ? » garde sa réponse) sans que six « non » barrés ouvrent
               la page (revue UX 17/10). */}
-          <Section title={t('parcel.familyTitle')} hint={t('parcel.familyHint')}>
+          <Section
+            title={t('parcel.familyTitle')}
+            hint={t('parcel.familyHint', { carrierFirstName: trip.tripper.firstName })}>
+            {/* R41.2 — trois familles, puis un repli QUI DIT COMBIEN il cache.
+                Le seuil vit dans `familles-affichees.ts`, pur et jumeau du site. */}
             <View style={styles.chips}>
-              {acceptedFamilies.map((family) => (
+              {famillesVisibles.map((family) => (
                 <FamilyChip
                   key={family}
                   family={family}
@@ -395,7 +415,38 @@ export default function BookingParcelScreen() {
                   onPressAction={() => setBookingDraft({ family })}
                 />
               ))}
+              {showMore
+                ? famillesRepliees.map((family) => (
+                    <FamilyChip
+                      key={family}
+                      family={family}
+                      label={t(`parcel.families.${family}`)}
+                      trip={trip}
+                      active={draft.family === family}
+                      surchargeLabel={(pct) => t('parcel.surcharge', { pct })}
+                      onPressAction={() => setBookingDraft({ family })}
+                    />
+                  ))
+                : null}
             </View>
+            {famillesRepliees.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showMore }}
+                onPress={() => setShowMore((v) => !v)}
+                style={styles.refusedToggle}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {showMore
+                    ? t('parcel.familyLessToggle')
+                    : t('parcel.familyMoreToggle', { count: famillesRepliees.length })}
+                </ThemedText>
+                <Ionicons
+                  name={showMore ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={theme.textSecondary}
+                />
+              </Pressable>
+            ) : null}
             {refusedFamilies.length > 0 ? (
               <>
                 <Pressable
@@ -406,7 +457,7 @@ export default function BookingParcelScreen() {
                   <ThemedText type="small" themeColor="textSecondary">
                     {t('parcel.familyRefusedToggle', {
                       count: refusedFamilies.length,
-                      name: trip.tripper.firstName,
+                      carrierFirstName: trip.tripper.firstName,
                     })}
                   </ThemedText>
                   <Ionicons

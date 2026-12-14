@@ -54,10 +54,12 @@
     },
     "family": {
       "label": "Qu'est-ce que tu envoies ?",
-      "hint": "Le Voyageur choisit ce qu'il accepte de transporter.",
+      "hint": "{carrierFirstName} accepte de transporter :",
       "refused": "{carrierFirstName} ne prend pas cette famille sur ce trajet",
-      "refusedToggle": "{count, plural, =1 {# famille refusée} other {# familles refusées}} par {carrierFirstName}",
-      "noneAccepted": "{carrierFirstName} n''accepte aucune famille de colis sur ce trajet."
+      "refusedToggle": "{carrierFirstName} refuse de transporter :",
+      "noneAccepted": "{carrierFirstName} n''accepte aucune famille de colis sur ce trajet.",
+      "moreToggle": "{count, plural, =1 {Voir 1 autre famille} other {Voir les # autres familles}}",
+      "lessToggle": "Replier"
     },
     "size": {
       "label": "Taille : pas besoin de mesurer",

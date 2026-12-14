@@ -29,7 +29,7 @@
       "CABIN_BAG_12KG": "12 kg, flat rate"
     },
     "familyTitle": "What are you sending?",
-    "familyHint": "The Traveler picks what they agree to carry.",
+    "familyHint": "{carrierFirstName} agrees to carry:",
     "families": {
       "DOCUMENTS_PAPERS": "Documents & papers",
       "CLOTHES_TEXTILE": "Clothes & textiles",
@@ -64,7 +64,7 @@
     "sizeHintPending": "It tells the Traveler whether your parcel fits in their bag. Enter the weight to see what it costs.",
     "sizeHintFlat": "At this weight, size does not change the price: your parcel already weighs more than every minimum.",
     "sizeExtra": "+{amount}",
-    "familyRefusedToggle": "{count, plural, =1 {# category refused} other {# categories refused}} by {name}",
+    "familyRefusedToggle": "{carrierFirstName} refuses to carry:",
     "subtitle": "The more precise you are, the fewer surprises at handover.",
     "weightDecrease": "Decrease weight",
     "weightIncrease": "Increase weight",
@@ -81,7 +81,9 @@
     "sizeHintNoPrice": "It tells the Traveler whether your parcel fits in their bag.",
     "toSend": "Kg to send",
     "capacityDropped": "{kg, number} kg have just been booked by someone else.",
-    "capacityDroppedBlocking": "There is no longer enough room for this parcel. Reduce the weight, or pick another trip."
+    "capacityDroppedBlocking": "There is no longer enough room for this parcel. Reduce the weight, or pick another trip.",
+    "familyMoreToggle": "{count, plural, =1 {See 1 more family} other {See the # other families}}",
+    "familyLessToggle": "Collapse"
   },
   "phases": {
     "parcel": "Parcel",
