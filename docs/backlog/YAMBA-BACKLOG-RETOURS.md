@@ -5674,6 +5674,68 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
 > parce que `useRef` a survécu tel quel.
 
+## R57 — Les mentions légales existent, et ce qui leur manque est NOMMÉ (15/12/2026)
+
+- **R57.1** ⬜ **PREMIÈRE VERSION, SANS UNE SEULE VALEUR INVENTÉE.**
+
+> **Demande de l'utilisateur, 15/12/2026**, après R55.1 : *« fais une première version et mentionne les
+> données manquantes »*.
+>
+> ### POURQUOI CETTE PAGE N'EST PAS UN MARKDOWN COMME SES VOISINES
+>
+> Les CGU et la confidentialité sont de la **prose** : elles vivent en markdown dans
+> `packages/libs/legal/content/`. Des mentions légales sont des **faits** — raison sociale, capital,
+> numéro d'immatriculation. *Les écrire en prose obligerait à inventer des valeurs pour tenir la
+> phrase.*
+>
+> **Une donnée structurée permet au contraire de rendre ce qui est connu et de nommer ce qui manque.**
+>
+> ### CE QUI EST RENSEIGNÉ : UN SEUL CHAMP, ET IL NE SORT PAS DE NULLE PART
+>
+> `contactEmail: "support@yamba.app"` — l'adresse est documentée « **publique par nature** » dans son
+> module, et R55.1 en a déjà fait la destination de « Nous contacter ». **Les treize autres sont `null`,
+> et c'est le livrable.**
+>
+> ### ⛔️ LES NEUF DONNÉES QUI MANQUENT, NOMMÉMENT
+>
+> | champ | ce qu'il te faut fournir |
+> |---|---|
+> | `raisonSociale` | la dénomination exacte de la société |
+> | `formeJuridique` | SAS, SASU, SARL… |
+> | `capitalSocial` | le montant, tel qu'il figure aux statuts |
+> | `siegeSocial` | l'adresse complète du siège |
+> | `immatriculation` | le numéro RCS **et la ville du greffe** |
+> | `directeurDeLaPublication` | la personne physique responsable |
+> | `hebergeurNom` · `hebergeurAdresse` | l'hébergeur du site, **son nom et son adresse** |
+> | `mediateurNom` | le médiateur de la consommation (obligatoire pour une place de marché) |
+>
+> **Deux champs ne sont PAS exigés, et c'est délibéré** : la TVA intracommunautaire n'existe pas pour
+> toutes les formes juridiques, et un téléphone n'est obligatoire que si l'éditeur en publie un.
+> *Exiger un champ qui peut légitimement ne pas exister ferait une page éternellement incomplète.*
+>
+> ### LE POINT DU LOT : LE LIEN SE RALLUME TOUT SEUL
+>
+> R55.1 masque `/legal/notice`. Sa cause **change de nature** : elle n'est plus « absente » mais
+> **`incomplete`** — *c'est la DONNÉE qui manque, pas le code*. Le registre consulte
+> `mentionsCompletes()`, donc **remplir les neuf champs rallume le lien**, sans qu'aucun développeur ait
+> à s'en souvenir.
+>
+> ### CE QUE LE VISITEUR VOIT AUJOURD'HUI
+>
+> La page **répond**, affiche le contact, et **dit** qu'elle est en cours de constitution. *Une absence
+> annoncée se comprend ; une absence déguisée se découvre au mauvais moment.* Le lien, lui, reste masqué
+> : la page est atteignable par son URL, pas offerte.
+>
+> ### ⚠️ CE QUE CE LOT N'EST PAS
+>
+> **Un avis juridique.** Le périmètre vient de la LCEN art. 6-III et du code de la consommation
+> L.616-1 ; il structure ce qu'un juriste validera. *Nommer ce qu'on ne sait pas est un travail de
+> développeur ; décider que la liste est complète ne l'est pas.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone l'ouvrira plus tard)* | ➖ | 🟡 | ➖ | *(PR à venir)* | **11** (`mentions-legales.spec.ts`) | ⛔ **les NEUF données de la société** — seul geste qui reste, et il rallume le lien tout seul |
+
 ## R55 — Cinq liens morts sur douze, dont les mentions légales (15/12/2026, vu à l'écran)
 
 - **R55.1** ⬜ **LE PIED DE PAGE PROMETTAIT CINQ PAGES QUI N'EXISTENT PAS.**

@@ -27,6 +27,8 @@
  * destination désormais servie **rougit**. *Une exception qui survit à son objet
  * devient un mensonge* — ici elle cacherait une page qui existe.
  */
+import { mentionsCompletes } from "@packages/legal/mentions"; // R57.1
+
 import { ADRESSE_DU_SUPPORT } from "@/lib/aide";
 
 /**
@@ -40,7 +42,13 @@ export type CauseDeNonService =
   /** Aucun `page.tsx` : la route rend 404. */
   | "absente"
   /** Une page existe, mais elle est un bouchon de migration (R51.1). */
-  | "ebauche";
+  | "ebauche"
+  /**
+   * La page existe et elle est juste — il lui manque une **donnée** que le code
+   * ne peut pas produire (R57.1). *Cette cause-là se solde sans toucher au code,
+   * et le lien se rallume de lui-même.*
+   */
+  | "incomplete";
 
 export const DESTINATIONS_NON_SERVIES: Record<
   string,
@@ -61,11 +69,22 @@ export const DESTINATIONS_NON_SERVIES: Record<
     raison:
       "Le contenu existe en SECTION de la page d'accueil, mais cette section ne porte aucune ancre et il n'y a pas de page dédiée : rallumer ce lien demande de choisir entre les deux.",
   },
-  "/legal/notice": {
-    cause: "absente",
-    raison:
-      "Les mentions légales demandent les DONNÉES de la société — raison sociale, forme juridique, siège, capital, RCS, directeur de publication, hébergeur. ⚠️ Les inventer serait PIRE qu'un lien mort : une mention légale fausse est une exposition juridique, pas une page approximative.",
-  },
+  /**
+   * ⚠️ **R57.1 — la page EXISTE désormais, et la cause a changé de nature.**
+   * Elle n'est plus « absente » : elle est **incomplète**, et c'est la DONNÉE qui
+   * manque, pas le code. Le lien se rallume donc **tout seul** le jour où les
+   * champs sont remplis — `mentionsCompletes()` le décide, et *aucun développeur
+   * n'a à se souvenir de rallumer quoi que ce soit.*
+   */
+  ...(mentionsCompletes()
+    ? {}
+    : {
+        "/legal/notice": {
+          cause: "incomplete" as const,
+          raison:
+            "La page existe (R57.1) mais les DONNÉES de la société manquent — raison sociale, forme juridique, capital, siège, immatriculation, directeur de publication, hébergeur, médiateur. ⚠️ Les inventer serait PIRE qu'un lien mort : une mention légale fausse est une exposition juridique. Le lien se rallume SEUL dès que `MENTIONS_LEGALES` est rempli.",
+        },
+      }),
   "/help": {
     cause: "ebauche",
     raison:
