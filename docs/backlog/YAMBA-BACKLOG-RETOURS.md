@@ -5257,7 +5257,39 @@ signaler · **migrations additives et réversibles uniquement**.
 > « Appeler Lukeni ». *Une page qui serre en haut et laisse un vide en bas n'a pas trop de contenu :
 > elle a un mauvais partage.* La frise passe en **vertical**, ce qui remplit sans rien inventer.
 >
-> ### CE QUE ÇA COÛTE : RIEN AU CONTRAT
+> ### ⚠️ ET LA MESURE TROUVE UNE TENSION QUE LA DEMANDE NE POUVAIT PAS VOIR
+
+L'écran de remise porte une **contrainte dure, chiffrée** : *« ça tient sans défiler »*
+(`hauteur-de-la-remise.ts`, D242), **plafond 627 pt** — la hauteur utile d'un **iPhone SE**, parce
+qu'*un budget calé sur le plus grand écran ne dit rien du plus petit* (D107).
+
+Mesuré le 15/12 en exécutant le module :
+
+| état de l'écran | hauteur | plafond 627 |
+|---|---|---|
+| libre, sans photo | 520 | ✅ |
+| libre, photo posée, appel possible | 618 | ✅ |
+| **essais montrés** | **644** | ❌ **déborde de 17** |
+| **verrouillé par le serveur** | **668** | ❌ **déborde de 41** |
+
+**Deux états sur quatre débordent DÉJÀ**, avant toute modification. Et la frise verticale à cinq
+étapes coûte **214 pt** contre **44** pour la rangée actuelle — **+170 pt**, qui feraient déborder
+les quatre.
+
+### LE VRAI DÉFAUT EST DERRIÈRE LES DEUX PLAINTES
+
+Sur l'iPhone de la recette (grand écran), **un tiers est vide**. Sur un **SE**, deux états
+**débordent**. *Le même écran est trop vide sur un appareil et trop plein sur un autre* — parce
+qu'il est dimensionné pour **un seul budget**, celui du pire écran, et que rien ne s'adapte.
+
+**C'est cela qu'il faut trancher, pas la frise.** Trois voies :
+**①** la frise part là où le parcours EST le sujet (suivi Expéditeur, page du deal) et cet écran
+garde une ligne — *l'écran de la remise a pour sujet le code, pas le voyage* ;
+**②** l'écran a le droit de défiler — mais cela renverse D219, D223 **et** D242, prises trois fois
+avec la même raison (*un acte irréversible ne valide pas ce qu'on ne voit pas*) ;
+**③** la mise en page s'adapte à la hauteur réelle — plus juste, et c'est un lot à soi.
+
+### CE QUE ÇA COÛTE : RIEN AU CONTRAT
 >
 > Les cinq étapes ne remplacent pas `TrackingStep` — elles s'en **déduisent**, avec le statut du deal
 > que les deux vues portent déjà. Un module pur de plus (le dépôt en a deux de cette forme :
