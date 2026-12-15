@@ -54992,7 +54992,7 @@ légale.*
 > ⚠️ **Les trois champs du webhook restent vides en local** : leur seul écrivain est le webhook Stripe,
 > et **aucun `STRIPE_WEBHOOK_SECRET` n'est posé**. Ce lot ne change rien à cela — il est nommé.
 
-# R56.2 — Le fil direct : un autre objet, trois verrous, et un événement qu'on n'écrit pas (PR à venir)
+# R56.2 — Le fil direct : un autre objet, trois verrous, et un événement qu'on n'écrit pas (#753)
 
 **La demande d'origine, mot pour mot** : *« il doit être possible de discuter avec un user, la seule
 condition c'est d'être connecté, valable sur le web et sur mobile »*. **R56.1** avait fait la moitié du
@@ -55136,3 +55136,148 @@ donc la structure des trois blocs de documentation du schéma. Le diff est pass�
 ⬜ **Le front n'est pas dans ce lot** : le quatrième état du bouton (`fil-avec-un-membre.ts` en porte
 trois) et l'écran qui réunit deux sources — *une couture de front, pas une couture de règle* (D338 1D).
 Lot suivant, **fusionné après celui-ci plutôt qu'empilé dessus** (la leçon du train de fusions du 15/12).
+
+# R56.3 — Le fil direct à l'écran, et le jumeau que R56.1 n'avait pas compté (PR à venir)
+
+Le serveur de **R56.2** (#753) répondait et **personne ne l'appelait**. Ce lot livre D338 ④ et ⑤ —
+le bouton et l'écran — et **les deux ne pouvaient pas se séparer** : un bouton seul ouvrirait un fil
+que rien n'affiche, c'est-à-dire *le défaut que R56.1 vient de corriger, sous une autre forme*.
+
+## ⚠️ Le vrai constat du lot : il y avait DEUX boutons, et R56.1 n'en avait corrigé qu'un
+
+| où | état avant ce lot |
+|---|---|
+| `trips/detail/ItineraryCard.tsx` | corrigé par **R56.1** |
+| `users/profile/FollowSidebar.tsx` | **`disabled` EN DUR + badge « Bientôt »** — le défaut que R56.1 *dénonce*, intact |
+
+> *« Grep ton jumeau » contient un singulier tacite* (A224 lot 4, troisième copie de `getInitials`) :
+> il ne fallait pas chercher LE jumeau, il fallait **COMPTER les copies**.
+
+Les deux passent par **un seul composant**, `BoutonDeDiscussion`, à `variante` **fermée à deux
+valeurs** plutôt qu'un `className` ouvert — *une charte ne se défait pas par malice, elle se défait
+par une prop de trop* (D105), et R48.2 a compté six divergences sur une tuile recopiée cinq fois.
+
+## Les quatre états, et le quatrième n'est pas celui qu'on croit
+
+`conditionne` **disparaît** : il disait « la discussion s'ouvre dès qu'une demande est acceptée » —
+la vraie condition **au moment de R56.1**, parce que le produit n'avait rien décidé d'autre. D338 a
+décidé. *Nommer ce que le produit n'a pas décidé est juste ; continuer à le nommer après la décision
+est un second mensonge.*
+
+**Et `chargement` APPARAÎT, parce que la confusion a commencé à coûter.** Avant, une liste absente et
+une liste vide menaient au même écran inerte. **Elles mènent désormais à deux destinations
+différentes** — le fil du deal, ou un fil direct tout neuf. Cliquer pendant le chargement ouvrirait
+un fil direct avec quelqu'un dont on a déjà le fil de deal.
+
+> *« Je ne sais pas encore » n'est pas « il n'y en a pas »* — le piège du `null` payé six fois par ce
+> dépôt, ici promu **état à part entière**. Le module l'écrivait déjà pour `filAvecUnMembre` sans en
+> tirer d'état.
+
+## La sélection devient DISCRIMINÉE, et l'URL lit deux paramètres
+
+L'écran était clé par un `bookingId` nu. Avec deux espèces de fils, **un identifiant nu ne dit plus à
+quoi il appartient** : il faudrait le chercher dans les deux listes, et répondre « dans aucune » au
+moment précis où l'une n'a pas fini de charger. *Deux significations sous un même nom, jamais* (D185).
+
+⚠️ **`?conversation=` porte un `bookingId`** (piège mesuré en R56.1, conservé pour ne pas casser les
+liens des notifications). Le fil direct a donc **son propre paramètre**, et l'écran lit les deux. Si
+les deux sont là, le deal gagne : *entre deux intentions, on sert celle qu'on n'a pas fabriquée
+soi-même.*
+
+## ⚠️ Le tri de la liste unifiée, et ce que le front ne PEUT pas savoir
+
+Le serveur classe un fil de deal jamais ouvert sur `acceptedAt` — **que le contrat ne projette pas**
+(D124). Les deux listes n'ont **qu'un instant en commun** : celui du dernier message.
+
+On ne devine donc pas ce qui manque : un fil sans activité passe **derrière**, en gardant l'ordre du
+serveur.
+
+> *Un tri qui invente la clef qui lui manque ment sur les deux listes à la fois.*
+
+Un fil **direct**, lui, a toujours une activité : à défaut de message, sa date de création — il
+n'existe que parce que quelqu'un l'a ouvert. Et le tri est **stable** : le sondage de 20 s
+réordonnerait sinon la liste sous le doigt sans qu'aucune donnée n'ait bougé.
+
+## ⚠️ Trouvé EN REGARDANT, et aucun balayage ne pouvait l'atteindre
+
+Le premier jet de la vue du fil direct affichait `23:23` tout court. **Sur un fil de plusieurs jours,
+ce n'est pas une information incomplète : c'est une information fausse.**
+
+Le fil de deal avait corrigé exactement cela — **D173**, dont le commentaire dit mot pour mot *« ne
+disait même pas de quel JOUR il s'agissait »* — et sa règle vivait dans un `useMemo` **local**. *Une
+règle écrite DANS le composant qui s'en sert ne protège qu'une page* (D93) : elle a été repayée le
+jour même, dans le composant d'à côté.
+
+La règle sort donc dans `lib/messagerie/groupes-par-jour.ts`, **les deux vues la traversent**, et une
+fiche vérifie **l'import** dans chacune — *une source de vérité qu'on n'importe pas est un
+commentaire* (D110).
+
+## ⛔️ Et le refus `BLOCKED` reste NEUTRE À L'ÉCRAN, pas seulement dans l'API
+
+Le serveur ne dit jamais qui a bloqué qui (SIG-04 / BLO-02). **Une interface bavarde annulerait cette
+mesure depuis le front** : le serveur aurait beau se taire, l'écran parlerait.
+
+`BLOCKED`, `SELF_TARGET`, `INVALID_TARGET`, `NOT_A_PARTY` et `ACCOUNT_RESTRICTED` tombent donc sur la
+**même phrase**. `DAILY_LIMIT_REACHED` a la sienne, parce que c'est **le seul refus qui se lève tout
+seul** — le taire ferait croire à une panne, et quelqu'un réessaierait trente fois. Une fiche lit les
+deux dictionnaires et **refuse tout mot qui désignerait quelqu'un**.
+
+**BLO-07 est étendu dans les deux fronts** : `discussionProposable` rejoint `reservationProposable`
+dans `blocage-de-membre.ts` — module **dupliqué à l'octet** entre le site et le téléphone, avec sa
+fiche de parité. Une fiche exige en plus que **les deux gestes disparaissent ensemble** : *un produit
+où l'on ne peut plus réserver mais où l'on peut encore écrire a une porte dérobée*, pas une
+incohérence de style.
+
+## Le profil public sert enfin l'identifiant du membre
+
+`POST /messages/direct` prend un `memberId` ; le DTO du profil n'avait que `publicSlug`. Faire
+résoudre le slug par le message-service lui donnerait **une seconde façon de nommer un membre**
+(D185). ⚠️ **Et ce n'est pas un secret qu'on lâche** : la fiche publique d'un trajet sert DÉJÀ
+`tripper.id` au visiteur anonyme — *une protection qu'une route accorde et qu'une autre refuse ne
+protège rien.*
+
+## ⚠️ Trois balayages ont rougi, et les trois avaient raison
+
+| balayage | ce qu'il a dit | ce que j'ai fait |
+|---|---|---|
+| `plafond-de-l-export` | un **DIXIÈME** lecteur de refus écrit à la main | employé `lireLeCodeDErreur`, qui existait — *le remède n'était pas d'inscrire une dette de plus* |
+| `cible-tactile` | un bouton à libellé **sans hauteur déclarée** | `HAUTEUR_DE_CIBLE` sur les **quatre** états — un bouton qui change de hauteur entre ses états est pire qu'un bouton haut |
+| `plancher-de-lisibilite` | `FollowSidebar.tsx` **n'a plus de dette** et reste pourtant à la carte | sorti de la carte · total **72 → 71** · fichiers **43 → 42** |
+
+> *Une carte qui survit à son objet promet une dette qui n'existe plus.* Les trois sont le système
+> immunitaire du dépôt, et aucun n'avait tort.
+
+## ⚠️ Et j'ai failli conclure à un défaut du front qui n'existait pas
+
+Le bouton était **absent du profil connecté**. Cause réelle : `dist/main.js` de l'auth-service datait
+de **22:53**, ma modification de **23:07** — `nx serve` n'avait pas reconstruit. Sans `id`, le front
+rendait son état `chargement`, c'est-à-dire **exactement ce qu'il devait faire**.
+
+> *Le contrôle qui tranche est le BUNDLE SERVI, jamais le typecheck* (D102) — et ici, jamais le code
+> source non plus.
+
+## Ce qui a été VU, à l'écran et contre la base
+
+| # | vérification | résultat |
+|---|---|---|
+| ① | bouton sur la fiche d'un trajet, **connecté / anonyme** | `BUTTON` / `A`, **44 px**, « Bientôt » absent |
+| ② | bouton sur le **profil public**, connecté / anonyme | idem — le jumeau est vivant |
+| ③ | **clic** sur un profil d'inconnu | → `?direct=<id>`, fil ouvert, en tête de la liste |
+| ④ | **envoi d'un message**, pour de vrai | visible dans le fil |
+| ⑤ | liste unifiée | fil direct (« Discussion ») en tête, fils de deal (corridor) ensuite |
+
+Et côté serveur, contre la base réelle : **un seul fil pour la paire dans les deux sens** · six
+chiffres qui passent · numéro **signalé sans blocage** · tiers **403** · `SELF_TARGET` · blocage
+**neutre dans les deux sens**, fil **lisible** et écriture fermée (BLO-01), `canWrite` revenu au
+déblocage · **plafond mordant exactement au onzième**, le fil retrouvé n'ayant rien consommé.
+
+## Chiffres
+
+`selection-de-fil.spec.ts` (**22**, nouveau) · `refus-du-fil-direct.spec.ts` (**18**, nouveau) ·
+`groupes-par-jour.spec.ts` (**11**, nouveau) · `fil-avec-un-membre.spec.ts` (**17 → 20**) ·
+`blocage-de-membre.spec.ts` (**+2**) · user-ui **1 768 → 1 824 / 113 suites** · mobile **intouché à la
+fiche** (le module dupliqué reste identique à l'octet) · i18n **FR/EN miroir parfait** · typecheck
+**11/11** · builds des deux fronts **OK**.
+
+⛔ **Non livré, et nommé** : l'ouverture depuis le **téléphone** et la **notification** d'un premier
+message d'inconnu — D338 1F, et la candidate **D339** en dépend.

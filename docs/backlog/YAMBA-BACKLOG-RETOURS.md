@@ -5688,7 +5688,42 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **ce lot** | ✅ **#753** | **PR à venir** | ⬜ | le téléphone, puis la notification |
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ✅ **VU À L'ÉCRAN** | ✅ **#753** | **PR à venir** | **56** (`selection-de-fil` 22 · `refus-du-fil-direct` 18 · `groupes-par-jour` 11 · `fil-avec-un-membre` +3 · `blocage-de-membre` +2) · user-ui **1 768 → 1 824 / 113** | le téléphone, puis la notification |
+
+> ### ✅ VÉRIFIÉ À L'ÉCRAN, DANS UN VRAI CHROME, ET CONTRE LA BASE
+>
+> | # | geste | résultat |
+> |---|---|---|
+> | ① | fiche d'un trajet, **connectée** | « Discuter avec Enrique Marven » — un **BOUTON**, 44 px, « Bientôt » absent |
+> | ② | la même, **anonyme** | un **LIEN** vers la connexion, même libellé, même hauteur |
+> | ③ | **profil public**, connectée / anonyme | idem — *le jumeau est vivant* |
+> | ④ | **clic** depuis le profil d'un inconnu | → `?direct=<id>`, fil ouvert, **en tête de la liste** |
+> | ⑤ | **envoi d'un message**, pour de vrai | visible dans le fil |
+> | ⑥ | la liste unifiée | fil direct (« Discussion ») en tête, fils de deal (corridor) ensuite |
+>
+> Et le serveur de #753, **jamais joué contre la base jusqu'ici** : un seul fil pour la paire **dans
+> les deux sens** · six chiffres qui passent · numéro **signalé sans blocage** · tiers **403** ·
+> `SELF_TARGET` · blocage **neutre des deux côtés**, fil **lisible** et écriture fermée (BLO-01),
+> `canWrite` revenu au déblocage · **plafond mordant exactement au onzième**, le fil *retrouvé*
+> n'ayant rien consommé.
+>
+> ### ⚠️ LE VRAI CONSTAT DU LOT : IL Y AVAIT DEUX BOUTONS, ET R56.1 N'EN AVAIT CORRIGÉ QU'UN
+>
+> `users/profile/FollowSidebar.tsx` portait toujours **`disabled` EN DUR + un badge « Bientôt »** —
+> *exactement* le défaut que R56.1 dénonce, intact, sur la page du profil public. *« Grep ton jumeau »
+> contient un singulier tacite : il faut COMPTER les copies.* Un seul composant les sert désormais.
+>
+> ### ⚠️ ET UNE CHOSE N'A ÉTÉ TROUVÉE QU'EN REGARDANT
+>
+> La vue du fil direct affichait `23:23` **sans la date du jour** : sur un fil de plusieurs journées,
+> ce n'est pas une information incomplète, c'est une information **fausse**. Le fil de deal avait
+> corrigé cela (D173) — **dans un `useMemo` local**, donc la règle ne protégeait qu'une page et a été
+> repayée le jour même. Elle est sortie dans un module partagé, et une fiche vérifie **l'import** dans
+> les deux vues.
+>
+> ⚠️ **Trois balayages ont rougi et les trois avaient raison** : un dixième lecteur de refus écrit à la
+> main (remède : employer celui qui existe), un bouton sans hauteur déclarée (44 px sur les quatre
+> états), et une dette de petits textes **payée** dont le fichier devait sortir de la carte (72 → 71).
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
