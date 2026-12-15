@@ -5488,6 +5488,78 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R56 — « Bientôt disponible » sur un bouton de discussion (15/12/2026, recette)
+
+- **R56.1** ⬜ **LE BOUTON EST `disabled` EN DUR, SANS AUCUNE CONDITION — ET SA MENTION EST FAUSSE.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« pourquoi j'ai la mention "Bientôt disponible" sur l'icône
+> chat "Discuter avec Marc" sur le web ? Il doit être possible de discuter avec un user, la seule
+> condition c'est d'être connecté, valable sur le web et sur mobile. »*
+>
+> ### LE CONSTAT
+>
+> `trips/detail/ItineraryCard.tsx:435` — le bouton porte **`disabled`** en dur, **sans condition**, et un
+> badge « Bientôt disponible ». C'est un bouchon d'avant la messagerie… **qui existe depuis le chantier F
+> (D61) et tourne sur le port 6005.** *Une mention « bientôt » qui survit à la livraison de ce qu'elle
+> annonce devient un mensonge.*
+>
+> ### ET LA MENTION EST FAUSSE DANS LES DEUX SENS
+>
+> | cas | ce que le bouton dit | ce qui est vrai |
+> |---|---|---|
+> | un fil **existe déjà** avec ce Voyageur | « Bientôt disponible » | **il est ouvert, et le site sait l'atteindre** (`/dashboard/messages?conversation=…`) |
+> | aucun fil | « Bientôt disponible » | ce n'est pas « bientôt » : c'est **conditionné** — le fil s'ouvre à l'acceptation d'une demande |
+>
+> ### ⛔️ CE QUE LA DEMANDE SUPPOSE, ET POURQUOI CE N'EST PAS UN BOUTON À ACTIVER
+>
+> *« La seule condition c'est d'être connecté »* demande un **fil hors réservation**. Le modèle actuel
+> ne le permet pas, et ce n'est pas un détail :
+>
+> ```prisma
+> model Conversation {
+>   bookingId String @unique @db.ObjectId   // ← REQUIS et UNIQUE
+> }
+> ```
+>
+> | ce qu'il faudrait | pourquoi c'est une décision, pas une tâche |
+> |---|---|
+> | `bookingId` **optionnel** | ⚠️ **un champ unique nullable collisionne sur `null` en Mongo (P2002)** — piège nommé dans `CLAUDE.md`. Il faut passer à `@@unique([shipperId, carrierId, bookingId])`, donc **changer un index sur une collection peuplée** |
+> | une règle d'**unicité par PAIRE** | deux membres n'ont qu'un fil direct, et il ne doit pas se dédoubler sous la concurrence |
+> | une règle d'**abus** | écrire à n'importe qui sans transaction ouvre le démarchage et le harcèlement. Le dépôt a déjà le **blocage** (`membres-bloques`) et le **signalement**, mais rien ne dit *qui peut ouvrir un fil* |
+> | une **notification** | un premier message d'inconnu n'a pas le même poids qu'un message dans un deal |
+>
+> **`CLAUDE.md` l'impose explicitement** : *« toute nouvelle décision d'architecture doit être proposée
+> comme une entrée du registre (D-next), jamais laissée implicite dans le code »*. Un changement de
+> schéma plus une règle d'abus **est** une décision d'architecture.
+>
+> ### CE QUE CE LOT LIVRE, ET CE QU'IL LAISSE
+>
+> ✅ **Le bouton cesse de mentir** : il ouvre le fil **quand il existe**, et dit **la vraie condition**
+> quand il n'existe pas. *Corriger ce que le produit a déjà décidé, nommer ce qu'il n'a pas décidé*
+> (R51.1).
+>
+> ⛔ **Le fil hors réservation** attend sa décision — proposée, mesurée, pas écrite en silence.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone n'a pas ce bouton sur la fiche publique)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **17** (`fil-avec-un-membre.spec.ts`) · user-ui **1 733 → 1 738 / 107** | ⛔ **le fil HORS RÉSERVATION** : schéma (`@@unique` composite), unicité par paire, **règle d'abus**, notification — **décision d'architecture à graver avant le code** |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN**, sur la fiche publique d'un trajet : « **Discuter avec Marc** » s'affiche,
+> « Bientôt disponible » **a disparu**, et la vraie condition est écrite — *« La discussion s'ouvre dès
+> qu'une demande est acceptée. »* Reste à voir **l'état `ouvrir`** : il demande un compte connecté ayant
+> déjà un deal avec ce Voyageur.
+>
+> ### ⚠️ D124 — LE PIÈGE QUE J'AI FAILLI ÉCRIRE, ET C'EST LE TYPECHECK QUI A POSÉ LA QUESTION
+>
+> Le premier jet appariait sur `conversation.id`. Refusé : **`id` est `string | null`**, et le contrat
+> dit pourquoi — *« un fil EXISTE dès que le deal atteint l'un des six statuts ouverts ; sa ligne en base
+> n'est écrite qu'à la première ouverture […] les clients l'ouvrent par `bookingId` »*. **S'y fier aurait
+> annoncé « indisponible » pour un fil parfaitement ouvrable** : *« pas encore matérialisé » n'est pas
+> « inexistant ».*
+>
+> ⚠️ **Et un paramètre mal nommé est conservé exprès** : `?conversation=` porte un **`bookingId`**
+> (mesuré dans `sections/Messages.tsx`). Le nom est gardé pour ne pas casser les liens existants, et le
+> piège est **écrit** plutôt que redécouvert.
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**

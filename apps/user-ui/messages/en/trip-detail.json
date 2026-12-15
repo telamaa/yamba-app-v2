@@ -6,6 +6,7 @@
   "detourPossible": "Detour possible",
   "reviewsCount": "{count, plural, =0 {no reviews} =1 {# review} other {# reviews}}",
   "chatWith": "Chat with {firstName}",
+  "chatCondition": "The conversation opens as soon as a request is accepted.",
   "comingSoon": "Coming soon",
   "newTripper": "New Traveler",
   "memberSince": "Member since {date}",

@@ -14,7 +14,7 @@ import {
   Info,
   MessageCircle,
   Route,
-  type LucideIcon, Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { PublicTrip, TransportMode } from "@/lib/public-trip.types";
@@ -28,6 +28,9 @@ import {
 } from "@/lib/public-trip.helpers";
 import { roundToTenth, formatRating, intlTagFor } from "@/lib/number-format";
 import { countryName } from "@/lib/country-name";
+import { etatDuBoutonDeDiscussion } from "@/lib/messagerie/fil-avec-un-membre"; // R56.1
+import { useConversations } from "@/hooks/useMessaging";
+import useUser from "@/hooks/useUser";
 
 type Props = {
   trip: PublicTrip;
@@ -136,6 +139,19 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
     if (trip.transportMode === "CAR") return t("car.label");
     return "";
   })();
+
+  /**
+   * R56.1 — l'état du bouton de discussion, calculé par le module partagé. La
+   * liste des conversations porte déjà `counterpart.id` : *une question à
+   * laquelle le contrat répond déjà ne mérite pas un appel de plus* (D326).
+   */
+  const { user: utilisateur } = useUser();
+  const { data: fils } = useConversations({ enabled: Boolean(utilisateur) });
+  const etatDuChat = etatDuBoutonDeDiscussion(
+    Boolean(utilisateur),
+    fils?.items,
+    trip.tripper.id,
+  );
 
   const hasRating = trip.tripper.carrier && trip.tripper.carrier.ratingsCount > 0;
 
@@ -427,23 +443,44 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
         </div>
       )}
 
-      {/* CTA discuter — pas pour le propriétaire */}
+      {/**
+        * **R56.1 — LE BOUTON NE MENT PLUS.** Il portait `disabled` EN DUR, sans
+        * aucune condition, et un badge « Bientôt disponible » — un bouchon
+        * d'avant la messagerie, **qui existe depuis le chantier F (D61)**. *Une
+        * mention « bientôt » qui survit à la livraison de ce qu'elle annonce
+        * devient un mensonge.*
+        *
+        * Les trois états viennent du module partagé, pas d'un `if` écrit ici :
+        * *un écran qui calcule son propre état en invente un quatrième.*
+        *
+        * ⛔️ **Et « discuter avec n'importe qui » n'est PAS un bouton à activer** :
+        * `Conversation.bookingId` est requis et unique, donc le fil est lié à une
+        * réservation. Le rendre optionnel touche un index unique sur une
+        * collection peuplée et demande une règle d'abus — une **décision
+        * d'architecture**, proposée au registre plutôt qu'écrite en silence.
+        */}
       {!isOwner && (
       <div className="mt-4">
-        <div className="relative inline-block">
-          <button
-            type="button"
-            disabled
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+        {etatDuChat.quoi === "ouvrir" ? (
+          <Link
+            href={etatDuChat.lien}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-mango hover:text-mango focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             <MessageCircle size={14} />
             {t("chatWith", { firstName: trip.tripper.firstName })}
-          </button>
-          <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-puce font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-            <Sparkles size={8} />
-            {t("comingSoon")}
-          </span>
-        </div>
+          </Link>
+        ) : (
+          <div className="inline-flex flex-col gap-1">
+            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              <MessageCircle size={14} />
+              {t("chatWith", { firstName: trip.tripper.firstName })}
+            </span>
+            {/* La VRAIE condition, et surtout pas une date inventée. */}
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {t("chatCondition")}
+            </span>
+          </div>
+        )}
       </div>
       )}
     </section>

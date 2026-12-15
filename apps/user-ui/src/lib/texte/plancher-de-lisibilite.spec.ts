@@ -223,7 +223,10 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/trips/create/TripPricingUi.tsx": 1,
   "components/trips/create/TripPublicPreview.tsx": 4,
   "components/trips/create/steps/StepReview.tsx": 1,
-  "components/trips/detail/ItineraryCard.tsx": 4,
+  // R56.1 (15/12/2026) — 4 → 3 : le badge « Bientôt disponible » du bouton de
+  // discussion est supprimé, le bouton ne mentant plus. *Une baisse se CONSIGNE,
+  // elle ne se tolère pas* — c'est ce recensement qui dit OÙ est la dette.
+  "components/trips/detail/ItineraryCard.tsx": 3,
   "components/trips/detail/TripDetailView.tsx": 3,
   "components/users/profile/FollowSidebar.tsx": 1,
   "components/users/profile/ShipperBlock.tsx": 2,
@@ -231,8 +234,14 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/users/profile/UserHero.tsx": 3,
 } as const;
 
-/** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 73;
+/**
+ * Les deux totaux, **avec leur date** — *un chiffre porte sa date, ou il ment* (D225).
+ *
+ * **73 au 12/12/2026, 72 au 15/12** : R56.1 a retiré le badge « Bientôt disponible »
+ * du bouton de discussion. *La dette ne peut que décroître, et chaque baisse est
+ * datée* — sinon on ne sait plus si elle a baissé ou si quelqu'un a relâché la garde.
+ */
+const TOTAL_AU_12_12 = 72;
 const NOMBRE_DE_FICHIERS_AU_12_12 = 43;
 
 describe("la dette des petits textes ne peut que décroître", () => {

@@ -6,6 +6,7 @@
   "detourPossible": "Détour possible",
   "reviewsCount": "{count, plural, =0 {aucun avis} =1 {# avis} other {# avis}}",
   "chatWith": "Discuter avec {firstName}",
+  "chatCondition": "La discussion s'ouvre dès qu'une demande est acceptée.",
   "comingSoon": "Bientôt disponible",
   "newTripper": "Nouveau Voyageur",
   "memberSince": "Membre depuis {date}",
