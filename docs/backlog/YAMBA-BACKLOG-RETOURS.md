@@ -5488,6 +5488,85 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R50 — Onze noms accessibles ne sont dans la langue de personne (15/12/2026, dette promue de R48.2)
+
+- **R50.1** ⬜ **LE SITE A RETAPÉ EN ANGLAIS DES MOTS QU'IL AVAIT DÉJÀ TRADUITS.**
+
+> **Trouvé le 15/12/2026** en nommant la dette de R48.2 (`aria-label="Remove"` sur deux zones de
+> dépôt). *On ne corrige pas l'écran qu'on nous montre, on compte les autres* (D105) — et le compte
+> dit autre chose que ce que la dette annonçait.
+>
+> ### LE CONSTAT, COMPTÉ
+>
+> `grep -rn 'aria-label="…"'` (une chaîne LITTÉRALE, pas une expression) rend **douze** occurrences :
+>
+> | ce qui est écrit en dur | où | verdict |
+> |---|---|---|
+> | `"Previous month"` ×2 · `"Next month"` ×2 | `SmartDatePicker`, `MobileSmartDatePicker` | **anglais** |
+> | `"Dismiss"` | `Toast` | **anglais** |
+> | `"Close command palette"` | `CommandPalette` | **anglais** |
+> | `"Back"` | `MobileFieldFullScreen` | **anglais** |
+> | `"Remove"` ×2 | `DocumentUpload`, `TripDocumentsManager` | **anglais** |
+> | `"Swap"` | `TripFormUi` | **anglais** |
+> | `"Inverser départ et arrivée"` | `CreateSavedRouteModal` | **français**, faux dans l'interface anglaise |
+> | `"Yamba"` | `HeaderLogo` | **légitime** — un nom de marque ne se traduit pas |
+>
+> **Onze défauts, une exception.** Et l'exception compte : *un recensement qui ne nomme pas ce qu'il
+> laisse passer fait douter de tout le reste.*
+>
+> ### LE VRAI TITRE N'EST PAS « ONZE CHAÎNES EN ANGLAIS »
+>
+> **`common.actions.swap` existe depuis longtemps, dans les DEUX dictionnaires** — « Intervertir
+> départ et destination » / « Swap origin and destination ». Deux écrans la retapent en dur, **l'un en
+> anglais, l'autre en français**, donc *divergents entre eux en plus de l'être de la source*.
+> `actions.back` et `actions.close` existent aussi, et `"Back"` comme `"Close command palette"` les
+> ignorent.
+>
+> **Au moins six des onze sont des RECOPIES de clés existantes.** *Une source de vérité qu'on
+> n'importe pas est un commentaire* (D110) — ici elle est traduite, à jour, et contournée.
+>
+> ### POURQUOI PERSONNE NE L'A VU — ET CE N'EST PAS UN HASARD
+>
+> **Un `aria-label` ne s'affiche jamais.** Aucune recette à l'œil ne peut le trouver, le contrôle
+> i18n de la CI compare FR et EN **entre eux** (une chaîne absente des deux ne lui manque pas), et
+> `tsc` type une chaîne littérale sans se poser de question. **C'est le troisième lot d'affilée sur le
+> nom accessible** — R48.2 en a trouvé un ABSENT, R44 a trouvé un mot anglais VISIBLE, celui-ci trouve
+> des mots anglais INVISIBLES : *la surface que seul un lecteur d'écran atteint n'a jamais été
+> auditée.*
+>
+> ### CINQ COMPOSANTS N'ONT AUCUN CANAL DE TRADUCTION, ET C'EST LA VRAIE DIFFICULTÉ
+>
+> `Toast`, `CommandPalette`, `MobileFieldFullScreen`, `DocumentUpload` et `TripFormUi` n'appellent pas
+> `useTranslations`. L'un d'eux le DIT, depuis ANO-WEB-25 : *« le composant n'a pas de locale »*. Quatre
+> sont `"use client"` sous le fournisseur next-intl et peuvent donc l'appeler ; **`TripFormUi` est
+> présentationnel** (suffixe `Ui`, il reçoit déjà `isFr: boolean`) et doit recevoir son libellé en
+> **prop**, comme `BookingFormUi` reçoit déjà `addLabel`.
+>
+> ⚠️ `TripFormUi` porte un `isFr ? … : …`, que la charte interdit d'écrire **en neuf** — le corriger
+> ici serait hors périmètre, mais il est **nommé** : c'est la même maladie, un cran plus loin.
+>
+> ### ET LE TÉLÉPHONE EST PROPRE — 150 CONTRE 0
+>
+> **Mesuré, pas supposé** : `apps/mobile` porte **150** `accessibilityLabel` et **zéro** écrit comme
+> chaîne littérale — tous passent par une expression. **C'est exactement la forme de R44** (« pickup » :
+> 16 occurrences dans le français du site, 0 sur le téléphone), et c'est la deuxième fois en une
+> journée que *le front le plus jeune est le plus propre*.
+>
+> ⚠️ **Un zéro ne prouve rien tant qu'on n'a pas vérifié que le détecteur voit quelque chose** : le
+> compte des 150 est là pour ça. *Une absence conclue sans contre-mesure est une absence de mesure.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ⚠️ **nulle part — c'est le point du backlog qui demande le plus un
+> lecteur d'écran**, avec R31. Avec **VoiceOver (ou TalkBack) activé**, sur le **site** : ① le
+> **calendrier** d'une recherche → « **Mois précédent** » / « **Mois suivant** » · ② un **message de
+> confirmation** → « **Fermer** » · ③ **retirer un billet** d'un trajet → « **Retirer** » · ④ la
+> création d'un **itinéraire enregistré**, **en anglais** → « **Swap origin and destination** » ·
+> ⑤ le **logo** → « **Yamba** », et c'est correct. **À l'œil, il n'y a rien à voir** : ces chaînes ne
+> s'affichent jamais, c'est exactement pour cela que personne ne les avait trouvées.
+
 ## R49 — Trente et un en-têtes de la doc technique disent « PR à venir » (15/12/2026, trouvé en rangeant)
 
 - **R49.1** 🟡 **LE DÉFAUT DES MARQUEURS, UNE TROISIÈME FOIS — ET CETTE FOIS DANS LA DOC.**

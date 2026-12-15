@@ -310,7 +310,7 @@ export default function StepTrip({
           isFr={isFr}
           error={errors.from}
         />
-        <SwapButton onClick={swapFromTo} />
+        <SwapButton onClick={swapFromTo} ariaLabel={copy.swapAriaLabel} />
         <CityField
           label={copy.to}
           value={draft.to}

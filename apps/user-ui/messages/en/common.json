@@ -110,7 +110,8 @@
     "loadMore": "Load more",
     "viewAll": "View all",
     "seeDetails": "See details",
-    "swap": "Swap origin and destination"
+    "swap": "Swap origin and destination",
+    "remove": "Remove"
   },
   "fields": {
     "from": "From",
@@ -142,7 +143,9 @@
     "flexNext3Months": "Next 3 months",
     "apply": "Apply",
     "clear": "Clear",
-    "selectDate": "Select a date"
+    "selectDate": "Select a date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
   },
   "transportTabs": {
     "all": "All",

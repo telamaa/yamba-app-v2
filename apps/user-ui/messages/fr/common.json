@@ -110,7 +110,8 @@
     "loadMore": "Charger plus",
     "viewAll": "Tout voir",
     "seeDetails": "Voir les détails",
-    "swap": "Intervertir départ et destination"
+    "swap": "Intervertir départ et destination",
+    "remove": "Retirer"
   },
   "fields": {
     "from": "Départ",
@@ -142,7 +143,9 @@
     "flexNext3Months": "3 prochains mois",
     "apply": "Appliquer",
     "clear": "Effacer",
-    "selectDate": "Choisis une date"
+    "selectDate": "Choisis une date",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant"
   },
   "transportTabs": {
     "all": "Tout",

@@ -52426,3 +52426,106 @@ C'est le compromis entre D105 (aucune prop de taille) et la tuile native (un cô
 · `apps/user-ui/src/lib/photos/tuile-dajout.ts` — les nombres, purs, avec la liste des exceptions ;
 · `apps/user-ui/src/lib/photos/tuile-dajout.spec.ts` — les 19 fiches et les quatre contre-essais ;
 · `apps/mobile/src/components/ui/tuile-dajout-de-photo.tsx` — le jumeau natif (R48.1 / D337).
+
+# Chapitre — Le zéro qu'il faut prouver (R50.1)
+
+## 1. Un défaut que trois contrôles ne pouvaient pas voir
+
+```tsx
+<button aria-label="Remove">   {/* sur un site français */}
+```
+
+Pourquoi rien ne l'a dit, contrôle par contrôle :
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| la recette à l'œil | **un `aria-label` ne s'affiche jamais** |
+| `i18n messages (parse + miroir FR/EN)` | il compare FR et EN **entre eux** — une chaîne absente des deux ne lui manque pas |
+| `TypeScript (user-ui)` | `"Remove"` est un `string` parfaitement valide |
+
+> **Concept — l'angle mort d'un contrôle de cohérence.** Comparer deux dictionnaires prouve qu'ils se
+> *correspondent*, jamais qu'ils sont *employés*. C'est le même raisonnement que D83 avait tenu pour les
+> clés **calculées** (`methods.${k}.label`) : un gabarit se type toujours, et le miroir FR/EN ne regarde
+> pas le code. *Un contrôle dit ce qu'il compare, pas ce que vous espériez.*
+
+## 2. Viser ce qui se mesure, pas ce qu'on devine
+
+La tentation est d'écrire une fiche qui détecte **la langue** d'une chaîne. C'est un pari : « Back »
+est anglais, « Swap » aussi, mais « Information » est les deux et « Yamba » n'est ni l'un ni l'autre.
+
+La fiche vise donc **la forme** :
+
+```ts
+export const NOM_LITTERAL = /aria-label="[^"{]*"/;
+```
+
+`[^"{]` exclut d'emblée `aria-label={…}`. *Une chaîne littérale n'est traduisible par rien, quelle que
+soit sa langue* — c'est un **fait**, là où la langue serait une inférence.
+
+## 3. Le zéro qu'il faut prouver
+
+Mesure du téléphone :
+
+```sh
+grep -rcE 'accessibilityLabel="[^"{]*"' apps/mobile/src --include='*.tsx'   # → 0
+```
+
+**Zéro ne prouve rien tant qu'on n'a pas montré que le détecteur voit quelque chose.** Si le téléphone
+nommait cet attribut autrement, le `grep` rendrait le même zéro, et on conclurait « propre » sur une
+absence de mesure. La contre-mesure :
+
+```sh
+grep -rc 'accessibilityLabel' apps/mobile/src --include='*.tsx'   # → 150
+```
+
+**150 présents, 0 littéraux** : le zéro devient une information. La fiche garde les deux assertions
+côte à côte.
+
+> **À retenir.** *Une absence conclue sans contre-mesure est une absence de mesure.* C'est la version
+> testable du réflexe « compter avant de lire », et le pendant exact du défaut d'A224 lot 5 : un
+> détecteur à faux **négatifs** est pire qu'un détecteur absent, parce qu'il rassure.
+
+## 4. Une valeur par défaut est une décision prise à la place de l'appelant
+
+```tsx
+label = "Proof",                 // ← sur un site FR/EN
+hint = "Ticket, itinerary...",
+```
+
+L'unique appelant passait les trois, traduits. Le défaut était donc **latent** — invisible jusqu'au
+deuxième appelant. Le remède n'est pas de traduire les valeurs par défaut, c'est de **les supprimer** :
+
+```ts
+label: string;      // plus de `?`
+hint: string;
+limitHint: string;
+```
+
+`tsc` est passé **vert du premier coup**, ce qui *prouve* que l'appelant unique les fournissait déjà :
+le changement ne coûte rien aujourd'hui et ferme la porte demain. Troisième application de la même
+doctrine en deux lots (R48.2 `libelle`, `SwapButton.ariaLabel`, ici).
+
+## 5. Choisir SA convention plutôt que la bonne, quand on est de passage
+
+`SwapButton` vit dans un tunnel dont **toute** la copie est hors de next-intl :
+`create-trip.copy.ts`, **120 ternaires `isFr ? … : …`**.
+
+Deux options :
+
+| option | coût | risque |
+|---|---|---|
+| brancher next-intl dans le tunnel | un chantier | ouvrir un refactor **en passant**, dans un lot d'accessibilité |
+| suivre la convention locale | une entrée de plus | **perpétuer** la seconde vérité |
+
+Choisi : la seconde, **avec trois mitigations** — l'entrée est copiée **mot pour mot** du vrai
+dictionnaire, une **fiche le vérifie**, et la dette des 120 ternaires est **nommée** dans le backlog et
+les trois documents.
+
+> *Un lot de passage ne refait pas l'architecture qu'il traverse — mais il n'a pas le droit de faire
+> semblant de ne pas l'avoir vue.*
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/a11y/noms-accessibles.ts` — les exceptions, les clés, le motif ;
+· `apps/user-ui/src/lib/a11y/noms-accessibles.spec.ts` — les 19 fiches et les quatre contre-essais ;
+· `apps/user-ui/messages/{fr,en}/common.json` — `actions.remove`, `datePicker.prevMonth/nextMonth`.

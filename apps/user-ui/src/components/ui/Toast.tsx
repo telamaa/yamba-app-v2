@@ -39,6 +39,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import React, {
   createContext,
   useContext,
@@ -104,6 +105,8 @@ function ToastNotification({
   item: ToastItem;
   onDismiss: (id: string) => void;
 }) {
+  /** R50.1 — la croix de fermeture disait « Dismiss » à un lecteur d'écran francophone. */
+  const t = useTranslations("common");
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
 
@@ -226,7 +229,7 @@ function ToastNotification({
       <button
         onClick={handleDismiss}
         className={`-mr-1 -mt-1 flex-shrink-0 rounded-lg p-1 opacity-50 transition-opacity hover:opacity-100 ${s.text}`}
-        aria-label="Dismiss"
+        aria-label={t("actions.close")}
       >
         <svg
           className="h-4 w-4"

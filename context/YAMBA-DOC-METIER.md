@@ -22056,3 +22056,43 @@ surfaces qui déposent un document gardent leur forme large, parce que l'objet e
 côte — là où le téléphone en affiche **une**. La grille pleine dit *combien de photos sont attendues* ;
 la tuile unique ne le dit pas. **Les deux lectures se défendent, donc la question revient au
 propriétaire du produit.**
+
+# R50.1 — Ce qu'entend une personne qui n'y voit pas
+
+## Le besoin
+
+Une personne aveugle traverse Yamba avec un lecteur d'écran, qui lui **lit** le nom de chaque bouton.
+Sur onze boutons du site, ce nom n'était dans **sa** langue : dix annonçaient un mot anglais à un
+francophone, un annonçait un mot français à un anglophone. *Un bouton dont le nom n'est pas dans ma
+langue est un bouton que je ne comprends pas — et il n'y a aucun dessin pour me rattraper.*
+
+## Les règles
+
+**RG-R50-1 — Un nom accessible est dans la langue de celui qui l'entend.** Il vient d'un dictionnaire,
+jamais d'une chaîne écrite dans le code.
+
+**RG-R50-2 — Un bouton qui n'a qu'un dessin DOIT porter un nom.** La signature du composant l'exige :
+l'oublier n'est pas une négligence rattrapable, c'est une erreur qui empêche de livrer.
+
+**RG-R50-3 — Un seul mot pour une seule chose.** « Intervertir départ et destination » existait déjà :
+deux écrans la réécrivaient, l'un en anglais, l'autre en français. Les deux lisent désormais la même
+phrase.
+
+**RG-R50-4 — Un nom de marque ne se traduit pas.** « Yamba » reste « Yamba », et c'est écrit noir sur
+blanc pour qu'on ne le prenne pas pour un oubli.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne **entend** |
+|---|---|---|
+| 1 | VoiceOver en français, calendrier d'une recherche | « **Mois précédent** », « **Mois suivant** » — plus « Previous month » |
+| 2 | VoiceOver en français, un message de confirmation | « **Fermer** » — plus « Dismiss » |
+| 3 | VoiceOver en français, retirer un billet d'un trajet | « **Retirer** » — plus « Remove » |
+| 4 | VoiceOver en **anglais**, créer un itinéraire enregistré | « **Swap origin and destination** » — plus « Inverser départ et arrivée » |
+| 5 | VoiceOver, n'importe quelle langue, le logo | « **Yamba** » — et c'est correct |
+
+## Ce qui reste nommé
+
+Le tunnel de création d'un trajet garde un **dictionnaire parallèle** de 120 traductions écrites à la
+main, hors du système de langues du site. Ce lot y a ajouté une entrée pour rester cohérent plutôt que
+d'ouvrir un chantier en passant. **La remettre dans le dictionnaire commun est un lot à part.**

@@ -54118,3 +54118,91 @@ namespaces, 68 fichiers) · `recensement.spec.ts` voit le nouveau module **couve
 l'utilisateur** : la grille pleine dit aussi **combien de photos sont attendues**, ce que la tuile
 unique tait. Les deux lectures se défendent, donc la question n'est pas tranchée seul.
 · `aria-label="Remove"` **en anglais en dur** dans `DocumentUpload.tsx` et `TripDocumentsManager.tsx`.
+
+# R50.1 — Onze noms accessibles ne sont dans la langue de personne (PR à venir)
+
+## D'une dette d'une ligne à onze défauts, parce qu'on a compté
+
+R48.2 avait nommé une dette : `aria-label="Remove"` sur deux zones de dépôt de billet. *On ne corrige
+pas l'écran qu'on nous montre, on compte les autres* (D105) :
+
+```sh
+grep -rn 'aria-label="[A-Za-zÀ-ÿ][^"{]*"' apps/user-ui/src --include='*.tsx'   # → 12
+```
+
+| ce qui était écrit en dur | où | verdict |
+|---|---|---|
+| `"Previous month"` ×2 · `"Next month"` ×2 | `SmartDatePicker`, `MobileSmartDatePicker` | anglais |
+| `"Dismiss"` | `Toast` | anglais |
+| `"Close command palette"` | `CommandPalette` | anglais |
+| `"Back"` | `MobileFieldFullScreen` | anglais |
+| `"Remove"` ×2 | `DocumentUpload`, `TripDocumentsManager` | anglais |
+| `"Swap"` | `TripFormUi` | anglais |
+| `"Inverser départ et arrivée"` | `CreateSavedRouteModal` | **français**, faux en anglais |
+| `"Yamba"` | `HeaderLogo` | **légitime** — nom de marque |
+
+**Onze défauts, une exception nommée.** *Un recensement qui ne nomme pas ce qu'il laisse passer fait
+douter de tout le reste.*
+
+## Le vrai titre n'est pas « onze chaînes en anglais »
+
+**`common.actions.swap` existait déjà, dans les deux langues** — « Intervertir départ et destination » /
+« Swap origin and destination ». Deux écrans la retapaient en dur, **l'un en anglais, l'autre en
+français**, donc *divergents entre eux en plus de l'être de la source*. `actions.back` et
+`actions.close` existaient aussi.
+
+**Six des onze étaient des recopies de clés existantes.** *Une source de vérité qu'on n'importe pas est
+un commentaire* (D110) — ici elle est traduite, à jour, et contournée.
+
+## Pourquoi aucun contrôle ne pouvait le dire
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| la recette à l'œil | **un `aria-label` ne s'affiche jamais** |
+| `i18n messages (parse + miroir FR/EN)` | il compare FR et EN **entre eux** : une chaîne absente des deux ne lui manque pas |
+| `TypeScript (user-ui)` | une chaîne littérale se type parfaitement |
+
+*Une surface que seul un lecteur d'écran atteint n'est auditée par rien — sauf par une fiche qui la vise
+exprès.* **Troisième lot d'affilée sur le nom accessible** : R48.2 en a trouvé un **absent**, R44 un mot
+anglais **visible**, celui-ci des mots anglais **invisibles**.
+
+## Le téléphone est propre, et c'est mesuré — 150 contre 0
+
+`apps/mobile` porte **150** `accessibilityLabel` et **zéro** littéral. Même forme que R44 (« pickup » :
+16 dans le français du site, 0 sur le téléphone).
+
+> ⚠️ **Le compte des 150 est la contre-mesure du zéro.** *Une absence conclue sans contre-mesure est une
+> absence de mesure* — un `grep` qui ne trouve rien parce que l'attribut n'existe pas sous ce nom aurait
+> rendu le même zéro.
+
+## Cinq composants n'avaient aucun canal de traduction
+
+`Toast`, `CommandPalette`, `MobileFieldFullScreen`, `DocumentUpload` et `TripFormUi`. Quatre sont
+`"use client"` **sous** `NextIntlClientProvider` (vérifié : `ToastProvider` est monté ligne 70 de
+`[locale]/layout.tsx`, le fournisseur ligne 66) — ils reçoivent `useTranslations("common")`.
+`TripFormUi` est **présentationnel** (suffixe `Ui`) : il reçoit son libellé en **prop requise**, comme
+`BookingFormUi` reçoit déjà `addLabel`.
+
+## Trouvé en passant, et corrigé : trois textes VISIBLES avaient des défauts anglais
+
+`DocumentUpload` portait `label = "Proof"`, `hint = "Ticket, itinerary..."` et un `limitHint` anglais
+**comme valeurs par défaut**. L'unique appelant les passe traduits, donc le défaut était **latent** :
+un second appelant qui en oublie un livrerait de l'anglais, sans qu'aucun contrôle ne le dise.
+
+> *Une valeur par défaut est une décision prise à la place de l'appelant* — ici elle décidait de la
+> langue. **Les trois sont devenues requises** : l'oubli est désormais une erreur de compilation, même
+> remède structurel que `libelle` dans R48.2.
+
+## Chiffres
+
+`noms-accessibles.spec.ts` (**19**, nouveau) · user-ui **1 660 → 1 679 / 103 suites** · tous les autres
+projets **intouchés** · **quatre contre-essais joués** · typecheck OK · i18n miroir parfait · build Next
+OK.
+
+## ⚠️ Dette NOMMÉE, bien plus grosse que ce lot
+
+`create-trip.copy.ts` porte **120 ternaires `isFr ? … : …`** : le tunnel de création d'un trajet a un
+**dictionnaire parallèle entier**, hors de next-intl, que la charte interdit d'écrire en neuf. Ce lot a
+dû y ajouter une entrée pour rester cohérent avec ses voisines — *un dictionnaire parallèle n'est pas
+une traduction, c'est une seconde vérité.* Une fiche vérifie au moins que l'entrée ajoutée est **mot
+pour mot** celle du vrai dictionnaire.

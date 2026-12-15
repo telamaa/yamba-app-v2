@@ -42,6 +42,9 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
 
     travelReference: isFr ? "Réf. voyage" : "Travel ref.",
 
+    // R50.1 — mot pour mot `common.actions.swap`, dans les deux langues.
+    swapAriaLabel: isFr ? "Intervertir départ et destination" : "Swap origin and destination",
+
     docUpload: isFr ? "Justificatif" : "Proof",
     docUploadSub: isFr ? "Billet, itinéraire..." : "Ticket, itinerary...",
     docLimitReached: (n: number) =>

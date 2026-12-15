@@ -34,6 +34,8 @@ export default function CreateSavedRouteModal({
                                                 initialDestinationPlace,
                                               }: Props) {
   const t = useTranslations("savedRoutes.create");
+  /** R50.1 — le libellé d'inversion a DÉJÀ un domicile, dans les deux langues. */
+  const tCommon = useTranslations("common");
 
   const [originInputValue, setOriginInputValue] = useState(initialOriginCity ?? "");
   const [destinationInputValue, setDestinationInputValue] = useState(initialDestinationCity ?? "");
@@ -280,7 +282,7 @@ export default function CreateSavedRouteModal({
                   type="button"
                   onClick={handleSwap}
                   className="grid h-9 w-9 place-items-center rounded-full border-2 border-slate-200 bg-white text-slate-600 shadow-sm transition-all hover:border-mango hover:text-mango active:scale-90 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-mango"
-                  aria-label="Inverser départ et arrivée"
+                  aria-label={tCommon("actions.swap")}
                 >
                   <ArrowDownUp size={14} strokeWidth={2.5} className="sm:hidden" />
                   <ArrowLeftRight size={14} strokeWidth={2.5} className="hidden sm:block" />
