@@ -9,7 +9,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Camera, Loader2, MessageSquareText, X } from "lucide-react";
+import { Loader2, MessageSquareText, X } from "lucide-react";
+import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
 import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -130,9 +131,16 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
             </div>
           ))}
           {photos.length < MAX_PHOTOS && (
-            <button type="button" onClick={() => fileInput.current?.click()} className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-amber-300 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-300">
-              <Camera size={18} aria-hidden="true" />
-            </button>
+            /* R48.2 — cette tuile-ci n'avait NI texte, NI `aria-label`, et son
+               glyphe était `aria-hidden` : un lecteur d'écran annonçait
+               « bouton ». Le nom est désormais exigé par la signature. Le texte
+               reste masqué — 64 px n'accueillent aucun mot — mais il existe. */
+            <TuileDAjoutDePhoto
+              onClickAction={() => fileInput.current?.click()}
+              libelle={t("addPhoto")}
+              afficherLeLibelle={false}
+              taille="vignette"
+            />
           )}
           <input ref={fileInput} type="file" accept={PHOTO_MIME_TYPES.join(",")} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
         </div>

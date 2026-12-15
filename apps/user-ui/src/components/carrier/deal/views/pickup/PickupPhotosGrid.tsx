@@ -8,10 +8,11 @@
 
 "use client";
 
-import { Camera, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import type { PickupPhotoDraft } from "@/components/carrier/deal/deal.types";
+import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
 import PickupBlock from "./PickupBlock";
 
 const MAX_PHOTOS = 5;
@@ -140,15 +141,11 @@ export default function PickupPhotosGrid({
             );
           }
           return (
-            <button
+            <TuileDAjoutDePhoto
               key={`empty_${i}`}
-              type="button"
-              onClick={openPicker}
-              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-mango hover:bg-amber-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:bg-amber-950/30"
-            >
-              <Camera size={20} aria-hidden="true" />
-              <span>{t("photos.add")}</span>
-            </button>
+              onClickAction={openPicker}
+              libelle={t("photos.add")}
+            />
           );
         })}
       </div>

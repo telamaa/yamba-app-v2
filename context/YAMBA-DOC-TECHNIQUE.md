@@ -54027,3 +54027,94 @@ de la grille → rouge) · typecheck OK · i18n miroir parfait.
 ## Dette NOMMÉE
 
 **Le site n'a pas été regardé** : a-t-il lui aussi deux formes d'ajout de photo ?
+
+# R48.2 — La même tuile sur le site : cinq copies privées, une seule source (PR à venir)
+
+## La dette nommée par R48.1 est payée, et sa réponse n'est pas celle qu'on attendait
+
+La section précédente se termine par une question : *« le site a-t-il lui aussi deux formes d'ajout
+de photo ? »*. **Mesuré : non — les cinq surfaces sont déjà des tuiles pointillées.** Et ce n'est pas
+une bonne nouvelle, parce que le « un contre quatre » de R48.1 est là, **passé de la forme au
+symbole**.
+
+## Le constat se compte, sur huit surfaces
+
+`grep -rl 'type="file"' apps/user-ui/src` rend **huit** fichiers. **Cinq** ajoutent une photo de
+colis — les jumelles des cinq écrans du téléphone. **Trois** ajoutent autre chose (l'avatar du
+profil, et deux fois le billet d'un trajet) : elles sortent du périmètre, et elles sont **nommées**
+dans le module plutôt que simplement omises.
+
+| la surface | icône | rayon | taille | survol | libellé |
+|---|---|---|---|---|---|
+| `BookingFormUi` — le tunnel, l'écran photographié | **`Plus`** | `rounded-lg` | `aspect-square w-full` | mangue | oui |
+| `DeliverPhotosBlock` — la remise | `Camera` | `rounded-xl` | `aspect-square` | ambre | oui |
+| `PickupPhotosGrid` — la prise en charge | `Camera` | `rounded-xl` | `aspect-square` | **bordure mangue + fond ambre** | oui |
+| `ReportPhotosBlock` — signaler un envoi | `Camera` | `rounded-xl` | `aspect-square` | rouge | oui |
+| `DisputeStatementCard` — ma version | `Camera` | `rounded-lg` | **`h-16 w-16`** | ambre | **non** |
+
+**Six divergences**, dont une qui se contredit dans sa propre liste de classes (`hover:border-mango`
+avec `hover:bg-amber-50`), et **aucun composant partagé** : cinq copies privées, la maladie de
+`thumbAdd` à l'identique sur l'autre front.
+
+## Les deux fronts étaient cohérents chacun de son côté, donc faux ensemble
+
+R48.1 a rendu le téléphone uniforme **sur un `+`**. Le site est uniforme **sur un appareil photo**,
+sur quatre surfaces de cinq. *La parité ne se mesure pas écran par écran* (D101) — **et pas davantage
+front par front.**
+
+## Le défaut le plus grave ne se voit pas à l'œil
+
+La tuile de `DisputeStatementCard` portait un glyphe `aria-hidden`, **aucun texte et aucun
+`aria-label`** : un lecteur d'écran annonçait **« bouton »**. C'est **D105 mot pour mot** — « deux
+écrans avec aucun nom accessible » — sur le front que D105 n'a pas visité. Le remède est le même, et
+il est **structurel** : `libelle` est **requis par la signature**. Quand le texte ne tient pas (64 px),
+`afficherLeLibelle={false}` le bascule en `aria-label` — *le nom ne peut pas disparaître, seulement
+changer de canal.*
+
+## Deux régimes de taille nommés, jamais un nombre libre
+
+D105 interdit à `BackButton` d'exposer un `size` : *« une charte se défait par une prop de trop »*.
+Mais la tuile native expose bien un côté, **avec sa raison**. Le site tranche entre les deux : deux
+régimes **nommés** (`grille` remplit sa cellule, `vignette` vaut 64 px à côté de vignettes de 64),
+donc une valeur impossible à inventer.
+
+## Le rayon vient du téléphone, lu chez lui
+
+`borderRadius: 12` dans la feuille native ; `rounded-xl` vaut `0.75rem`, soit **12 px** — `rounded-lg`
+en vaut 8, et deux surfaces sur cinq le portaient. La fiche **lit** le 12 dans le fichier natif avec
+`readFileSync`, **jamais par un `import`** (D93 : franchir une frontière de projet en ferait une
+dépendance de build, et `test.dependsOn = ["^build"]` construirait l'autre front).
+
+## Zéro sixième copie du 44
+
+Le plancher tactile a déjà un domicile (`lib/boutons/cible-tactile.ts`, R40.5 / D316) : le module
+l'**importe**. *Commettre une sixième copie d'une constante dans le lot qui supprime cinq copies d'une
+tuile* aurait été le défaut dénoncé, commis en le corrigeant — ce que D105 avait déjà payé.
+
+## ⚠️ La fiche a eu tort DEUX fois, et c'est la leçon du lot
+
+Deux formulations ont été essayées avant la bonne, **et les deux visaient trop large** :
+
+| formulation | ce qu'elle ramassait à tort |
+|---|---|
+| `/\bCamera\b/` | le glyphe d'une **vignette sans aperçu** (`size={28}`), qui tient lieu de photo et n'invite à rien |
+| `/\baddLabel\b/` | le **nom d'une prop** dans une déclaration de type, alors que le libellé traverse deux composants avant d'atteindre la tuile |
+
+*On vise un usage, jamais une orthographe* — **sixième fois ce mois-ci**, et la première où c'est le
+**code** qui avait raison contre la fiche. La règle retenue est étroite et vraie : *le libellé n'est
+jamais peint par un `<span>` de l'écran*, et il atteint la tuile sur les cinq. **Les deux faux
+positifs sont GARDÉS comme contre-essais** — une fiche qui s'est trompée doit retenir de quoi.
+
+## Chiffres
+
+`tuile-dajout.spec.ts` (**19**, nouveau) · user-ui **1 641 → 1 660 / 102 suites** · tous les autres
+projets **intouchés** · **quatre contre-essais joués** · typecheck OK · i18n miroir parfait (34
+namespaces, 68 fichiers) · `recensement.spec.ts` voit le nouveau module **couvert**.
+
+## Hors périmètre, NOMMÉS
+
+· **« une tuile ou N ? »** — trois surfaces rendent **une tuile par place libre** (`key={"empty_" + i}`) :
+à zéro photo, **quatre** invites côte à côte, là où le téléphone en rend **une**. ⚠️ **arbitrage de
+l'utilisateur** : la grille pleine dit aussi **combien de photos sont attendues**, ce que la tuile
+unique tait. Les deux lectures se défendent, donc la question n'est pas tranchée seul.
+· `aria-label="Remove"` **en anglais en dur** dans `DocumentUpload.tsx` et `TripDocumentsManager.tsx`.

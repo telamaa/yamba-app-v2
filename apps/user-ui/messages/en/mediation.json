@@ -30,6 +30,7 @@
     "minHint": "At least {min} characters.",
     "photosLabel": "Photos (up to {max})",
     "uploadError": "Failed",
+    "addPhoto": "Add a photo",
     "removePhoto": "Remove photo",
     "cta": "Send my side",
     "sending": "Sending…",
