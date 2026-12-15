@@ -5528,7 +5528,23 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | *(PR à venir)* | *(à venir)* | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué · le gabarit du numéro devient celui de Stripe sur iOS |
+| 🔵 | 🔵 | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | *(PR à venir)* | **9** (`formulaire-de-carte.spec.ts`, 3 contre-essais) · mobile **4 655 → 4 664 / 197** | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, c'est Stripe qui choisit la couleur du texte |
+
+> ### ⚠️ ET LA VRAIE TROUVAILLE DU LOT : UNE PORTE PCI OUVERTE PAR LE CHANGEMENT
+>
+> `CardForm` expose une prop que `CardField` n'avait pas : **`dangerouslyGetFullCardDetails`**, dont la
+> doc dit *« the full card number will be returned in the `onFormComplete` handler »*. L'en-tête de
+> l'écran promet depuis D83 que le numéro *« ne passe jamais par notre JavaScript »* — **changer de
+> composant a ouvert une porte que cette promesse interdit**, et *une promesse écrite dans un
+> commentaire ne ferme aucune porte.*
+>
+> **La leçon : un lot qui change de composant hérite de TOUTES ses props, y compris celles qu'il ne
+> voulait pas.** La fiche l'interdit désormais, et c'est sa fiche la plus importante — elle ne vérifie
+> pas une apparence, elle vérifie que **le numéro de carte ne peut pas entrer dans notre code**.
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : tunnel de réservation → paiement → **« Ta carte bancaire »**. Le
+> **numéro seul sur sa ligne**, la date et le CVC en dessous. ⚠️ **Et en thème SOMBRE** : le texte saisi
+> doit rester lisible.
 
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 

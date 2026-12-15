@@ -54614,3 +54614,60 @@ corrige, commis dans l'outil qui le mesure.**
 
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
+
+# R53.1 — « Ta carte bancaire » : deux rangées, et une porte PCI refermée (PR à venir)
+
+## Le constat change la nature du lot
+
+Aucun de nos styles ne gouverne cette rangée. `card.tsx` montait **`CardField`**, le champ natif de
+Stripe, qui rend **une seule rangée** par décision du natif.
+
+> *Changer `flexDirection` ne ferait rien : il n'y a rien à retourner de notre côté.*
+
+`CardForm`, du **même SDK**, empile deux rangées — numéro, puis date + CVC. **C'est exactement la
+demande**, et c'est la doctrine D143 : *un contrôle que le système fournit est utilisé, pas redessiné.*
+
+## ⚠️ Ce que le changement coûte, lu dans les `.d.ts` installés
+
+| | `CardField` | `CardForm` |
+|---|---|---|
+| **disposition** | une rangée | **numéro / date + CVC** ✅ |
+| **`placeholders`** | iOS **et** Android | ⚠️ *« Android only »* |
+| **`cardStyle`** | tout | ⚠️ *« All styles except backgroundColor, cursorColor, borderColor, and borderRadius are Android only »* |
+| **hauteur** | 50 | **explicite**, plusieurs rangées |
+| **le rappel** | `onCardChange` | `onFormComplete` |
+
+Les deux props que **seul Android honore** sont **passées quand même** : *un style qu'on retire parce
+qu'une plateforme l'ignore le retire aussi à celle qui l'honore.*
+
+> ⚠️ **Le risque sérieux est le thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, donc Stripe
+> choisit la couleur du texte sur le fond que nous posons. *Un formulaire de carte illisible en sombre
+> serait un défaut plus grave que la disposition qu'on corrige* — **à REGARDER, pas à supposer.**
+
+## ⚠️ Et la vraie trouvaille du lot : une porte PCI ouverte par le changement
+
+`CardForm` expose une prop que `CardField` n'avait pas :
+
+> `dangerouslyGetFullCardDetails` — *« WARNING: If set to `true` the full card number will be returned
+> in the `onFormComplete` handler. Only do this if you're certain that you fulfill the necessary PCI
+> compliance requirements. »*
+
+L'en-tête de l'écran promet depuis D83 que *« le numéro, la date et le cryptogramme restent dans le
+champ natif de Stripe : notre JavaScript ne les voit jamais, et c'est ce qui garde Yamba hors du
+périmètre PCI »*. **Changer de composant a ouvert une porte que cette promesse interdit** — et *une
+promesse écrite dans un commentaire ne ferme aucune porte.*
+
+> **La leçon générale : un lot qui change de composant hérite de TOUTES ses props, y compris celles
+> qu'il ne voulait pas.** La fiche interdit désormais celle-là, et c'est la plus importante du lot — elle
+> ne vérifie pas une apparence, elle vérifie que **le numéro de carte ne peut pas entrer dans notre
+> code**.
+
+## Ce qui ne change pas
+
+La confirmation passe toujours par `confirmCardPayment({ clientSecret, holderName })`, et le champ « Nom
+du porteur » — qui est à **nous** — reste inchangé sous le formulaire.
+
+## Chiffres
+
+`formulaire-de-carte.spec.ts` (**9**, nouveau) · mobile **4 655 → 4 664 / 197 suites** · tous les autres
+projets **intouchés** · typecheck (les deux programmes) OK.

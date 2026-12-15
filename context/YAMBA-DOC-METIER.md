@@ -22223,3 +22223,30 @@ un échec de chargement, ou directement par un lien : l'écran rend quelque chos
 
 ⚠️ **Ces trois essais demandent l'appareil** : un écran qui plante ne se prouve pas par une batterie de
 tests. Ce qui a été vérifié sans lui, c'est que **le bundle servi pose le hook au bon endroit**.
+
+# R53.1 — Saisir sa carte sans se tromper de champ
+
+## Le besoin
+
+Les trois informations d'une carte — numéro, date, cryptogramme — tenaient sur **une seule ligne**. Sur
+un téléphone, trois champs côte à côte se touchent, et l'on tape dans le mauvais.
+
+## Les règles
+
+**RG-R53-1 — Le numéro a sa ligne, la date et le cryptogramme la suivante.** C'est la disposition que
+tout le monde connaît, et c'est celle que le système fournit.
+
+**RG-R53-2 — Le geste qui suit ne change pas.** Le bouton, la confirmation et le 3-D Secure sont
+identiques : seule la forme du champ change.
+
+**RG-R53-3 — Le numéro de carte n'entre jamais dans Yamba.** Il reste dans le champ du prestataire. Le
+nouveau formulaire *permettait* de le récupérer : c'est interdit, et une fiche l'empêche.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | page « Ta carte bancaire » | **le numéro seul sur sa ligne**, la date et le cryptogramme en dessous |
+| 2 | saisie complète | le bouton d'autorisation s'active, comme avant |
+| 3 | ⚠️ **thème sombre, sur iPhone** | **le texte saisi doit rester lisible** — c'est le point à regarder : le prestataire y choisit lui-même la couleur du texte |
+| 4 | en anglais | le gabarit du numéro suit la langue de l'appareil (sur iPhone, c'est le prestataire qui le fournit) |
