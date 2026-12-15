@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import {
+  LIEN_DE_CONTACT,
+  destinationServie,
+} from "@/lib/layout/destinations-du-pied"; // R55.1
 
 type FooterLink = {
   labelKey: string;
@@ -22,19 +26,32 @@ const FOOTER_DISCOVER_LINKS: FooterLink[] = [
   { labelKey: "howItWorks", href: "/how-it-works" },
   { labelKey: "becomeYamber", href: "/carrier/onboarding" },
   { labelKey: "helpFaq", href: "/help" },
-];
+].filter((lien) => destinationServie(lien.href));
 
+/**
+ * **R55.1 — un lien n'est montré que s'il mène quelque part.** Mesuré dans
+ * Chrome : **cinq** des douze liens internes de l'accueil rendaient 404, dont les
+ * **mentions légales**. Les destinations absentes, et la raison de chacune,
+ * vivent dans `lib/layout/destinations-du-pied.ts` — *un booléen dit « masqué »,
+ * il ne dit pas ce qu'il faudrait pour rallumer.*
+ *
+ * Le patron n'est pas nouveau : `SOCIAL_LINKS_ENABLED`, trois lignes plus bas,
+ * masque déjà des liens pas encore réels. Ce lot le **généralise** plutôt que
+ * d'en inventer un second (D110).
+ */
 const FOOTER_COMPANY_LINKS: FooterLink[] = [
   { labelKey: "about", href: "/about" },
-  { labelKey: "contact", href: "/contact" },
+  // La seule des trois dont la destination EXISTE : `ADRESSE_DU_SUPPORT` est
+  // documentée « publique par nature », et c'est le produit qui l'a choisie.
+  { labelKey: "contact", href: LIEN_DE_CONTACT },
   { labelKey: "blog", href: "/blog" },
-];
+].filter((lien) => lien.href === LIEN_DE_CONTACT || destinationServie(lien.href));
 
 const FOOTER_LEGAL_LINKS: FooterLink[] = [
   { labelKey: "terms", href: "/legal/terms" },
   { labelKey: "privacy", href: "/legal/privacy" },
   { labelKey: "legalNotice", href: "/legal/notice" },
-];
+].filter((lien) => destinationServie(lien.href));
 
 const SOCIAL_LINKS_ENABLED: boolean = false;
 
