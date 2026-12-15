@@ -1,25 +1,49 @@
 "use client";
 
 /**
- * Messages — la messagerie du tableau de bord (chantier F, D61 / F-PR2)
- * =====================================================================
+ * Messages — la messagerie du tableau de bord (chantier F D61 / F-PR2, R56.3 D338 ⑤)
+ * =================================================================================
  * Deux colonnes sur grand écran (liste + fil), une seule sur mobile (la liste laisse la place
- * au fil, retour par la flèche). Le placeholder « la messagerie arrive bientôt » est remplacé.
+ * au fil, retour par la flèche).
+ *
+ * ── R56.3 — L'ÉCRAN RÉUNIT DEUX SOURCES, ET C'EST TOUT CE QU'IL AJOUTE ──────
+ * `/messages/conversations` (les fils de deal) et `/messages/direct` (les fils
+ * hors réservation) sont deux requêtes, deux caches, deux cadences identiques.
+ * Ce composant ne fait que les **coudre** : l'ordre, la sélection et la lecture
+ * de l'URL vivent dans un module PUR (`@/lib/messagerie/selection-de-fil`), parce
+ * que c'est la seule forme qu'une fiche peut jouer — *une règle qu'on veut
+ * éprouver sort de l'écran* (A224).
+ *
+ * ── CE QUI A CHANGÉ DANS L'ÉTAT, ET POURQUOI ────────────────────────────────
+ * `selectedId: string | null` est devenu `FilSelectionne | null`. Un identifiant
+ * nu ne dit plus **à quoi** il appartient : il faudrait le chercher dans les deux
+ * listes, et répondre « dans aucune » au moment précis où l'une n'a pas fini de
+ * charger. *Deux significations sous un même nom, jamais* (D185).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import ConversationsList from "@/components/dashboard/messages/ConversationsList";
 import ConversationThread from "@/components/dashboard/messages/ConversationThread";
+import DirectThreadView from "@/components/dashboard/messages/DirectThreadView";
 import { useConversations } from "@/hooks/useMessaging";
+import { useDirectThreads } from "@/hooks/useFilDirect";
 import { useSignalerLaRemise } from "@/hooks/useSignalerLaRemise";
+import {
+  clefDeSelection,
+  fusionnerLesFils,
+  selectionDepuisLUrl,
+  selectionParDefaut,
+  type FilSelectionne,
+} from "@/lib/messagerie/selection-de-fil";
 
 export default function Messages({ copy }: { copy: DashboardCopy }) {
   const t = useTranslations("messaging");
   const searchParams = useSearchParams();
   const { data, isLoading } = useConversations();
+  const { data: directs, isLoading: directsEnCours } = useDirectThreads();
 
   /**
    * D189 — **« MON NAVIGATEUR A VU CES MESSAGES. »** Monté ici et pas dans
@@ -30,30 +54,52 @@ export default function Messages({ copy }: { copy: DashboardCopy }) {
    * d'arrière-plan.*
    *
    * Aucune requête ajoutée : le crochet se greffe sur le sondage existant.
+   *
+   * ⚠️ **Il ne couvre QUE les fils de deal**, et c'est fidèle : le lot d'accusés
+   * (D181) est une route de `/conversations`, et le fil direct n'en a pas — il
+   * n'a ni remise à coordonner, ni accusé de distribution.
    */
   useSignalerLaRemise(data?.items);
-  // D124 — ce que l'on sélectionne est un DEAL, pas une conversation : un fil
-  // peut exister sans ligne en base, donc sans identifiant de conversation.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [selection, setSelection] = useState<FilSelectionne | null>(null);
   // ?focus=phone (bouton « Appeler » d'un écran de deal, A137) : le fil met le numéro en avant.
   const focusPhone = searchParams?.get("focus") === "phone";
 
-  // Ouverture directe depuis un écran de deal : ?conversation=<id>
-  useEffect(() => {
-    const wanted = searchParams?.get("conversation");
-    if (wanted) setSelectedId(wanted);
-  }, [searchParams]);
+  /** L'ordre des deux sources, recalculé quand l'une des deux bouge. */
+  const rangees = useMemo(
+    () => fusionnerLesFils(data?.items, directs?.items),
+    [data?.items, directs?.items],
+  );
 
-  // Sur grand écran, on ouvre le premier fil pour ne pas laisser une colonne vide — sauf si
-  // l'URL a déjà choisi : quand la liste est déjà en cache (badge de l'en-tête), les deux effets
-  // posent `selectedId` dans le même rendu et le dernier gagnait, ouvrant le premier fil à la
-  // place de celui demandé (ANO-WEB-03, recette WEB-E2E-1 étape 11).
+  /**
+   * L'URL d'abord, le premier fil ensuite — **et jamais l'inverse.**
+   *
+   * ANO-WEB-03 (recette WEB-E2E-1 étape 11) : deux effets posaient la sélection
+   * dans le même rendu, et le dernier gagnait, ouvrant le premier fil à la place
+   * de celui demandé. La priorité est désormais **une fonction** que la fiche
+   * joue, plutôt qu'un ordre d'effets qu'il faut relire pour comprendre.
+   */
+  const depuisLUrl = useMemo(
+    () => selectionDepuisLUrl(searchParams ? (clef: string) => searchParams.get(clef) : null),
+    [searchParams],
+  );
+
   useEffect(() => {
-    if (searchParams?.get("conversation")) return;
-    if (!selectedId && data?.items.length && typeof window !== "undefined" && window.innerWidth >= 1024) {
-      setSelectedId(data.items[0].bookingId);
-    }
-  }, [data, selectedId, searchParams]);
+    const grandEcran = typeof window !== "undefined" && window.innerWidth >= 1024;
+    setSelection((courante) => {
+      if (courante) return courante;
+      return selectionParDefaut(depuisLUrl, rangees, grandEcran);
+    });
+  }, [depuisLUrl, rangees]);
+
+  // L'URL change en cours de route (une notification cliquée depuis cet écran) :
+  // elle l'emporte sur ce qui est ouvert. Séparé de l'effet ci-dessus, qui ne
+  // doit JAMAIS écraser un choix fait à la main.
+  useEffect(() => {
+    if (depuisLUrl) setSelection(depuisLUrl);
+  }, [depuisLUrl]);
+
+  const enCours = isLoading || directsEnCours;
 
   return (
     <>
@@ -62,8 +108,8 @@ export default function Messages({ copy }: { copy: DashboardCopy }) {
         {/* minmax(0,1fr) aussi sur mobile : une colonne `auto` prend la largeur min-content du fil (titre du rendez-vous,
             puces) et déborde de l'écran — les bulles alignées à droite deviennent invisibles (recette 05/09). */}
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]">
-          <div className={`min-w-0 border-slate-200 dark:border-slate-800 lg:border-r ${selectedId ? "hidden lg:block" : "block"}`}>
-            {isLoading ? (
+          <div className={`min-w-0 border-slate-200 dark:border-slate-800 lg:border-r ${selection ? "hidden lg:block" : "block"}`}>
+            {enCours ? (
               /* Skeleton fidèle aux rangées de fils (avatar 9 + deux lignes) — plus de texte « Chargement… » */
               <ul className="divide-y divide-slate-100 dark:divide-slate-800" aria-busy="true">
                 {[0, 1, 2, 3, 4].map((i) => (
@@ -77,14 +123,31 @@ export default function Messages({ copy }: { copy: DashboardCopy }) {
                 ))}
               </ul>
             ) : (
-              <ConversationsList items={data?.items ?? []} selectedId={selectedId} onSelectAction={setSelectedId} />
+              <ConversationsList
+                rangees={rangees}
+                deals={data?.items ?? []}
+                directs={directs?.items ?? []}
+                selection={selection}
+                onSelectAction={setSelection}
+              />
             )}
           </div>
-          <div className={`min-w-0 ${selectedId ? "block" : "hidden lg:block"}`}>
-            {selectedId ? (
-              <ConversationThread bookingId={selectedId} focusPhone={focusPhone} onBack={() => setSelectedId(null)} />
-            ) : (
+          <div className={`min-w-0 ${selection ? "block" : "hidden lg:block"}`}>
+            {selection === null ? (
               <p className="p-8 text-center text-corps text-slate-500 dark:text-slate-400">{t("selectOne")}</p>
+            ) : selection.genre === "deal" ? (
+              <ConversationThread
+                key={clefDeSelection(selection)}
+                bookingId={selection.bookingId}
+                focusPhone={focusPhone}
+                onBack={() => setSelection(null)}
+              />
+            ) : (
+              <DirectThreadView
+                key={clefDeSelection(selection)}
+                threadId={selection.threadId}
+                onBack={() => setSelection(null)}
+              />
             )}
           </div>
         </div>

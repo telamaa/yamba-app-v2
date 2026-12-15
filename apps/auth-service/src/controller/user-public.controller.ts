@@ -346,6 +346,22 @@ export const getUserPublic: RequestHandler = async (
     const carrierPage = user.carrierPage;
 
     const dto = {
+      /**
+       * R56.3 — **L'IDENTIFIANT DU MEMBRE, ET CE N'EST PAS UNE OUVERTURE.**
+       *
+       * Le bouton « Discuter avec X » de cette page ouvre un fil direct, et
+       * `POST /messages/direct` prend un `memberId`. Le `publicSlug` est
+       * l'adresse PUBLIQUE, pas l'identité : faire résoudre le slug par le
+       * message-service lui donnerait une seconde façon de nommer un membre —
+       * *deux façons de nommer la même chose divergent* (D185).
+       *
+       * ⚠️ **Et ce champ n'est pas un secret qu'on lâcherait ici** : la fiche
+       * publique d'un trajet sert DÉJÀ `tripper.id` au visiteur anonyme
+       * (`trip.controller.ts`, DTO `PublicTripper`). L'omettre ici était une
+       * incohérence, pas une protection — *une protection qu'une route accorde
+       * et qu'une autre refuse ne protège rien.*
+       */
+      id: user.id,
       publicSlug: user.publicSlug ?? "",
       firstName: user.firstName,
       lastInitial: getLastInitial(user.lastName),

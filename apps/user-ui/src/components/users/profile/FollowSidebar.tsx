@@ -14,12 +14,10 @@ import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import {
   Heart,
-  MessageCircle,
   Users,
   Flag,
   Ban,
   Settings,
-  Sparkles,
 } from "lucide-react";
 import type { PublicUser } from "@/lib/public-user.types";
 import {
@@ -31,7 +29,8 @@ import ReportDialog from "@/components/shared/ReportDialog"; // D68
 import BlockDialog from "@/components/shared/BlockDialog"; // D245
 import AuthGateModal from "@/components/auth/shared/AuthGateModal";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
-import { gesteDeBlocage, relationDeBlocage, signalementProposable } from "@/lib/blocage-de-membre"; // D245
+import { discussionProposable, gesteDeBlocage, relationDeBlocage, signalementProposable } from "@/lib/blocage-de-membre"; // D245, R56.3
+import BoutonDeDiscussion from "@/components/messagerie/BoutonDeDiscussion"; // R56.3
 import { unblockMember } from "@/services/blocks.api"; // D245
 
 type Props = {
@@ -93,6 +92,10 @@ export default function FollowSidebar({ user }: Props) {
     bloqueParMoi: user.blockedByMe ?? null,
   });
   const gesteBlocage = gesteDeBlocage({ connecte: isLoggedIn, relation });
+  // BLO-07 étendu (R56.3) : le geste de DISCUSSION disparaît quand J'AI bloqué,
+  // exactement comme celui de réservation. Il reste quand on m'a bloqué —
+  // l'interface ne le sait pas, et le serveur refusera neutrement.
+  const peutDiscuter = discussionProposable(relation);
   const peutSignaler = signalementProposable({ connecte: isLoggedIn, relation });
 
   /**
@@ -159,21 +162,22 @@ export default function FollowSidebar({ user }: Props) {
               {isFollowed ? t("following") : t("follow")}
             </button>
 
-            {/* Chat button — désactivé avec badge "Bientôt" */}
-            <div className="relative">
-              <button
-                type="button"
-                disabled
-                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
-              >
-                <MessageCircle size={13} />
-                {t("chatWith", { firstName: user.firstName })}
-              </button>
-              <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-puce font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                <Sparkles size={8} />
-                {t("comingSoon")}
-              </span>
-            </div>
+            {/**
+              * **R56.3 — LE JUMEAU QUE R56.1 N'AVAIT PAS COMPTÉ.** Ce bouton
+              * portait `disabled` EN DUR, sans condition, avec un badge
+              * « Bientôt » : *exactement* le défaut que R56.1 a dénoncé et
+              * corrigé sur la fiche d'un trajet, intact ici pendant tout ce
+              * temps. *« Grep ton jumeau » contient un singulier tacite* — il ne
+              * fallait pas chercher LE jumeau, il fallait COMPTER les copies
+              * (A224 lot 4, troisième occurrence de `getInitials`).
+              *
+              * Les quatre états viennent du composant partagé, qui sert aussi la
+              * fiche d'un trajet : *deux boutons qui promettent la même chose
+              * divergent* (D110).
+              */}
+            {peutDiscuter && (
+              <BoutonDeDiscussion membreId={user.id} prenom={user.firstName} variante="bloc" />
+            )}
 
             {isFollowed && (
               <NotifyToggle

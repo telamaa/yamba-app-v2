@@ -228,7 +228,6 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   // elle ne se tolère pas* — c'est ce recensement qui dit OÙ est la dette.
   "components/trips/detail/ItineraryCard.tsx": 3,
   "components/trips/detail/TripDetailView.tsx": 3,
-  "components/users/profile/FollowSidebar.tsx": 1,
   "components/users/profile/ShipperBlock.tsx": 2,
   "components/users/profile/TripperBlock.tsx": 2,
   "components/users/profile/UserHero.tsx": 3,
@@ -238,11 +237,20 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
  * Les deux totaux, **avec leur date** — *un chiffre porte sa date, ou il ment* (D225).
  *
  * **73 au 12/12/2026, 72 au 15/12** : R56.1 a retiré le badge « Bientôt disponible »
- * du bouton de discussion. *La dette ne peut que décroître, et chaque baisse est
- * datée* — sinon on ne sait plus si elle a baissé ou si quelqu'un a relâché la garde.
+ * du bouton de discussion de la fiche d'un trajet. **71 au 15/12 au soir** : R56.3 a
+ * retiré le badge « Bientôt » du **JUMEAU** de ce bouton, sur la colonne du profil
+ * public — celui que R56.1 n'avait pas compté. *La dette ne peut que décroître, et
+ * chaque baisse est datée* — sinon on ne sait plus si elle a baissé ou si quelqu'un a
+ * relâché la garde.
+ *
+ * ⚠️ **Et `FollowSidebar.tsx` est SORTI de la carte dans le même geste** : le fichier
+ * n'a plus un seul petit texte, et *une carte qui survit à son objet promet une dette
+ * qui n'existe plus* — la fiche « aucun fichier de la carte n'est déjà réglé » l'a
+ * exigé avant que j'y pense.
  */
-const TOTAL_AU_12_12 = 72;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 43;
+const TOTAL_AU_12_12 = 71;
+/** 43 au 12/12 ; **42 au 15/12 au soir**, `FollowSidebar.tsx` étant sorti de la carte (R56.3). */
+const NOMBRE_DE_FICHIERS_AU_12_12 = 42;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   /**

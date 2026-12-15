@@ -451,10 +451,15 @@ test.describe("WEB-RCH — recherche, filtres, tri, état vide (chapitre 5.9)", 
     expect(await page.locator('[title="Accepté"]').count(), "six familles acceptées").toBe(6);
     // « Vol direct » n'apparaît que si le trajet porte `flightType` ; le CO₂ évité que si le trajet
     // porte des coordonnées : le seed n'a ni l'un ni l'autre (constats, pas des anomalies).
-    test.info().annotations.push({ type: "constat", description: `« Vol direct » ${/vol direct/i.test(texte) ? "présent" : "absent (flightType non posé par le seed)"} ; CO₂ ${/CO₂/.test(texte) ? "présent" : "absent (pas de coordonnées dans le seed)"} ; « Discuter avec Thomas · Bientôt disponible » ${/Discuter avec Thomas/.test(texte) ? "présent" : "absent"}` });
+    test.info().annotations.push({ type: "constat", description: `« Vol direct » ${/vol direct/i.test(texte) ? "présent" : "absent (flightType non posé par le seed)"} ; CO₂ ${/CO₂/.test(texte) ? "présent" : "absent (pas de coordonnées dans le seed)"} ; « Discuter avec Thomas » ${/Discuter avec Thomas/.test(texte) ? "présent" : "absent"}` });
     await expect(page.getByRole("button", { name: /^Réserver/ }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Signaler cette annonce" }).or(page.getByRole("link", { name: "Signaler cette annonce" })).first()).toBeVisible();
     expect(texte, "le vestige « Réservation bientôt disponible »").not.toContain("Réservation bientôt disponible");
+    // R56.3 — le bouton de discussion n'annonce plus rien : il OUVRE. L'annotation
+    // ci-dessus disait encore « · Bientôt disponible », deux lots après la
+    // correction. *Le harnais n'est pas un contrôle de CI : une dérive y reste
+    // invisible jusqu'à la prochaine passe à la main.*
+    expect(texte, "le vestige « Bientôt disponible » sur la discussion").not.toContain("Bientôt disponible");
     expect(texte).not.toContain("Le système de réservation sera lancé très prochainement.");
 
     // Avec un poids mémorisé (3 kg) : l'estimation et le CO₂ suivent le colis.
