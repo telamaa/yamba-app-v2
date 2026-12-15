@@ -6,29 +6,33 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (74)** — **fusionné jusqu'à #746** (`d9b72990`, D248 → **D338**).
-⚠️ **TROIS PR SONT OUVERTES ET VERTES, ELLES ATTENDENT UNE FUSION** (voir le tableau ci-dessous).
-Les branches fusionnées sont supprimées après croisement des quatre signaux ; `git branch -d` les
-**refuse** toutes — *une branche squashée n'est jamais ancêtre de `dev`*.
+**Dernière mise à jour : 15/12/2026 (75)** — **TOUT EST FUSIONNÉ jusqu'à #751** (`0d142066`,
+D248 → **D338**). **Le dépôt n'a que `dev` et `main`**, toutes les branches supprimées après croisement
+des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche squashée n'est jamais ancêtre
+de `dev`*. **Zéro « PR à venir » périmé** dans la doc technique **et** dans le backlog.
 
-> ## ▶︎ REPRENDRE ICI — CE QUI EST EN VOL, DANS L'ORDRE
+> ## ▶︎ REPRENDRE ICI — IL N'Y A RIEN EN VOL
 >
-> | PR | lot | état | ce qu'il faut faire |
-> |---|---|---|---|
-> | **#747** | **R53.1** — la carte sur deux rangées | **verte**, rebasée sur `dev` | fusionner |
-> | **#748** | **R56.1** — le bouton de discussion | **verte** | ⚠️ **re-fusionner `dev` d'abord** (conflits d'ajout) puis fusionner |
-> | **#749** | **R57.1** — les mentions légales | **verte** | idem |
+> Les dix lots de la soirée (#742 → #751) sont sur `dev`. **Le prochain geste est un choix, pas une
+> dette** :
 >
-> ⚠️ **LE TRAIN DE FUSIONS EST LA DIFFICULTÉ MÉCANIQUE DE CETTE SESSION, ET ELLE EST PRÉVISIBLE.**
-> Les lots ajoutent tous une section **à la fin** des trois documents cumulatifs : **chaque fusion
-> conflite donc avec la suivante.** La résolution est toujours la même — *ce sont des documents à AJOUT
-> SEUL, on garde LES DEUX côtés* — et un script la fait :
-> `/private/tmp/.../scratchpad/resoudre2.py` (à réécrire si le bac à sable a été vidé : une regex sur
-> `<<<<<<< … ======= … >>>>>>>` qui concatène les deux groupes, puis le datage des en-têtes).
+> | | le lot suivant | pourquoi lui |
+> |---|---|---|
+> | **①** | **le code de D338** — le fil direct | la décision est gravée, les cinq étapes sont balisées plus bas, et c'est la seule demande de la soirée **non livrée** |
+> | **②** | **le `<script>` de `layout.tsx`** | le **neuvième retour**, non traité : avertissement React 19 sur le script anti-flash du thème. *Pas un plantage, mais le seul retour resté sans lot* |
+> | **③** | **la recette** | **dix lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
-> **Et après chaque fusion, dater l'en-tête du lot précédent** dans `YAMBA-DOC-TECHNIQUE.md` : la garde
-> de R49.2 tolère **un seul** « PR à venir ». *Elle a mordu son auteur deux fois aujourd'hui, et deux
-> fois elle avait raison.*
+> ### ⚠️ LA LEÇON MÉCANIQUE DE LA SOIRÉE, À RELIRE AVANT D'EN EMPILER DEUX
+>
+> **Dix lots ouverts en parallèle ont produit un train de fusions**, parce qu'ils ajoutent tous une
+> section **à la fin** des trois documents cumulatifs : **chaque fusion conflitait avec la suivante**, et
+> il a fallu six passes de résolution. La résolution est toujours la même — *documents à AJOUT SEUL, on
+> garde LES DEUX côtés* — mais *le vrai remède est de ne pas empiler : un lot fusionné avant le suivant
+> ne conflite avec personne.*
+>
+> **Et après chaque fusion, dater l'en-tête du lot** dans `YAMBA-DOC-TECHNIQUE.md` : la garde de R49.2
+> tolère **un seul** « PR à venir ». *Elle a mordu son auteur deux fois dans la soirée, et deux fois
+> elle avait raison.*
 
 > ### ▶︎ LES NEUF RETOURS DE LA RECETTE DU 15/12 AU SOIR — HUIT TRAITÉS
 >
@@ -39,9 +43,9 @@ Les branches fusionnées sont supprimées après croisement des quatre signaux ;
 > | « je ne vois pas mon RIB » | `bankAccountLast4` **déclaré, lu trois fois, écrit NULLE PART** ; la donnée était déjà dans la réponse Stripe en main | **#744** ✅ |
 > | « le retour refait tout le parcours » | le cadre des **sept** étapes n'avait qu'un retour ; **R25.4 avait déjà tout résolu** pour la publication | **#745** ✅ |
 > | « les pages CGU n'existent pas » | **elles existent** — mais **cinq liens de l'accueil sur douze étaient morts**, dont les **mentions légales** | **#746** ✅ |
-> | la carte sur deux lignes | ce n'est pas une mise en page à nous : **`CardField` → `CardForm`**, et ce changement **ouvrait une porte PCI** | **#747** 🟡 |
-> | « Bientôt disponible » sur le chat | bouton **`disabled` en dur**, sans condition — la messagerie existe depuis D61 | **#748** 🟡 |
-> | « fais une première version des mentions légales » | **neuf données de société manquent**, nommées ; le lien se **rallume tout seul** quand elles arrivent | **#749** 🟡 |
+> | la carte sur deux lignes | ce n'est pas une mise en page à nous : **`CardField` → `CardForm`**, et ce changement **ouvrait une porte PCI** | **#747** ✅ |
+> | « Bientôt disponible » sur le chat | bouton **`disabled` en dur**, sans condition — la messagerie existe depuis D61 | **#748** ✅ |
+> | « fais une première version des mentions légales » | **neuf données de société manquent**, nommées ; le lien se **rallume tout seul** quand elles arrivent | **#749** ✅ |
 > | `<script>` dans `layout.tsx` | ⬜ **NON TRAITÉ** — avertissement React 19 sur le script anti-flash du thème, pas un plantage | — |
 
 > ### ⛔️ CE QUI ATTEND UNE DÉCISION OU UNE DONNÉE DU PROPRIÉTAIRE

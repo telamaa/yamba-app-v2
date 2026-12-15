@@ -5542,7 +5542,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone n'a pas ce bouton sur la fiche publique)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **17** (`fil-avec-un-membre.spec.ts`) · user-ui **1 733 → 1 738 / 107** | ⛔ **le fil HORS RÉSERVATION** : schéma (`@@unique` composite), unicité par paire, **règle d'abus**, notification — **décision d'architecture à graver avant le code** |
+| ➖ *(le téléphone n'a pas ce bouton sur la fiche publique)* | ➖ | ✅ **VU** | ➖ | **#748 FUSIONNÉE** (`0d142066`) | **17** (`fil-avec-un-membre.spec.ts`) · user-ui **1 733 → 1 738 / 107** | ⛔ **le fil HORS RÉSERVATION** : schéma (`@@unique` composite), unicité par paire, **règle d'abus**, notification — **décision d'architecture à graver avant le code** |
 
 > **✅ VÉRIFIÉ À L'ÉCRAN**, sur la fiche publique d'un trajet : « **Discuter avec Marc** » s'affiche,
 > « Bientôt disponible » **a disparu**, et la vraie condition est écrite — *« La discussion s'ouvre dès
@@ -5600,7 +5600,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | *(PR à venir)* | **9** (`formulaire-de-carte.spec.ts`, 3 contre-essais) · mobile **4 655 → 4 664 / 197** | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, c'est Stripe qui choisit la couleur du texte |
+| 🔵 | 🔵 | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | **#747 FUSIONNÉE** (`6224c828`) | **9** (`formulaire-de-carte.spec.ts`, 3 contre-essais) · mobile **4 655 → 4 664 / 197** | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, c'est Stripe qui choisit la couleur du texte |
 
 > ### ⚠️ ET LA VRAIE TROUVAILLE DU LOT : UNE PORTE PCI OUVERTE PAR LE CHANGEMENT
 >
@@ -5669,7 +5669,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone a son propre calendrier)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **7** (`parametres-fournis.spec.ts`) · user-ui **1 721 → 1 728 / 107** | ➖ **rien** |
+| ➖ *(le téléphone a son propre calendrier)* | ➖ | ✅ **VU** | ➖ | **#743 FUSIONNÉE** (`97f4c65c`) | **7** (`parametres-fournis.spec.ts`) · user-ui **1 721 → 1 728 / 107** | ➖ **rien** |
 
 > **✅ VÉRIFIÉ À L'ÉCRAN** : `/fr/search` et `/en/search` se rendent, **zéro erreur de formatage** dans la
 > console des deux langues. Les trois erreurs restantes sont des `401` sur `/me`, normales pour un
@@ -5730,7 +5730,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🟡 | 🟡 | ➖ *(le site a sa propre structure d'écran)* | ➖ | *(PR à venir)* | `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196** | ⚠️ **l'écran reste à OUVRIR** : un écran qui plante ne se prouve pas par une batterie |
+| 🟡 | 🟡 | ➖ *(le site a sa propre structure d'écran)* | ➖ | **#742 FUSIONNÉE** (`08ed40e7`) | `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196** | ⚠️ **l'écran reste à OUVRIR** : un écran qui plante ne se prouve pas par une batterie |
 
 > **✅ VÉRIFIÉ DANS LE BUNDLE SERVI** (commentaires dépouillés) : `var placeALOuverture = (0,
 > _react.useRef)(null);` à l'offset **876**, soit **AVANT** le `if (failed) {` de l'offset **5040**. Les
@@ -5806,7 +5806,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone l'ouvrira plus tard)* | ➖ | 🟡 | ➖ | *(PR à venir)* | **11** (`mentions-legales.spec.ts`) | ⛔ **les NEUF données de la société** — seul geste qui reste, et il rallume le lien tout seul |
+| ➖ *(le téléphone l'ouvrira plus tard)* | ➖ | 🟡 | ➖ | **#749 FUSIONNÉE** (`657909a3`) | **11** (`mentions-legales.spec.ts`) | ⛔ **les NEUF données de la société** — seul geste qui reste, et il rallume le lien tout seul |
 
 ## R55 — Cinq liens morts sur douze, dont les mentions légales (15/12/2026, vu à l'écran)
 
@@ -5866,7 +5866,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ⛔ **quatre contenus manquent** : « À propos », le blog, « Comment ça marche » (page ou ancre), et **les données société des mentions légales** · ⛔ R41.6 pour la charte / CGV / contrat |
+| ➖ | ➖ | ✅ **VU** | ➖ | **#746 FUSIONNÉE** (`d9b72990`) | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ⛔ **quatre contenus manquent** : « À propos », le blog, « Comment ça marche » (page ou ancre), et **les données société des mentions légales** · ⛔ R41.6 pour la charte / CGV / contrat |
 
 > **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
 > douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
@@ -5912,7 +5912,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | **#745 FUSIONNÉE** (`bbce5ec0`) | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : ouvrir une réservation, avancer de **deux ou trois étapes**, puis
 > toucher la **croix en haut à droite**. Elle doit **demander confirmation** (« Ta réservation ne sera
@@ -5976,7 +5976,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🟡 | 🟡 | 🟡 | ✅ | *(PR à venir)* | **26** (`rib-de-stripe.spec.ts`) · auth **976 → 1 002 / 89** | ✅ `last4` projeté depuis la réponse déjà en main · ✅ `bankAccountChangedAt` dérivé · ⛔ **le RIB MODIFIABLE** = Express → Custom, charge réglementaire, **arbitrage du propriétaire** · ⚠️ les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET` |
+| 🟡 | 🟡 | 🟡 | ✅ | **#744 FUSIONNÉE** (`8630c46c`) | **26** (`rib-de-stripe.spec.ts`) · auth **976 → 1 002 / 89** | ✅ `last4` projeté depuis la réponse déjà en main · ✅ `bankAccountChangedAt` dérivé · ⛔ **le RIB MODIFIABLE** = Express → Custom, charge réglementaire, **arbitrage du propriétaire** · ⚠️ les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET` |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **Réglages → Compte de versement**, avec un compte Stripe **actif
 > portant un RIB**. Le bloc « Ton compte bancaire » doit nommer les **quatre derniers chiffres**. Même
