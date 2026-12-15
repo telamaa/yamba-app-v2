@@ -21887,3 +21887,34 @@ une décision qui n'appartient pas à un lot d'affichage.
 | 2 | RIB changé récemment | la phrase de vérification, qui **explique l'attente** |
 | 3 | aucun compte bancaire | « Ajoute un compte bancaire pour recevoir tes versements » |
 | 4 | serveur plus ancien | **aucun bloc**, et rien d'inventé |
+
+# R43.4 ③ — Une page qui respire quand elle peut
+
+## Le besoin
+
+Sur l'écran où le Voyageur saisit le code de livraison, *« les éléments sont trop coincés »* et *« il
+reste un tiers d'écran vide »*. Les deux à la fois, et c'est le même défaut : la page était dessinée
+pour le plus petit téléphone, et elle gardait ce dessin sur tous les autres.
+
+## Les règles
+
+**RG-R43.4-10 — La page rend l'espace dont elle dispose.** Plus l'appareil est grand, plus les blocs
+respirent.
+
+**RG-R43.4-11 — Elle ne respire jamais au prix du défilement.** Sur un petit écran, ou dans l'état le
+plus chargé, l'espacement reste celui d'aujourd'hui : l'écran de la remise tient **sans défiler**.
+
+**RG-R43.4-12 — Elle ne s'étire pas jusqu'à remplir l'écran.** L'espace rendu est plafonné ; le vide
+qui reste en bas est la fin de la page, pas un oubli.
+
+**RG-R43.4-13 — Rien n'est replié.** Aucun bloc ne se cache derrière un bouton « voir plus » : on ne
+valide pas un acte irréversible sur ce qu'on ne voit pas.
+
+## Essais d'acceptation
+
+| # | situation | ce que le Voyageur voit |
+|---|---|---|
+| 1 | iPhone récent, écran libre | les blocs nettement espacés |
+| 2 | iPhone récent, compte verrouillé après trois essais | les blocs espacés **aussi** |
+| 3 | iPhone SE, état le plus chargé | l'espacement d'aujourd'hui, et **rien ne défile** |
+| 4 | n'importe quel appareil | **aucun** bloc replié, tout est visible avant de valider |

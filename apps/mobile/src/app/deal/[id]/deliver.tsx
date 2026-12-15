@@ -70,6 +70,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type ScrollViewInstance,
@@ -106,7 +107,9 @@ import {
 } from '@/lib/api/my-deals.api';
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
 import { jalonsConfirmes, type Jalon } from '@/lib/jalons';
+import { hauteurDeLEtatCourant } from '@/lib/hauteur-de-la-remise'; // R43.4 ③ / D334
 import { cransPoses, parcoursAffiche } from '@/lib/parcours-de-la-remise';
+import { respirationDeLaRemise } from '@/lib/respiration-de-la-remise'; // R43.4 ③ / D334
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
   PHOTOS_REMISE_MAX,
@@ -140,6 +143,8 @@ function RemiseContent() {
   const theme = useTheme();
   const topInset = useTopInset();
   const insets = useSafeAreaInsets();
+  /** R43.4 ③ / D334 — la hauteur RÉELLE de l'appareil, pas un palier supposé. */
+  const fenetre = useWindowDimensions();
 
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' });
   const [code, setCode] = useState('');
@@ -420,6 +425,30 @@ function RemiseContent() {
   const crans = parcoursAffiche(confirmes);
   const poses = cransPoses(confirmes);
 
+  /**
+   * **R43.4 ③ / D334 — LA PAGE REND LA PLACE QU'ELLE A.**
+   *
+   * L'écart entre les blocs valait **4 pt** sur tous les appareils, pendant que
+   * 150 à 300 pt restaient vides sous le contenu sur un iPhone récent. *Le même
+   * écran était trop serré en haut et trop vide en bas parce qu'il était
+   * dimensionné pour un seul budget — celui du pire appareil* (D107 transposé).
+   *
+   * La forme passée au budget est celle de l'écran **en ce moment** : c'est la
+   * leçon de D334 (1A), où un chiffre juste avait été calculé sur une forme
+   * périmée. Et `respirationDeLaRemise` rend **zéro** dès que la marge manque —
+   * un iPhone SE verrouillé reste donc exactement comme aujourd'hui.
+   */
+  const hauteurUtile = fenetre.height - insets.top - insets.bottom;
+  const respiration = respirationDeLaRemise(
+    hauteurUtile,
+    hauteurDeLEtatCourant({
+      photoPosee: photos.length > 0,
+      verrouille,
+      appelPossible: telephone !== null,
+      essaisMontres: essaisAMontrer !== null,
+    })
+  );
+
   return (
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.colonne} edges={['left', 'right']}>
@@ -430,7 +459,7 @@ function RemiseContent() {
 
           <ScrollView
             ref={defilement}
-            contentContainerStyle={styles.page}
+            contentContainerStyle={[styles.page, { rowGap: Spacing.one + respiration }]}
             keyboardShouldPersistTaps="handled">
             {/* ── ① LE PARCOURS, VU SANS ÊTRE OFFERT (D258) ─────────────────
                 D242 avait retiré le résumé du voyage : 72 pt pour une section

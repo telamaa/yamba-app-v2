@@ -5426,7 +5426,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** · ③ *(PR à venir)* | **41** + **23** (`respiration-de-la-remise.spec.ts`) | ✅ **③ LIVRÉ** — et ce n'était **pas** un débordement : les quatre états tenaient déjà (voir l'encadré ⛔️ plus haut). La page **rend** désormais la place dont elle dispose, bornée des deux côtés (D334) · reste : la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · le jumeau **`pickup.tsx`**, même grammaire et même écart de 4 pt · **nommé non décidé** : l'étape **bancaire** du versement |
 
 > **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
 > qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat

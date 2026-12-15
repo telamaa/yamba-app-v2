@@ -53520,3 +53520,91 @@ fiches au-delà des 28 viennent de balayages qui **énumèrent** les fichiers de
 **976** et deal-service **1 037**, **inchangés en nombre** · **deux contre-essais joués** (la liste
 fermée retirée → rouge ; la banque conditionnée à `actif` → rouge) · typecheck **11/11** · i18n
 **miroir parfait** · les cinq `openapi.json` régénérés (**+14 / −2** chacun).
+
+# R43.4 ③ / D334 — La page de remise rend la place qu'elle a (PR à venir)
+
+**Demande** : *« Les éléments sont trop coincés dans cette page […] faire respirer tous les
+éléments »*, et *« il reste un tiers d'écran vide »*.
+
+## ⛔️ D'abord : ma mesure était fausse, et elle a voyagé jusqu'au handoff
+
+J'ai écrit **trois fois** — backlog, handoff, rapports à l'utilisateur — que *« deux états sur quatre
+débordent déjà (644, 668) »*. **Faux.**
+
+| forme passée au modèle | les quatre états | verdict |
+|---|---|---|
+| `resumeDuVoyage: true` — **l'écran d'AVANT D258** | 520 · 618 · **644** · **668** | deux débordent |
+| `resumeDuVoyage: false` — **l'écran d'aujourd'hui** | 448 · 546 · 572 · **596** | **les quatre tiennent** |
+
+La fiche du module appelle elle-même cette forme `HIER`. Et **`deliver.tsx` l'écrivait à sa ligne
+444** : *« le plus lourd des quatre états mesure 596 pt pour un plafond de 627, contre 668 avant ce
+lot »*.
+
+> **Un modèle rend la hauteur de la FORME qu'on lui donne** : lui passer une forme périmée produit un
+> chiffre juste pour un écran qui n'existe plus. Le code disait vrai pendant que la gouvernance disait
+> faux — *on relit le fichier avant de citer un chiffre sur lui.*
+
+## Donc le lot change de nature
+
+Il n'y a **rien à retirer**. Il y a **de la place à rendre** :
+
+| ce qui est mesuré | |
+|---|---|
+| l'écart entre les blocs | **4 pt** (`gap: Spacing.one`), sur **tous** les appareils |
+| ce qui reste vide sous le contenu, sur un iPhone récent | **150 à 300 pt** |
+
+*Le même écran était trop serré en haut et trop vide en bas parce qu'il était dimensionné pour un
+seul budget — celui du pire appareil* (D107, transposé de la hauteur d'en-tête à la mise en page).
+
+## La respiration, bornée des deux côtés
+
+```ts
+export function respirationDeLaRemise(hauteurUtile, hauteurDuModele, interstices = 4): number {
+  const marge = utile - modele - RESERVE_DU_MODELE;   // 48
+  if (marge <= 0) return 0;
+  return Math.min(RESPIRATION_MAXIMALE, Math.floor(marge / parts));   // 16
+}
+```
+
+· **Zéro quand la marge manque** : un iPhone SE verrouillé (596 pour 627) reste **exactement** comme
+aujourd'hui.
+· **Plafonnée à 16** : *une page ne s'étire pas jusqu'à remplir n'importe quelle hauteur — des blocs
+qui flottent loin les uns des autres ne forment plus un formulaire.* Le vide restant est la **fin**
+de la page, pas un défaut. (`justifyContent: 'space-between'` aurait tout consommé en une ligne de
+style, sans borne.)
+· **La réserve n'est jamais consommée** : le budget est une **borne inférieure** — son propre en-tête
+le dit (*« ça déborde » est sûr, « ça tient » est probable*). **Distribuer toute la marge d'une borne
+inférieure, c'est transformer un modèle prudent en promesse imprudente.**
+
+## Aucun accordéon, encore
+
+D219 en a posé un, **D223 l'a retiré le lendemain** sur objection de recette, D242 a refusé de le
+remettre : *un acte irréversible ne valide pas ce qu'on ne voit pas.* **Ajouter de l'espace n'y touche
+pas** — c'est précisément pourquoi cette voie est la bonne, et une fiche interdit tout repli.
+
+## Deux fiches existantes ont forcé un meilleur dessin
+
+**①** Trois fiches interdisent le mot `resumeDuVoyage` dans `deliver.tsx` depuis D242. Mon premier
+jet passait `resumeDuVoyage: false` au budget : **rouge**. Le remède n'est pas d'assouplir la fiche
+mais d'ajouter `hauteurDeLEtatCourant(etat)`, qui prend exactement le type que `ETATS_A_TENIR`
+emploie — *un champ qu'on garde pour mesurer l'avant ne doit pas obliger l'après à le citer.*
+
+**②** `un-refus-qui-se-repare.spec.ts` tranchait sur `indexOf('telephone !== null')`. Le calcul de la
+respiration en a introduit une occurrence **plus haut** (`appelPossible: telephone !== null`), et la
+tranche partait 150 lignes trop tôt. L'ancre vise désormais la forme **JSX** de la condition, qui ne
+peut pas apparaître dans un objet.
+
+> *Une ancre doit être **unique**, pas seulement présente.* La fiche portait déjà la leçon voisine
+> (« une fiche qui tranche trop tard lit la fin d'autre chose ») — il lui manquait l'autre sens.
+
+## Chiffres
+
+`respiration-de-la-remise.spec.ts` (**23**, nouveau) · mobile **4 615 → 4 638 / 196 suites** · tous
+les autres projets **intouchés** · **deux contre-essais joués** (plafond retiré → rouge ; respiration
+non branchée → rouge) · typecheck OK.
+
+## Dette NOMMÉE
+
+Le jumeau **`pickup.tsx`** porte la même grammaire et le même écart de 4 pt. À aligner dans un second
+temps — *une amélioration qui n'existe que d'un côté est une divergence* (la leçon de R43.2 ②, deux
+lots plus tôt).
