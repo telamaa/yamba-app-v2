@@ -5149,7 +5149,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **a** | 🔵 **a** | ➖ *(le site n'a pas d'écran « compte de versement »)* | ✅ la route sert `banque` | *(PR à venir)* | **28** (`compte-bancaire-servi.spec.ts`) | **b** : le geste « tableau de bord » existe déjà et c'est le maximum qu'Express autorise · **le RIB éditable dans Yamba reste un ARBITRAGE DE RÉGIME** (Express → Custom), renvoyé à **R41.12** · dette : `StripeStatusResponse` décrit moins que ce que la route sert |
+| 🔵 **a** | 🔵 **a** | ➖ *(le site n'a pas d'écran « compte de versement »)* | ✅ la route sert `banque` | **#722 FUSIONNÉE** (`fa04c01c`) | **28** (`compte-bancaire-servi.spec.ts`) | **b** : le geste « tableau de bord » existe déjà et c'est le maximum qu'Express autorise · **le RIB éditable dans Yamba reste un ARBITRAGE DE RÉGIME** (Express → Custom), renvoyé à **R41.12** · dette : `StripeStatusResponse` décrit moins que ce que la route sert |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : Réglages → **Compte de versement**, avec un compte Connect actif → le
 > bloc **« Ton compte bancaire »** porte l'état **et** les quatre derniers chiffres · RIB changé
@@ -5202,7 +5202,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 ① + ② | 🔵 ① + ② | 🔵 ① + ② | ➖ **rien au contrat** | ① **#716** · ② *(PR à venir)* | ① 33 (`bilan.spec.ts`) · ② voir la PR | ➖ **rien** · dettes héritées de D328 : le **récapitulatif annuel** et l'**export CSV** de la période, nommés et non décidés |
+| 🔵 ① + ② | 🔵 ① + ② | 🔵 ① + ② | ➖ **rien au contrat** | ① **#716** · ② **#721** (`d4fdab82`) | ① 33 (`bilan.spec.ts`) · ② voir la PR | ➖ **rien** · dettes héritées de D328 : le **récapitulatif annuel** et l'**export CSV** de la période, nommés et non décidés |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : Bilan (téléphone) ou Tableau de bord → Finances (site), avec des
 > versements sur **deux mois différents**. Le rôle garde le contrôle segmenté ; la période est
@@ -5257,7 +5257,7 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | *(PR à venir)* | **24** (`flottant-du-fil.spec.ts`) | ➖ **rien côté natif** · à trancher : le site · le **deuxième usage** (écran Expéditeur), où se vérifiera « pas un neuvième motif » |
+| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | **#719 FUSIONNÉE** (`a44e2fa8`) | **24** (`flottant-du-fil.spec.ts`) | ➖ **rien côté natif** · à trancher : le site · le **deuxième usage** (écran Expéditeur), où se vérifiera « pas un neuvième motif » |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : un deal **accepté** → le bouton chat flotte **en bas à droite** et
 > reste visible en défilant · un deal **en attente** → **aucun** bouton (D117 : un fil naît à
@@ -5426,7 +5426,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** · ③ *(PR à venir)* | **41** + **23** (`respiration-de-la-remise.spec.ts`) | ✅ **③ LIVRÉ** — et ce n'était **pas** un débordement : les quatre états tenaient déjà (voir l'encadré ⛔️ plus haut). La page **rend** désormais la place dont elle dispose, bornée des deux côtés (D334) · reste : la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · le jumeau **`pickup.tsx`**, même grammaire et même écart de 4 pt · **nommé non décidé** : l'étape **bancaire** du versement |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** · ③ **#723** (`29ee1095`) | **41** + **23** (`respiration-de-la-remise.spec.ts`) | ✅ **③ LIVRÉ** — et ce n'était **pas** un débordement : les quatre états tenaient déjà (voir l'encadré ⛔️ plus haut). La page **rend** désormais la place dont elle dispose, bornée des deux côtés (D334) · reste : la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · le jumeau **`pickup.tsx`**, même grammaire et même écart de 4 pt · **nommé non décidé** : l'étape **bancaire** du versement |
 
 > **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
 > qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat
@@ -5482,7 +5482,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il la même carte ?)* | ➖ | *(PR à venir)* | **+5** (`page-de-parametres.spec.ts` ⑨, deux contre-essais joués) | ➖ **rien** · à trancher : le site · **la vraie question de fond** : cinq crans suffisent-ils, quand une carte d'identité a besoin d'un entre-deux ? |
+| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il la même carte ?)* | ➖ | **#720 FUSIONNÉE** (`24e6bd6a`) | **+5** (`page-de-parametres.spec.ts` ⑨, deux contre-essais joués) | ➖ **rien** · à trancher : le site · **la vraie question de fond** : cinq crans suffisent-ils, quand une carte d'identité a besoin d'un entre-deux ? |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : Réglages → la carte du compte, en haut. Le nom est nettement plus
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
@@ -5556,7 +5556,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | **10** (`ebauches-de-page.spec.ts`) · user-ui **1 711 → 1 721 / 106** | ✅ `/share` **redirigée et VUE à l'écran** · ⛔ **`/help` attend un arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant |
+| ➖ | ➖ | 🟡 | ➖ | **#740 FUSIONNÉE** (`e9976f7e`) | **10** (`ebauches-de-page.spec.ts`) · user-ui **1 711 → 1 721 / 106** | ✅ `/share` **redirigée et VUE à l'écran** · ⛔ **`/help` attend un arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant |
 
 > **✅ VU À L'ÉCRAN** : `/fr/share` et `/en/share` **redirigent vers l'assistant réel** (« Créer un
 > trajet · Tes kilos libres rapportent »). ⛔ **`/fr/help` affiche toujours son bouchon** — et c'est la
@@ -5644,7 +5644,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
+| ➖ | ➖ | 🔵 | ➖ | **#736 FUSIONNÉE** (`374c0b7b`) | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
 
 > ### ✅ HUIT DES ONZE SONT VUS À L'ÉCRAN (15/12/2026, Chrome, les deux langues)
 >
@@ -5722,7 +5722,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **18** (`etiquettes-du-calendrier.spec.ts`) · user-ui **1 693 → 1 711 / 105** | ➖ **rien** · ⚠️ dette nommée : `Calendar.tsx`, code mort, **dispensée mais la dispense est vérifiée** · l'essai « , sélectionné » reste à jouer à l'écran |
+| ➖ | ➖ | ✅ **VU** | ➖ | **#739 FUSIONNÉE** (`c22e2bc6`) | **18** (`etiquettes-du-calendrier.spec.ts`) · user-ui **1 693 → 1 711 / 105** | ➖ **rien** · ⚠️ dette nommée : `Calendar.tsx`, code mort, **dispensée mais la dispense est vérifiée** · l'essai « , sélectionné » reste à jouer à l'écran |
 
 > **✅ VÉRIFIÉ À L'ÉCRAN, DANS UN VRAI CHROME, LES DEUX LANGUES** — et c'est le **premier point de la
 > journée qui n'est pas 🔵**.
@@ -5866,7 +5866,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | **14** (`sections-datees.spec.ts`, 10 → 14) · user-ui **1 689 → 1 693 / 104** | ➖ **R49 est CLOS** : zéro « PR à venir » dans le document, et la garde voit désormais le marqueur où qu'il soit |
+| ➖ | ➖ | ➖ | ➖ | **#738 FUSIONNÉE** (`ca66f717`) | **14** (`sections-datees.spec.ts`, 10 → 14) · user-ui **1 689 → 1 693 / 104** | ➖ **R49 est CLOS** : zéro « PR à venir » dans le document, et la garde voit désormais le marqueur où qu'il soit |
 
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 
@@ -6031,7 +6031,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **4 fiches retournées**, 2 réécrites sur la RÈGLE, 11 supprimées avec leur module | ➖ **rien** · les quatre états passent de 448·546·572·596 à **396·494·520·544** (plafond 627), et la respiration à **28 pt** sur grand écran |
+| 🔵 | 🔵 | ➖ | ➖ | **#730 FUSIONNÉE** (`bb27526e`) | **4 fiches retournées**, 2 réécrites sur la RÈGLE, 11 supprimées avec leur module | ➖ **rien** · les quatre états passent de 448·546·572·596 à **396·494·520·544** (plafond 627), et la respiration à **28 pt** sur grand écran |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis** — plus aucun suivi horizontal, et des blocs
 > nettement espacés. Le suivi du voyage se lit sur **sa page**, en vertical : page du Deal → **« Le
@@ -6074,7 +6074,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **+3** (`respiration-de-la-remise.spec.ts`, deux contre-essais joués) | ➖ **rien** · le jumeau `pickup.tsx` garde sa gouttière de 4 pt (dette de D334, toujours nommée) |
+| 🔵 | 🔵 | ➖ | ➖ | **#729 FUSIONNÉE** (`d5e61b98`) | **+3** (`respiration-de-la-remise.spec.ts`, deux contre-essais joués) | ➖ **rien** · le jumeau `pickup.tsx` garde sa gouttière de 4 pt (dette de D334, toujours nommée) |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis** — les blocs doivent être **nettement** plus
 > espacés qu'avant (écart 4 → **32** sur un grand écran), et **inchangés** sur un petit écran dans
@@ -6134,7 +6134,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **+4** (`barre-couleurs-du-theme.spec.ts` ④, deux contre-essais joués) | ➖ **rien** · ⚠️ **tension assumée et gravée (D335 1C)** : le **flou du système** est échangé contre la constance — si le flou manque, c'est cette entrée qu'il faut rouvrir |
+| 🔵 | 🔵 | ➖ | ➖ | **#727 FUSIONNÉE** (`ebfed2d7`) | **+4** (`barre-couleurs-du-theme.spec.ts` ④, deux contre-essais joués) | ➖ **rien** · ⚠️ **tension assumée et gravée (D335 1C)** : le **flou du système** est échangé contre la constance — si le flou manque, c'est cette entrée qu'il faut rouvrir |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : la barre du bas, **déconnecté puis connecté** — elle doit être
 > identique, en thème clair **comme** en sombre ; et elle ne doit plus se teinter quand une liste
@@ -6190,7 +6190,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone dit déjà « remise »)* | ➖ | 🔵 | ➖ | *(PR à venir)* | **7** (`un-seul-mot-pour-la-remise.spec.ts`) | ➖ **rien** · ⚠️ **le harnais navigateur doit être REJOUÉ** une fois la pile debout : il n'est pas dans la CI |
+| ➖ *(le téléphone dit déjà « remise »)* | ➖ | 🔵 | ➖ | **#726 FUSIONNÉE** (`b1a85a95`) | **7** (`un-seul-mot-pour-la-remise.spec.ts`) | ➖ **rien** · ⚠️ **le harnais navigateur doit être REJOUÉ** une fois la pile debout : il n'est pas dans la CI |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : Tableau de bord → **Mes envois** (« remise {date} »), le **suivi de
 > l'envoi** (l'étape « Remise »), la **carte du Voyageur** (« va te contacter pour fixer la remise »),
@@ -6541,7 +6541,7 @@ d'affichage prise avant de savoir**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ⛔️ **même asymétrie, non traitée** | ➖ | **#601** (D256, D257) · **R18.7/R18.8** *(PR à venir)* | ✅ 52 + **11** fiches | **ROUVERT le 15/12** : R18.1 a enfin été joué, **sur un iPhone réel**, et le défaut est là. **R18.2 → R18.5 restent faits** ; ce qui manque est **R18.7/R18.8** — la ré-évaluation ne va que de « connecté » vers « anonyme », jamais l'inverse |
+| 🔵 | 🔵 | ⛔️ **même asymétrie, non traitée** | ➖ | **#601** (D256, D257) · **R18.7/R18.8** **#728** (`fa6ff89a`) | ✅ 52 + **11** fiches | **ROUVERT le 15/12** : R18.1 a enfin été joué, **sur un iPhone réel**, et le défaut est là. **R18.2 → R18.5 restent faits** ; ce qui manque est **R18.7/R18.8** — la ré-évaluation ne va que de « connecté » vers « anonyme », jamais l'inverse |
 
 **Ce que R18 a trouvé, et c'était deux défauts** : ① la restauration avalait **toute** panne
 (`me().catch(() => null)`) et concluait « anonyme » ; ② le `catch` réseau de `doRefresh`

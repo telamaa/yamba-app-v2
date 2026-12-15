@@ -54431,7 +54431,7 @@ vide dirait seulement que le calendrier ne s'est pas rendu.
 import : `date-fns`) · user-ui **1 693 → 1 711 / 105 suites** · tous les autres projets **intouchés** ·
 typecheck OK · i18n miroir parfait.
 
-# R51.1 — Deux pages du site étaient des ébauches en anglais (PR à venir)
+# R51.1 — Deux pages du site étaient des ébauches en anglais (#740)
 
 ## Trouvé en REGARDANT, pour la troisième fois d'affilée
 

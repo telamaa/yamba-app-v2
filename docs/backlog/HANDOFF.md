@@ -6,13 +6,68 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (72)** — **tout est fusionné jusqu'à #734** (`4fa06509`,
-D248 → **D337**). **Le dépôt n'a de nouveau que `dev` et `main`** : la branche du lot est supprimée,
-distant et local, après croisement des quatre signaux — et `git branch -d` l'a **refusée**, parce
-qu'*une branche squashée n'est jamais ancêtre de `dev`*. Les branches précédentes sont supprimées,
-distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`, un commit de
-`dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée n'est jamais
-ancêtre de `dev`*).
+**Dernière mise à jour : 15/12/2026 (73)** — **tout est fusionné jusqu'à #740** (`e9976f7e`,
+D248 → **D337**). **Le dépôt n'a que `dev` et `main`** : toutes les branches sont supprimées, distant
+et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`, un commit de `dev`
+portant `(#NNN)`, et le FICHIER du lot présent sur `dev`). ⚠️ `git branch -d` les **refuse** toutes :
+*une branche squashée n'est jamais ancêtre de `dev`*.
+
+> ### ▶︎ LA SESSION D'APRÈS LE REDÉMARRAGE — HUIT PR, ET UN CHANGEMENT DE MÉTHODE
+>
+> | PR | lot | ce qu'il a trouvé |
+> |---|---|---|
+> | **#733** | **R48.2** — la tuile d'ajout de photo sur le site | **cinq copies privées** de la même tuile, six divergences, et **une tuile sans AUCUN nom accessible** |
+> | **#734** | **R49.1** — les en-têtes de doc | **31 en-têtes** disaient « PR à venir » pour des lots fusionnés |
+> | **#735** | le HANDOFF | — |
+> | **#736** | **R50.1** — onze noms accessibles | **dix en anglais, un en français**, dont **six recopies de clés DÉJÀ traduites** |
+> | **#737** | **R49.2** — la garde des sections | le remède de fond, un **quota de 1** |
+> | **#738** | **R49.3** — les 37 datés sur preuve | **six en-têtes que ma propre garde ne voyait pas** |
+> | **#739** | **R50.2** — le calendrier | ✅ **« Today, mardi 15 décembre »** à un francophone |
+> | **#740** | **R51.1** — les ébauches | ✅ **« Help (UI only) »**, liée **deux fois** depuis l'accueil |
+>
+> ### ⚠️ LE CHANGEMENT DE MÉTHODE EST LE VRAI ENSEIGNEMENT DE LA SESSION
+>
+> Après quatre lots **tous marqués 🔵**, la question a cessé d'être « quel lot ensuite ? » pour devenir
+> **« pourquoi est-ce que je produis ce que personne ne regarde ? »**. Le harnais Playwright pilote le
+> Chrome du poste ; vérifier coûtait le même temps qu'un lot de plus.
+>
+> **Les trois derniers défauts de la session ont été trouvés en REGARDANT, et aucun balayage ne pouvait
+> les atteindre** : le `Today,` du calendrier (l'attribut est produit par la bibliothèque, il n'est
+> dans aucun fichier du dépôt), les deux ébauches en anglais, et la confirmation des huit noms
+> accessibles. *Un balayage de code ne voit que le code ; ce que la page REND se voit dans la page.*
+>
+> ### ⚠️ ET MA CONFIANCE DANS UN `nx test` LOCAL ÉTAIT MAL PLACÉE
+>
+> La CI de #740 a échoué alors que la batterie était **verte en local**. Deux causes :
+>
+> **①** la garde de R49.2 **a mordu son auteur** — la section de R50.2 portait encore « PR à venir »
+> alors que #739 était fusionnée. *C'est exactement ce pour quoi elle existe* ;
+> **②** le vert local était un **coup de cache** : `sections-datees.spec.ts` lit
+> `context/YAMBA-DOC-TECHNIQUE.md`, qui n'était **pas** déclaré dans les entrées du projet.
+>
+> *Une fiche qui lit un fichier hors des entrées de son projet est servie périmée — et le pire est
+> qu'elle est servie VERTE.* **Mesuré dans les deux sens** : sans la déclaration `Cache: 1/1 hit` après
+> modification du document, avec elle `Cache: 0/1 hit`. Le dépôt avait déjà le bon outil — le
+> `namedInputs` **`fichiersLusParLesFiches`** — et mes trois fiches n'y avaient pas été ajoutées.
+>
+> ### ⛔️ CE QUI ATTEND UNE DÉCISION DU PROPRIÉTAIRE, NOMMÉMENT
+>
+> · **`/help`** — la page affiche « Help (UI only) » en anglais et **deux liens de l'accueil y mènent**.
+> Écrire la page · retirer les liens · ou les pointer vers un contact. ⚠️ **le lancement est la fin du
+> jalon 2 : elle partirait telle quelle** ;
+> · **« une tuile ou N ? »** (R48.2) — trois écrans du site rendent **une tuile d'ajout par place
+> libre** (quatre invites à zéro photo) là où le téléphone en rend **une**. La grille pleine dit aussi
+> *combien de photos sont attendues* : les deux lectures se défendent ;
+> · **`create-trip.copy.ts`** — **120 ternaires `isFr ? … : …`**, un dictionnaire parallèle entier hors
+> de next-intl. ⚠️ **l'espagnol est le critère de fin du jalon 3**, et ce tunnel y échapperait en entier.
+>
+> ### ÉTAT DE LA PILE, LAISSÉE DEBOUT
+>
+> Cinq services (`gateway` · `auth` · `trip` · `deal` · `message`), **Metro** sur
+> `exp://192.168.1.155:8081`, **le site** sur `localhost:3000`. `notification-service` éteint par choix
+> (Kafka sans Redpanda) — **donc `/api/status` répond 503 par construction**, ce n'est pas un défaut.
+> ⚠️ **Les clés ImageKit sont absentes** : tout téléversement échoue, et c'est ce qui bloque les deux
+> derniers noms accessibles à vérifier.
 
 > ### ▶︎ LE MAC A REDÉMARRÉ — LA PILE EST REMONTÉE, ET R48 A ÉTÉ TERMINÉ CÔTÉ SITE
 >
