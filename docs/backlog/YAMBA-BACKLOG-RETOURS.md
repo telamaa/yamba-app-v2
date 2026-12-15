@@ -5206,6 +5206,15 @@ signaler · **migrations additives et réversibles uniquement**.
 > d'appel. Le réutiliser tel quel donnerait **un bouton invisible sur l'appareil même où le défaut a
 > été vu**.
 >
+> ### ✅ LA DÉCISION (D330) — DESSINÉ SUR LES DEUX OS, ET LA RAISON EST ENGRAVÉE
+>
+> Apple n'a **aucune** primitive de bouton flottant ; Material 3 en a une mais la **réserve à l'action
+> principale** de l'écran — ici « Prendre en charge » / « Remettre le colis ». Un second
+> `FloatingActionButton` Compose contredirait la règle de Material elle-même. Donc **un seul motif,
+> dessiné, avec sa raison dans l'en-tête du composant** — la forme que D143 autorise explicitement, et
+> **pas un neuvième motif de bouton** : la géométrie vient de `MARGE_DU_FAB`, l'icône du catalogue
+> `lib/icones.ts` (`message`), la pastille de `libelleDePastille`.
+>
 > **Donc la demande est honorée telle quelle** (flottant, bas à droite, icône chat, visible partout),
 > et la tension avec les conventions d'Apple est **nommée ici plutôt que tranchée à la place de
 > l'utilisateur**. Ce qu'il faut tenir en plus : la porte du fil porte aujourd'hui une **pastille de
