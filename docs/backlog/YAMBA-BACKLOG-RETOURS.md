@@ -5545,6 +5545,14 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⚠️ `TripFormUi` porte un `isFr ? … : …`, que la charte interdit d'écrire **en neuf** — le corriger
 > ici serait hors périmètre, mais il est **nommé** : c'est la même maladie, un cran plus loin.
 >
+> ### ET LE FRONT ADMIN AUSSI, MAIS POUR UNE AUTRE RAISON
+>
+> `apps/admin-ui` porte **5** `aria-label`, dont **2** littéraux — et **les deux sont en français**,
+> dans un front **français seulement, sans next-intl** (décision d'architecture, écrite dans
+> `CLAUDE.md`). **Zéro défaut, par architecture et non par chance** : une chaîne littérale n'y est
+> fautive que si elle est dans la mauvaise langue, et il n'y en a qu'une. *Mesuré parce que « le site »
+> compte DEUX fronts, et que R50.1 n'en avait balayé qu'un.*
+
 > ### ET LE TÉLÉPHONE EST PROPRE — 150 CONTRE 0
 >
 > **Mesuré, pas supposé** : `apps/mobile` porte **150** `accessibilityLabel` et **zéro** écrit comme
@@ -5606,6 +5614,45 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#734 FUSIONNÉE** (`4fa06509`) | ➖ *(documentaire)* | **15 en-têtes** à rattacher PR par PR (famille R41, plus `A229`, `R41.2` et « le colis devient UN objet ») · **le remède de fond** : fiche de garde **ou** geste de clôture — arbitrage |
+
+- **R49.2** ⬜ **ET VOICI LE REMÈDE DE FOND, PUISQUE R49.1 A DIT QUE LE SIEN N'EN ÉTAIT PAS UN.**
+
+> R49.1 s'est close sur sa propre critique : *« dater 31 en-têtes à la main ne protège de rien : le
+> 32ᵉ arrivera. Le défaut est qu'une section est écrite AVANT que son numéro existe, et que rien ne
+> revient le poser. »* Deux remèdes y étaient nommés et laissés à l'arbitrage. **Celui-ci est la
+> fiche** — *ce qui empêche la répétition est la structure, pas la mémoire* (D105).
+>
+> ### LA RÈGLE EST UN COMPTE, ET LES DEUX AUTRES FORMULATIONS ONT ÉTÉ ÉCARTÉES
+>
+> **Au plus UN en-tête non daté à la fois** : celui du lot en vol, qui ne peut pas connaître son
+> numéro avant que la PR existe.
+>
+> | formulation | pourquoi elle est écartée |
+> |---|---|
+> | *« aucun en-tête non daté »* | **impossible** — la fiche rougirait sur la PR qui l'introduit, et sur chaque lot suivant. *Une règle qui interdit son propre usage se fait désactiver le jour même.* |
+> | *« seul le DERNIER peut être non daté »* | **angle mort** — le dernier le reste jusqu'au lot suivant, donc une section fusionnée garde son « PR à venir » tant que personne n'écrit après elle. **C'est exactement comment les 31 sont nés.** |
+>
+> Le compte, lui, n'a pas d'angle mort : **écrire la section du lot N+1 oblige à dater celle du lot N.**
+> La contrainte tombe au moment où l'information existe.
+>
+> ### LES QUINZE DEVIENNENT UNE DETTE NOMMÉE, QUI NE PEUT QUE RÉTRÉCIR
+>
+> Chacun des quinze porte **sa raison d'être indatable** — « `R41.13` est cité par QUATRE PR », « DEUX
+> sections portent `R41.13 ③` », « son titre dit *déjà fait*, donc la section peut décrire un garde posé
+> après le code ». La fiche exige que la raison dépasse vingt caractères, **qu'elle ne soit pas un
+> COÛT** (D109 : *une exception dont la raison est un coût est une dette déguisée*) et **qu'aucune ne
+> nomme un titre disparu**.
+>
+> ### ⚠️ ET MA PROPRE FICHE PORTAIT UNE TAUTOLOGIE
+>
+> Le premier jet comparait `{ nombre, titres }` à `{ any(Number), any(Array) }` « pour nommer les
+> coupables en échouant » — c'était **vert quoi qu'il arrive**. *Une assertion qui ne peut pas échouer
+> n'est pas une assertion, c'est un faux témoin au milieu d'une garde.* Remplacée par
+> `slice(QUOTA)` comparé à `[]`, qui échoue **en imprimant les titres en trop**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | **10** (`sections-datees.spec.ts`, **quatre** contre-essais) | ➖ **la garde est posée** · les **15 en-têtes** restent à solder un par un, en ouvrant chaque PR — la liste ne peut que rétrécir |
 
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 

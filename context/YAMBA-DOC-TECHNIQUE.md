@@ -54119,7 +54119,7 @@ l'utilisateur** : la grille pleine dit aussi **combien de photos sont attendues*
 unique tait. Les deux lectures se défendent, donc la question n'est pas tranchée seul.
 · `aria-label="Remove"` **en anglais en dur** dans `DocumentUpload.tsx` et `TripDocumentsManager.tsx`.
 
-# R50.1 — Onze noms accessibles ne sont dans la langue de personne (PR à venir)
+# R50.1 — Onze noms accessibles ne sont dans la langue de personne (#736)
 
 ## D'une dette d'une ligne à onze défauts, parce qu'on a compté
 
@@ -54206,3 +54206,68 @@ OK.
 dû y ajouter une entrée pour rester cohérent avec ses voisines — *un dictionnaire parallèle n'est pas
 une traduction, c'est une seconde vérité.* Une fiche vérifie au moins que l'entrée ajoutée est **mot
 pour mot** celle du vrai dictionnaire.
+
+# R49.2 — La garde qui date les sections, puisque dater à la main n'en est pas une (PR à venir)
+
+## R49.1 a écrit sa propre critique, ce lot l'exécute
+
+> *Dater 31 en-têtes à la main ne protège de rien : le 32ᵉ arrivera. Le défaut est qu'une section est
+> écrite AVANT que son numéro existe, et que rien ne revient le poser.*
+
+Deux remèdes y étaient nommés — une fiche, ou un geste de clôture. **La fiche a été retenue** : *ce qui
+empêche la répétition est la structure, pas la mémoire* (D105). Un geste de clôture est une mémoire de
+plus.
+
+## La règle est un COMPTE, et c'est le cœur du lot
+
+**Au plus UN en-tête non daté à la fois** : celui du lot en vol, qui ne peut pas connaître son numéro
+avant que la PR existe.
+
+| formulation | pourquoi elle est écartée |
+|---|---|
+| *« aucun en-tête non daté »* | **impossible** — la fiche rougirait sur la PR qui l'introduit, puis sur chaque lot. *Une règle qui interdit son propre usage se fait désactiver le jour même.* |
+| *« seul le DERNIER peut être non daté »* | **angle mort** — le dernier le reste jusqu'au lot suivant. **C'est exactement comment les 31 sont nés.** |
+
+Le compte n'a pas d'angle mort : **écrire la section du lot N+1 oblige à dater celle du lot N**. La
+contrainte tombe au moment où l'information existe — jamais avant, jamais « plus tard ».
+
+## Les quinze deviennent une dette NOMMÉE, qui ne peut que rétrécir
+
+```ts
+export const NON_DATEES_HERITEES: Record<string, string> = {
+  "R41.13 ③ — Où est l'argent, de bout en bout":
+    "Même famille, et pire : DEUX sections portent `R41.13 ③`, l'une pour la règle et l'autre pour son affichage.",
+  …
+};
+```
+
+Trois exigences, reprises des précédents du dépôt : la raison dépasse **vingt caractères** (A224 lot 5 —
+*une exception sans raison est une omission déguisée*) · elle **n'est pas un COÛT** (D109 — *une exception
+dont la raison est un coût est une dette déguisée*, et c'est à ça qu'on reconnaît une dette travestie) ·
+et **un titre disparu la fait rougir** (*une exception qui survit à son objet devient un mensonge*).
+
+## ⚠️ Et ma propre fiche portait une tautologie
+
+```ts
+// le premier jet, « pour nommer les coupables en échouant »
+expect({ nombre: inattendues.length, titres: inattendues }).toEqual({
+  nombre: expect.any(Number),
+  titres: expect.any(Array),
+});
+```
+
+**Vert quoi qu'il arrive.** *Une assertion qui ne peut pas échouer n'est pas une assertion, c'est un faux
+témoin au milieu d'une garde.* La forme retenue échoue **en imprimant les titres en trop** :
+
+```ts
+expect(nonDateesInattendues(markdown).slice(EN_VOL_TOLERE)).toEqual([]);
+```
+
+C'est la deuxième fois en trois lots qu'une fiche de ce chantier se corrige elle-même — R48.2 visait un
+MOT au lieu d'un usage, celle-ci ne visait rien du tout. *Une fiche est du code : elle se relit comme du
+code.*
+
+## Chiffres
+
+`sections-datees.spec.ts` (**10**, nouveau) · `sections-datees.ts` (pur, zéro import) · user-ui
+**1 679 → 1 689 / 104 suites** · tous les autres projets **intouchés** · **quatre contre-essais joués**.
