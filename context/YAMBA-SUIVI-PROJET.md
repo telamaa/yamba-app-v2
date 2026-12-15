@@ -2436,3 +2436,45 @@ une borne qui vient d'un nombre du dépôt et non d'un goût.
 
 `respiration-de-la-remise.spec.ts` (**+3**) · mobile **4 653 → 4 656 / 196 suites** · tous les autres
 projets **intouchés** · **deux contre-essais joués** · typecheck OK.
+
+## 15/12/2026 (nuit) — R47.1 : le suivi sort de la page de remise, pour de bon
+
+*« La page Remise du colis affiche toujours le suivi horizontal, alors qu'on a validé de sortir le
+suivi de cette page. »* **Il a raison.**
+
+### Deux objets dans le code, un seul à l'œil
+
+J'avais traité la **frise** de R43.4 (partie sur sa page verticale) et le **ruban** de D258 (laissé en
+place) comme deux choses — l'utilisateur en voit **une**. *Le lot a tenu sa lettre et manqué son
+intention.*
+
+### Ce que ça renverse, et ce que ça ne renverse pas
+
+**D258 existe parce que le même utilisateur l'avait demandé** (*« il doit toujours apparaître mais en
+lecture seule »*). Il demande l'inverse après avoir vu l'écran : *un effet d'interface ne se raisonne
+pas, il se regarde* (D98). La fiche `D258 ③` **n'est pas supprimée, elle change de sens avec sa
+raison** — pour qu'on sache dans six mois que l'absence est une décision. **Non renversée** : la
+contre-fiche qui interdit une porte vers le journal depuis cet écran.
+
+### Ce que ça rend : 52 pt, mesurés
+
+Les quatre états passent de **448 · 546 · 572 · 596** à **396 · 494 · 520 · 544** (plafond 627). La
+respiration monte à **28 pt dans les quatre états** sur un grand écran, et **28 / 21 / 14 / 8** sur un
+SE — *elle décroît quand l'écran se charge, ce qui est sa définition même.*
+
+### Ce que la session a appris
+
+- **Quatre fiches ont rougi, et chacune disait quelque chose d'utile** — dont `parcours-du-colis` ⑧,
+  qui a signalé la disparition de sa quatrième surface **parce qu'elle traite un bloc absent comme un
+  échec**. C'est exactement ce pour quoi elle avait été écrite.
+- **Une fiche calée sur un cas meurt avec le cas** : « le pire état ne respire pas sur un SE » était
+  vrai tant que le ruban prenait 52 pt. Réécrite sur la règle (« zéro dès que la marge n'excède pas la
+  réserve », « plus l'écran est chargé, moins il respire »), elle survit au prochain changement.
+- **Le code mort part avec la décision** : composant, module pur et fiche supprimés, bloc de
+  dictionnaire retiré des deux locales. *Un composant que personne n'importe est un commentaire.*
+
+### Chiffres — MESURÉS, sans cache
+
+mobile **4 656 → 4 640 / 195 suites**, **en baisse de 16 et c'est voulu** (−11 la fiche du module
+supprimé, −5 les fiches du ruban généralisées) · typecheck **deux programmes** OK · i18n miroir
+parfait.

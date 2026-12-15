@@ -23,11 +23,9 @@
  * dépouillent les commentaires avant de chercher, parce qu'un `grep` qui lit
  * des commentaires mesure des phrases (A224 lot 5, D253).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { HAUTEURS } from './hauteur-de-la-remise';
-import { CRANS, ETATS_DE_CRAN } from './parcours-de-la-remise';
 
 const RACINE = resolve(__dirname, '..');
 const MESSAGES = resolve(__dirname, '..', '..', 'messages');
@@ -37,7 +35,6 @@ const nu = (source: string) =>
 
 const ETAGERE = lire(join(RACINE, 'components', 'photo-shelf.tsx'));
 const ETAGERE_NUE = nu(ETAGERE);
-const RUBAN = lire(join(RACINE, 'components', 'ui', 'ruban-du-parcours.tsx'));
 const FEUILLE = lire(join(RACINE, 'components', 'choix-de-source-photo.tsx'));
 const FEUILLE_NUE = nu(FEUILLE);
 const REMISE = nu(lire(join(RACINE, 'app', 'deal', '[id]', 'deliver.tsx')));
@@ -142,81 +139,62 @@ describe('D258 ② la feuille de choix est celle du SYSTÈME (D143)', () => {
   });
 });
 
-describe('D258 ③ le ruban du parcours : toujours là, jamais actionnable', () => {
-  it('l’écran de remise le MONTE — c’est le point de la demande', () => {
-    expect(REMISE).toContain('<RubanDuParcours');
-    expect(REMISE).toContain('parcoursAffiche(confirmes)');
+describe('R47.1 — le ruban du parcours A QUITTÉ l’écran de remise', () => {
+  /**
+   * **CETTE SECTION EST LE RETOURNEMENT DE D258 ③, et elle le dit.**
+   *
+   * D258 exigeait la présence du ruban, *« demandé mot pour mot »* le 10/12 :
+   * « il doit toujours apparaître mais en lecture seule ». Le 15/12, le même
+   * utilisateur a demandé l'inverse — *« on a validé de sortir le suivi de cette
+   * page »* — après avoir vu l'écran.
+   *
+   * *Un effet d'interface ne se raisonne pas, il se regarde* (D98). La fiche
+   * change donc de sens **avec sa raison**, au lieu d'être supprimée en silence :
+   * c'est ce qui permettra, dans six mois, de savoir que l'absence est une
+   * décision et non un oubli.
+   *
+   * **Et ce qui N'EST PAS retourné** : la contre-fiche qui interdit une PORTE vers
+   * le journal depuis cet écran. *On ne met pas une porte dans un couloir qu'on
+   * demande de terminer* — elle vit dans `parcours-du-colis.spec.ts` ⑥.
+   */
+  it('l’écran ne monte plus aucun ruban', () => {
+    expect(REMISE).not.toContain('RubanDuParcours');
+    expect(REMISE).not.toContain('parcoursAffiche');
+    expect(REMISE).not.toContain('cransPoses');
   });
 
-  it('il est monté SANS condition : « il doit toujours apparaître »', () => {
-    /**
-     * La tranche part du ruban et remonte : un `?` ou un `&&` juste avant le
-     * composant signerait un affichage conditionnel. On vise l'USAGE (une
-     * condition), pas une orthographe.
-     */
-    const avant = REMISE.slice(Math.max(0, REMISE.indexOf('<RubanDuParcours') - 220),
-                               REMISE.indexOf('<RubanDuParcours'));
-    expect(avant.length).toBeGreaterThan(100);
-    expect(avant).not.toMatch(/[?&]{1,2}\s*\(\s*$/);
-    expect(avant).not.toContain('parcoursTermine');
-  });
-
-  it('sa hauteur dessinée est CELLE DU BUDGET, et c’est la fiche qui tient le pont', () => {
-    /**
-     * Un module pur ne peut pas importer un composant (frontière A223), et un
-     * composant ne doit pas réécrire un nombre du budget — *une source de
-     * vérité qu'on n'importe pas est un commentaire* (D110). La fiche lit donc
-     * la constante du composant dans son TEXTE et la confronte au modèle.
-     */
-    const declaree = /HAUTEUR_DU_RUBAN = (\d+)/.exec(RUBAN)?.[1];
-    expect(declaree).toBeDefined();
-    expect(Number(declaree)).toBe(HAUTEURS.rangeeDuParcours);
-    expect(RUBAN).toContain('height: HAUTEUR_DU_RUBAN');
-  });
-
-  it('il n’a PAS de titre de section — un titre coûterait 54 pt pour redire les pastilles', () => {
-    const bloc = REMISE.slice(REMISE.indexOf('styles.ruban'), REMISE.indexOf('<RubanDuParcours'));
-    expect(bloc.length).toBeGreaterThan(50);
-    expect(bloc).not.toContain('<Section');
-  });
-
-  it('chaque libellé de cran a sa clé dans les DEUX dictionnaires', () => {
-    // Une clé CALCULÉE (`parcours.steps.${cran}`) échappe à `tsc` comme au
-    // contrôle i18n de la CI, qui compare FR et EN entre eux (D83).
-    for (const locale of ['fr', 'en']) {
-      const d = JSON.parse(lire(join(MESSAGES, locale, 'deliver.json'))) as {
-        parcours: { steps: Record<string, string>; statuses: Record<string, string> };
-      };
-      for (const cran of CRANS) expect(d.parcours.steps[cran]?.length).toBeGreaterThan(2);
-      for (const etat of ETATS_DE_CRAN) expect(d.parcours.statuses[etat]?.length).toBeGreaterThan(1);
+  /**
+   * **ET LE COMPOSANT A ÉTÉ SUPPRIMÉ, pas laissé orphelin.** Plus personne ne le
+   * montait : *un composant que personne n'importe est un commentaire* (D110), et
+   * *une dette morte ressemble à une décision* (D100).
+   */
+  it('le composant et sa règle n’existent plus du tout', () => {
+    for (const chemin of [
+      'components/ui/ruban-du-parcours.tsx',
+      'lib/parcours-de-la-remise.ts',
+    ]) {
+      expect(existsSync(join(RACINE, chemin))).toBe(false);
     }
   });
 
-  it('les libellés du ruban sont COURTS — un mot qui déborde en ferait deux rangées', () => {
-    /**
-     * Trois colonnes égales sur l'iPhone SE : 320 pt moins 2 × 24 de gouttière,
-     * soit ~90 pt par colonne. À 13 px (`type="small"`), on tient environ
-     * quinze caractères. La fiche vise la contrainte, pas le mot choisi.
-     */
-    for (const locale of ['fr', 'en']) {
-      const d = JSON.parse(lire(join(MESSAGES, locale, 'deliver.json'))) as {
-        parcours: { steps: Record<string, string> };
-      };
-      for (const cran of CRANS) expect(d.parcours.steps[cran].length).toBeLessThanOrEqual(15);
-    }
+  /** Les mots du ruban sont partis avec lui, des DEUX dictionnaires. */
+  it.each(['fr', 'en'])('%s ne garde aucune clé orpheline du ruban', (locale) => {
+    const d = JSON.parse(lire(join(MESSAGES, locale, 'deliver.json'))) as Record<string, unknown>;
+    expect(d.parcours).toBeUndefined();
   });
 
-  it('et les libellés d’ACTION de la page du deal restent des phrases — ce sont deux objets', () => {
-    // `myDeals.detail.jalons.steps` dit « Je suis à l'aéroport avec le colis » :
-    // c'est un geste à poser. Le ruban dit un ÉTAT. Les confondre donnerait soit
-    // un bouton sibyllin, soit un ruban qui déborde.
-    const d = JSON.parse(lire(join(MESSAGES, 'fr', 'myDeals.json'))) as {
-      detail: { jalons: { steps: Record<string, string> } };
-    };
-    for (const cran of CRANS) expect(d.detail.jalons.steps[cran].length).toBeGreaterThan(15);
+  /**
+   * **LE SUIVI N'A PAS DISPARU : IL A DÉMÉNAGÉ.** La page verticale existe, et
+   * c'est elle qui porte désormais le parcours — *sortir quelque chose d'un écran
+   * n'est acceptable que si on peut dire où il est allé.*
+   */
+  it('la page verticale du suivi existe, et la porte est sur la page du deal', () => {
+    expect(existsSync(join(RACINE, 'app', 'deal', '[id]', 'suivi.tsx'))).toBe(true);
+    expect(lire(join(RACINE, 'app', 'deal', '[id]', 'index.tsx'))).toContain(
+      "pathname: '/deal/[id]/suivi'",
+    );
   });
 });
-
 describe('D258 ④ ce que ce lot n’a PAS touché, et qui tenait par une raison écrite', () => {
   it('l’ordre reste PHOTO → CODE : le code est irréversible (D219, D242)', () => {
     expect(REMISE.indexOf("t('photosTitle')")).toBeLessThan(REMISE.indexOf("t('codeTitle')"));

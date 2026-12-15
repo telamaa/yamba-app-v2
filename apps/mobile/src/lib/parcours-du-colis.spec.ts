@@ -305,10 +305,16 @@ describe('⑦ les clés CALCULÉES existent dans les DEUX dictionnaires', () => 
  * un faux positif finit désactivé (D110).
  */
 describe('⑧ aucune des quatre surfaces ne nomme un mode de transport', () => {
-  /** Les quatre surfaces, avec le CHEMIN exact que leur écran interroge. */
+  /**
+   * Les surfaces, avec le CHEMIN exact que leur écran interroge.
+   *
+   * **R47.1 — ELLES SONT TROIS, et c'était quatre.** `deliver.json` portait un
+   * `parcours.steps` pour le ruban de l'écran de remise ; le ruban est parti le
+   * 15/12 à la demande de l'utilisateur, et le bloc avec lui. **Cette fiche a
+   * rougi en le constatant**, parce qu'elle traite un bloc absent comme un ÉCHEC
+   * et non comme un succès — *c'est précisément ce pour quoi elle a été écrite.*
+   */
   const SURFACES = [
-    [MOBILE, 'messages/fr/deliver.json', 'parcours.steps'],
-    [MOBILE, 'messages/en/deliver.json', 'parcours.steps'],
     [MOBILE, 'messages/fr/myDeals.json', 'detail.jalons.steps'],
     [MOBILE, 'messages/en/myDeals.json', 'detail.jalons.steps'],
     [MOBILE, 'messages/fr/shipment.json', 'journey'],
@@ -348,9 +354,9 @@ describe('⑧ aucune des quatre surfaces ne nomme un mode de transport', () => {
     expect(fautifs).toEqual([]);
   });
 
-  /** Le balayage se garde lui-même : huit fichiers, ou il ne balaye plus rien. */
+  /** Le balayage se garde lui-même : six fichiers, ou il ne balaye plus rien. */
   it('balaye les deux fronts dans les deux langues', () => {
-    expect(SURFACES.length).toBe(8);
+    expect(SURFACES.length).toBe(6);
     expect(new Set(SURFACES.map(([r]) => r)).size).toBe(2);
   });
 

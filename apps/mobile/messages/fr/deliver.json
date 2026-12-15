@@ -1,21 +1,6 @@
 {
   "title": "Remise du colis",
   "back": "Retour",
-  "parcours": {
-    "title": "Le voyage",
-    "steps": {
-      "AT_AIRPORT": "Point de départ",
-      "FLIGHT_DEPARTED": "Parti",
-      "FLIGHT_ARRIVED": "Arrivé"
-    },
-    "summary": "{done, plural, one {# cran sur {total}} other {# crans sur {total}}}",
-    "update": "Mettre le suivi à jour",
-    "statuses": {
-      "fait": "fait",
-      "courant": "à poser",
-      "a-venir": "à venir"
-    }
-  },
   "codeTitle": "Le code de livraison",
   "codeWhy": "{name} a reçu un code à six chiffres. Demande-lui de te le dire.",
   "codeWhyNoName": "Le destinataire a reçu un code à six chiffres. Demande-lui de te le dire.",

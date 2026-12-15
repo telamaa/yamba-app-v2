@@ -5490,7 +5490,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R47 — Le suivi sort de la page de remise, pour de bon
 
-- **R47.1** ⬜ **DEUX OBJETS DANS LE CODE, UN SEUL À L'ŒIL — ET C'EST MOI QUI AI FAIT LA DIFFÉRENCE.**
+- **R47.1** 🔵 **DEUX OBJETS DANS LE CODE, UN SEUL À L'ŒIL — ET C'EST MOI QUI AI FAIT LA DIFFÉRENCE.**
 
 > **Retour de l'utilisateur, 15/12/2026** : *« La page Remise du colis affiche toujours le suivi
 > horizontal, alors qu'on a validé de sortir le suivi de cette page, de mettre le suivi du voyage
@@ -5529,7 +5529,11 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ | ➖ | — | — | retirer le ruban de l'écran de remise · remesurer les quatre états · **retourner la contre-fiche de D258**, qui exige aujourd'hui sa présence |
+| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **4 fiches retournées**, 2 réécrites sur la RÈGLE, 11 supprimées avec leur module | ➖ **rien** · les quatre états passent de 448·546·572·596 à **396·494·520·544** (plafond 627), et la respiration à **28 pt** sur grand écran |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis** — plus aucun suivi horizontal, et des blocs
+> nettement espacés. Le suivi du voyage se lit sur **sa page**, en vertical : page du Deal → **« Le
+> suivi du colis »**.
 
 ## R46 — La respiration de la page de remise ne se voyait pas
 

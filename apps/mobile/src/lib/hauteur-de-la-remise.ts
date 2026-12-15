@@ -160,7 +160,13 @@ export function hauteurDuContenu(forme: FormeDeLaRemise): number {
    * seule » est le mot de la demande. Une contre-fiche le tient
    * (`parcours-de-la-remise.spec.ts` ③).
    */
-  total += HAUTEURS.rangeeDuParcours + HAUTEURS.ecartInterne;
+  /**
+   * **R47.1 — LE RUBAN EST PARTI, ET AVEC LUI 52 pt.** D258 l'avait posé à la
+   * demande de l'utilisateur ; le 15/12 il a demandé l'inverse, *« on a validé de
+   * sortir le suivi de cette page »*. Le budget cesse donc de le compter — et
+   * c'est la seule façon de garder un budget VRAI : *un modèle qui compte un bloc
+   * absent surestime, donc il ment dans le sens rassurant.*
+   */
 
   /**
    * **La photo : UN SEUL bouton depuis D258, et c'est ce qui rend ce budget
