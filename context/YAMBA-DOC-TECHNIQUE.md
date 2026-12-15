@@ -53036,3 +53036,60 @@ commission qui fixe le prix, pas le marché.*
 `moyens-de-paiement.spec.ts` (**8**, nouveau) · deal-service **1 029 → 1 037 / 70 suites** · tous les
 autres projets **intouchés** · typecheck **11/11**. **Aucune ligne de produit, aucun contrat, aucun
 dictionnaire.**
+
+# R43.2 ① — « Versé ce mois-ci — 0,00 € » sous une période choisie (PR à venir)
+
+**Défaut vu sur un iPhone réel le 15/12, et livré la veille par moi.**
+
+## Le défaut
+
+D328 (1D) fait rendre **`null`** à `sentThisMonthCents` dès qu'une période est choisie : « ce mois »
+à l'intérieur de « juillet 2026 » est soit redondant soit contradictoire, donc la ligne doit
+**disparaître**. Le site le faisait. Le téléphone affichait **« Versé ce mois-ci — 0,00 € »** sous
+« sept. 2026 », parce que `bilan.tsx` lisait :
+
+```ts
+(roleCourant as unknown as Record<string, number>)[total.champ] ?? 0
+```
+
+**Ce `?? 0` transformait le « je ne dis rien » du serveur en « zéro euro ».** *Un repli qui remplace
+une absence par une valeur est un mensonge poli* — et c'était l'écran de l'argent.
+
+C'est le piège **`null` / absent** que ce dépôt a payé six fois côté Prisma, transposé à un
+affichage. Et une **parité que j'ai cassée en livrant les deux fronts la veille** : le défaut
+n'existait que d'un côté.
+
+## Pourquoi on ne peut pas « simplement cacher les zéros »
+
+`bilan.ts` porte déjà la règle inverse, avec sa raison :
+
+> *« Un total à zéro se montre quand même […] Un compteur à zéro ne signale rien. Un total à zéro
+> **répond à une question** : “rien ne m'attend” est une réponse. »*
+
+Donc **les deux zéros ne se ressemblent pas** :
+
+| valeur | sens | à l'écran |
+|---|---|---|
+| `0` | « la question a un sens, et la réponse est zéro » | **affiché** |
+| `null` | « il n'y a pas de question » | **la ligne disparaît** |
+
+## Le correctif
+
+`montantDuTotal(source, champ)` dans `bilan.ts` : il **extrait**, et laisse la **validation** à
+`montantLisible` — *une règle n'a qu'un domicile* (D110). Il rend `null` pour une absence (nul,
+indéfini, non numérique, **champ qu'un serveur plus ancien n'enverrait pas**), et le nombre sinon,
+**zéro compris**.
+
+L'écran filtre les totaux absents **avant** de monter le groupe : un groupe vidé par la période perd
+son titre. La règle D100 6A existait — mais seule la liste du **rôle** pouvait la déclencher ; la
+**période** le peut maintenant aussi.
+
+## Un défaut de plus, corrigé par le même geste
+
+Le `?? 0` avalait aussi **un champ absent de la réponse** : une application installée face à un
+serveur plus ancien aurait affiché « 0,00 € » au lieu de se taire. Même cause, autre chemin.
+
+## Chiffres
+
+`bilan.spec.ts` 22 → **33** (contre-essai joué : le `?? 0` réintroduit fait rougir la garde) ·
+mobile **4 487 → 4 501 / 192 suites** · tous les autres projets **intouchés** · typecheck OK.

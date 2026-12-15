@@ -48,6 +48,7 @@ import {
   inviterADevenirVoyageur,
   montantLisible,
   TEXTES_DU_ROLE,
+  montantDuTotal,
   totauxDuGroupe,
   type GroupeDeTotaux,
   type RoleDuBilan,
@@ -240,8 +241,20 @@ export default function BilanScreen() {
                      groupe est une promesse sur chacune de ses lignes, et un
                      seul titre mentait sur deux rangées de cinq. ───────────── */}
               {GROUPES_DE_TOTAUX.map((groupe: GroupeDeTotaux) => {
-                const totaux = totauxDuGroupe(role, groupe);
-                // Un groupe vide n'a pas de titre orphelin (D100 6A).
+                /**
+                 * **R43.2 — `null` n'est pas zéro.** Le serveur rend `null` pour
+                 * un total qui n'a **pas de sens** dans la période choisie
+                 * (« ce mois » dans « juillet 2026 », D328 1D) ; il rend **zéro**
+                 * pour un total qui en a un et qui vaut zéro. L'ancien `?? 0`
+                 * écrasait les deux, et l'iPhone affichait « Versé ce mois-ci —
+                 * 0,00 € » sous une période. *Un repli qui remplace une absence
+                 * par une valeur est un mensonge poli.*
+                 */
+                const totaux = totauxDuGroupe(role, groupe).filter(
+                  (total) => montantDuTotal(roleCourant, total.champ) !== null
+                );
+                // Un groupe vide n'a pas de titre orphelin (D100 6A) — et il
+                // peut le devenir par la période, pas seulement par le rôle.
                 if (totaux.length === 0) return null;
                 return (
                   <BlocDeReglages
@@ -254,10 +267,8 @@ export default function BilanScreen() {
                         icone={total.icone}
                         libelle={t(total.cle)}
                         valeur={
-                          argent(
-                            (roleCourant as unknown as Record<string, number>)[total.champ] ?? 0,
-                            roleCourant.currencyCode
-                          ) ?? undefined
+                          argent(montantDuTotal(roleCourant, total.champ), roleCourant.currencyCode) ??
+                          undefined
                         }
                       />
                     ))}

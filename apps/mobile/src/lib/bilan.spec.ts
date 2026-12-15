@@ -24,6 +24,7 @@ import {
   TOTAUX_DU_VOYAGEUR,
   cleDeLEtat,
   inviterADevenirVoyageur,
+  montantDuTotal,
   montantLisible,
   montrerUnZero,
   totauxDuRole,
@@ -248,5 +249,87 @@ describe('⑥ la porte vers le bilan existe, et elle lit le titre de sa page', (
 
   it('la route est déclarée dans la pile (D149)', () => {
     expect(sansCommentaires(lire('src/app/_layout.tsx'))).toContain('name="bilan"');
+  });
+});
+
+/* ══ R43.2 — `null` n'est pas zéro ═════════════════════════════ */
+
+/**
+ * **Défaut VU SUR UN IPHONE RÉEL le 15/12, et livré la veille par moi.**
+ * « Versé ce mois-ci — 0,00 € » s'affichait alors que « sept. 2026 » était
+ * choisi, alors que D328 (1D) fait rendre **`null`** à ce total dans une
+ * période : « ce mois » dans « juillet 2026 » est soit redondant soit
+ * contradictoire, et la ligne doit **disparaître**.
+ *
+ * L'écran lisait `(role as Record<string, number>)[champ] ?? 0`. *Un repli qui
+ * remplace une absence par une valeur est un mensonge poli* — et c'était
+ * l'écran de l'argent.
+ */
+describe('montantDuTotal — l’absence et le zéro ne se ressemblent pas', () => {
+  const bilan = { sentCents: 2625, sentThisMonthCents: null, upcomingCents: 0 };
+
+  it('un zéro RÉPOND, donc il sort tel quel', () => {
+    // `montrerUnZero()` le dit : « rien ne m'attend » est une réponse.
+    expect(montantDuTotal(bilan, 'upcomingCents')).toBe(0);
+  });
+
+  it('un montant sort tel quel', () => {
+    expect(montantDuTotal(bilan, 'sentCents')).toBe(2625);
+  });
+
+  it('`null` ne répond pas : il dit qu’il n’y a PAS de question', () => {
+    expect(montantDuTotal(bilan, 'sentThisMonthCents')).toBeNull();
+  });
+
+  /**
+   * Un champ qu'un serveur plus ancien n'enverrait pas tombait AUSSI sur
+   * « 0,00 € » : le même défaut, par un autre chemin.
+   */
+  it('un champ absent est une absence, pas un zéro', () => {
+    expect(montantDuTotal(bilan, 'champQuiNExistePas')).toBeNull();
+  });
+
+  it.each([
+    ['nul', null],
+    ['indéfini', undefined],
+    ['une chaîne', '0'],
+    ['NaN', Number.NaN],
+    ['infini', Number.POSITIVE_INFINITY],
+  ])('%s est une absence', (_nom, valeur) => {
+    expect(montantDuTotal({ x: valeur }, 'x')).toBeNull();
+  });
+
+  it.each([
+    ['nulle', null],
+    ['non objet', 42],
+    ['indéfinie', undefined],
+  ])('une source %s ne fabrique pas de montant', (_nom, source) => {
+    expect(montantDuTotal(source, 'sentCents')).toBeNull();
+  });
+
+  /**
+   * **La garde qui empêche le retour du défaut** : l'écran ne doit plus écrire
+   * de repli sur un total. *On vise l'usage, pas l'orthographe* — c'est le
+   * `?? 0` APPLIQUÉ À UN CHAMP DE TOTAL qui est interdit, pas tous les `??`.
+   */
+  it('l’écran ne remplace plus une absence par un zéro', () => {
+    const src = readFileSync(
+      resolve(__dirname, '../app/bilan.tsx'),
+      'utf8'
+    ).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ');
+    expect(src).toContain('montantDuTotal(roleCourant, total.champ)');
+    expect(src).not.toMatch(/\[total\.champ\]\s*\?\?\s*0/);
+    expect(src).not.toMatch(/as unknown as Record<string, number>/);
+  });
+
+  /**
+   * Et un groupe dont TOUS les totaux sont absents ne laisse pas un titre
+   * orphelin — la règle D100 6A existait, mais seule la liste du RÔLE pouvait
+   * la déclencher ; la PÉRIODE le peut maintenant aussi.
+   */
+  it('un groupe vidé par la période perd son titre', () => {
+    const src = readFileSync(resolve(__dirname, '../app/bilan.tsx'), 'utf8');
+    expect(src).toContain('.filter(');
+    expect(src).toContain('if (totaux.length === 0) return null;');
   });
 });

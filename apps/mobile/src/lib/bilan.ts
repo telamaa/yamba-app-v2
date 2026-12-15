@@ -159,6 +159,40 @@ export function montrerUnZero(): boolean {
 }
 
 /**
+ * **`null` N'EST PAS ZÉRO — et `?? 0` effaçait la différence.** (R43.2, D328)
+ *
+ * Mesuré à l'écran sur un iPhone réel : « **Versé ce mois-ci — 0,00 €** »
+ * s'affichait alors que « sept. 2026 » était choisi. D328 (1D) dit pourtant
+ * l'inverse : `sentThisMonthCents` devient **`null`** dans une période, parce
+ * que « ce mois » à l'intérieur de « juillet 2026 » est soit redondant soit
+ * contradictoire — et la carte doit **disparaître**.
+ *
+ * Le site le faisait, le téléphone non : il lisait
+ * `(role as Record<string, number>)[champ] ?? 0`, et ce repli **transformait le
+ * « je ne dis rien » du serveur en « zéro euro »**. *Un repli qui remplace une
+ * absence par une valeur est un mensonge poli* — et c'était sur l'écran de
+ * l'argent.
+ *
+ * ── LES DEUX ZÉROS, ET POURQUOI ILS NE SE RESSEMBLENT PAS ──────────────────
+ * `montrerUnZero()` juste au-dessus dit qu'un total à **zéro** se montre : « rien
+ * ne m'attend » **répond** à la question. Mais `null` ne répond pas — **il dit
+ * qu'il n'y a pas de question.** C'est le piège `null` / absent que ce dépôt a
+ * déjà payé six fois côté Prisma, transposé à un affichage.
+ *
+ * Rend donc `null` pour une absence (nul, indéfini, non numérique — y compris
+ * un champ qu'un serveur plus ancien n'enverrait pas), et le nombre sinon,
+ * **zéro compris**.
+ */
+export function montantDuTotal(source: unknown, champ: string): number | null {
+  if (source === null || typeof source !== 'object') return null;
+  const brut = (source as Record<string, unknown>)[champ];
+  // La VALIDATION reste chez `montantLisible` : ce module n'a qu'une règle sur
+  // ce qu'est un montant lisible, et elle n'a qu'un domicile (D110). Ici on ne
+  // fait que l'EXTRACTION.
+  return montantLisible(typeof brut === 'number' ? brut : null);
+}
+
+/**
  * Faut-il mettre en avant le passage à Voyageur plutôt que le portefeuille ?
  *
  * Un membre qui n'a jamais rien transporté a cinq totaux à zéro et aucune
