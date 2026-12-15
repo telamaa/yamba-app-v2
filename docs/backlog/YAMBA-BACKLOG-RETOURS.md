@@ -5532,12 +5532,76 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **12** (`tuile-de-photo.spec.ts`, deux contre-essais joués) | ➖ **rien côté natif** · le **site** n'a pas été regardé : a-t-il lui aussi deux formes d'ajout ? |
+| 🔵 | 🔵 | ➖ *(voir R48.2)* | ➖ | **#731 FUSIONNÉE** (`ac8eac4d`) | **12** (`tuile-de-photo.spec.ts`, deux contre-essais joués) | ➖ **rien côté natif** · le **site** a été mesuré le 15/12 : il n'a pas deux formes, il a **un `Plus` contre quatre `Camera`** → **R48.2** |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis**, **Prise en charge**, **Ma version** (médiation),
 > **Signaler un envoi** et **le tunnel de réservation** → la **même** tuile pointillée avec un `+`,
 > posée à la suite des vignettes. Et les quatre états de la remise mesurent désormais
 > **432 · 464 · 490 · 514** pour un plafond de 627.
+
+- **R48.2** ⬜ **LE SITE N'A PAS UNE AUTRE MALADIE : IL A LA MÊME, DÉPLACÉE.**
+
+> **Mesuré le 15/12/2026**, en répondant à la question que R48.1 avait laissée écrite dans sa propre
+> colonne Web : *« a-t-il lui aussi deux formes d'ajout ? »* **Réponse : non, les cinq surfaces sont
+> déjà des tuiles pointillées** — et ce n'est pas une bonne nouvelle, parce que le « un contre
+> quatre » est là, **passé de la forme au symbole**.
+>
+> ### LE CONSTAT SE COMPTE (D105), ET IL SE COMPTE SUR HUIT SURFACES
+>
+> `grep 'type="file"'` rend **huit** fichiers dans `apps/user-ui/src`. **Cinq** sont les jumelles des
+> écrans du téléphone ; **trois** ajoutent autre chose qu'une photo de colis (l'avatar du profil, et
+> deux fois le billet d'un trajet) — nommées plus bas, hors de ce lot.
+>
+> | la surface, et son jumeau natif | icône | rayon | taille | survol | libellé |
+> |---|---|---|---|---|---|
+> | `BookingFormUi` — le tunnel, **l'écran que l'utilisateur a photographié** | **`Plus`** | `rounded-lg` | `aspect-square w-full` | mangue | oui |
+> | `DeliverPhotosBlock` — la remise | `Camera` | `rounded-xl` | `aspect-square` | **ambre** | oui |
+> | `PickupPhotosGrid` — la prise en charge | `Camera` | `rounded-xl` | `aspect-square` | **bordure mangue + fond ambre** | oui |
+> | `ReportPhotosBlock` — signaler un envoi | `Camera` | `rounded-xl` | `aspect-square` | **rouge** | oui |
+> | `DisputeStatementCard` — ma version | `Camera` | `rounded-lg` | **`h-16 w-16`** (64 px figés) | ambre | **non** |
+>
+> **Un `Plus` contre quatre `Camera`** — et l'**un**, à nouveau, est **le tunnel** : le même écran, le
+> même rapport, l'autre front. *Une incohérence de charte ne se lit pas, elle se compte* — ici elle se
+> compte **deux fois dans le même dépôt, dans deux dimensions différentes**, et la seconde fois sur le
+> front que R48.1 n'a pas ouvert.
+>
+> ### ET LES DEUX FRONTS SONT COHÉRENTS CHACUN DE SON CÔTÉ, DONC FAUX ENSEMBLE
+>
+> R48.1 a rendu le téléphone uniforme **sur un `+`** (`Icone nom="ajouter"`, aucun texte, nom
+> accessible **exigé par la signature**). Le site est uniforme **sur un appareil photo**, sur quatre
+> surfaces de cinq. *La parité ne se mesure pas écran par écran* (D101) — **et pas davantage front par
+> front : deux fronts peuvent être chacun sans défaut et se contredire.**
+>
+> ### LE DÉFAUT QUI NE SE VOIT PAS À L'ŒIL, ET C'EST LE PLUS GRAVE DES SIX
+>
+> La tuile de `DisputeStatementCard` porte **un glyphe `aria-hidden`, aucun texte, aucun `aria-label`**.
+> Un lecteur d'écran annonce **« bouton »**. C'est **le défaut de D105 mot pour mot** — « deux écrans
+> avec aucun nom accessible » — trouvé sur le front que D105 n'a pas visité. Et le remède est le même,
+> structurel et non documentaire : **le nom accessible devient exigé par la signature** (D98 2A), parce
+> qu'*un glyphe seul n'a pas de nom implicite*.
+>
+> ### UNE SIXIÈME DIVERGENCE, TROUVÉE EN LISANT LES BOUCLES ET NON LES CLASSES
+>
+> Trois des cinq surfaces rendent **une tuile par place libre** (`key={"empty_" + i}`) : sur la remise
+> à zéro photo, **quatre** tuiles pointillées disent « Ajouter une photo » côte à côte. Le téléphone en
+> rend **une** (`libres > 0 ?`). *Quatre invitations pour un seul geste ne sont pas quatre fois plus
+> claires.*
+>
+> ⚠️ **Celle-là s'arbitre, elle ne se tranche pas seul** : la grille pleine dit aussi **combien de
+> photos sont attendues**, ce que la tuile unique tait. Les deux lectures se défendent — donc elle sort
+> du périmètre de ce lot et attend un arbitrage de l'utilisateur.
+>
+> ### DETTE NOMMÉE, NON CORRIGÉE
+>
+> `DocumentUpload.tsx` et `TripDocumentsManager.tsx` portent `aria-label="Remove"` **en anglais en dur**
+> sur un site FR/EN. Autre objet (un billet, pas une photo) et autre affordance (une zone de dépôt, que
+> le glisser-déposer justifie) — mais la chaîne anglaise est un défaut à part entière, et elle est
+> écrite ici pour ne pas être redécouverte.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | *(PR à venir)* | *(à venir)* | la **tuile partagée** sur les cinq surfaces · le **nom accessible exigé par la signature** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre · la dette `aria-label="Remove"` |
+
 
 ## R47 — Le suivi sort de la page de remise, pour de bon
 
