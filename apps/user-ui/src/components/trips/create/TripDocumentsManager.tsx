@@ -131,6 +131,8 @@ export default function TripDocumentsManager({
   // namespace est `myTrips` parce que ce composant n'a qu'UN appelant : la
   // fiche d'un trajet (mesuré — il vit dans `create/` par héritage).
   const t = useTranslations("myTrips");
+  /** R50.1 — « Retirer » est un verbe partagé : il vit dans `common.actions`. */
+  const tCommon = useTranslations("common");
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -406,7 +408,7 @@ export default function TripDocumentsManager({
                     onClick={() => handleRemove(doc)}
                     disabled={removeDoc.isPending}
                     className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-500/10"
-                    aria-label="Remove"
+                    aria-label={tCommon("actions.remove")}
                   >
                     {removeDoc.isPending ? (
                       <Loader2 size={12} className="animate-spin" />

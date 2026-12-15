@@ -233,6 +233,16 @@ export type CreateTripCopy = {
 
   travelReference: string;
 
+  /**
+   * R50.1 — le nom accessible du bouton d'inversion, qui disait `"Swap"` en dur.
+   *
+   * ⚠️ **Il est RECOPIÉ de `common.actions.swap`**, qui porte déjà les deux
+   * langues. C'est la convention de ce tunnel, dont toute la copie vit hors de
+   * next-intl (`create-trip.copy.ts`, **120 ternaires `isFr ?`**) — et c'est
+   * précisément la dette que R50.1 nomme sans la traiter : *un dictionnaire
+   * parallèle n'est pas une traduction, c'est une seconde vérité.*
+   */
+  swapAriaLabel: string;
   docUpload: string;
   docUploadSub: string;
   /** ANO-WEB-25 — message quand la limite de documents est atteinte. */

@@ -306,13 +306,24 @@ export function PriceInput({
 
 /* ── Swap button ───────────────────────────── */
 
-export function SwapButton({ onClick }: { onClick: () => void }) {
+export function SwapButton({
+                             onClick,
+                             /**
+                              * **Requis par la signature** (R50.1, même remède que `libelle` dans
+                              * R48.2) : le bouton ne porte qu'un glyphe, et un glyphe seul n'a pas
+                              * de nom implicite. Il disait `"Swap"` en dur, en anglais.
+                              */
+                             ariaLabel,
+                           }: {
+  onClick: () => void;
+  ariaLabel: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="flex h-9 w-9 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
-      aria-label="Swap"
+      aria-label={ariaLabel}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M7 16V4m0 12l-3-3m3 3l3-3M17 8v12m0-12l3 3m-3-3l-3 3" />

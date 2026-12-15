@@ -259,7 +259,7 @@ export default function MobileSmartDatePicker({
             prev.setMonth(prev.getMonth() - 1);
             setDisplayMonth(prev);
           }}
-          aria-label="Previous month"
+          aria-label={t("datePicker.prevMonth")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ChevronLeft size={18} strokeWidth={2.5} />
@@ -277,7 +277,7 @@ export default function MobileSmartDatePicker({
             next.setMonth(next.getMonth() + 1);
             setDisplayMonth(next);
           }}
-          aria-label="Next month"
+          aria-label={t("datePicker.nextMonth")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ChevronRight size={18} strokeWidth={2.5} />

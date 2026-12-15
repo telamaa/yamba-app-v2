@@ -10,6 +10,7 @@ import {
   AlertCircle,
   ShieldCheck,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useImageKitUpload } from "@/hooks/useImageKitUpload";
 import apiClient from "@/lib/api-client";
 import type { TripDocumentDraft } from "./create-trip.types";
@@ -19,11 +20,26 @@ type Props = {
   documents: TripDocumentDraft[];
   onAddAction: (docs: TripDocumentDraft[]) => void;
   onRemoveAction: (id: string) => void;
-  label?: string;
-  hint?: string;
+  /**
+   * R50.1 — **REQUIS**, et ce n'est pas un détail de style.
+   *
+   * Ces trois textes sont VISIBLES et portaient des valeurs par défaut en
+   * anglais (`"Proof"`, `"Ticket, itinerary..."`, `"Maximum reached — remove a
+   * document to add another."`). L'unique appelant les passe traduits, donc le
+   * défaut était **latent** : un second appelant qui en oublie un livrerait de
+   * l'anglais sur le site français, sans qu'aucun contrôle ne le dise — le
+   * contrôle i18n compare FR et EN entre eux, et une chaîne absente des deux ne
+   * lui manque pas.
+   *
+   * *Une valeur par défaut est une décision prise à la place de l'appelant* :
+   * ici elle décidait de la langue. Les rendre requis transforme l'oubli en
+   * erreur de compilation — même remède structurel que `libelle` dans R48.2.
+   */
+  label: string;
+  hint: string;
   maxDocuments?: number;
-  /** ANO-WEB-25 — message affiché quand `maxDocuments` est atteint (le composant n'a pas de locale). */
-  limitHint?: string;
+  /** ANO-WEB-25 — message affiché quand `maxDocuments` est atteint. */
+  limitHint: string;
 };
 
 
@@ -92,11 +108,13 @@ export default function DocumentUpload({
                                          documents,
                                          onAddAction,
                                          onRemoveAction,
-                                         label = "Proof",
-                                         hint = "Ticket, itinerary...",
+                                         label,
+                                         hint,
                                          maxDocuments = 5,
-                                         limitHint = "Maximum reached — remove a document to add another.",
+                                         limitHint,
                                        }: Props) {
+  /** R50.1 — « Remove » n'était la langue de personne. */
+  const t = useTranslations("common");
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
@@ -317,7 +335,7 @@ export default function DocumentUpload({
                     handleRemove(doc);
                   }}
                   className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
-                  aria-label="Remove"
+                  aria-label={t("actions.remove")}
                 >
                   <X size={12} />
                 </button>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export type CommandAction = {
   label: string;
@@ -11,6 +12,8 @@ export type CommandAction = {
 };
 
 export default function CommandPalette({ actions }: { actions: CommandAction[] }) {
+  /** R50.1 — « Close command palette » n'était la langue de personne. */
+  const t = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -60,7 +63,7 @@ export default function CommandPalette({ actions }: { actions: CommandAction[] }
   return (
     <div className="fixed inset-0 z-[100]">
       <button
-        aria-label="Close command palette"
+        aria-label={t("actions.close")}
         className="absolute inset-0 bg-black/30"
         onClick={() => setOpen(false)}
       />

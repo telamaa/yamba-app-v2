@@ -413,7 +413,7 @@ export default function SmartDatePicker({
                 prev.setMonth(prev.getMonth() - 1);
                 setDisplayMonth(prev);
               }}
-              aria-label="Previous month"
+              aria-label={t("datePicker.prevMonth")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ChevronLeft size={16} strokeWidth={2.5} />
@@ -431,7 +431,7 @@ export default function SmartDatePicker({
                 next.setMonth(next.getMonth() + 1);
                 setDisplayMonth(next);
               }}
-              aria-label="Next month"
+              aria-label={t("datePicker.nextMonth")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ChevronRight size={16} strokeWidth={2.5} />
