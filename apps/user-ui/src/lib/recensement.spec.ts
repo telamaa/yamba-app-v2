@@ -61,6 +61,10 @@ const EXCEPTIONS: Record<string, string> = {
   // naît APRÈS, avec sa comparaison octet pour octet dès le premier jour —
   // *lis les lignes voisines ensemble : toute différence est soit une décision,
   // soit un bug*, et celle-ci est une décision.
+  // R43.4 / D329 — CINQUIÈME de cette forme, et la raison reste une PROPRIÉTÉ du
+  // fichier : il est identique à l'octet.
+  "parcours-du-colis.ts":
+    "Copie OCTET POUR OCTET du module du téléphone, où `parcours-du-colis.spec.ts` éprouve les huit actes, leurs acteurs, les trois refus de deviner et le gel d'un litige, et où une fiche compare les deux fichiers caractère pour caractère : une modification faite de ce seul côté rougit là-bas. Le couvrir ici serait un doublon de cette comparaison.",
   "calendrier-de-versement.ts":
     "Copie OCTET POUR OCTET du module du téléphone, où `versements-natifs.spec.ts` éprouve les quatre rythmes, les trois refus de deviner et les clés calculées des quatre dictionnaires, et où une fiche compare les deux fichiers caractère pour caractère : une modification faite de ce seul côté rougit là-bas. Le couvrir ici serait un doublon de cette comparaison.",
   "profil-voyageur.ts":
