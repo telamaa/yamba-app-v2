@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { ObjectIdSchema } from "../common";
+import { CarrierBankLegSchema } from "../booking/booking-wallet.schema"; // R43.1 / D333
 
 const iso = z.string().datetime();
 const okMessage = (id: string, description: string) => z.object({ success: z.boolean().optional(), message: z.string() }).meta({ id, description });
@@ -190,9 +191,22 @@ export const CarrierPageDtoSchema = z
   .meta({ id: "CarrierPageDto" });
 export const CarrierProfileResponseSchema = z.object({ success: z.literal(true), message: z.string(), carrierPage: CarrierPageDtoSchema }).meta({ id: "CarrierProfileResponse" });
 export const StripeLinkResponseSchema = z.object({ success: z.literal(true), url: z.string().url() }).meta({ id: "StripeLinkResponse", description: "Single-use Stripe URL (onboarding or Express dashboard), never stored" });
+/**
+ * **R43.1 / D333 — `banque` ENTRE AU CONTRAT, et le reste du retard est NOMMÉ.**
+ *
+ * Cette réponse sert déjà `statut`, `exigences`, `calendrier` et
+ * `motifDeDesactivation` (lot 1a, R41.16 ②, D326) — **aucun des quatre n'est
+ * décrit ici**. Ce fichier DÉCRIT les contrôleurs hérités, il ne les garde pas
+ * encore ; décrire moins que ce qu'on sert est un retard qui grandit tout seul.
+ *
+ * Seul `banque` est ajouté dans ce lot, parce que décrire les quatre autres
+ * demande de déménager `STATUTS_DE_VERSEMENT` (aujourd'hui dans auth-service)
+ * vers ce paquet — *un lot d'affichage ne déménage pas une énumération*. **Dette
+ * nommée, pas glissée.**
+ */
 export const StripeStatusResponseSchema = z
-  .object({ success: z.literal(true), status: z.enum(["not_started", "pending", "complete"]), chargesEnabled: z.boolean(), payoutsEnabled: z.boolean(), detailsSubmitted: z.boolean().optional() })
-  .meta({ id: "StripeStatusResponse" });
+  .object({ success: z.literal(true), status: z.enum(["not_started", "pending", "complete"]), chargesEnabled: z.boolean(), payoutsEnabled: z.boolean(), detailsSubmitted: z.boolean().optional(), banque: CarrierBankLegSchema.nullable() })
+  .meta({ id: "StripeStatusResponse", description: "banque is the SAME bank leg as GET /me/wallet, from the same projection (D333): the screen named « compte de versement » must be able to name the account" });
 
 /* ── Alertes de route ───────────────────────────────────────────────────── */
 export const SavedRouteRequestSchema = z

@@ -21849,3 +21849,41 @@ pas une période de ce produit.
 | 2 | un choix sélectionné | le bouton porte le mois choisi ; les totaux suivent |
 | 3 | un seul mois disponible | **aucun** sélecteur |
 | 4 | au lecteur d'écran | le contrôle annonce ce qu'il règle, pas seulement sa valeur |
+
+# R43.1 — Savoir sur quel compte on sera payé
+
+## Le besoin
+
+L'écran **Compte de versement** annonçait *« ton compte est vérifié »* sans jamais dire **de quel
+compte il parle**. Le Voyageur qui veut vérifier où son argent arrive devait aller le chercher sur un
+autre écran — ou dans Stripe.
+
+## Les règles
+
+**RG-R43.1-1 — L'écran nomme le compte.** Les quatre derniers chiffres, l'état du compte et la date du
+dernier virement connu apparaissent sur la page qui porte ce titre.
+
+**RG-R43.1-2 — Jamais l'IBAN.** Quatre chiffres suffisent à reconnaître son compte ; le reste n'a pas
+à être affiché.
+
+**RG-R43.1-3 — Un compte en difficulté se nomme aussi.** Refusé, en vérification, restreint : c'est
+là que la question se pose le plus.
+
+**RG-R43.1-4 — Quand on ne sait pas, on se tait.** Si le serveur ne sert rien de lisible, le bloc
+**disparaît** — il n'affiche pas « aucun virement » à la place.
+
+**RG-R43.1-5 — Le KYC reste chez Stripe, le reste est dans Yamba.** C'est déjà l'architecture : le
+formulaire d'identité est celui de Stripe, tout ce qui s'affiche est à Yamba.
+
+**RG-R43.1-6 — Changer de compte bancaire passe par le tableau de bord Stripe.** C'est le maximum que
+le régime **Express** autorise ; saisir le RIB dans Yamba demanderait de changer de régime, et c'est
+une décision qui n'appartient pas à un lot d'affichage.
+
+## Essais d'acceptation
+
+| # | situation | ce que le Voyageur voit |
+|---|---|---|
+| 1 | compte actif, un virement arrivé | « Dernier virement arrivé sur ton compte » · « Compte se terminant par 4242 » |
+| 2 | RIB changé récemment | la phrase de vérification, qui **explique l'attente** |
+| 3 | aucun compte bancaire | « Ajoute un compte bancaire pour recevoir tes versements » |
+| 4 | serveur plus ancien | **aucun bloc**, et rien d'inventé |

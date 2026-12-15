@@ -1,0 +1,208 @@
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { CLES_DE_LA_BANQUE } from '@packages/api-contracts';
+
+import {
+  ETATS_DU_COMPTE,
+  lireLeCompteBancaire,
+  type CompteBancaireLu,
+} from '@/lib/compte-bancaire-servi';
+
+/**
+ * compte-bancaire-servi.spec.ts — R43.1 / D333
+ * ============================================
+ * *« Je devrais voir mon RIB. »* L'écran s'appelait « Compte de versement » et ne
+ * nommait pas le compte — *il répondait à côté de son propre titre*.
+ *
+ * Ce que ces fiches gardent : **ce que la lecture refuse de croire**, et le fait
+ * que les mots n'ont qu'un domicile.
+ */
+
+const MOBILE = resolve(__dirname, '../..');
+const RACINE = resolve(MOBILE, '../..');
+const lire = (racine: string, chemin: string) => readFileSync(join(racine, chemin), 'utf8');
+const sansCommentaires = (code: string) =>
+  code
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
+    .replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+const SERVI = {
+  state: 'bankArrived',
+  last4: '4242',
+  lastPayoutAt: '2026-12-10T08:00:00.000Z',
+  accountChangedAt: null,
+};
+
+describe('① la liste des états est celle du CONTRAT, pas une copie qui dérive', () => {
+  /**
+   * Le programme de Metro ne déclare pas `@packages/api-contracts` (zod hors du
+   * bundle, A223) : la liste est donc **recopiée** dans le module. Cette fiche —
+   * qui, elle, déclare le contrat — confronte les deux. *Une copie non confrontée
+   * est une divergence qui attend son heure.*
+   */
+  it('les sept clés, dans le même ordre que le contrat', () => {
+    expect([...ETATS_DU_COMPTE]).toEqual([...CLES_DE_LA_BANQUE]);
+  });
+});
+
+describe('② ce que la lecture refuse de croire', () => {
+  it('lit une réponse complète', () => {
+    expect(lireLeCompteBancaire(SERVI)).toEqual<CompteBancaireLu>({
+      etat: 'bankArrived',
+      last4: '4242',
+      dernierVirementLe: '2026-12-10T08:00:00.000Z',
+      compteChangeLe: null,
+    });
+  });
+
+  /**
+   * **UN SERVEUR PLUS ANCIEN NE SERT PAS LE CHAMP.** L'application installée doit
+   * s'en taire, pas afficher un bloc vide.
+   */
+  it.each([undefined, null, 'bankArrived', 42, [], {}])('%p ne produit aucun bloc', (valeur) => {
+    expect(lireLeCompteBancaire(valeur)).toBeNull();
+  });
+
+  /**
+   * **UN ÉTAT INCONNU NE SE REPLIE PAS SUR `bankUnknown`.** Celui-ci a un sens
+   * précis — « aucun virement connu » — et le confondre avec « je n'ai pas
+   * compris » est le piège que ce dépôt paie depuis Prisma : *« rien » et « on ne
+   * sait pas » ne sont pas le même « rien ».*
+   */
+  it('un état hors liste rend null, jamais bankUnknown', () => {
+    expect(lireLeCompteBancaire({ ...SERVI, state: 'bankTeleported' })).toBeNull();
+    expect(lireLeCompteBancaire({ ...SERVI, state: '' })).toBeNull();
+  });
+
+  /** Les quatre chiffres sont des CHIFFRES, au plus quatre : le contrat le promet. */
+  it.each(['42424', 'abcd', '', '  ', '12a4'])('last4 invalide (%p) est ignoré, pas affiché', (l4) => {
+    expect(lireLeCompteBancaire({ ...SERVI, last4: l4 })?.last4).toBeNull();
+  });
+
+  it('un last4 court reste lisible — une banque peut en servir moins de quatre', () => {
+    expect(lireLeCompteBancaire({ ...SERVI, last4: '42' })?.last4).toBe('42');
+  });
+
+  it('les deux dates sont servies telles quelles, ou absentes', () => {
+    const lu = lireLeCompteBancaire({ ...SERVI, lastPayoutAt: 42, accountChangedAt: '   ' });
+    expect(lu?.dernierVirementLe).toBeNull();
+    expect(lu?.compteChangeLe).toBeNull();
+  });
+});
+
+describe('③ l’écran nomme le compte, et il le nomme SANS condition d’état', () => {
+  const ECRAN = 'src/app/versements.tsx';
+
+  it('il lit la banque servie', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN));
+    expect(src).toContain('lireLeCompteBancaire(etat?.banque)');
+  });
+
+  /**
+   * **LE CALENDRIER EST CONDITIONNÉ À `actif`, LA BANQUE NE DOIT PAS L'ÊTRE.** Un
+   * compte refusé ou en vérification est **justement** celui qu'il faut nommer :
+   * c'est là que le Voyageur se demande de quel compte on parle.
+   */
+  it('la banque n’est pas cachée derrière « actif »', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN));
+    expect(src).toContain('actif ? lireLeCalendrier');
+    expect(src).not.toMatch(/actif \?\s*lireLeCompteBancaire/);
+  });
+
+  it('il traduit une clé, il ne recompose aucune phrase', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN));
+    expect(src).toContain('tb(compte.etat)');
+    // Aucun nom d'état en dur : la clé vient de la réponse.
+    for (const etat of ETATS_DU_COMPTE) expect(src).not.toContain(`'${etat}'`);
+  });
+});
+
+describe('④ les mots de la banque n’ont qu’un domicile', () => {
+  const dicos = [
+    ['fr', 'messages/fr/banque.json'],
+    ['en', 'messages/en/banque.json'],
+  ] as const;
+
+  it.each(dicos)('%s nomme les sept états, le titre et les quatre chiffres', (_l, chemin) => {
+    const d = JSON.parse(lire(MOBILE, chemin)) as Record<string, string>;
+    for (const etat of ETATS_DU_COMPTE) {
+      expect(typeof d[etat]).toBe('string');
+      expect(d[etat].length).toBeGreaterThan(10);
+    }
+    expect(typeof d.title).toBe('string');
+    expect(d.last4).toContain('{last4}');
+    // Pas une clé de plus : un état retiré du contrat laisserait sa phrase orpheline.
+    expect(Object.keys(d).sort()).toEqual([...ETATS_DU_COMPTE, 'last4', 'title'].sort());
+  });
+
+  /**
+   * **LES DEUX ÉCRANS LISENT LE MÊME DOMAINE.** Les phrases vivaient dans
+   * `bilan.json` ; l'écran des versements sert les mêmes, et *deux copies des
+   * mêmes phrases divergent* (D110).
+   */
+  it.each([
+    ['le Bilan', 'src/app/bilan.tsx'],
+    ['les versements', 'src/app/versements.tsx'],
+  ])('%s lit le domaine partagé', (_nom, chemin) => {
+    expect(sansCommentaires(lire(MOBILE, chemin))).toContain("useTranslations('banque')");
+  });
+
+  it('et les phrases ne sont plus dans le domaine du Bilan', () => {
+    const bilan = JSON.parse(lire(MOBILE, 'messages/fr/bilan.json')) as Record<string, unknown>;
+    expect(bilan.banque).toBeUndefined();
+  });
+});
+
+describe('⑤ le serveur sert le compte sur la page qui porte son nom', () => {
+  const CONTROLEUR = 'apps/auth-service/src/controller/carrier.controller.ts';
+
+  /**
+   * **AUCUNE REQUÊTE DE PLUS, AUCUN APPEL STRIPE DE PLUS.** `carrierPage` est déjà
+   * lu par cette route ; les quatre faits y étaient. *Un fait servi quelque part
+   * n'est pas un fait servi ici* — ils l'étaient par `GET /me/wallet`, c'est-à-dire
+   * par un autre service, pour un autre écran.
+   */
+  it('la route projette depuis la page DÉJÀ lue', () => {
+    const src = sansCommentaires(lire(RACINE, CONTROLEUR));
+    expect(src).toContain('banque: etapeBancaire(carrierPage)');
+    // Une seule lecture de la page dans ce fichier pour cette route.
+    expect(src).toContain('prisma.carrierPage.findUnique');
+  });
+
+  /**
+   * **PAS DE COMPTE : LE CHAMP EST PRÉSENT ET NUL.** Le même `undefined` qui
+   * voudrait dire « pas de compte » ici et « illisible » là est le piège D106.
+   */
+  it('sans compte Connect, la banque est nulle et non absente', () => {
+    expect(sansCommentaires(lire(RACINE, CONTROLEUR))).toContain('banque: null');
+  });
+
+  /**
+   * **LA PROJECTION N'A QU'UN DOMICILE.** deal-service l'avait, auth-service en
+   * aurait fait une copie : elle vit dans le contrat, les deux l'appellent.
+   */
+  it('les deux services appellent la MÊME projection', () => {
+    for (const chemin of [CONTROLEUR, 'apps/deal-service/src/services/wallet.service.ts']) {
+      expect(sansCommentaires(lire(RACINE, chemin))).toContain('etapeBancaire');
+    }
+    // Et le calcul n'est plus recopié côté deal-service.
+    expect(sansCommentaires(lire(RACINE, 'apps/deal-service/src/services/wallet.service.ts'))).not.toContain(
+      'libelleDeLaBanque(',
+    );
+  });
+
+  /**
+   * **ET LA PROJECTION NE CROIT PLUS LA BASE.** La version précédente transtypait
+   * en aveugle : un `payoutsBlockedReason` inconnu ressortait du `switch` **en se
+   * faisant passer pour « aucun blocage »**.
+   */
+  it('un motif de blocage inconnu ne se fait pas passer pour « rien ne bloque »', () => {
+    const contrat = sansCommentaires(
+      lire(RACINE, 'packages/libs/api-contracts/src/booking/etat-du-versement.ts'),
+    );
+    expect(contrat).toContain('BLOCAGES.includes(brut)');
+    expect(contrat).not.toContain('as Parameters<typeof libelleDeLaBanque>');
+  });
+});

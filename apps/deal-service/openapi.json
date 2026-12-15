@@ -23439,15 +23439,27 @@
           },
           "detailsSubmitted": {
             "type": "boolean"
+          },
+          "banque": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarrierBankLeg"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "success",
           "status",
           "chargesEnabled",
-          "payoutsEnabled"
+          "payoutsEnabled",
+          "banque"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "banque is the SAME bank leg as GET /me/wallet, from the same projection (D333): the screen named « compte de versement » must be able to name the account"
       },
       "SubmitRatingRequest": {
         "type": "object",

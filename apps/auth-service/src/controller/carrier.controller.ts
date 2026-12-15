@@ -6,7 +6,7 @@ import {
   type SignauxDeVersement,
 } from "../utils/statut-de-versement.rules";
 import { calendrierDeVersement } from "../utils/calendrier-de-versement.rules"; // R41.14 ③ / D326
-import { etatDuComptePaiement } from "@packages/api-contracts"; // R41.15 / D322
+import { etapeBancaire, etatDuComptePaiement } from "@packages/api-contracts"; // R41.15 / D322 · R43.1 / D333
 import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
@@ -389,6 +389,13 @@ export const checkStripeStatus = async (
         // NUL plutôt qu'absent : un même `undefined` qui voudrait dire « pas de
         // compte » ici et « illisible » là est le piège de D106.
         calendrier: null,
+        /**
+         * R43.1 / D333 — même raison, même forme : **présent et NUL**. Pas de
+         * page Voyageur, donc pas de compte bancaire à nommer — et *une absence
+         * de compte n'est pas un compte en panne*, les deux ne se disent pas
+         * pareil à l'écran.
+         */
+        banque: null,
       });
     }
 
@@ -508,6 +515,20 @@ export const checkStripeStatus = async (
        * deviner « tous les jours » (D325 1C).
        */
       calendrier: calendrierDeVersement(account.settings?.payouts?.schedule),
+      /**
+       * **R43.1 / D333 — L'ÉCRAN S'APPELLE « COMPTE DE VERSEMENT » ET NE NOMMAIT
+       * PAS LE COMPTE.** Il disait « ton compte est vérifié » sans jamais dire
+       * *de quel compte il parle* — *un écran qui ne nomme pas le compte répond à
+       * côté de son propre titre.*
+       *
+       * Les quatre faits étaient déjà en base, et `carrierPage` est **déjà lu
+       * ci-dessus** : aucune requête de plus, aucun appel Stripe de plus. Ils
+       * étaient servis par `GET /me/wallet` — donc par un AUTRE service, pour un
+       * AUTRE écran. *Un fait servi quelque part n'est pas un fait servi ici.*
+       *
+       * La projection vient du contrat et non d'une copie locale (D110).
+       */
+      banque: etapeBancaire(carrierPage),
     });
   } catch (error) {
     return next(error);

@@ -86,7 +86,10 @@ import {
   nombreDExigences,
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { lireLeCalendrier } from '@/lib/calendrier-de-versement'; // R41.14 ③ / D326
+import { lireLeCompteBancaire } from '@/lib/compte-bancaire-servi'; // R43.1 / D333
 import { habillageDuTon } from '@/lib/ton-du-statut';
 import { revenir } from '@/lib/revenir';
 
@@ -111,6 +114,8 @@ function Contenu() {
    * en ferait une seconde version à garder en phase (D110).
    */
   const ta = useTranslations('auth');
+  /** R43.1 / D333 — les mots de la banque, partagés avec le Bilan. */
+  const tb = useTranslations('banque');
   const theme = useTheme();
   const sombre = useColorScheme() === 'dark';
 
@@ -300,6 +305,20 @@ function Contenu() {
    * fréquent (D325 1C, D326 1E).
    */
   const calendrier = actif ? lireLeCalendrier(etat?.calendrier) : null;
+  /**
+   * **R43.1 / D333 — L'ÉCRAN NOMME ENFIN LE COMPTE DONT IL PARLE.**
+   *
+   * Il disait « ton compte est vérifié » sans jamais dire LEQUEL. Les quatre
+   * faits étaient en base depuis R41.13 ③ et servis par `GET /me/wallet` —
+   * c'est-à-dire par un autre service, pour un autre écran. *Un fait servi
+   * quelque part n'est pas un fait servi ici.*
+   *
+   * Il est lu SANS condition d'état, contrairement au calendrier : un compte
+   * refusé ou en vérification est justement celui qu'il faut nommer. Et un
+   * serveur plus ancien ne sert pas le champ : la lecture rend `null`, le bloc
+   * disparaît, l'écran ne ment pas.
+   */
+  const compte = lireLeCompteBancaire(etat?.banque);
   // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
   const habillageDuCalendrier = habillageDuTon(
     calendrier?.avertissement === true ? 'attention' : 'neutre',
@@ -363,6 +382,20 @@ function Contenu() {
                 </ThemedText>
               ) : null}
             </View>
+          ) : null}
+
+          {/* **LE COMPTE, NOMMÉ.** Une clé à traduire et quatre chiffres : *le
+              front traduit, il ne recompose rien* (A83). Les mots vivent dans le
+              domaine `banque`, partagé avec le Bilan — *deux copies des mêmes
+              phrases divergent* (D110). */}
+          {compte !== null ? (
+            <BlocDeReglages titre={tb('title')}>
+              <RangeeDeReglage
+                icone="banque"
+                libelle={tb(compte.etat)}
+                valeur={compte.last4 !== null ? tb('last4', { last4: compte.last4 }) : undefined}
+              />
+            </BlocDeReglages>
           ) : null}
 
           {message !== null ? (

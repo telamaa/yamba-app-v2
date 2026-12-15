@@ -66,6 +66,8 @@ import { formatLongDate } from '@/lib/trip-format';
 
 export default function BilanScreen() {
   const t = useTranslations('bilan');
+  /** R43.1 / D333 — les mots de la banque, partagés avec l'écran des versements. */
+  const tb = useTranslations('banque');
   /**
    * R41.13 ③ — les libellés de l'étape bancaire vivent dans `bilan`, et non
    * dans `versements`, pour DEUX raisons mesurées plutôt que choisies.
@@ -265,14 +267,17 @@ export default function BilanScreen() {
                   l'apprendre. Le bloc est au niveau du bilan, jamais par ligne :
                   *Stripe agrège* les virements vers la banque. L'état est DÉRIVÉ
                   côté serveur — ici on traduit une clé, on ne recompose rien. */}
+              {/* R43.1 / D333 — les mots de la banque ont DÉMÉNAGÉ dans leur
+                  propre domaine : l'écran « Compte de versement » sert les mêmes,
+                  et *deux copies des mêmes phrases divergent*. */}
               {role === 'voyageur' && bilan!.carrier.bank ? (
-                <BlocDeReglages titre={t('banque.title')}>
+                <BlocDeReglages titre={tb('title')}>
                   <RangeeDeReglage
                     icone="banque"
-                    libelle={t(`banque.${bilan!.carrier.bank.state}`)}
+                    libelle={tb(bilan!.carrier.bank.state)}
                     valeur={
                       bilan!.carrier.bank.last4
-                        ? t('banque.last4', { last4: bilan!.carrier.bank.last4 })
+                        ? tb('last4', { last4: bilan!.carrier.bank.last4 })
                         : undefined
                     }
                   />
