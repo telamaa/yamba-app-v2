@@ -52183,3 +52183,112 @@ le complément du trou de D83 (les clés **calculées**, qu'aucun balayage stati
   d'identité. *Ce n'est pas un choix d'écran* — R41.12.
 - Le contrat `StripeStatusResponse` décrit toujours moins que ce que la route sert. Le combler
   demande de déménager `STATUTS_DE_VERSEMENT` vers le paquet : un lot à soi.
+
+# Chapitre — Un modèle rend la hauteur de la forme qu'on lui donne (R43.4 ③ / D334)
+
+## L'erreur, d'abord, parce qu'elle est la leçon
+
+Ce dépôt possède un module qui **calcule** si l'écran de remise tient sans défiler
+(`hauteur-de-la-remise.ts`, D242). Je l'ai exécuté, j'ai obtenu **644** et **668** pour deux des
+quatre états, et j'ai écrit trois fois que l'écran débordait — dans le backlog, dans le handoff, et
+dans mes rapports.
+
+Rejoué proprement :
+
+```ts
+ETATS_A_TENIR.map((e) => hauteurDeLEcran({ ...e, resumeDuVoyage: true  }))  // 520 · 618 · 644 · 668
+ETATS_A_TENIR.map((e) => hauteurDeLEcran({ ...e, resumeDuVoyage: false }))  // 448 · 546 · 572 · 596
+```
+
+`resumeDuVoyage: true` décrit l'écran **d'avant D258** — et la fiche du module nomme cette forme
+`HIER`, littéralement. Pire : `deliver.tsx` portait la bonne valeur dans un commentaire, ligne 444.
+
+> **Trois leçons d'une seule erreur.**
+> ① *Un modèle rend la hauteur de la **forme** qu'on lui donne* : le calcul était exact, l'entrée
+> périmée. Une fonction pure ne vous protège pas d'un mauvais argument.
+> ② *Le code disait vrai pendant que la gouvernance disait faux* — **on relit le fichier avant de
+> citer un chiffre sur lui.**
+> ③ Et le chiffre a **voyagé** : backlog → handoff → messages. *Un chiffre faux se propage à la
+> vitesse d'un copier-coller ; c'est pour ça qu'il porte sa date et sa source.*
+
+## 1. Quand la mesure change, le lot change
+
+Il n'y avait rien à retirer. Il restait l'autre moitié de la plainte :
+
+```sh
+grep -n "page: {" -A 8 apps/mobile/src/app/deal/\[id\]/deliver.tsx
+#   gap: Spacing.one,     ← 4 pt entre les blocs, sur TOUS les appareils
+```
+
+4 pt d'écart, et 150 à 300 pt de vide en bas sur un iPhone récent. *Trop serré en haut et trop vide
+en bas, c'est un seul défaut : une page dimensionnée pour un seul budget.*
+
+## 2. Pourquoi pas `justifyContent: 'space-between'`
+
+C'est la réponse en une ligne, et elle est fausse ici : elle consomme **tout** le vide, sans borne.
+Sur un grand écran, les trois blocs se retrouvent aux extrémités, et un formulaire dont les champs
+flottent loin les uns des autres n'est plus un formulaire.
+
+> **Concept — borner une distribution.** Quand une valeur dépend de la place disponible, il faut deux
+> bornes : un **plancher** (ici 0, l'état d'aujourd'hui) et un **plafond** (ici 16 pt par interstice).
+> Sans plafond, l'interface suit la taille de l'écran au lieu de suivre son propre dessin.
+
+## 3. Le piège de la boucle, et comment on l'évite
+
+Mesurer le contenu rendu (`onContentSizeChange`) puis augmenter l'espacement **augmente le contenu**,
+donc rechange la mesure : une oscillation. On évite la boucle en calculant sur le **budget**, qui ne
+dépend pas de l'espacement qu'on va ajouter.
+
+```ts
+const respiration = respirationDeLaRemise(hauteurUtile, hauteurDeLEtatCourant({ … }));
+```
+
+> **Concept — une valeur dérivée ne doit pas dépendre de ce qu'elle produit.** C'est la version
+> « mise en page » de la règle CQS déjà payée ici (*« une fonction qui répond à une question n'écrit
+> jamais »*, D88) : si la mesure dépend du résultat, il faut mesurer **autre chose**.
+
+## 4. Une borne inférieure ne se distribue pas en entier
+
+L'en-tête du budget est explicite : il ignore les écarts du conteneur, les retours à la ligne et le
+clavier, donc *« ça déborde » est sûr, « ça tient » est probable*.
+
+```ts
+const marge = utile - modele - RESERVE_DU_MODELE;   // 48
+```
+
+> **Distribuer toute la marge d'une borne inférieure, c'est transformer un modèle prudent en promesse
+> imprudente.** La réserve est le prix d'un modèle qu'on sait optimiste — et elle est **nommée**,
+> donc discutable, plutôt que cachée dans un `0.8 *` quelque part.
+
+## 5. Deux fiches existantes ont forcé un meilleur dessin
+
+**①** Trois fiches interdisent le mot `resumeDuVoyage` dans `deliver.tsx`. Mon premier jet le citait
+pour nourrir le budget : **rouge**. Le réflexe serait d'assouplir la fiche ; le bon geste a été
+d'ajouter une porte d'entrée qui n'exige pas le champ d'hier :
+
+```ts
+export function hauteurDeLEtatCourant(etat: Omit<FormeDeLaRemise, 'resumeDuVoyage'>): number {
+  return hauteurDeLEcran({ ...etat, resumeDuVoyage: false });
+}
+```
+
+**②** `un-refus-qui-se-repare.spec.ts` tranchait sur `indexOf('telephone !== null')`. Mon code a
+introduit une occurrence **plus haut** dans le fichier (`appelPossible: telephone !== null`), et la
+tranche s'est mise à lire 150 lignes trop tôt.
+
+```ts
+const debut = ECRAN_NU.indexOf('{telephone !== null ? (');   // la forme JSX, unique
+```
+
+> *Une ancre doit être **unique**, pas seulement présente.* La fiche portait déjà la moitié de la
+> leçon (« une fiche qui tranche trop tard lit la fin d'autre chose ») ; il lui manquait l'autre sens.
+> **Et c'est une fiche qui a trouvé le défaut d'une autre fiche** — le harnais se tient par les deux
+> bouts.
+
+## Pour aller plus loin
+
+- Le jumeau `pickup.tsx` porte la même grammaire et le même écart de 4 pt : *une amélioration qui
+  n'existe que d'un côté est une divergence.*
+- La question de fond reste ouverte : faut-il une **respiration de charte**, calculée une fois pour
+  toutes les pages poussées, plutôt qu'un module par écran ? Y répondre demande de recenser les
+  écrans qui ont un budget de hauteur — il y en a **un** aujourd'hui.

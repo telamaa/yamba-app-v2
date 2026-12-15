@@ -206,6 +206,21 @@ export function hauteurDeLEcran(forme: FormeDeLaRemise): number {
   return HAUTEURS.entete + hauteurDuContenu(forme) + HAUTEURS.barre;
 }
 
+/**
+ * **R43.4 ③ / D334 — LA HAUTEUR DE L'ÉTAT COURANT, SANS LE CHAMP D'HIER.**
+ *
+ * `resumeDuVoyage` est un champ **historique** : D242 l'a retiré de l'écran, et
+ * trois fiches interdisent désormais le mot dans `deliver.tsx`. Un écran qui
+ * voudrait connaître sa propre hauteur n'a donc pas à le nommer — il passe l'état
+ * tel que le produit l'a, et c'est exactement le type que `ETATS_A_TENIR` emploie.
+ *
+ * *Un champ qu'on garde pour mesurer l'avant ne doit pas obliger l'après à le
+ * citer.*
+ */
+export function hauteurDeLEtatCourant(etat: Omit<FormeDeLaRemise, 'resumeDuVoyage'>): number {
+  return hauteurDeLEcran({ ...etat, resumeDuVoyage: false });
+}
+
 /** Tient-il sans défiler sur le plus petit écran supporté ? */
 export function tientSansDefiler(forme: FormeDeLaRemise): boolean {
   return hauteurDeLEcran(forme) <= HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN;

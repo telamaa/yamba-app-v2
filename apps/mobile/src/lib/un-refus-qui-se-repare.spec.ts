@@ -201,7 +201,17 @@ describe('⑤ le recours se VOIT sans peser autant que l’acte', () => {
    * tranche prise sur le libellé commencerait après la moitié de ce qu'elle
    * doit lire. *Une fiche qui tranche trop tard lit la fin d'autre chose.*
    */
-  const debut = ECRAN_NU.indexOf('telephone !== null');
+  /**
+   * ⚠️ **ET L'ANCRE A DÛ CHANGER UNE SECONDE FOIS (R43.4 ③ / D334).** Elle visait
+   * `'telephone !== null'`, la **première** occurrence du fichier — et le calcul
+   * de la respiration en a introduit une plus haut (`appelPossible: telephone
+   * !== null`, passé au budget de hauteur). La tranche partait alors 150 lignes
+   * trop tôt et ne lisait plus rien du recours.
+   *
+   * *Une ancre doit être unique, pas seulement présente.* On vise donc la forme
+   * **JSX** de la condition, qui ne peut pas apparaître dans un objet.
+   */
+  const debut = ECRAN_NU.indexOf('{telephone !== null ? (');
   const bloc = ECRAN_NU.slice(debut, debut + 600);
 
   it('la tranche vise bien le recours, et pas la section suivante', () => {

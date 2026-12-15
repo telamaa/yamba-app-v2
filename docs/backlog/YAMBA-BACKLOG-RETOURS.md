@@ -5326,18 +5326,42 @@ L'écran de remise porte une **contrainte dure, chiffrée** : *« ça tient sans
 (`hauteur-de-la-remise.ts`, D242), **plafond 627 pt** — la hauteur utile d'un **iPhone SE**, parce
 qu'*un budget calé sur le plus grand écran ne dit rien du plus petit* (D107).
 
-Mesuré le 15/12 en exécutant le module :
+> ### ⛔️ CETTE MESURE ÉTAIT FAUSSE — CORRIGÉE LE 15/12 AU SOIR (D334 1A)
+>
+> Les quatre chiffres ci-dessous ont été obtenus en passant au modèle la forme **`resumeDuVoyage:
+> true`**, c'est-à-dire **l'écran d'AVANT D258** — une forme que la fiche du module appelle
+> elle-même `HIER`. Le produit ne la porte plus depuis le 14/12.
+>
+> **Les vrais chiffres, remesurés en exécutant le module sur la forme réelle** :
+>
+> | état de l'écran | hauteur | plafond 627 |
+> |---|---|---|
+> | libre, sans photo | **448** | ✅ 179 pt de marge |
+> | libre, photo posée, appel possible | **546** | ✅ 81 |
+> | essais montrés | **572** | ✅ 55 |
+> | **verrouillé par le serveur** (le pire) | **596** | ✅ **31** |
+>
+> **Les quatre états TIENNENT.** Et l'écran lui-même l'écrivait, à la ligne 444 de `deliver.tsx` :
+> *« le plus lourd des quatre états mesure 596 pt pour un plafond de 627, contre 668 avant ce lot »*.
+> **Le code avait raison, la mesure avait tort** — *un modèle rend la hauteur de la forme qu'on lui
+> donne : lui passer une forme périmée produit un chiffre juste pour un écran qui n'existe plus.*
+>
+> Conséquence : **R43.4 ③ n'est PAS un débordement à corriger.** C'est l'autre moitié de la plainte,
+> celle qui reste entière — *« les éléments sont trop coincés »* et *« il reste un tiers d'écran
+> vide »*.
+
+~~Mesuré le 15/12 en exécutant le module~~ (**chiffres faux, voir l'encadré ci-dessus**) :
 
 | état de l'écran | hauteur | plafond 627 |
 |---|---|---|
-| libre, sans photo | 520 | ✅ |
-| libre, photo posée, appel possible | 618 | ✅ |
-| **essais montrés** | **644** | ❌ **déborde de 17** |
-| **verrouillé par le serveur** | **668** | ❌ **déborde de 41** |
+| libre, sans photo | ~~520~~ | ✅ |
+| libre, photo posée, appel possible | ~~618~~ | ✅ |
+| essais montrés | ~~644~~ | ~~❌~~ |
+| verrouillé par le serveur | ~~668~~ | ~~❌~~ |
 
-**Deux états sur quatre débordent DÉJÀ**, avant toute modification. Et la frise verticale à cinq
-étapes coûte **214 pt** contre **44** pour la rangée actuelle — **+170 pt**, qui feraient déborder
-les quatre.
+La frise verticale à cinq étapes, elle, coûtait bien **214 pt** contre **44** pour la rangée
+actuelle — **+170 pt** : cette partie de la mesure tenait, et c'est elle qui a justifié l'arbitrage ①
+(la frise part sur sa propre page).
 
 ### LE VRAI DÉFAUT EST DERRIÈRE LES DEUX PLAINTES
 
@@ -5402,7 +5426,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** · ③ *(PR à venir)* | **41** + **23** (`respiration-de-la-remise.spec.ts`) | ✅ **③ LIVRÉ** — et ce n'était **pas** un débordement : les quatre états tenaient déjà (voir l'encadré ⛔️ plus haut). La page **rend** désormais la place dont elle dispose, bornée des deux côtés (D334) · reste : la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · le jumeau **`pickup.tsx`**, même grammaire et même écart de 4 pt · **nommé non décidé** : l'étape **bancaire** du versement |
 
 > **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
 > qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat

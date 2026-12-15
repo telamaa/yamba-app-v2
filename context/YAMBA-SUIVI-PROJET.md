@@ -2232,3 +2232,57 @@ chacun — le tri des schémas de D328 tient).
 **Rien n'a été vu à l'écran.** La recette : Réglages → Compte de versement, avec un compte Connect
 actif → le bloc « Ton compte bancaire » porte l'état **et** les quatre derniers chiffres · avec un RIB
 changé récemment → la phrase de vérification · sans compte bancaire → l'invitation à en ajouter un.
+
+## 15/12/2026 (fin de nuit) — R43.4 ③ / D334 : la page rend la place qu'elle a
+
+### ⛔️ Et d'abord, ma mesure était fausse — trois fois recopiée
+
+J'ai écrit dans le backlog, dans le handoff et dans mes rapports que *« deux états sur quatre
+débordent déjà (644, 668) »*. **Faux** : ces chiffres sortent du modèle nourri avec
+`resumeDuVoyage: true`, c'est-à-dire **l'écran d'AVANT D258** — une forme que la fiche du module
+appelle elle-même `HIER`. Remesuré sur la forme réelle : **448 · 546 · 572 · 596** pour un plafond de
+**627**. *Les quatre états tiennent*, le pire avec **31 pt** de marge.
+
+**Et `deliver.tsx` l'écrivait à sa ligne 444.** Le code disait vrai pendant que la gouvernance disait
+faux.
+
+> *Un modèle rend la hauteur de la **forme** qu'on lui donne : lui passer une forme périmée produit un
+> chiffre juste pour un écran qui n'existe plus.* On relit le fichier avant de citer un chiffre sur
+> lui — et un chiffre faux voyage à la vitesse d'un copier-coller.
+
+### Ce que le lot est devenu
+
+Rien à retirer, **de la place à rendre** : l'écart entre les blocs valait **4 pt** sur tous les
+appareils, pendant que **150 à 300 pt** restaient vides en bas sur un iPhone récent.
+`respirationDeLaRemise` rend un écart supplémentaire **borné des deux côtés** — zéro quand la marge
+manque (un SE verrouillé reste identique), **16 pt** au plus quand elle abonde, et **jamais** les
+48 derniers points, parce que le budget est une **borne inférieure**.
+
+### Ce que la session a appris
+
+- **Une valeur dérivée ne doit pas dépendre de ce qu'elle produit.** Mesurer le contenu rendu puis
+  augmenter l'espacement rechange la mesure : on calcule donc sur le **budget**, qui ne dépend pas de
+  l'espacement ajouté. Version « mise en page » de la règle CQS de D88.
+- **Borner une distribution des DEUX côtés.** `space-between` consommerait tout le vide en une ligne
+  de style : des blocs qui flottent loin les uns des autres ne forment plus un formulaire.
+- **Deux fiches existantes ont forcé un meilleur dessin, et l'une a trouvé le défaut de l'autre** :
+  l'interdiction du mot `resumeDuVoyage` a fait naître `hauteurDeLEtatCourant` (l'écran n'a pas à
+  citer un champ que le produit n'a plus), et le `slice` de `un-refus-qui-se-repare` partait 150
+  lignes trop tôt parce que mon code avait introduit une occurrence plus haut de son ancre. *Une ancre
+  doit être UNIQUE, pas seulement présente.*
+
+### Chiffres — MESURÉS, sans cache
+
+`respiration-de-la-remise.spec.ts` (**23**, nouveau) · mobile **4 615 → 4 638 / 196 suites** · tous
+les autres projets **intouchés** · **deux contre-essais joués** · typecheck OK.
+
+### Dette NOMMÉE
+
+Le jumeau **`pickup.tsx`** porte la même grammaire et le même écart de 4 pt — *une amélioration qui
+n'existe que d'un côté est une divergence.*
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : ouvrir l'écran de remise sur un iPhone récent → les blocs
+respirent nettement · sur un petit écran dans l'état verrouillé → l'espacement d'aujourd'hui, et
+**rien ne défile**.
