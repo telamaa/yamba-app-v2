@@ -252,7 +252,7 @@ test.describe("WEB-DEA — la demande côté Voyageur (chapitre 5.14)", () => {
     const corps = await texte(page);
     expect(corps).toContain("Mon Deal accepté");
     expect(corps).toContain("Aminata est prévenue · à toi de fixer le rendez-vous pour le pickup");
-    for (const jalon of ["Deal accepté", "Pickup du colis", "Transport", "Livraison", "Versement"]) expect(corps, jalon).toContain(jalon);
+    for (const jalon of ["Deal accepté", "Remise du colis", "Transport", "Livraison", "Versement"]) expect(corps, jalon).toContain(jalon);
     expect(corps).toContain("Contacte Aminata pour fixer le rendez-vous");
     await expect(page.getByRole("button", { name: /^Envoyer un message/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Appeler/ }).or(page.getByRole("link", { name: /^Appeler/ })).first()).toBeVisible();

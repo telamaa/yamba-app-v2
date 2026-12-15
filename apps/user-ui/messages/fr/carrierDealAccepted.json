@@ -4,7 +4,7 @@
   "subtitle": "{originCity} → {destinationCity} · {date}",
   "banner": {
     "title": "Tu es engagé sur ce Deal",
-    "subtitle": "{shipperFirstName} est prévenue · à toi de fixer le rendez-vous pour le pickup",
+    "subtitle": "{shipperFirstName} est prévenue · à toi de fixer le rendez-vous pour la remise",
     "subtitleShort": "{shipperFirstName} est prévenue"
   },
   "h1": "Et maintenant ?",
@@ -16,8 +16,8 @@
     "steps": {
       "accepted": "Deal accepté",
       "acceptedShort": "Accepté",
-      "pickup": "Pickup du colis",
-      "pickupShort": "Pickup",
+      "pickup": "Remise du colis",
+      "pickupShort": "Remise",
       "transport": "Transport",
       "delivery": "Livraison",
       "payout": "Versement"
@@ -27,7 +27,7 @@
     "title": "Contacte {shipperFirstName} pour fixer le rendez-vous",
     "titleShort": "Contacte {shipperFirstName}",
     "description": "Avant ton vol du {flightDate}, vous devez convenir d''une date, heure et lieu précis pour la remise du colis. {shipperFirstName} propose {pickupLocation}.",
-    "descriptionShort": "Fixez le rendez-vous pour le pickup. {shipperFirstName} propose {pickupLocation}.",
+    "descriptionShort": "Fixez le rendez-vous pour la remise. {shipperFirstName} propose {pickupLocation}.",
     "message": "Envoyer un message",
     "messageShort": "Message",
     "call": "Appeler"
@@ -38,7 +38,7 @@
     "shipperMeta": "⭐ {rating} · {count, plural, =1 {# envoi} other {# envois}} · {verified, select, true {Vérifiée} other {}}",
     "parcelLabel": "CONTENU DÉCLARÉ",
     "parcelSummary": "{category} · {weight} kg · {value} €",
-    "pickupLabel": "PICKUP — CHOISI PAR {shipperFirstName}",
+    "pickupLabel": "REMISE — CHOISIE PAR {shipperFirstName}",
     "deliveryLabel": "LIVRAISON À",
     "deliveryRecipientNote": "Téléphone communiqué pour fixer le rendez-vous à l''arrivée"
   },
@@ -46,7 +46,7 @@
     "title": "Comment ça va se passer ?",
     "items": {
       "beforeFlight": "**Avant ton vol.** Tu rejoins {shipperFirstName} au lieu et à l''heure convenus. Tu vérifies le contenu, prends tes photos, puis confirmes la prise en charge dans l''app.",
-      "secretCode": "**Le code reste secret.** Tu ne vois pas le code de livraison. {shipperFirstName} le révèle à {recipientFirstName} quand tu confirmes le pickup.",
+      "secretCode": "**Le code reste secret.** Tu ne vois pas le code de livraison. {shipperFirstName} le révèle à {recipientFirstName} quand tu confirmes la remise.",
       "duringTrip": "**Pendant le voyage.** Tu peux notifier {shipperFirstName} de ton avancement (décollage, atterrissage) pour la rassurer. C''est optionnel.",
       "onArrival": "**À l''arrivée.** Tu rencontres {recipientFirstName}, elle te donne le code à 6 chiffres, tu le saisis dans l''app pour valider la livraison.",
       "afterDays": "**{days} jours après.** Si tout va bien, ton paiement de {amount} € est libéré sur ton compte Stripe."

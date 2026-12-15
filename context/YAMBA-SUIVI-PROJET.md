@@ -2286,3 +2286,37 @@ n'existe que d'un côté est une divergence.*
 **Rien n'a été vu à l'écran.** La recette : ouvrir l'écran de remise sur un iPhone récent → les blocs
 respirent nettement · sur un petit écran dans l'état verrouillé → l'espacement d'aujourd'hui, et
 **rien ne défile**.
+
+## 15/12/2026 (nuit) — R44.1 : « pickup » quitte le français du site
+
+**Défaut trouvé, pas demandé**, en mesurant le suivi de l'Expéditeur pour savoir si le journal du
+colis avait sa place sur le site. *Un défaut trouvé se note comme une demande, ou il se perd.*
+
+### Le constat se compte
+
+**16** occurrences du mot anglais dans une **valeur française** du site · **0** sur le téléphone, qui
+dit « remise » partout. *La bonne formulation existait sur l'autre front*, sixième fois ce mois-ci. Et
+`myTrips.json` portait **les deux mots**, à 186 lignes d'écart.
+
+### Ce que la session a appris
+
+- **Mon premier compte disait 18** : le `grep` ramassait `{pickupLocation}`, un **nom de variable**.
+  Compté sur l'arbre JSON, variables retirées : **16**. *Un périmètre de grep est une hypothèse, pas
+  une mesure* — onzième fois ce mois-ci, mais la première où le faux chiffre est attrapé **avant** la
+  PR.
+- **Le harnais navigateur épinglait la chaîne** et n'est **pas** un contrôle de CI : la fiche du lot
+  le vérifie donc **depuis la CI**, ce qui transforme un angle mort en garde.
+- **Un plancher prouve qu'on a lu ; un compte exact ne prouve que la date** : la fiche exige 25
+  dictionnaires par front (mesurés 34 et 29) plutôt que le compte exact, qui rougirait au prochain
+  domaine ajouté — et une fiche qui rougit pour rien finit désactivée.
+
+### Chiffres — MESURÉS, sans cache
+
+`un-seul-mot-pour-la-remise.spec.ts` (**7**, nouveau) · user-ui **1 634 → 1 641 / 101 suites** · les
+autres projets **intouchés** · i18n miroir parfait.
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran**, mais c'est du texte : le suivi de l'envoi, la carte du Voyageur, les
+photos de la remise, « Faire la remise » dans Mes trajets. Et **le harnais navigateur doit être
+rejoué** une fois la pile debout — il n'est pas dans la CI.

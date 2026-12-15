@@ -10,7 +10,7 @@
   },
   "action": {
     "respondTitle": "Demande de {firstName}",
-    "pickupTitle": "Pickup avec {firstName}",
+    "pickupTitle": "Remise avec {firstName}",
     "deliverTitle": "Remise à {recipientFirstName}",
     "rateTitle": "Note ton Expéditrice {firstName}",
     "respondSub": "{category} · {weight} · tu gagnes {earnings} · reçue {when}",
@@ -30,7 +30,7 @@
   },
   "actionCta": {
     "respond": "Répondre",
-    "pickup": "Faire le pickup",
+    "pickup": "Faire la remise",
     "deliver": "Saisir le code",
     "rate": "Noter {firstName}"
   },
@@ -60,7 +60,7 @@
   },
   "deal": {
     "pendingSub": "Demande en attente de ta réponse · expire dans {remaining}",
-    "acceptedSub": "Accepté · pickup {when} · {location}",
+    "acceptedSub": "Accepté · remise {when} · {location}",
     "pickedUpSub": "Pris en charge · en transit",
     "readySub": "{recipientFirstName} t'attend · demande-lui le code à 6 chiffres",
     "deliveredSub": "Livré · vérification en cours côté Expéditeur",
