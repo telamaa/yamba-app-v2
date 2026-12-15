@@ -31,6 +31,7 @@
       "{workspaceRoot}/apps/*/tsconfig*.json",
       "{workspaceRoot}/scripts/**/*",
       "{workspaceRoot}/context/YAMBA-REGISTRE-*.md",
+      "{workspaceRoot}/context/YAMBA-DOC-TECHNIQUE.md",
       "{workspaceRoot}/.env.example",
       "{workspaceRoot}/.gitignore"
     ]
@@ -118,7 +119,8 @@
           "externalDependencies": [
             "jest",
             "@nx/jest",
-            "ts-jest"
+            "ts-jest",
+            "react-day-picker"
           ]
         }
       ]

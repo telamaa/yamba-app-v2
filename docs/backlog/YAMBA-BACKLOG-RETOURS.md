@@ -5527,6 +5527,33 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > Une page « Help (UI only) » **liée depuis le pied de page** partirait en production telle quelle. Ce
 > n'est pas une dette de confort : c'est la première chose qu'un visiteur perdu va cliquer.
 
+> ### ⚠️ ET LA CI A ARRÊTÉ CE LOT — PAR MA PROPRE GARDE, POUR DEUX RAISONS
+>
+> `Tests unitaires (user-ui)` a **échoué sur la PR** alors que la batterie était **verte en local**.
+> Deux causes, et la seconde est la plus instructive.
+>
+> **① La garde de R49.2 a fait son travail** : la section de **R50.2 portait encore « PR à venir »**
+> alors que #739 était fusionnée. *Écrire la section du lot N+1 oblige à dater celle du lot N* — la
+> règle a mordu son auteur dès son deuxième usage, et c'est exactement ce pour quoi elle existe.
+>
+> **② Le vert local était un COUP DE CACHE.** `sections-datees.spec.ts` lit
+> `context/YAMBA-DOC-TECHNIQUE.md`, qui n'était **pas** déclaré dans les entrées du projet : modifier le
+> document n'invalidait rien, et Nx servait le résultat d'avant.
+>
+> *Une fiche qui lit un fichier hors des entrées de son projet est servie périmée* — et le pire est
+> qu'elle est servie **verte**. **Mesuré dans les deux sens** : avec la déclaration, une modification du
+> document donne `Cache: 0/1 hit` ; sans elle, `1/1` et le vert d'hier.
+>
+> Le dépôt avait **déjà** le bon outil : `nx.json` porte un `namedInputs` nommé
+> **`fichiersLusParLesFiches`**, qui déclare justement ce que les fiches lisent (`scripts/**`,
+> `context/YAMBA-REGISTRE-*.md`, `.env.example`…). **Mes trois nouvelles fiches n'y avaient pas été
+> ajoutées.** *Une source de vérité qu'on n'alimente pas est un commentaire* — variante de D110, côté
+> outillage.
+>
+> **Deux lignes ajoutées** : `context/YAMBA-DOC-TECHNIQUE.md` dans la liste, et `react-day-picker` dans
+> les `externalDependencies` du target `test` (la fiche de R50.2 lit la **source installée** : une montée
+> de version doit invalider le cache).
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | **10** (`ebauches-de-page.spec.ts`) · user-ui **1 711 → 1 721 / 106** | ✅ `/share` **redirigée et VUE à l'écran** · ⛔ **`/help` attend un arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant |

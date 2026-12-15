@@ -54344,7 +54344,7 @@ l'historique et dans ce chapitre.
 **10 → 14** · user-ui **1 689 → 1 693 / 104 suites** · tous les autres projets **intouchés** ·
 **0 occurrence** de « PR à venir » dans le document, hors la section de ce lot.
 
-# R50.2 — Le calendrier disait « Today » à un francophone (PR à venir)
+# R50.2 — Le calendrier disait « Today » à un francophone (#739)
 
 ## Le défaut a été VU avant d'être lu, et c'est tout l'intérêt du lot
 
@@ -54489,6 +54489,33 @@ portait une (`mx-auto max-w-6xl`) ; la redirection l'a fait disparaître, **et l
 `/fr/share` → **redirige vers `/fr/trips/create`**, et le vrai assistant s'affiche (« Créer un trajet ·
 Tes kilos libres rapportent »). `/fr/help` affiche toujours son bouchon, **et c'est l'arbitrage en
 attente**, nommé dans le backlog et dans la liste d'exceptions de la fiche.
+
+## ⚠️ La CI a arrêté ce lot, par ma propre garde, pour deux raisons
+
+`Tests unitaires (user-ui)` a **échoué sur la PR** alors que la batterie était **verte en local**.
+
+**① La garde de R49.2 a mordu son auteur** : la section de R50.2 portait encore « PR à venir » alors que
+#739 était fusionnée. *Écrire la section du lot N+1 oblige à dater celle du lot N* — dès son deuxième
+usage, et c'est exactement ce pour quoi la règle existe.
+
+**② Le vert local était un coup de cache, et c'est la vraie leçon.** `sections-datees.spec.ts` lit
+`context/YAMBA-DOC-TECHNIQUE.md`, qui n'était **pas** déclaré dans les entrées du projet.
+
+```sh
+# avant la correction : le document change, le résultat ne bouge pas
+npx nx test user-ui   # Cache: 1/1 hit (100%)   ← le vert d'hier
+# après : le document est une entrée
+npx nx test user-ui   # Cache: 0/1 hit (0%)     ← il rejoue
+```
+
+> *Une fiche qui lit un fichier hors des entrées de son projet est servie périmée — et le pire est
+> qu'elle est servie VERTE.* Mesuré dans les deux sens, plutôt que déduit.
+
+Et le dépôt avait déjà le bon outil : `nx.json` porte un `namedInputs` nommé
+**`fichiersLusParLesFiches`** — `scripts/**`, `context/YAMBA-REGISTRE-*.md`, `.env.example`… **Mes trois
+nouvelles fiches n'y avaient pas été ajoutées.** *Une source de vérité qu'on n'alimente pas est un
+commentaire* (D110, côté outillage). Deux lignes : le document, et `react-day-picker` dans les
+`externalDependencies` du target `test`, puisque la fiche de R50.2 lit sa **source installée**.
 
 ## Chiffres
 
