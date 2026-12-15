@@ -22223,3 +22223,33 @@ un échec de chargement, ou directement par un lien : l'écran rend quelque chos
 
 ⚠️ **Ces trois essais demandent l'appareil** : un écran qui plante ne se prouve pas par une batterie de
 tests. Ce qui a été vérifié sans lui, c'est que **le bundle servi pose le hook au bon endroit**.
+
+# R59.1 — On peut renoncer à une réservation
+
+## Le besoin
+
+Sept écrans séparent le choix d'un trajet du paiement. Pour renoncer, il fallait **les remonter un par
+un** — et à chaque retour, l'écran précédent se rejouait.
+
+*Renoncer doit coûter un geste, pas sept.*
+
+## Les règles
+
+**RG-R59-1 — Chaque étape porte une sortie**, au bout de la rangée du haut, à l'opposé du retour.
+
+**RG-R59-2 — La sortie demande confirmation.** On peut avoir rempli sept écrans ; un geste au bord de
+l'écran ne doit pas tout fermer.
+
+**RG-R59-3 — Elle ne détruit rien.** Ce qui a été saisi reste, et se reprend depuis le trajet.
+
+**RG-R59-4 — Elle dit ce qu'il advient de l'argent.** « Ta réservation ne sera pas créée **et aucun
+montant ne sera bloqué** » — c'est la seule question qui compte quand on abandonne un paiement.
+
+## Essais d'acceptation
+
+| # | geste | ce qui doit se produire |
+|---|---|---|
+| 1 | toucher la croix à l'étape 1 | une demande de confirmation, **pas** une fermeture |
+| 2 | confirmer | retour **direct** sur la fiche du trajet, sans rejouer les étapes |
+| 3 | choisir « Continuer » | on reste exactement où l'on était |
+| 4 | rouvrir la réservation du même trajet | **ce qui avait été saisi est toujours là** |

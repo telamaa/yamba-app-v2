@@ -5601,7 +5601,13 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ *(le site a son propre assistant — à regarder)* | ➖ | *(PR à venir)* | *(à venir)* | la croix dans le cadre partagé · ⚠️ **le site n'a pas été regardé** : son tunnel a-t-il une sortie ? |
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ouvrir une réservation, avancer de **deux ou trois étapes**, puis
+> toucher la **croix en haut à droite**. Elle doit **demander confirmation** (« Ta réservation ne sera
+> pas créée et **aucun montant ne sera bloqué** »), puis ramener **directement sur la fiche du trajet**
+> — sans rejouer les étapes. Et en rouvrant la réservation du même trajet, **ce qui avait été saisi est
+> toujours là**.
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
