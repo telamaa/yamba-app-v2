@@ -5488,6 +5488,59 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R45 — La barre d'onglets change d'aspect selon qu'on est connecté ou non
+
+- **R45.1** ⬜ **LA BARRE N'A PAS LA MÊME COULEUR NI LE MÊME FOND SELON L'ÉTAT DE SESSION.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« je remarque que quand je suis connecté, la couleur et
+> le fond de la tab bar sont différents que quand je ne suis pas connecté. Conserver la couleur
+> actuelle et le fond actuel utilisés quand l'user n'est pas connecté, dans tous les cas. »*
+>
+> ### CE QUI EST MESURÉ — ET LA BARRE N'A AUCUN RÉGLAGE LIÉ À LA SESSION
+>
+> `(tabs)/_layout.tsx` ne lit **ni session, ni membre, ni jeton** : les sept propriétés d'apparence
+> (`tintColor`, `iconColor`, `labelStyle`, `indicatorColor`, `rippleColor`, `labelVisibilityMode`,
+> `minimizeBehavior`) dépendent de la **plateforme** et du **thème**, jamais de l'authentification.
+> **Le défaut n'est donc pas dans la barre.**
+>
+> ### LA CAUSE PROBABLE, ET ELLE EST DANS LE DÉPÔT PAR ÉCRIT
+>
+> La barre d'onglets native est un **matériau translucide** : son aspect dépend de **ce qui défile
+> dessous**. Or :
+>
+> · **déconnecté**, quatre onglets sur cinq montrent `IdentityGate`, qui peint un **aplat opaque**
+> (`backgroundColor: c.background`) sur tout l'écran ;
+> · **connecté**, les mêmes onglets montrent des listes, des cartes et des photos.
+>
+> Le matériau échantillonne donc deux choses différentes, et la barre « change de couleur » sans
+> qu'une seule ligne de son réglage ait bougé. **Le fichier le dit déjà pour un cousin de ce
+> défaut** : *« une barre dont l'apparence dépend d'une vue qu'elle ne voit pas se rabat sur le pire
+> des deux cas »* (01/12, d'où `disableTransparentOnScrollEdge`).
+>
+> ### ⚠️ CE QUE LA CORRECTION COÛTE, ET IL FAUT LE DIRE AVANT
+>
+> Fixer le fond de la barre (`backgroundColor` sur `NativeTabs`) **retire le matériau du système** —
+> le flou, et sa façon de réagir au contenu. Or l'en-tête de ce fichier revendique l'inverse : *« le
+> reste suit le système (matériau, flou, hauteur, typographie), parce que c'est précisément ce qu'on
+> vient chercher »*, et D143 dit *« les composants natifs, pas des imitations »*.
+>
+> **La demande prime** — elle est explicite et vient de l'écran réel. Mais la tension est **nommée
+> ici**, pas effacée : ce lot échange un comportement natif contre une **constance** que l'utilisateur
+> a demandée. Si le flou lui manque un jour, c'est cette ligne qu'il faudra relire.
+>
+> ### CE QUI RESTE À VÉRIFIER AVANT DE CODER
+>
+> **Quelle est la couleur « actuelle » déconnectée ?** Si c'est l'aplat du thème (`theme.background`),
+> la fixer est immédiat. Si c'est le matériau translucide **par-dessus** cet aplat, alors « conserver
+> le fond actuel » veut dire *garder le matériau* et **changer ce qu'il y a dessous** — deux
+> corrections opposées. ⚠️ **Ce Mac ne peut pas le voir** (macOS 13.7.8, simulateur iOS 17.2) : une
+> capture des deux états, ou la réponse à « la barre est-elle plus claire ou plus foncée une fois
+> connecté ? », tranche en une seconde.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ | ➖ | — | — | **la mesure manquante** (capture des deux états) · puis fixer l'aspect · **tension nommée** : on échange le matériau natif contre la constance |
+
 ## R44 — « Pickup » en français : le site dit deux mots pour une seule chose
 
 - **R44.1** ⬜ **LE FRANÇAIS DU SITE DIT « PICKUP » SEIZE FOIS, ET « REMISE » À CÔTÉ.**
