@@ -5488,6 +5488,58 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R44 — « Pickup » en français : le site dit deux mots pour une seule chose
+
+- **R44.1** ⬜ **LE FRANÇAIS DU SITE DIT « PICKUP » SEIZE FOIS, ET « REMISE » À CÔTÉ.**
+
+> **Défaut trouvé le 15/12/2026** en mesurant le suivi de l'Expéditeur, pas demandé par
+> l'utilisateur. *Un défaut trouvé se note comme une demande, ou il se perd.*
+>
+> ### LE CONSTAT SE COMPTE, IL NE SE LIT PAS
+>
+> | front | langue | occurrences du mot anglais dans une VALEUR |
+> |---|---|---|
+> | **site** | **français** | **16** — `bookingTracker` (5), `carrierDealAccepted` (6), `myTrips` (3), `booking` (1), `shipments` (1) |
+> | site | anglais | 53 — *normal, c'est de l'anglais* |
+> | **téléphone** | **français** | **0** |
+> | téléphone | anglais | 10 |
+>
+> **Le téléphone dit « remise » partout.** *La bonne formulation existait, sur l'autre front* — et
+> c'est la sixième fois ce mois-ci.
+>
+> ### ET LE MÊME FICHIER SE CONTREDIT
+>
+> `myTrips.json` porte **« Faire le pickup »** (ligne 33) **et** **« Remise »** (ligne 219). Même
+> fichier, même objet, deux mots. *Une incohérence de charte ne se lit pas, elle se compte* (D105) —
+> et quand le compte est dans un seul fichier, ce n'est plus une divergence, c'est une faute de frappe
+> de vocabulaire qui a duré.
+>
+> ### ⚠️ ET MON PREMIER COMPTE DISAIT 18
+>
+> Le `grep` ramassait **`{pickupLocation}`**, un **nom de variable**, pas de la prose. Compté
+> proprement — variables retirées, valeurs extraites de l'arbre JSON plutôt que des lignes du
+> fichier — la réponse est **16**. *Un périmètre de grep est une hypothèse, pas une mesure*, et c'est
+> la onzième fois ce mois-ci qu'un balayage vise une forme au lieu d'un usage.
+>
+> ### CE QUE CE N'EST PAS
+>
+> · **Pas une question de goût** : « remise » est le mot du produit, employé par le contrat
+> (`PICKED_UP` se lit « remis »), par les e-mails, par le téléphone et par trois fichiers du site.
+> · **Pas un renommage de clé** : les CLÉS (`pickup`, `pickupLabel`, `photosPickupShort`) ne bougent
+> pas — *une clé technique n'est pas une phrase* (D329 ①). Seules les **valeurs françaises** changent.
+> · **Pas l'anglais** : `en/*.json` garde « pickup », qui est le mot juste dans cette langue.
+>
+> ### ⚠️ CE QUI CASSERA SI ON L'OUBLIE
+>
+> `apps/e2e/src/chapitres/web-dea.spec.ts:255` **épingle la chaîne « Pickup du colis »**. Le harnais
+> navigateur **n'est pas un contrôle de CI** : une dérive y reste invisible jusqu'à la prochaine passe
+> manuelle (mesuré le 28/11 : dix-sept jours sur le titre d'inscription). Il est donc mis à jour dans
+> le même lot.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone dit déjà « remise »)* | ➖ | ⬜ | ➖ | — | — | les **16** valeurs françaises · le harnais navigateur · une fiche qui **compte** (variables exclues) |
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
