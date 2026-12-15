@@ -42,6 +42,7 @@ import type { ChatMessage } from "./messaging.types";
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { grouperParJour } from "@/lib/messagerie/groupes-par-jour"; // D173, sortie du composant en R56.3
 function dayLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
 }
@@ -190,16 +191,17 @@ export default function ConversationThread({
     [data?.conversation.counterpartLastReadAt, data?.conversation.counterpartLastDeliveredAt]
   );
 
-  const grouped = useMemo(() => {
-    const out: Array<{ day: string; items: ChatMessage[] }> = [];
-    for (const m of data?.messages ?? []) {
-      const day = dayLabel(m.createdAt, locale);
-      const last = out[out.length - 1];
-      if (last && last.day === day) last.items.push(m);
-      else out.push({ day, items: [m] });
-    }
-    return out;
-  }, [data?.messages, locale]);
+  /**
+   * **R56.3 — LA RÈGLE EST SORTIE D'ICI**, sans changer d'un pixel ce qu'elle
+   * produit. Elle vivait dans ce `useMemo` depuis D173, donc elle ne protégeait
+   * que cette page — et la vue du fil direct, écrite le même jour, a repayé le
+   * défaut exact qu'elle corrige. *Une règle écrite DANS le composant qui s'en
+   * sert ne protège qu'une page* (D93).
+   */
+  const grouped = useMemo(
+    () => grouperParJour(data?.messages, (m) => m.createdAt, (iso) => dayLabel(iso, locale)).map((g) => ({ day: g.jour, items: g.items })),
+    [data?.messages, locale],
+  );
 
   // ANO-WEB-48 (recette 5.15) : un fil refusé (tiers, 403) ou introuvable restait sur « Chargement… » sans fin.
   if (isError) return <div className="p-6 text-corps text-slate-500 dark:text-slate-400">{t("open.failed")}</div>;

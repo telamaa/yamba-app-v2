@@ -126,5 +126,21 @@
       "lu": "Read",
       "echec": "Sending failed"
     }
+  },
+  "direct": {
+    "chatWith": "Chat with {firstName}",
+    "opening": "Opening…",
+    "title": "Chat",
+    "subtitle": "Outside a booking",
+    "empty": "No messages yet. Write the first one — a question before booking, for instance.",
+    "placeholder": "Write to {firstName}…",
+    "listHint": "Chat",
+    "readOnly": "This chat is read-only.",
+    "refus": {
+      "indisponible": "This chat is not available.",
+      "plafond": "You have opened a lot of new chats recently. Try again a little later.",
+      "membreIntrouvable": "This member can no longer be reached.",
+      "echec": "The chat could not be opened."
+    }
   }
 }

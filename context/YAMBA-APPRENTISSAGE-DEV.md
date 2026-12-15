@@ -53243,3 +53243,191 @@ la messagerie.
   prouve une absence d'appel ;
 · `prisma/schema.prisma`, modèle `DirectThread` — l'index, et le commentaire qui dit ce que `A` et `B` ne
   signifient pas.
+# R56.3 — Une union discriminée vaut mieux qu'un identifiant, et un balayage qui rougit a souvent raison
+
+## 1. Le problème : un identifiant nu perd son sens quand il y a deux espèces
+
+L'écran des messages tenait sa sélection dans un `useState<string | null>` — un `bookingId`. Dès
+qu'une **seconde** espèce de fil apparaît, cette variable ne répond plus à la question qu'elle était
+censée porter :
+
+```ts
+const [selectedId, setSelectedId] = useState<string | null>(null);
+//    « 6b21bd… » — mais c'est quoi ? un Booking ? un DirectThread ?
+```
+
+On pourrait le chercher dans les deux listes. **C'est précisément ce qu'il ne faut pas faire** : au
+premier rendu l'une des deux n'a pas fini de charger, et la réponse serait « dans aucune des deux »
+pour un identifiant parfaitement valide.
+
+## 2. La réponse : faire voyager le GENRE avec l'identifiant
+
+```ts
+export type FilSelectionne =
+  | { readonly genre: "deal";   readonly bookingId: string }
+  | { readonly genre: "direct"; readonly threadId: string };
+```
+
+C'est une **union discriminée** : un champ littéral (`genre`) que TypeScript sait lire pour décider
+quels autres champs existent.
+
+```ts
+if (sel.genre === "deal") {
+  sel.bookingId;   // ✅
+  sel.threadId;    // ❌ erreur de compilation
+}
+```
+
+**Le gain n'est pas le typage, c'est l'impossibilité d'oublier.** Un `if` manquant ne devient pas un
+bug à l'exécution : il devient une erreur de compilation. *On ne garde pas un invariant par une
+condition, on le rend impossible à violer* — la même phrase que le tri de la paire côté serveur.
+
+### Un piège de TypeScript qui coûte dix minutes
+
+```ts
+rangees.map((rangee) => {
+  if (rangee.selection.genre === "deal") {
+    rangee.selection.bookingId;   // ❌ TS ne rétrécit PAS à travers une propriété
+  }
+});
+```
+
+TypeScript ne **rétrécit** une union que sur une variable, pas sur un chemin d'accès (il ne peut pas
+prouver que `rangee.selection` rendra deux fois le même objet). La correction tient en une ligne :
+
+```ts
+const sel = rangee.selection;     // ← et tout rentre dans l'ordre
+if (sel.genre === "deal") sel.bookingId;
+```
+
+## 3. Trier deux listes qu'on n'a pas triées soi-même
+
+Le serveur trie **chaque** liste, et avec des informations que le client n'a pas : un fil de deal sans
+message est classé sur `acceptedAt`, **que le contrat ne projette pas**. Les deux listes n'ont qu'un
+instant en commun : le dernier message.
+
+La tentation est de **fabriquer** la clef manquante (prendre la date de départ du trajet, l'identifiant
+Mongo qui contient un timestamp…). Le refus est le cœur du module :
+
+```ts
+if (a === null && b === null) return x.rang - y.rang; // l'ordre du serveur
+if (a === null) return 1;                             // sans activité : derrière
+if (b === null) return -1;
+if (a !== b) return b - a;                            // le plus récent d'abord
+return x.rang - y.rang || x.rangee.clef.localeCompare(y.rangee.clef);
+```
+
+> *Un tri qui invente la clef qui lui manque ment sur les deux listes à la fois* — alors qu'un tri qui
+> l'avoue reste lisible : les fils vivants d'abord, les jamais-ouverts ensuite.
+
+**Et la dernière ligne est une exigence, pas une coquetterie.** `Array.prototype.sort` est stable
+depuis ES2019, mais la stabilité ne vaut que pour les éléments **égaux au comparateur** : on décore
+donc avec le rang d'entrée (`map` → `sort` → `map`, le motif *decorate-sort-undecorate*) pour que
+l'ordre d'origine soit une partie EXPLICITE de la décision. Sans cela, le sondage de 20 s pourrait
+réordonner la liste sous le doigt sans qu'aucune donnée n'ait bougé.
+
+## 4. Les trois balayages qui ont rougi, et pourquoi aucun n'avait tort
+
+Ce dépôt porte des fiches qui ne testent pas une fonction mais **recensent une dette**. Trois ont
+mordu dans ce lot, et chacune apprend quelque chose de différent :
+
+**① « un DIXIÈME lecteur de refus »** — j'avais écrit à la main :
+
+```ts
+const details = (err as { response?: { data?: { details?: { code?: unknown } } } })?.response?.data?.details;
+```
+
+Le recensement a compté un dixième déballage. *Le remède n'était pas de l'inscrire à la dette* : il
+était d'employer `lireLeCodeDErreur`, qui existe depuis D297. **Un recensement n'est utile que s'il
+refuse le suivant.**
+
+**② « un bouton à libellé sans hauteur déclarée »** — et le détail intéressant est *pourquoi* il ne
+voyait pas ma hauteur. Le balayage résout les constantes, mais pas un ternaire :
+
+```tsx
+const forme = variante === "bloc" ? BLOC : PILULE;      // il ne suit pas
+className={`${forme} ${VIF} ${HAUTEUR_DE_CIBLE}`}        // il résout celle-ci
+```
+
+Le balayage **substitue littéralement** `${HAUTEUR_DE_CIBLE}` dans le texte lu. Écrire la hauteur là
+où la garde peut la voir n'est pas une concession à l'outil : c'est reconnaître que *l'indirection a
+un coût de lisibilité*, pour la garde comme pour le relecteur.
+
+**③ « un fichier de la carte est déjà réglé »** — en retirant le badge « Bientôt », j'avais **payé**
+une dette de petits textes. La fiche a exigé que le fichier SORTE de la carte, et que les deux totaux
+soient corrigés (72 → 71, 43 → 42 fichiers).
+
+> *Une carte qui survit à son objet promet une dette qui n'existe plus.* C'est la même règle que les
+> exceptions nommées : elles doivent mourir avec leur objet.
+
+## 5. Ce que seul l'œil trouve — et le piège qui a failli m'égarer
+
+Le premier jet de la vue du fil direct affichait `23:23`. Aucune fiche ne pouvait rougir : il n'y a
+pas de règle écrite disant « un message affiche aussi son jour ». **Vu à l'écran, en cinq secondes.**
+
+Et le fil de deal avait corrigé exactement cela — D173 — dans un `useMemo` **local**. La règle existait,
+bien argumentée, et **ne protégeait qu'une page**. Sortie dans `lib/messagerie/groupes-par-jour.ts`,
+elle est maintenant traversée par les deux vues, et une fiche vérifie **l'import** :
+
+```ts
+it.each(["ConversationThread.tsx", "DirectThreadView.tsx"])("%s importe le regroupement partagé", (f) => {
+  expect(lire(f)).toContain("grouperParJour");
+});
+```
+
+*Une source de vérité qu'on n'importe pas est un commentaire* (D110) — donc on teste l'usage, pas
+l'existence.
+
+### Et le piège : j'ai failli déclarer un défaut du front qui n'existait pas
+
+Le bouton était **absent du profil connecté**. Diagnostic tentant : « ma condition BLO-07 est
+fausse ». Mesure réelle :
+
+```
+dist/main.js   Dec 15 22:53
+…controller.ts Dec 15 23:07     ← la source est plus RÉCENTE que le bundle
+```
+
+`nx serve` n'avait pas reconstruit. Le serveur ne servait pas `id`, le front rendait donc son état
+`chargement` — **exactement ce qu'il devait faire**. Le défaut était dans le processus, pas dans le
+code.
+
+> *Le contrôle qui tranche est le BUNDLE SERVI, jamais le typecheck* (D102). Et le corollaire de ce
+> lot : **jamais le code source non plus.** Avant d'accuser le code qu'on vient d'écrire, vérifier que
+> c'est bien lui qui tourne.
+
+## 6. Une mesure de sécurité qui vit dans le FRONT
+
+Le serveur refuse un bloqué avec un code neutre (`BLOCKED`), par doctrine : *dire à quelqu'un qu'il
+est bloqué transforme une mise à distance en motif de représailles*. Mais rien n'empêche un front de
+tout défaire :
+
+```ts
+if (code === "BLOCKED") setError("Cette personne vous a bloqué.");  // ⛔ la mesure n'existe plus
+```
+
+D'où une table **close**, dans un module pur, où cinq codes tombent sur la **même** phrase — et une
+fiche qui lit les deux dictionnaires et refuse tout mot désignant quelqu'un :
+
+```ts
+it.each(["fr", "en"])("aucune phrase de %s ne désigne une personne", (locale) => {
+  for (const [clef, phrase] of Object.entries(direct.refus)) {
+    for (const mot of ["bloqu", "block", "banni", "banned"]) {
+      expect(`${locale}.${clef} · ${phrase}`.toLowerCase()).not.toContain(mot);
+    }
+  }
+});
+```
+
+**Une mesure de sécurité répartie entre deux couches n'est tenue que si les deux la tiennent** — et
+celle du front, étant une PHRASE, n'a aucun typage pour la protéger. Seule une fiche le peut.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/messagerie/selection-de-fil.ts` — l'union discriminée, le tri, et les
+  commentaires qui disent ce que le front ne peut pas savoir ;
+· `apps/user-ui/src/lib/messagerie/refus-du-fil-direct.ts` — la table close, et pourquoi elle n'est
+  pas dans le crochet qui l'emploie ;
+· `apps/user-ui/src/lib/messagerie/groupes-par-jour.ts` — la règle de D173, sortie de son composant ;
+· `apps/user-ui/src/components/messagerie/BoutonDeDiscussion.tsx` — un bouton, deux pages, quatre
+  états, et une `variante` fermée à deux valeurs.

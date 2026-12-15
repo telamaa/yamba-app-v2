@@ -14,6 +14,7 @@ import {
   ordonnerLesBlocages,
   pageDuMembreLisible,
   relationDeBlocage,
+  discussionProposable,
   reservationProposable,
   signalementProposable,
 } from "@/lib/blocage-de-membre";
@@ -122,6 +123,31 @@ describe("BLO-07 — la page reste lisible, le geste disparaît", () => {
     expect(reservationProposable("bloque-par-moi")).toBe(false);
     expect(reservationProposable("inconnue")).toBe(true);
     expect(reservationProposable("soi-meme")).toBe(true);
+  });
+
+  /**
+   * **R56.3 — LE MÊME RAISONNEMENT POUR LA DISCUSSION, PARCE QUE C'EST LE MÊME
+   * GESTE.** Avant D338 il n'y avait rien à retirer : ouvrir un fil demandait un
+   * deal, et le blocage refusait déjà le deal. **Le fil direct crée un second
+   * geste vers quelqu'un**, donc un second endroit où le retrait doit se faire.
+   */
+  it("la discussion disparaît quand J'AI bloqué, et seulement là", () => {
+    expect(discussionProposable("bloque-par-moi")).toBe(false);
+    expect(discussionProposable("inconnue")).toBe(true);
+    expect(discussionProposable("soi-meme")).toBe(true);
+  });
+
+  /**
+   * ⚠️ **ET LES DEUX GESTES DISPARAISSENT ENSEMBLE, DANS LES TROIS RELATIONS.**
+   * Cette fiche-ci est la seule qui empêche la divergence : deux fonctions au
+   * même corps aujourd'hui se corrigent séparément demain, et *un produit où
+   * l'on ne peut plus réserver mais où l'on peut encore écrire a une porte
+   * dérobée*, pas une incohérence de style.
+   */
+  it("et jamais l'un sans l'autre", () => {
+    for (const r of ["inconnue", "soi-meme", "bloque-par-moi"] as const) {
+      expect(discussionProposable(r)).toBe(reservationProposable(r));
+    }
   });
 });
 

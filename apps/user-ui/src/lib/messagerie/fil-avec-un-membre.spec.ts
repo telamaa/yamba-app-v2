@@ -1,14 +1,23 @@
 /**
- * fil-avec-un-membre.spec.ts — le bouton de discussion ne ment plus (R56.1).
- * ===========================================================================
- * Les trois états sont **exclusifs et couvrent tout** : c'est ce qui rend l'écran
- * incapable d'inventer un quatrième cas — et c'est précisément ce qu'il faisait,
- * en affichant « Bientôt disponible » dans les trois.
+ * fil-avec-un-membre.spec.ts — le bouton de discussion (R56.1, puis R56.3).
+ * =========================================================================
+ * **R56.1** : les états sont *exclusifs et couvrent tout*, ce qui rend l'écran
+ * incapable d'en inventer un de plus — et c'est précisément ce qu'il faisait, en
+ * affichant « Bientôt disponible » dans tous les cas.
+ *
+ * **R56.3** : ils passent de trois à quatre. `conditionne` disparaît (D338 a
+ * décidé, #753 a livré) et `chargement` apparaît — parce que *« je ne sais pas
+ * encore » n'est pas « il n'y en a pas »* a cessé d'être gratuit le jour où les
+ * deux réponses ont mené à deux destinations différentes.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import {
   etatDuBoutonDeDiscussion,
   filAvecUnMembre,
   lienVersLeFil,
+  lienVersLeFilDirect,
   type FilConnu,
 } from "@/lib/messagerie/fil-avec-un-membre";
 
@@ -77,12 +86,23 @@ describe("lienVersLeFil — la forme établie par ANO-WEB-06", () => {
   });
 });
 
-describe("les trois états du bouton, exclusifs et exhaustifs", () => {
+describe("lienVersLeFilDirect — son PROPRE paramètre, et jamais celui du deal", () => {
+  it("n'emploie pas `?conversation=`, qui porte un bookingId", () => {
+    expect(lienVersLeFilDirect("t1")).toBe("/dashboard/messages?direct=t1");
+    // ⚠️ La fiche la plus utile du module : elle interdit la confusion plutôt
+    // que de la décrire. Un identifiant de `DirectThread` passé en
+    // `?conversation=` ferait chercher un deal qui n'existe pas.
+    expect(lienVersLeFilDirect("t1")).not.toContain("conversation=");
+    expect(lienVersLeFil("b1")).not.toContain("direct=");
+  });
+});
+
+describe("les quatre états du bouton, exclusifs et exhaustifs", () => {
   it("visiteur anonyme → la porte d'identité, jamais un refus", () => {
     expect(etatDuBoutonDeDiscussion(false, [fil("f1", "m1")], "m1")).toEqual({ quoi: "connexion" });
   });
 
-  it("connecté avec un fil → on y va", () => {
+  it("connecté avec un fil de deal → on y va, par un LIEN", () => {
     expect(etatDuBoutonDeDiscussion(true, [fil("f1", "m1")], "m1")).toEqual({
       quoi: "ouvrir",
       lien: "/dashboard/messages?conversation=f1",
@@ -90,26 +110,64 @@ describe("les trois états du bouton, exclusifs et exhaustifs", () => {
   });
 
   /**
-   * **Le cas qui portait le mensonge.** Il ne dit plus « bientôt » : il dit la
-   * vraie condition. *Une indisponibilité qu'on explique se comprend ; une
-   * indisponibilité qu'on date faussement se reproche.*
+   * **LE CAS QUI PORTAIT LE MENSONGE, ET QUI A CHANGÉ DEUX FOIS.**
+   *
+   * Il disait « Bientôt disponible » ; R56.1 l'a remplacé par la vraie condition
+   * (`conditionne` : « la discussion s'ouvre dès qu'une demande est acceptée ») ;
+   * **R56.3 le remplace par un GESTE**, parce que D338 a décidé et que #753 l'a
+   * livré. *Nommer ce que le produit n'a pas décidé est juste ; continuer à le
+   * nommer après la décision est un second mensonge.*
+   *
+   * Et l'état porte `membreId` : le geste a besoin de savoir à QUI écrire, et
+   * l'écran ne doit pas avoir à le retrouver — *un état qui oblige son lecteur à
+   * recomposer son argument n'est pas un état, c'est un drapeau.*
    */
-  it("connecté sans fil → la vraie condition, et surtout pas « bientôt »", () => {
-    expect(etatDuBoutonDeDiscussion(true, [], "m1")).toEqual({ quoi: "conditionne" });
+  it("connecté sans fil de deal → on OUVRE un fil direct, et l'état dit à qui", () => {
+    expect(etatDuBoutonDeDiscussion(true, [], "m1")).toEqual({ quoi: "ouvrirDirect", membreId: "m1" });
   });
 
-  it("…et pendant le chargement aussi, plutôt qu'une promesse", () => {
-    expect(etatDuBoutonDeDiscussion(true, undefined, "m1")).toEqual({ quoi: "conditionne" });
+  /**
+   * ⚠️ **ET LE CHARGEMENT A CESSÉ D'ÊTRE LE MÊME CAS.** Avant R56.3, une liste
+   * absente et une liste vide menaient au même écran inerte : les confondre ne
+   * coûtait rien. **Elles mènent désormais à deux destinations différentes** —
+   * le fil du deal, ou un fil direct tout neuf. Cliquer pendant le chargement
+   * ouvrirait un fil direct avec quelqu'un dont on a déjà le fil de deal.
+   *
+   * *« Je ne sais pas encore » n'est pas « il n'y en a pas »* — le piège du
+   * `null` payé six fois par ce dépôt, ici devenu un état à part entière.
+   */
+  it("pendant le chargement → on ATTEND, on ne promet aucune destination", () => {
+    expect(etatDuBoutonDeDiscussion(true, undefined, "m1")).toEqual({ quoi: "chargement" });
+    expect(etatDuBoutonDeDiscussion(true, null, "m1")).toEqual({ quoi: "chargement" });
   });
 
-  it("les trois `quoi` sont les SEULS — un écran ne peut pas en inventer un quatrième", () => {
+  it("…et un membre sans identifiant attend aussi, plutôt que d'offrir un geste qui échouerait", () => {
+    expect(etatDuBoutonDeDiscussion(true, [], "")).toEqual({ quoi: "chargement" });
+    expect(etatDuBoutonDeDiscussion(true, [], "   ")).toEqual({ quoi: "chargement" });
+    expect(etatDuBoutonDeDiscussion(true, [], null)).toEqual({ quoi: "chargement" });
+  });
+
+  it("les quatre `quoi` sont les SEULS — un écran ne peut pas en inventer un cinquième", () => {
     const vus = new Set(
       [
         etatDuBoutonDeDiscussion(false, [], "m1"),
+        etatDuBoutonDeDiscussion(true, undefined, "m1"),
         etatDuBoutonDeDiscussion(true, [fil("f1", "m1")], "m1"),
         etatDuBoutonDeDiscussion(true, [], "m1"),
       ].map((e) => e.quoi),
     );
-    expect([...vus].sort()).toEqual(["conditionne", "connexion", "ouvrir"]);
+    expect([...vus].sort()).toEqual(["chargement", "connexion", "ouvrir", "ouvrirDirect"]);
+  });
+
+  /**
+   * ⚠️ **`conditionne` N'EXISTE PLUS, et la fiche l'épingle** : une clef i18n
+   * restée dans un dictionnaire après la disparition de son état est une phrase
+   * que personne n'affiche et que personne ne supprime. On vérifie l'ABSENCE
+   * dans le code, puisque c'est la seule preuve possible.
+   */
+  it("l'état « conditionne » a bien disparu du module", () => {
+    const source = readFileSync(resolve(__dirname, "fil-avec-un-membre.ts"), "utf8");
+    const corps = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(corps).not.toContain("conditionne");
   });
 });

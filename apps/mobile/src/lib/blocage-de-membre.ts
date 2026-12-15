@@ -230,6 +230,23 @@ export function reservationProposable(relation: RelationDeBlocage): boolean {
 }
 
 /**
+ * BLO-07, **étendu à la discussion** (R56.3) — *le même raisonnement, parce que
+ * c'est le même geste.*
+ *
+ * Avant D338 il n'y avait rien à retirer : ouvrir un fil demandait un deal, et
+ * le blocage refusait déjà le deal. **Le fil direct crée un second geste vers
+ * quelqu'un**, donc un second endroit où le retrait doit se faire.
+ *
+ * Il disparaît quand J'AI bloqué ; il reste quand on m'a bloqué — l'interface
+ * ne le sait pas, et le serveur refusera à la fin, **neutrement**. *On accepte
+ * un refus tardif plutôt qu'une divulgation* (BLO-02), et c'est mot pour mot le
+ * commentaire de `reservationProposable` au-dessus : deux gestes, une doctrine.
+ */
+export function discussionProposable(relation: RelationDeBlocage): boolean {
+  return relation !== 'bloque-par-moi';
+}
+
+/**
  * Et quand il disparaît, il est REMPLACÉ par son motif, jamais simplement
  * absent : *un geste retiré sans un mot se cherche* — c'est la leçon
  * « porte sans sortie » (D104) appliquée à un bouton.

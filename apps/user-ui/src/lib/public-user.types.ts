@@ -106,6 +106,12 @@ export type PublicUserFollow = {
 // ─── DTO racine ──────────────────────────────────────────
 
 export type PublicUser = {
+  /**
+   * R56.3 — l'identifiant du membre, servi pour ouvrir un fil direct
+   * (`POST /messages/direct` prend un `memberId`). La fiche publique d'un
+   * trajet sert déjà le même champ (`PublicTripper.id`).
+   */
+  id: string;
   publicSlug: string;
   firstName: string;
   lastInitial: string;

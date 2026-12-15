@@ -22390,3 +22390,68 @@ Lui retirer ses conversations ouvertes serait une sanction que personne n'a déc
 | ① | **un premier message d'inconnu prévient-il ?** | il n'a pas le même poids qu'un message dans une réservation en cours : notification, e-mail, rien ? |
 | ② | **l'ouverture depuis le téléphone** | le site d'abord, parce que c'est lui qui portait le bouton signalé |
 | ③ | **la valeur du plafond** | dix est un point de départ raisonné, pas une mesure : il se règle en ligne, sans déploiement |
+# R56.3 — Le bouton « Discuter avec X » ouvre vraiment la discussion
+
+## Le besoin
+
+R56.2 a livré le serveur du fil direct. **Aucun écran ne l'appelait** : la demande du propriétaire —
+*« il doit être possible de discuter avec un user, la seule condition c'est d'être connecté »* —
+restait invisible pour le membre. Ce lot la rend vraie sur le site.
+
+## ⚠️ Et le même bouton mentait encore à un second endroit
+
+« Discuter avec X » existait **deux fois** : sur la fiche d'un trajet, et sur la **page du profil
+public**. R56.1 n'avait corrigé que le premier ; le second portait toujours un badge « Bientôt »,
+alors que la messagerie existe depuis des mois. Les deux sont désormais **le même bouton**.
+
+## Les règles
+
+**RG-R56-14 — Le bouton de discussion a quatre comportements, et aucun n'est un mensonge.** Visiteur
+non connecté : il mène à la connexion. Chargement : il attend, inerte. Une réservation existe avec
+cette personne : il ouvre cette conversation-là. Sinon : il ouvre une discussion directe.
+
+**RG-R56-15 — Pendant le chargement, le bouton n'annonce aucune destination.** Avant de savoir si une
+réservation existe, cliquer pourrait ouvrir une discussion directe avec quelqu'un dont on a déjà la
+conversation de réservation. *« Je ne sais pas encore » n'est pas « il n'y en a pas ».*
+
+**RG-R56-16 — Les deux espèces de conversations vivent dans UNE seule liste.** Deux listes
+empilées, ce serait deux endroits où chercher un nom, et le « plus récent en haut » ne voudrait plus
+rien dire. Une discussion directe porte la mention « Discussion » là où une conversation de
+réservation porte son trajet.
+
+**RG-R56-17 — Une conversation sans aucun message passe après celles qui en ont.** Le site ne connaît
+pas la date d'acceptation d'une réservation : il ne la devine pas et le dit par l'ordre, plutôt que
+d'inventer un classement.
+
+**RG-R56-18 — Un refus ne désigne JAMAIS personne.** « Cette discussion n'est pas disponible » couvre
+le blocage, l'auto-ciblage et le compte restreint, sans distinction. Seul le plafond a sa propre
+phrase, parce qu'il se lève tout seul et que le taire ferait croire à une panne.
+
+**RG-R56-19 — Quand J'AI bloqué quelqu'un, le bouton de discussion disparaît de son profil**, comme
+celui de réservation. Il ne disparaît pas quand c'est l'autre qui m'a bloqué : l'interface ne le sait
+pas, et le refus arrivera à la fin, sans rien révéler.
+
+**RG-R56-20 — Un message affiche son heure sous la date de sa journée.** Une heure seule, sur un fil
+qui dure plusieurs jours, est une information fausse et non incomplète.
+
+## Essais d'acceptation
+
+| # | situation | ce que le membre voit |
+|---|---|---|
+| 1 | visiteur non connecté, fiche d'un trajet | « Discuter avec X » → la page de connexion, puis retour ici |
+| 2 | connecté, aucune réservation avec X | « Discuter avec X » → une discussion s'ouvre, et l'écran s'y rend |
+| 3 | connecté, une réservation avec X | « Discuter avec X » → **la conversation de la réservation** |
+| 4 | je reclique sur le même bouton | **la même** discussion, avec tout son historique |
+| 5 | profil public d'un inconnu | le bouton est là, **sans badge « Bientôt »** |
+| 6 | j'ai bloqué cette personne | le bouton **n'est plus affiché** sur son profil |
+| 7 | cette personne m'a bloqué | le bouton est là, et le refus ne dit pas pourquoi |
+| 8 | j'ai ouvert dix discussions aujourd'hui | la onzième dit qu'il faudra réessayer plus tard |
+| 9 | la liste des messages | discussions et réservations mêlées, la plus récente en haut |
+| 10 | un fil de plusieurs jours | chaque journée porte sa date au-dessus de ses messages |
+
+## ⛔ Ce qui reste décidé par le propriétaire
+
+| # | la question | état |
+|---|---|---|
+| ① | **l'ouverture depuis le téléphone** | non décidée (D338 1F) — le site d'abord |
+| ② | **un premier message d'inconnu prévient-il ?** | non décidée (D338 1F), et la candidate **D339** en dépend |
