@@ -52529,3 +52529,82 @@ les trois documents.
 · `apps/user-ui/src/lib/a11y/noms-accessibles.ts` — les exceptions, les clés, le motif ;
 · `apps/user-ui/src/lib/a11y/noms-accessibles.spec.ts` — les 19 fiches et les quatre contre-essais ;
 · `apps/user-ui/messages/{fr,en}/common.json` — `actions.remove`, `datePicker.prevMonth/nextMonth`.
+
+# Chapitre — Une règle qui interdit son propre usage (R49.2)
+
+## Le piège de conception, avant le code
+
+On veut interdire qu'une section de documentation reste marquée « PR à venir » après sa fusion. La
+règle évidente :
+
+```ts
+expect(sectionsNonDatees(doc)).toEqual([]);   // ← aucune section non datée
+```
+
+Elle est **inapplicable**, et pas pour une raison de goût : la section du lot en cours est écrite
+**avant** que sa PR existe, donc la fiche rougit sur la PR qui l'introduit, puis sur toutes les
+suivantes.
+
+> **Concept — une contrainte doit être satisfiable dans l'état de travail normal.** Une règle verte
+> seulement entre deux lots n'est pas une règle, c'est un interrupteur qu'on finira par désactiver — et
+> ce dépôt l'a déjà payé : *une fiche à faux positifs finit désactivée.*
+
+## La deuxième tentative a un angle mort, et il est instructif
+
+```ts
+// « seul le DERNIER en-tête peut être non daté »
+```
+
+Satisfiable, cette fois. Mais **le dernier le reste jusqu'au lot suivant** : une section fusionnée garde
+son « PR à venir » aussi longtemps que personne n'écrit après elle. *C'est exactement le mécanisme qui a
+produit les trente et un.* Une règle qui autorise précisément l'état qu'on veut interdire ne corrige
+rien, elle le documente.
+
+## La forme qui marche est un COMPTE
+
+```ts
+export const EN_VOL_TOLERE = 1;
+expect(nonDateesInattendues(markdown).slice(EN_VOL_TOLERE)).toEqual([]);
+```
+
+Pourquoi elle n'a pas d'angle mort : **écrire la section du lot N+1 fait passer le compte à deux**, donc
+oblige à dater celle du lot N. La contrainte tombe **au moment où l'information existe**.
+
+> **À retenir.** Quand une règle « tout ou rien » est inapplicable et qu'une règle positionnelle a un
+> angle mort, **essayez un quota.** Un quota de 1 dit « une seule chose en vol », ce qui est souvent la
+> vérité du travail — et il force la clôture de la précédente.
+
+## Le `slice` qui nomme les coupables
+
+```ts
+expect(inattendues.slice(EN_VOL_TOLERE)).toEqual([]);   // ✅
+expect(inattendues.length).toBeLessThanOrEqual(1);      // ❌ dit « 3 au lieu de 1 »
+```
+
+Les deux gardent la même règle ; **seule la première dit QUI**. Jest imprime le tableau reçu, donc le
+message d'échec contient les titres en trop. *Un message d'échec qui oblige à refaire la mesure à la
+main coûte la moitié de la fiche.*
+
+## ⚠️ Et le premier jet de cette fiche était une tautologie
+
+```ts
+expect({ nombre: inattendues.length, titres: inattendues }).toEqual({
+  nombre: expect.any(Number),
+  titres: expect.any(Array),
+});
+```
+
+Écrite « pour nommer les coupables », elle est **verte quoi qu'il arrive** : un nombre est toujours un
+nombre. *Une assertion qui ne peut pas échouer n'est pas une assertion, c'est un faux témoin au milieu
+d'une garde* — et elle est pire qu'absente, parce qu'elle gonfle le compte de fiches et rassure.
+
+> **Le test d'une fiche, c'est son contre-essai.** Si vous ne pouvez pas écrire l'entrée qui la fait
+> rougir, elle ne garde rien. C'est pour cela que les quatre contre-essais de ce fichier ne sont pas du
+> décor : `## sous-titre (PR à venir)` ne doit pas compter, `# lot sans parenthèse` non plus, une
+> section datée ne doit pas compter, et **deux** sections non datées doivent échouer.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/gouvernance/sections-datees.ts` — la règle, les quinze exceptions, leurs raisons ;
+· `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — les 10 fiches et les quatre contre-essais ;
+· `apps/user-ui/src/lib/la-gouvernance-dit-vrai.spec.ts` — l'aînée : `CLAUDE.md` suit la CI (D225).

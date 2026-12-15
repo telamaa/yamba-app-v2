@@ -22096,3 +22096,38 @@ blanc pour qu'on ne le prenne pas pour un oubli.
 Le tunnel de création d'un trajet garde un **dictionnaire parallèle** de 120 traductions écrites à la
 main, hors du système de langues du site. Ce lot y a ajouté une entrée pour rester cohérent plutôt que
 d'ouvrir un chantier en passant. **La remettre dans le dictionnaire commun est un lot à part.**
+
+# R49.2 — Retrouver le code d'un lot dont on lit la description
+
+## Le besoin — et il n'est pas celui d'un membre
+
+**Aucune règle produit dans ce lot.** Il est écrit ici quand même, parce que le « besoin » existe et
+qu'il a un porteur : *celui qui lit la documentation six mois plus tard*, et qui doit pouvoir passer
+d'une section à la PR qui l'a livrée. Trente et une sections ne le permettaient pas.
+
+*Une documentation qu'on ne peut pas relier au code qu'elle décrit raconte un souvenir, pas un système.*
+
+## Les règles de travail
+
+**RG-R49-1 — Une section de la doc technique porte son numéro de PR.** « PR à venir » n'est légitime
+que pour **le lot en vol**, et pour lui seul.
+
+**RG-R49-2 — Au plus un lot en vol à la fois, de ce point de vue.** Écrire la section du lot suivant
+oblige à dater celle du précédent. La contrainte tombe **quand l'information existe**.
+
+**RG-R49-3 — Une dispense porte sa raison, et cette raison n'est jamais un coût.** Quinze sections
+héritées ne peuvent pas être datées sur preuve — chacune dit *pourquoi* (« cet identifiant est cité par
+quatre PR », « deux sections portent le même repère »). Une dispense dont la raison serait « ce serait
+long » est une dette déguisée.
+
+**RG-R49-4 — La liste des dispenses ne peut que rétrécir.** Elle se solde en ouvrant chaque PR et en
+confrontant son diff à la section, jamais par un raisonnement : *un numéro faux est pire qu'un numéro
+absent, il a l'air d'une preuve.*
+
+## Essai d'acceptation
+
+| # | geste | ce qui doit se produire |
+|---|---|---|
+| 1 | écrire une section de lot sans dater la précédente | **la CI rougit**, et le message **nomme** la section en trop |
+| 2 | renommer une section dispensée | **la CI rougit** — la dispense a perdu son objet |
+| 3 | dater une section héritée, puis retirer sa dispense | **vert**, et la liste a rétréci d'un |
