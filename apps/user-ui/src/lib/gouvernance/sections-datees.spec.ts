@@ -1,27 +1,29 @@
 /**
- * sections-datees.spec.ts — le remède de fond de R49.1 (R49.2).
- * ==============================================================
+ * sections-datees.spec.ts — le remède de fond de R49.1, et sa correction (R49.2, R49.3).
+ * =======================================================================================
  * R49.1 a daté 21 en-têtes sur 31 et **a écrit lui-même que ce n'était pas la
- * correction** : *dater à la main ne protège pas du 32ᵉ*. Cette fiche est le
- * 32ᵉ-bloqueur.
+ * correction** : *dater à la main ne protège pas du 32ᵉ*. R49.2 a posé le
+ * quota. **R49.3 a soldé la dette et corrigé le détecteur.**
  *
  * ── CE QU'ELLE GARDE ────────────────────────────────────────────────────────
- *   ① **au plus UN en-tête non daté** hors dette héritée — celui du lot en vol ;
- *   ② **la dette héritée ne grossit pas** et chaque entrée porte sa raison ;
- *   ③ **une exception qui a perdu son objet rougit** — un titre renommé ou
- *      supprimé ne doit pas laisser une dispense orpheline ;
- *   ④ **les contre-essais**, dont celui qui prouve que l'extraction VOIT les
- *      en-têtes : *une absence conclue sans contre-mesure est une absence de
- *      mesure* (R50.1).
+ *   ① **plus un seul en-tête non daté** au-delà du lot en vol ;
+ *   ② **le détecteur voit le marqueur où qu'il soit** — c'est le défaut de
+ *      R49.2, qui ne lisait que la parenthèse de FIN et laissait passer six
+ *      en-têtes écrits `(PR à venir, D82)` ou `(D321, PR à venir)` ;
+ *   ③ **il ne confond pas une parenthèse quelconque avec un marqueur** : le
+ *      document en porte 57 qui sont des DATES, et un faux positif dans un
+ *      balayage coûte autant qu'un trou ;
+ *   ④ **les contre-essais**, dont la contre-mesure du compte : *une absence
+ *      conclue sans contre-mesure est une absence de mesure* (R50.1).
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
   EN_VOL_TOLERE,
-  NON_DATEES_HERITEES,
-  nonDateesInattendues,
-  sectionsDeLot,
+  enTetesDeNiveau1,
+  nonDateesEnTrop,
+  sectionsDatees,
   sectionsNonDatees,
 } from "@/lib/gouvernance/sections-datees";
 
@@ -29,75 +31,77 @@ const DOC = resolve(__dirname, "../../../../..", "context/YAMBA-DOC-TECHNIQUE.md
 const markdown = readFileSync(DOC, "utf8");
 
 describe("① au plus un en-tête non daté à la fois", () => {
-  it("l'extraction voit les en-têtes — la contre-mesure du compte", () => {
-    const sections = sectionsDeLot(markdown);
-    expect(sections.length).toBeGreaterThan(30);
-    expect(sections.filter((s) => s.pr !== null).length).toBeGreaterThan(20);
+  it("le détecteur VOIT les en-têtes — la contre-mesure du compte", () => {
+    expect(enTetesDeNiveau1(markdown).length).toBeGreaterThan(100);
+    expect(sectionsDatees(markdown).length).toBeGreaterThan(30);
   });
 
   /**
-   * ⚠️ Le premier jet comparait `{ nombre, titres }` à `{ any(Number),
-   * any(Array) }` « pour nommer les coupables ». C'était une **tautologie** :
-   * verte quoi qu'il arrive, donc un faux témoin au milieu d'une garde. *Une
-   * assertion qui ne peut pas échouer n'est pas une assertion.*
+   * `slice` au-delà du quota, et non `length <= 1` : les deux gardent la même
+   * règle, **seule la première dit QUI**, parce que Jest imprime le tableau reçu.
+   * *Un message d'échec qui oblige à refaire la mesure à la main coûte la moitié
+   * de la fiche.*
    *
-   * La forme ci-dessous échoue **en affichant les titres en trop** : `slice`
-   * au-delà du quota doit être vide, et Jest imprime ce qu'il a reçu.
+   * ⚠️ Le tout premier jet comparait `{ nombre, titres }` à `{ any(Number),
+   * any(Array) }` : **vert quoi qu'il arrive**. *Une assertion qui ne peut pas
+   * échouer n'est pas une assertion, c'est un faux témoin au milieu d'une garde.*
    */
-  it("hors dette héritée, il n'y en a pas plus d'un", () => {
-    expect(nonDateesInattendues(markdown).slice(EN_VOL_TOLERE)).toEqual([]);
+  it("et le message d'échec nomme les sections en trop", () => {
+    expect(nonDateesEnTrop(markdown)).toEqual([]);
   });
 });
 
-describe("② la dette héritée ne grossit pas, et se justifie", () => {
-  it("elle compte exactement les quinze en-têtes que R49.1 n'a pas pu prouver", () => {
-    expect(Object.keys(NON_DATEES_HERITEES)).toHaveLength(15);
+describe("② le marqueur est vu OÙ QU'IL SOIT — le défaut de R49.2", () => {
+  it.each([
+    ["# R51 — un lot (PR à venir)", "le marqueur seul, en fin de titre"],
+    ["# Le build de développement (PR à venir, D82)", "le marqueur AVANT la décision"],
+    ["# R41.11 — Le palier est retiré (D321, PR à venir)", "le marqueur APRÈS la décision"],
+  ])("%s", (ligne) => {
+    expect(sectionsNonDatees(ligne)).toHaveLength(1);
   });
 
-  it("chaque entrée porte une RAISON, pas un simple titre", () => {
-    for (const [titre, raison] of Object.entries(NON_DATEES_HERITEES)) {
-      expect(`${titre} → ${raison}`.length).toBeGreaterThan(20);
-      expect(raison.length).toBeGreaterThan(20);
-    }
-  });
-
-  it("et la raison dit POURQUOI on ne peut pas prouver, jamais ce que ça coûterait", () => {
-    // D109 : une exception dont la raison est un COÛT est une dette déguisée.
-    for (const raison of Object.values(NON_DATEES_HERITEES)) {
-      expect(raison.toLowerCase()).not.toMatch(/\btrop (long|cher|risqué)\b/);
-    }
+  it("les deux dernières formes échappaient au détecteur de la veille", () => {
+    // Le motif de R49.2, reproduit tel quel : il exigeait la parenthèse de FIN
+    // contenant EXACTEMENT le marqueur. C'est par là que six sont passées.
+    const motifDeLaVeille = /^# (.*?) \((#\d+|PR à venir)\)\s*$/;
+    expect(motifDeLaVeille.test("# Un lot (PR à venir, D82)")).toBe(false);
+    expect(motifDeLaVeille.test("# Un lot (D321, PR à venir)")).toBe(false);
+    expect(motifDeLaVeille.test("# Un lot (PR à venir)")).toBe(true);
   });
 });
 
-describe("③ une exception qui a perdu son objet rougit", () => {
-  it("chaque titre dispensé existe encore dans le document", () => {
-    const presents = new Set(sectionsNonDatees(markdown));
-    const orphelines = Object.keys(NON_DATEES_HERITEES).filter((t) => !presents.has(t));
-    expect(orphelines).toEqual([]);
+describe("③ une parenthèse n'est pas un marqueur", () => {
+  it.each([
+    "# Un chapitre de recette (29/11/2026)",
+    "# Une étape de la feuille de route (Jalon 2)",
+    "# Un lot ancien (solde D27)",
+    "# Un lot sans parenthèse du tout",
+  ])("%s n'est ni daté ni non daté", (ligne) => {
+    expect(sectionsNonDatees(ligne)).toEqual([]);
+    expect(sectionsDatees(ligne)).toEqual([]);
+  });
+
+  it("les trois formes de numéro comptent toutes comme datées", () => {
+    expect(sectionsDatees("# Un lot (#733)")).toHaveLength(1);
+    expect(sectionsDatees("# Un lot (D321, #682)")).toHaveLength(1);
+    expect(sectionsDatees("# Un lot (PR #391)")).toHaveLength(1);
   });
 });
 
 describe("④ les contre-essais : la fiche sait rougir", () => {
-  const DATEE = "# R48.2 — La même tuile sur le site (#733)\n";
-  const NON_DATEE = "# R51.1 — Un lot tout neuf (PR à venir)\n";
-
-  it("une section datée n'est pas comptée", () => {
-    expect(sectionsNonDatees(DATEE)).toEqual([]);
-    expect(sectionsDeLot(DATEE)[0].pr).toBe(733);
-  });
+  const UN = "# R51.1 — Un lot tout neuf (PR à venir)\n";
 
   it("une seule section non datée passe — c'est le lot en vol", () => {
-    expect(nonDateesInattendues(NON_DATEE)).toHaveLength(1);
-    expect(nonDateesInattendues(NON_DATEE).length).toBeLessThanOrEqual(EN_VOL_TOLERE);
+    expect(nonDateesEnTrop(UN)).toEqual([]);
+    expect(EN_VOL_TOLERE).toBe(1);
   });
 
   it("deux sections non datées NE passent pas — c'est tout l'objet de la règle", () => {
-    const deux = NON_DATEE + "# R52.1 — Un autre lot tout neuf (PR à venir)\n";
-    expect(nonDateesInattendues(deux).length).toBeGreaterThan(EN_VOL_TOLERE);
+    const deux = UN + "# R52.1 — Un autre lot tout neuf (PR à venir)\n";
+    expect(nonDateesEnTrop(deux)).toEqual(["R52.1 — Un autre lot tout neuf (PR à venir)"]);
   });
 
-  it("un titre de niveau 2, ou sans parenthèse, n'est pas un en-tête de lot", () => {
-    expect(sectionsDeLot("## R53 — un sous-titre (PR à venir)\n")).toEqual([]);
-    expect(sectionsDeLot("# R54 — un lot sans parenthèse\n")).toEqual([]);
+  it("un titre de niveau 2 n'est pas un en-tête de lot", () => {
+    expect(sectionsNonDatees("## R53 — un sous-titre (PR à venir)\n")).toEqual([]);
   });
 });
