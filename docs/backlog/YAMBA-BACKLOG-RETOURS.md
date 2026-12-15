@@ -5289,6 +5289,48 @@ garde une ligne — *l'écran de la remise a pour sujet le code, pas le voyage* 
 avec la même raison (*un acte irréversible ne valide pas ce qu'on ne voit pas*) ;
 **③** la mise en page s'adapte à la hauteur réelle — plus juste, et c'est un lot à soi.
 
+### ✅ ARBITRAGE DE L'UTILISATEUR (15/12) — ① RETENUE, ET ÉLARGIE
+
+*« ① la frise part dans une autre page pour montrer aussi tout le suivi de bout en bout, toutes les
+actions, avec qui doit le faire ou qui l'a fait. »*
+
+**L'écran de remise garde sa contrainte** (D242 : il tient sans défiler, plafond 627) et **ne reçoit
+qu'un lien**. La frise devient une **page de suivi à elle seule**, où la hauteur n'est plus un
+budget.
+
+### ET ELLE CHANGE DE NATURE : CE N'EST PLUS UNE FRISE, C'EST UN JOURNAL
+
+Cinq étapes anonymes deviennent **le parcours entier, chaque acte portant SON ACTEUR**. D329 (1F)
+disait « elle s'arrête à Livré » : c'était vrai **d'une frise compacte sur un écran d'action**. Sur
+une page dédiée, s'arrêter avant l'argent laisserait la question que le Voyageur se pose vraiment.
+*Une décision de cadrage ne survit pas au changement de cadre.*
+
+| # | acte | qui | d'où ça se lit |
+|---|---|---|---|
+| 1 | la demande est envoyée | **Expéditeur** | `requestedAt` |
+| 2 | le Voyageur répond | **Voyageur** | `acceptedAt` · refus · expiration |
+| 3 | le paiement est débité | **Yamba** | `capturedAt` |
+| 4 | le colis est remis | **Expéditeur → Voyageur** | `pickedUpAt` |
+| 5 | le voyage | **Voyageur** | les trois crans, **facultatifs** |
+| 6 | la livraison | **destinataire → Voyageur** | `deliveredAt` (le code) |
+| 7 | la vérification | **Expéditeur** | `payoutDueAt` → `completedAt` |
+| 8 | le versement | **Yamba**, puis **Stripe** | `payoutSentAt`, étape bancaire |
+
+### LE TROU MESURÉ : LE FRONT JETTE LES JALONS
+
+Le serveur sert **tous** ces instants (`milestoneFields`, les deux vues). Le view-model natif du
+Voyageur (`mes-demandes.ts`) garde `statut`, `actions`, `jalons`, `expireLe` — et **aucun** des
+`acceptedAt`, `pickedUpAt`, `deliveredAt`, `completedAt`. *Le serveur sert, le front jette* — c'est
+le défaut de D327, une semaine plus tard, sur une autre vue.
+
+### CE QUE LA PAGE NE FERA PAS
+
+· **elle n'agit pas** : poser un cran reste sur la page du deal (D219) — *montrer n'est pas offrir* ;
+· **elle n'invente aucun acte** : un instant que la vue ne porte pas ne produit **pas** de ligne,
+plutôt qu'une ligne grise qui prétendrait savoir ;
+· et elle vaut **des deux côtés** (D329 1G), le libellé de l'acteur changeant de point de vue —
+« tu » pour celui qui lit, son rôle pour l'autre.
+
 ### CE QUE ÇA COÛTE : RIEN AU CONTRAT
 >
 > Les cinq étapes ne remplacent pas `TrackingStep` — elles s'en **déduisent**, avec le statut du deal
