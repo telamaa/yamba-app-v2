@@ -2034,3 +2034,59 @@ fichiers).
 porte une entrée vers **« Le suivi du colis »** → la page liste les huit actes, chacun avec son
 acteur, l'acte courant seul en évidence ; sur un deal **refusé**, la page est **vide** ; sur un deal
 **en litige**, aucun acte n'est présenté comme en cours.
+
+## 15/12/2026 (suite) — R43.3 / D330 : la porte du fil devient flottante
+
+**Deuxième retour de l'iPhone réel.** Le bouton « Écrire à X » était la **sixième carte** de l'écran
+d'une demande. *Une action qu'il faut mériter par un défilement n'est pas offerte, elle est cachée.*
+
+### Le constat qui renverse l'hypothèse
+
+Le backlog exigeait de **vérifier qu'un flottant n'existe pas déjà** avant d'en dessiner un. **Il en
+existe un, et il ne peut pas servir** : `bouton-action-flottant.tsx` **ne rend rien sur iOS**, par
+doctrine (publier est une **destination** chez Apple, un **FAB** chez Material 3, et le choix est
+rendu structurel par le suffixe de fichier). Le réutiliser aurait donné **un bouton invisible sur
+l'appareil même où le défaut a été vu**.
+
+> *Vérifier qu'une brique existe ne suffit pas : il faut vérifier qu'elle rend quelque chose là où on
+> la pose.*
+
+### Ce que la session a appris
+
+- **Un contre-essai mal construit est pire qu'une absence de contre-essai : il certifie.** La garde
+  « le flottant est sœur du `ScrollView` » comparait deux `indexOf` — et **`-1 < n` est vrai**, donc
+  la fiche serait restée verte le jour où le `ScrollView` disparaîtrait. C'est mon propre
+  contre-essai, mal fait, qui a révélé le défaut : il avait supprimé la balise au lieu de la
+  déplacer. **Les deux bornes se vérifient maintenant avant d'être comparées.** Famille payée depuis
+  D98.
+- **Partager une constante dont la raison ne tient plus installe un bug avec l'air d'une bonne
+  pratique.** `reserveBasse()` inclut la barre d'onglets ; `deal/[id]` est un écran **poussé**. Le
+  bouton aurait flotté **80 à 96 pt trop haut**. *Une justification de mise en page ne vaut que pour
+  le contexte qui l'a motivée* (D104).
+- **`unknown` plutôt que `number` à une frontière mesurée.** `insets.bottom` peut arriver absent,
+  nul, négatif ou `NaN` : typer `number` ferait croire que le compilateur a réglé la question.
+- **Un flottant réserve sa propre place, sur `contentContainerStyle` et non sur `style`** — sinon il
+  masque la dernière carte, c'est-à-dire le défaut de départ **déplacé d'un cran**.
+- **Zéro ombre dans tout le natif** (mesuré) : ce qui détache le bouton est un **halo** de la couleur
+  du fond. *On ne fait pas entrer une primitive visuelle pour un seul bouton.*
+
+### Chiffres — MESURÉS des DEUX côtés, sans cache
+
+`flottant-du-fil.spec.ts` (**24**, nouveau) · mobile **4 546 → 4 571 / 194 suites** — le « avant » a
+été **remesuré en retirant le lot**, pas recopié · la 25ᵉ fiche n'est pas de moi : un balayage qui
+**énumère** les fichiers de `src/` a gagné une case, ce qui prouve qu'il balaye · tous les autres
+projets **intouchés** · typecheck OK · i18n **miroir parfait**.
+
+### Dettes NOMMÉES par ce lot
+
+| | |
+|---|---|
+| **le site** | a-t-il le même enfouissement de la porte du fil ? Non tranché |
+| **le deuxième usage** | l'écran de l'Expéditeur porte la même porte : c'est là que la règle « pas un neuvième motif de bouton » se vérifiera |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : un deal **accepté** → le bouton chat flotte en bas à
+droite et **reste visible** en défilant · un deal **en attente** → **aucun** bouton · avec des
+messages non lus → la pastille porte le nombre, et le lecteur d'écran annonce « Écrire à {prénom} ·
+N messages non lus ».

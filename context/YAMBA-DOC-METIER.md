@@ -21736,3 +21736,49 @@ voyage. Il ne reçoit pas de lien (*on ne met pas une porte dans un couloir qu'o
 terminer*).
 · La **respiration** de cet écran et sa mise en page adaptative restent un lot à part (R43.4 ③).
 · Le journal côté **Expéditeur** est nommé, non livré.
+
+# R43.3 — Écrire au Voyageur sans avoir à chercher le bouton
+
+## Le besoin
+
+Sur l'écran d'une demande, le bouton **« Écrire à X »** était la **sixième carte** : il fallait faire
+défiler le colis, l'Expéditeur, le trajet, la remise et le gain avant de le voir. L'utilisateur l'a
+dit à l'usage : *« trop bas et peu visible au premier coup »*. Or écrire à l'autre est le geste qui
+débloque tout le reste — un retard, un lieu de rendez-vous, un colis qu'on ne trouve pas.
+
+## Les règles
+
+**RG-R43.3-1 — La porte du fil est visible partout dans la page.** Elle flotte en bas à droite et ne
+défile pas avec le contenu.
+
+**RG-R43.3-2 — Elle n'existe que s'il y a un fil.** Un fil naît quand le Voyageur accepte la demande.
+Avant, aucun bouton : *un bouton qui mène à rien est pire qu'un bouton absent.*
+
+**RG-R43.3-3 — Elle dit combien de messages attendent.** La pastille porte le nombre de non-lus,
+plafonné à « 99+ ».
+
+**RG-R43.3-4 — Elle se nomme, pour qui ne voit pas l'icône.** Le nom annoncé porte le **prénom** de
+l'interlocuteur et, s'il y en a, le **nombre de messages non lus**.
+
+**RG-R43.3-5 — Elle ne cache rien.** Le contenu de la page réserve la place du bouton : la dernière
+carte reste atteignable.
+
+**RG-R43.3-6 — Elle ne remplace pas l'action principale.** Prendre en charge, remettre le colis,
+confirmer : ces gestes restent dans le flux de la page. Le flottant est la **conversation**, pas
+l'action du moment.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | demande **en attente** de réponse | **aucun** bouton flottant |
+| 2 | demande acceptée, fil sans message non lu | le bouton chat, sans pastille |
+| 3 | trois messages non lus | le bouton avec « 3 », et le lecteur d'écran annonce « Écrire à Awa · 3 messages non lus » |
+| 4 | la page défilée jusqu'en bas | le bouton est **toujours là**, et la dernière carte reste lisible |
+| 5 | 120 messages non lus | la pastille dit « 99+ » |
+
+## Ce que ce lot ne fait pas
+
+· Le **site** n'est pas tranché : a-t-il le même défaut ? La question est posée dans le backlog.
+· Le `FloatingActionButton` natif de Material reste réservé à **publier un trajet**, et nulle part
+ailleurs.

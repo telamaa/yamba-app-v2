@@ -23,9 +23,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Ionicons } from '@expo/vector-icons';
 
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -37,8 +36,8 @@ import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
-import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
+import { reserveDuContenu } from '@/lib/flottant-du-fil';
 import { useTopInset } from '@/hooks/use-top-inset';
 import {
   MauvaisRoleError,
@@ -47,6 +46,7 @@ import {
   refuserLaDemande,
 } from '@/lib/api/my-deals.api';
 import { Action } from '@/components/shipment/shipment-kit';
+import { FlottantDuFil } from '@/components/ui/flottant-du-fil';
 import { RailDuVoyage } from '@/components/ui/rail-du-voyage';
 import { vibrer } from '@/lib/haptique';
 import { ApiError } from '@/lib/api/client';
@@ -89,6 +89,7 @@ function DemandeContent() {
   // connaît une demande, pas une conversation.
   const conversation = conversations.find((c) => c.bookingId === id);
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const topInset = useTopInset();
 
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' });
@@ -292,7 +293,15 @@ function DemandeContent() {
       <SafeAreaView style={styles.column} edges={['left', 'right']}>
         {entete}
 
-        <ScrollView contentContainerStyle={styles.corps}>
+        {/* R43.3 / D330 — LA RÉSERVE DU FLOTTANT.
+            Sans elle, le bouton masque la dernière carte : *un bouton flottant
+            qui cache du contenu déplace le défaut, il ne le corrige pas* — et le
+            défaut de départ était justement un bouton qu'on ne voyait pas. */}
+        <ScrollView
+          contentContainerStyle={[
+            styles.corps,
+            conversation !== undefined ? { paddingBottom: reserveDuContenu(insets.bottom) } : null,
+          ]}>
           <Section titre={t('detail.parcelTitle')} theme={theme}>
             <ThemedText type="smallBold">
               {motDuColis(demande.colis, t)}
@@ -419,42 +428,6 @@ function DemandeContent() {
                 </>
               )}
             </Section>
-          )}
-
-          {/* D117 — la porte vers le fil. Elle n'apparaît QUE si une
-              conversation existe : un fil naît à l'acceptation (D61), donc
-              une demande en attente n'en a pas, et un bouton qui mène à
-              rien est pire qu'un bouton absent.
-
-              La conversation se trouve dans le contexte d'activité, qui la
-              porte déjà (D117 0A) : aucune requête de plus pour ouvrir une
-              porte qu'on ne franchira peut-être pas. */}
-          {conversation !== undefined && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                // D124 — la route du fil prend un bookingId : c'est la seule adresse
-                // qu'un fil possède toujours, l'identifiant de conversation étant
-                // nul tant que personne n'a ouvert le fil.
-                router.push({ pathname: '/conversation/[id]', params: { id: conversation.bookingId } })
-              }
-              style={({ pressed }) => [
-                styles.secondaire,
-                styles.porteDuFil,
-                { borderColor: theme.backgroundElement, opacity: pressed ? 0.85 : 1 },
-              ]}>
-              <Ionicons name="chatbubble-outline" size={16} color={theme.text} />
-              <ThemedText type="smallBold">
-                {tMessagerie('entry.open', { name: conversation.interlocuteur.prenom })}
-              </ThemedText>
-              {conversation.nonLus > 0 ? (
-                <View style={[styles.pastilleNonLus, { backgroundColor: Brand.mango }]}>
-                  <ThemedText type="small" style={styles.pastilleTexte}>
-                    {conversation.nonLus.toLocaleString(tag)}
-                  </ThemedText>
-                </View>
-              ) : null}
-            </Pressable>
           )}
 
           {peutPrendreEnCharge && (
@@ -616,6 +589,41 @@ function DemandeContent() {
             </View>
           )}
         </ScrollView>
+
+        {/* **R43.3 / D330 — LA PORTE DU FIL EST MAINTENANT FLOTTANTE.**
+            Elle était la SIXIÈME carte : il fallait passer le colis, l'Expéditeur,
+            le trajet, la remise et le gain avant de la voir. *Une action qu'il faut
+            mériter par un défilement n'est pas offerte, elle est cachée.*
+
+            Elle garde toutes les règles de la carte qu'elle remplace :
+            · elle n'existe QUE si une conversation existe — un fil naît à
+              l'acceptation (D61), donc une demande en attente n'en a pas, et un
+              bouton qui mène à rien est pire qu'un bouton absent (D117) ;
+            · la conversation vient du contexte d'activité, qui la porte déjà
+              (D117 0A) : aucune requête de plus pour une porte qu'on ne franchira
+              peut-être pas ;
+            · la route prend un `bookingId`, seule adresse qu'un fil possède
+              TOUJOURS, l'identifiant de conversation étant nul tant que personne
+              ne l'a ouvert (D124).
+
+            Et elle est SŒUR du `ScrollView`, jamais dedans : à l'intérieur, elle
+            défilerait avec le contenu — c'est-à-dire exactement le défaut signalé. */}
+        {conversation !== undefined && (
+          <FlottantDuFil
+            onPress={() =>
+              router.push({ pathname: '/conversation/[id]', params: { id: conversation.bookingId } })
+            }
+            nonLus={conversation.nonLus}
+            nomAccessible={
+              conversation.nonLus > 0
+                ? tMessagerie('entry.openWithUnread', {
+                    name: conversation.interlocuteur.prenom,
+                    count: conversation.nonLus,
+                  })
+                : tMessagerie('entry.open', { name: conversation.interlocuteur.prenom })
+            }
+          />
+        )}
       </SafeAreaView>
     </ThemedView>
   );
@@ -689,16 +697,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  porteDuFil: { flexDirection: 'row', gap: Spacing.two },
-  pastilleNonLus: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pastilleTexte: { color: Brand.encreSurMangue, fontFamily: Font.bold },
 });
 
 /**

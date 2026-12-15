@@ -9,7 +9,8 @@
     "unread": "{count, plural, one {# unread} other {# unread}}"
   },
   "entry": {
-    "open": "Message {name}"
+    "open": "Message {name}",
+    "openWithUnread": "Message {name} · {count, plural, one {# unread message} other {# unread messages}}"
   },
   "thread": {
     "back": "Back",

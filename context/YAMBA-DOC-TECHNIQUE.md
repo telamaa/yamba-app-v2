@@ -53202,3 +53202,107 @@ fiche des clés calculées (l'angle mort de D83).
 jour (7 champs) · mobile **4 501 → 4 546 / 193 suites** (mesuré sans cache) · user-ui **intouché en nombre** (le module
 y est couvert par transitivité, exception **nommée** au recensement) · typecheck OK · i18n miroir
 parfait.
+
+# R43.3 / D330 — La porte du fil devient flottante (PR à venir)
+
+**Demande, sur l'iPhone de la recette** : *« Le bouton “Écrire à XXX” est trop bas et peu visible au
+premier coup. Remplace-le par un bouton flottant en bas à droite de la page, icône chat, qui reste
+visible peu importe où je suis dans la page. »*
+
+**Mesuré avant d'écrire** : la porte du fil était la **sixième carte** de `deal/[id]/index.tsx` — il
+fallait passer le colis, l'Expéditeur, le trajet, la remise et le gain avant de la voir. *Une action
+qu'il faut mériter par un défilement n'est pas offerte, elle est cachée.*
+
+## La vérification que le backlog exigeait a renversé l'hypothèse
+
+Le point disait : *« vérifier s'il existe déjà un flottant avant d'en dessiner un »*. **Il en existe
+un — et il ne peut pas servir.** `bouton-action-flottant.tsx` est monté par `(tabs)/_layout.tsx`,
+mais son jumeau générique **ne rend rien sur iOS**, par doctrine : publier est une **destination** de
+la barre chez Apple, un **bouton d'action flottant** chez Material 3, et le choix est rendu
+structurel par le suffixe de fichier plutôt que par un `Platform.OS` au point d'appel.
+
+Le réutiliser aurait donné **un bouton invisible sur l'appareil même où le défaut a été vu.**
+*Vérifier qu'une brique existe ne suffit pas : il faut vérifier qu'elle rend quelque chose là où on
+la pose.*
+
+## Pourquoi ce contrôle est DESSINÉ, et pourquoi c'est permis
+
+D143 exige qu'un contrôle redessiné porte sa raison. Elle tient en deux faits :
+
+| système | ce qu'il offre | ce que ça implique ici |
+|---|---|---|
+| **Apple** | **aucune** primitive de bouton flottant | il n'y a rien à ne pas redessiner — le motif n'existe pas dans la HIG |
+| **Material 3** | un `FloatingActionButton`, **réservé à l'action principale de l'écran** | la principale de `deal/[id]` est « Prendre en charge » / « Remettre le colis » ; un second FAB contredirait la règle de Material elle-même |
+
+Donc **un seul motif, dessiné, sur les deux OS** — et rien d'inventé : la géométrie vient de
+`lib/flottant-du-fil.ts`, l'icône du catalogue (`message`), la pastille de `libelleDePastille`, le
+plancher tactile de `CIBLE_TACTILE_MINIMALE` (48, le plus exigeant des deux systèmes).
+
+**Et aucune ombre** : il n'y a **zéro `shadowOpacity` dans tout le natif** (mesuré le 15/12) et D99 a
+aplati les cartes exprès. Ce qui détache le flottant du contenu qui défile dessous est un **halo** de
+la couleur du fond — *on ne fait pas entrer une primitive visuelle pour un seul bouton.*
+
+## Les trois nombres, et celui qu'on n'a PAS emprunté
+
+```ts
+export const TAILLE_DU_FLOTTANT = 56;   // ≥ CIBLE_TACTILE_MINIMALE (48)
+export const MARGE_DU_FLOTTANT = 16;    // la même qu'au bouton de publication
+export function reserveDuContenu(inset: unknown): number;  // ancrage + bouton + marge
+```
+
+**`reserveBasse()` de `barre-native.ts` n'a rien à faire ici** : elle inclut la hauteur de la barre
+d'onglets (49 pt iOS / 80 dp Android) parce qu'elle sert les écrans qui en ont une. `deal/[id]` est
+un écran **poussé** : l'y appliquer ferait flotter le bouton **80 à 96 pt trop haut**. *Une
+justification de mise en page ne vaut que pour le contexte qui l'a motivée* (D104).
+
+**Et pas de plancher fixe non plus.** En haut de l'écran, une encoche absente fait chevaucher
+l'horloge, donc D107 prend le max de deux mesures faillibles. **En bas, zéro est la bonne réponse**
+sur un appareil sans barre d'accueil : `Math.max(inset, 34)` serait faux sur la moitié de la flotte.
+`encocheLisible` ramène donc à zéro tout ce qui n'est pas un nombre fini positif (absent, `null`,
+`NaN`, négatif, chaîne) — et une fiche **interdit le littéral**.
+
+## La réserve, qui est la fiche la plus utile du lot
+
+Un flottant posé sur un `ScrollView` **sans réserve masque la dernière carte**. *Un bouton flottant
+qui cache du contenu déplace le défaut, il ne le corrige pas* — et le défaut de départ était
+précisément un bouton qu'on ne voyait pas. Le contenu réserve donc **le bouton plus ses deux
+marges**, et la fiche vérifie l'inégalité pour quatre encoches réelles (0, 20, 34, 59).
+
+## Ce que le flottant hérite de la carte qu'il remplace
+
+· il n'existe **que si une conversation existe** — un fil naît à l'acceptation (D61), donc une
+demande en attente n'en a pas, et *un bouton qui mène à rien est pire qu'un bouton absent* (D117) ;
+· la conversation vient du **contexte d'activité**, qui la porte déjà : aucune requête de plus
+(D117 0A) ;
+· la route prend un **`bookingId`**, seule adresse qu'un fil possède toujours (D124) ;
+· la **pastille de non-lus** reste, avec son plafond à 99+ ;
+· le **nom accessible porte le prénom ET le compte** (`entry.openWithUnread`) — la pastille parle à
+l'œil, le nom accessible doit parler au lecteur d'écran. La pastille, elle, est **décorative** :
+l'annoncer en plus ferait lire « 3 · Écrire à Awa · 3 ».
+
+**Et la carte est partie avec ses styles** (`porteDuFil`, `pastilleNonLus`, `pastilleTexte`, l'import
+`Ionicons`) : *un style mort est une dette qui ressemble à une décision* (D100, quatre branches
+inatteignables).
+
+## ⚠️ Le contre-essai de cette fiche est passé au VERT la première fois
+
+La garde « le flottant est **sœur** du `ScrollView`, jamais dedans » s'écrivait :
+
+```ts
+expect(src.indexOf('</ScrollView>')).toBeLessThan(src.indexOf('<FlottantDuFil'));
+```
+
+`indexOf` rend **-1** pour un absent, et **`-1 < n` est vrai** : la fiche serait restée verte si le
+`ScrollView` disparaissait — et c'est exactement ce qu'a produit mon premier contre-essai, mal
+construit, qui a supprimé la balise au lieu de la déplacer. **Les deux bornes se vérifient
+maintenant avant d'être comparées.** C'est la famille de défaut que ce dépôt paie depuis D98
+(`slice(indexOf…)` rendant une chaîne vide, verte sur tout `not.toContain`).
+
+*Un contre-essai mal construit est pire qu'une absence de contre-essai : il certifie.*
+
+## Chiffres
+
+`flottant-du-fil.spec.ts` (**24**, nouveau) · mobile **4 546 → 4 571 / 194 suites**, mesuré sans
+cache **des deux côtés** (le lot retiré, puis remis) · la vingt-cinquième n'est pas de moi : un
+balayage qui **énumère** les fichiers de `src/` a gagné une case, ce qui est la preuve qu'il balaye ·
+tous les autres projets **intouchés** · typecheck OK · i18n **miroir parfait**.

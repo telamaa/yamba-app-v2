@@ -5177,7 +5177,7 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ⬜ | ⬜ | — | — | **① corriger le `?? 0`** (défaut livré, visible à l'écran) · ② redessiner le sélecteur · ③ **arbitrage** : plage libre (change le contrat) ou mois/année ? |
 
-- **R43.3** ⬜ **« ÉCRIRE À X » EST TROP BAS — un bouton flottant, visible partout.**
+- **R43.3** 🔵 **« ÉCRIRE À X » EST TROP BAS — un bouton flottant, visible partout.**
 
 > **Demande, capture `06.53.15`** : *« Le bouton “Écrire à XXX” est trop bas et peu visible au premier
 > coup. Remplace-le par un bouton flottant en bas à droite de la page, icône chat, qui reste visible
@@ -5225,7 +5225,12 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · ✅ **la vérification est faite** : un flottant existe, **inutilisable sur iOS** — il en faut un autre, et il ne doit pas devenir le neuvième motif |
+| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | *(PR à venir)* | **24** (`flottant-du-fil.spec.ts`) | ➖ **rien côté natif** · à trancher : le site · le **deuxième usage** (écran Expéditeur), où se vérifiera « pas un neuvième motif » |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : un deal **accepté** → le bouton chat flotte **en bas à droite** et
+> reste visible en défilant · un deal **en attente** → **aucun** bouton (D117 : un fil naît à
+> l'acceptation) · avec des messages non lus → la pastille porte le nombre (99+ au plafond) et le
+> lecteur d'écran annonce « Écrire à {prénom} · N messages non lus ».
 
 - **R43.4** 🟡 **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
 

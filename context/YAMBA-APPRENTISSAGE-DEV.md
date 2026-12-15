@@ -51701,3 +51701,141 @@ jamais qu'un champ est apparu.* Un champ qui arrive dans une projection servie �
 - La vraie question ouverte reste **R43.4 ③** : une mise en page qui s'adapte à la hauteur réelle,
   parce que deux états de l'écran de remise débordent **déjà** sur un iPhone SE. Un plafond chiffré
   dit quand on déborde ; il ne dit pas comment partager.
+
+# Chapitre — Vérifier qu'une brique existe ne suffit pas (R43.3 / D330)
+
+## Le point de départ
+
+Le backlog portait une consigne écrite avant le lot : *« vérifier s'il existe déjà un flottant avant
+d'en dessiner un »*. C'est la bonne question — ce dépôt a déjà payé la charte défaite *« par un
+composant de plus »* (D105). La réponse a été **oui**… et elle ne servait à rien.
+
+```
+apps/mobile/src/components/ui/bouton-action-flottant.tsx          → return null
+apps/mobile/src/components/ui/bouton-action-flottant.android.tsx  → le vrai FAB Compose
+```
+
+> **Concept — les jumeaux de fichier de Metro.** `monFichier.android.tsx` / `.ios.tsx` /
+> `.tsx` : le bundler choisit **au moment du build**. Ce dépôt s'en sert pour rendre une
+> différence de plateforme **structurelle** plutôt que conditionnelle — un `Platform.OS === 'android'`
+> au point d'appel se recopie, et un jour l'un des appels oublie le test.
+>
+> **Conséquence qui a failli coûter le lot** : un composant peut exister, être importé, être monté,
+> et **ne rien rendre** sur la moitié de la flotte. *Vérifier qu'une brique existe ne suffit pas : il
+> faut vérifier qu'elle rend quelque chose là où on la pose.*
+
+## 1. Un contrôle redessiné doit porter sa raison (D143)
+
+La règle du dépôt est : *un contrôle que le système fournit est utilisé, pas redessiné*. Dessiner
+quand même se justifie par un fait, pas par un goût :
+
+- **Apple n'a aucune primitive de bouton flottant** — il n'y a littéralement rien à réutiliser ;
+- **Material 3 en a une, mais la réserve à l'action principale de l'écran** — ici « Remettre le
+  colis ». Un second FAB contredirait la règle même qu'on invoquerait pour l'employer.
+
+La raison vit **dans l'en-tête du composant**, et une fiche vérifie que le composant n'introduit pas
+d'ombre (le natif n'en a aucune : zéro `shadowOpacity` dans toute l'app).
+
+## 2. Sortir les nombres de l'écran pour pouvoir les tester
+
+Le harnais du mobile ne rend aucun composant (`testEnvironment: node`, A223). Donc la géométrie
+part dans un module pur :
+
+```ts
+// apps/mobile/src/lib/flottant-du-fil.ts
+export const TAILLE_DU_FLOTTANT = 56;
+export const MARGE_DU_FLOTTANT = 16;
+export function encocheLisible(inset: unknown): number { /* … */ }
+export function ancrageBas(inset: unknown): number { /* … */ }
+export function reserveDuContenu(inset: unknown): number { /* … */ }
+```
+
+> **Concept — `unknown` plutôt que `number` à une frontière.** `insets.bottom` est **mesuré** par le
+> système : il peut arriver absent, nul, négatif ou `NaN`. Typer le paramètre `number` ferait croire
+> que le problème est réglé par le compilateur ; `unknown` oblige la fonction à **vérifier**, et la
+> fiche peut alors lui passer `undefined`, `'34'` ou `{}` sans que `tsc` s'y oppose.
+
+## 3. Reprendre un nombre existant… ou refuser de le reprendre
+
+`barre-native.ts` porte déjà `reserveBasse(plateforme)`. Tentation : la réutiliser, « une seule
+maison pour la réserve basse ». **Erreur** : elle inclut la hauteur de la **barre d'onglets**
+(49 pt / 80 dp) parce qu'elle sert les écrans qui en ont une. `deal/[id]` est un écran **poussé** —
+le bouton aurait flotté 80 à 96 pt trop haut.
+
+> **La leçon, et c'est D104 mot pour mot** : *une justification de mise en page ne vaut que pour le
+> contexte qui l'a motivée.* Partager une constante est bon ; partager une constante **dont la raison
+> ne tient plus** installe un bug avec l'air d'une bonne pratique. Une fiche interdit donc le nom
+> `reserveBasse` dans ce module et dans ce composant.
+
+Symétriquement, on **ne met pas** de plancher (`Math.max(inset, 34)`) : en haut de l'écran une
+encoche absente fait chevaucher l'horloge, donc D107 prend le max de deux mesures faillibles ; en bas,
+**zéro est la bonne réponse** sur un appareil sans barre d'accueil.
+
+## 4. Un flottant doit réserver sa propre place
+
+```ts
+export function reserveDuContenu(inset: unknown): number {
+  return ancrageBas(inset) + TAILLE_DU_FLOTTANT + MARGE_DU_FLOTTANT;
+}
+```
+
+Et l'écran l'applique au **contenu défilant**, pas au conteneur :
+
+```tsx
+<ScrollView
+  contentContainerStyle={[
+    styles.corps,
+    conversation !== undefined ? { paddingBottom: reserveDuContenu(insets.bottom) } : null,
+  ]}>
+```
+
+> **Concept — `contentContainerStyle` ≠ `style`.** `style` habille la **fenêtre** qui défile ;
+> `contentContainerStyle` habille le **contenu** qui défile dedans. Un `paddingBottom` sur le premier
+> ne crée aucune place en bas de liste — c'est l'erreur classique, et elle laisse le bouton recouvrir
+> la dernière carte, c'est-à-dire **le défaut de départ déplacé d'un cran.**
+
+## 5. Le contre-essai, et comment le mien a menti
+
+La garde « le bouton est **sœur** du `ScrollView`, jamais dedans » s'écrivait naturellement :
+
+```ts
+expect(src.indexOf('</ScrollView>')).toBeLessThan(src.indexOf('<FlottantDuFil'));
+```
+
+Premier contre-essai : déplacer le bouton **dans** le `ScrollView` et vérifier que la fiche rougit.
+**Elle est restée verte.** Deux raisons, et toutes deux instructives :
+
+1. mon contre-essai était **mal construit** — il avait *supprimé* la balise de fermeture au lieu de
+   la déplacer, laissant un JSX déséquilibré ;
+2. et c'est précisément ce qui a révélé le vrai défaut : **`indexOf` rend `-1` pour un absent, et
+   `-1 < n` est vrai**. La fiche aurait été verte le jour où le `ScrollView` disparaîtrait.
+
+```ts
+const fin = src.indexOf('</ScrollView>');
+const flottant = src.indexOf('<FlottantDuFil');
+expect(fin).toBeGreaterThan(0);        // ← les deux bornes EXISTENT
+expect(flottant).toBeGreaterThan(0);
+expect(fin).toBeLessThan(flottant);
+```
+
+> **Deux leçons d'un seul incident.** *Un contre-essai mal construit est pire qu'une absence de
+> contre-essai : il certifie.* Et : **toute comparaison d'indices vérifie d'abord que les indices
+> existent** — ce dépôt l'a payé dès D98 avec `slice(indexOf…)` rendant une chaîne vide, verte sur
+> tout `not.toContain`.
+
+## 6. Mesurer un total des deux côtés
+
+Le total est passé de **4 546** à **4 571** pour une fiche qui en compte **24**. Le vingt-cinquième
+test n'est pas de moi : un balayage qui **énumère** les fichiers de `src/` a gagné une case en
+voyant les deux nouveaux fichiers.
+
+> **Méthode** : le chiffre « avant » a été **remesuré** en retirant le lot (fichiers déplacés,
+> modifications remisées), pas recopié d'un document. *Un chiffre dans un document de gouvernance
+> porte sa date, ou il ment* (D225) — et un delta se mesure aux **deux** bouts, sinon il n'explique
+> rien.
+
+## Pour aller plus loin
+
+- Le site n'est pas tranché : la même carte y souffre-t-elle du même enfouissement ?
+- Le composant est prêt pour un deuxième usage (l'écran de l'Expéditeur), et c'est justement là que la
+  règle *« pas un neuvième motif de bouton »* se vérifiera.
