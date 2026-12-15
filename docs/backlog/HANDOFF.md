@@ -6,11 +6,90 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (73)** — **tout est fusionné jusqu'à #740** (`e9976f7e`,
-D248 → **D337**). **Le dépôt n'a que `dev` et `main`** : toutes les branches sont supprimées, distant
-et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`, un commit de `dev`
-portant `(#NNN)`, et le FICHIER du lot présent sur `dev`). ⚠️ `git branch -d` les **refuse** toutes :
-*une branche squashée n'est jamais ancêtre de `dev`*.
+**Dernière mise à jour : 15/12/2026 (74)** — **fusionné jusqu'à #746** (`d9b72990`, D248 → **D338**).
+⚠️ **TROIS PR SONT OUVERTES ET VERTES, ELLES ATTENDENT UNE FUSION** (voir le tableau ci-dessous).
+Les branches fusionnées sont supprimées après croisement des quatre signaux ; `git branch -d` les
+**refuse** toutes — *une branche squashée n'est jamais ancêtre de `dev`*.
+
+> ## ▶︎ REPRENDRE ICI — CE QUI EST EN VOL, DANS L'ORDRE
+>
+> | PR | lot | état | ce qu'il faut faire |
+> |---|---|---|---|
+> | **#747** | **R53.1** — la carte sur deux rangées | **verte**, rebasée sur `dev` | fusionner |
+> | **#748** | **R56.1** — le bouton de discussion | **verte** | ⚠️ **re-fusionner `dev` d'abord** (conflits d'ajout) puis fusionner |
+> | **#749** | **R57.1** — les mentions légales | **verte** | idem |
+>
+> ⚠️ **LE TRAIN DE FUSIONS EST LA DIFFICULTÉ MÉCANIQUE DE CETTE SESSION, ET ELLE EST PRÉVISIBLE.**
+> Les lots ajoutent tous une section **à la fin** des trois documents cumulatifs : **chaque fusion
+> conflite donc avec la suivante.** La résolution est toujours la même — *ce sont des documents à AJOUT
+> SEUL, on garde LES DEUX côtés* — et un script la fait :
+> `/private/tmp/.../scratchpad/resoudre2.py` (à réécrire si le bac à sable a été vidé : une regex sur
+> `<<<<<<< … ======= … >>>>>>>` qui concatène les deux groupes, puis le datage des en-têtes).
+>
+> **Et après chaque fusion, dater l'en-tête du lot précédent** dans `YAMBA-DOC-TECHNIQUE.md` : la garde
+> de R49.2 tolère **un seul** « PR à venir ». *Elle a mordu son auteur deux fois aujourd'hui, et deux
+> fois elle avait raison.*
+
+> ### ▶︎ LES NEUF RETOURS DE LA RECETTE DU 15/12 AU SOIR — HUIT TRAITÉS
+>
+> | retour | ce que la mesure a dit | lot |
+> |---|---|---|
+> | « Render Error » dans le tunnel | un `useRef` **après** deux sorties anticipées — et **le garde-fou ne voyait pas les hooks à générique** (170 dans `src/app`) | **#742** ✅ |
+> | `FORMATTING_ERROR "Semaine {n}"` | **ma régression de #739** : le module recevait le gabarit brut, or next-intl formate **à l'appel** | **#743** ✅ |
+> | « je ne vois pas mon RIB » | `bankAccountLast4` **déclaré, lu trois fois, écrit NULLE PART** ; la donnée était déjà dans la réponse Stripe en main | **#744** ✅ |
+> | « le retour refait tout le parcours » | le cadre des **sept** étapes n'avait qu'un retour ; **R25.4 avait déjà tout résolu** pour la publication | **#745** ✅ |
+> | « les pages CGU n'existent pas » | **elles existent** — mais **cinq liens de l'accueil sur douze étaient morts**, dont les **mentions légales** | **#746** ✅ |
+> | la carte sur deux lignes | ce n'est pas une mise en page à nous : **`CardField` → `CardForm`**, et ce changement **ouvrait une porte PCI** | **#747** 🟡 |
+> | « Bientôt disponible » sur le chat | bouton **`disabled` en dur**, sans condition — la messagerie existe depuis D61 | **#748** 🟡 |
+> | « fais une première version des mentions légales » | **neuf données de société manquent**, nommées ; le lien se **rallume tout seul** quand elles arrivent | **#749** 🟡 |
+> | `<script>` dans `layout.tsx` | ⬜ **NON TRAITÉ** — avertissement React 19 sur le script anti-flash du thème, pas un plantage | — |
+
+> ### ⛔️ CE QUI ATTEND UNE DÉCISION OU UNE DONNÉE DU PROPRIÉTAIRE
+>
+> · **Les NEUF données de la société** (R57.1) — raison sociale, forme juridique, capital, siège,
+> immatriculation (**numéro RCS + ville du greffe**), directeur de la publication, nom et adresse de
+> **l'hébergeur**, **médiateur de la consommation**. ⚠️ *Les inventer serait pire qu'un lien mort.*
+> **Les remplir rallume le lien du pied de page tout seul** ;
+> · **R41.6** — les **CGV** et le **contrat de transport** : existent-ils (juriste, PDF) ? Sinon, que
+> doit dire la case d'acceptation ? **Deux questions sans réponse depuis le 13/12** ;
+> · **le RIB MODIFIABLE** — Express → Custom, ce qui **déplace la charge réglementaire (KYC) sur
+> Yamba**. *Un développeur ne décide pas de qui porte une obligation légale* ;
+> · **« une tuile ou N ? »** (R48.2) — trois écrans du site rendent une invite d'ajout **par place
+> libre** ;
+> · **quatre contenus** : « À propos », le blog, « Comment ça marche » (page ou ancre d'accueil).
+
+> ### ▶︎ D338 EST GRAVÉE, SON CODE RESTE À ÉCRIRE — C'EST LE PROCHAIN LOT
+>
+> **La décision est prise** (registre, ligne 418) : *un fil direct n'est pas une `Conversation` sans
+> deal, c'est un autre objet.* Ce qui a tranché n'est **pas** le piège Mongo mais ceci : une
+> `Conversation` porte **quatre gardes attachées à la transaction** (refus du code de livraison,
+> signalement des coordonnées, rendez-vous, téléphone révélé 2 h avant la remise), et les fusionner
+> obligerait **chaque garde à demander d'abord « y a-t-il un deal ? »** — *une garde qui doit commencer
+> par demander si elle s'applique est une garde qu'on oubliera d'appliquer.*
+>
+> **Ce qu'il reste à écrire**, dans cet ordre :
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | `DirectThread` + `DirectMessage` au schéma | **la paire est TRIÉE avant écriture** (`participantAId` < `participantBId`) sous un `@@unique` composite — *une unicité par paire qui dépend de l'ordre d'arrivée n'est pas une unicité* |
+> | ② | le service : ouvrir-ou-retrouver, poster, lister | aucun index existant n'est touché : **risque de migration nul** |
+> | ③ | **les trois verrous d'abus** | le **blocage fait foi dans les DEUX sens** · **un seul fil par paire** · **un plafond de PREMIERS fils par jour**, dans les paramètres de plateforme (D62), **pas en dur** |
+> | ④ | le bouton du site | il a déjà **trois états** (`fil-avec-un-membre.ts`) ; le quatrième est « ouvrir un fil direct » |
+> | ⑤ | l'écran des messages | il devra **réunir deux sources** — *c'est une couture de front, pas une couture de règle* |
+>
+> **Non décidé** : la notification d'un premier message d'inconnu, et l'ouverture depuis le téléphone.
+
+> ### ⚠️ TROIS PIÈGES PAYÉS AUJOURD'HUI, À NE PAS REPAYER
+>
+> · **Un fichier NON SUIVI vous suit d'une branche à l'autre.** La page des mentions légales, créée sur
+> une branche et non commitée, a fait **rougir deux fiches** sur une autre branche — celles qui lisent
+> le disque la voyaient. *Avant de changer de branche, regarder `git status`, pas seulement le diff* ;
+> · **« Received + 3 » n'est pas un compte**, c'est le nombre de LIGNES du diff de Jest. Lu trois fois
+> de travers aujourd'hui ;
+> · **Un `nx test` local peut mentir** : une fiche qui lit un fichier hors des entrées déclarées du
+> projet est servie **depuis le cache, et verte**. Corrigé via `fichiersLusParLesFiches` dans `nx.json`
+> — **toute nouvelle fiche qui lit `context/`, `node_modules/` ou un autre projet doit y être
+> déclarée.**
 
 > ### ▶︎ LA SESSION D'APRÈS LE REDÉMARRAGE — HUIT PR, ET UN CHANGEMENT DE MÉTHODE
 >
