@@ -52905,6 +52905,70 @@ ligne a été **retirée avec sa raison**, en commentaire, pas effacée.
 · `apps/user-ui/src/lib/gouvernance/ebauches-de-page.ts` — la marque, et l'ébauche qui subsiste ;
 · `apps/user-ui/src/app/[locale]/become/carrier/page.tsx` — le précédent, ANO-WEB-11.
 
+# Chapitre — ICU formate à l'appel, pas après (R54.1)
+
+## 1. L'erreur de conception, en deux lignes
+
+```ts
+// ✗ ce que R50.2 a livré
+semaine: t("datePicker.week"),                        // « Semaine {n} » → FORMATTING_ERROR
+mots.semaine.replace("{n}", String(numero))           // le module interpolait… trop tard
+
+// ✓ la correction
+semaine: (n: number) => t("datePicker.week", { n }),  // ICU formate à l'APPEL
+```
+
+> **Concept.** `next-intl` ne rend pas un gabarit : il **compile** le message ICU et exige ses variables
+> **au moment de l'appel**. Récupérer « le texte avec ses trous » demanderait `t.raw()`, ce qui
+> contourne l'ICU (pluriels, genres, formats) — *on ne contourne pas un formateur pour faire son
+> travail à sa place.*
+
+La règle de découpage qui en sort : **la traduction ET son interpolation appartiennent à l'appelant ;
+la composition seule appartient au module partagé.**
+
+## 2. Trois contrôles aveugles, pour trois raisons différentes
+
+| contrôle | pourquoi |
+|---|---|
+| `tsc` | le second argument de `t()` est **facultatif** par signature |
+| le miroir FR/EN | il compare les dictionnaires **entre eux**, jamais au code |
+| la fiche du module | elle testait la composition **sans jamais appeler `t`** |
+
+Le troisième est le plus intéressant : la fiche ne *pouvait pas* appeler `t`, parce que le harnais ne
+charge pas de composant (frontière A223). *Quand une frontière empêche d'éprouver un appel, on éprouve
+le **texte** de l'appel* — une fiche qui lit le source et vérifie la forme.
+
+## 3. Résoudre le namespace, ou produire du bruit
+
+```ts
+// ✗ premier jet : 3 371 « suspects »
+if (ident.endsWith("." + cle)) suspects.push(…)   // t("title") touche 50 messages
+
+// ✓ le namespace vient du binding
+const liens = new Map(code.matchAll(/(?:const|let)\s+(\w+)\s*=\s*useTranslations\(["']([^"']+)["']/g) …);
+const complet = `${liens.get(variable)}.${cle}`;
+```
+
+> **À retenir.** Un identifiant partiel n'est pas un identifiant. *Un détecteur à faux positifs coûte
+> autant qu'un trou, parce qu'on finit par le désactiver* — et 3 371 lignes de bruit, personne ne les
+> lit.
+
+## 4. Le jeu d'essai peut mentir, lui aussi
+
+```ts
+// ✗ « Fermer » n'a PAS de paramètre, et se trouvait dans la carte des messages À paramètre
+const aParametre = new Map([["common.datePicker.week", "Semaine {n}"], ["common.actions.close", "Fermer"]]);
+```
+
+Le contre-essai « un message sans paramètre s'appelle nu » rougissait — **sur un détecteur correct**.
+*Un jeu d'essai qui ment fait douter du détecteur innocent*, et c'est la pire façon de perdre une
+heure : on corrige ce qui marche.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/a11y/etiquettes-du-calendrier.ts` — le type devenu fonction, avec sa raison ;
+· `apps/user-ui/src/lib/i18n/parametres-fournis.spec.ts` — le balayage, ses cinq contre-essais, et le
+  faux positif gardé comme garde-fou.
 # Chapitre — Les règles des hooks, et le détecteur qui ne voyait pas les génériques (R52.1)
 
 ## 1. Pourquoi React refuse, en une phrase

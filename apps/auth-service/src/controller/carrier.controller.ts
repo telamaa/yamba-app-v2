@@ -7,6 +7,11 @@ import {
 } from "../utils/statut-de-versement.rules";
 import { calendrierDeVersement } from "../utils/calendrier-de-versement.rules"; // R41.14 ③ / D326
 import { etapeBancaire, etatDuComptePaiement } from "@packages/api-contracts"; // R41.15 / D322 · R43.1 / D333
+import {
+  ribAChange,
+  ribDeStripe,
+  type ComptesExternesStripe,
+} from "../utils/rib-de-stripe.rules"; // R58.1
 import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
@@ -410,9 +415,36 @@ export const checkStripeStatus = async (
     // celle du webhook `account.updated` côté deal-service. Ces trois champs
     // étaient écrits à DEUX endroits avec deux copies du même calcul ; le
     // quatrième (`isVerified`) n'était écrit NULLE PART.
+    /**
+     * **R58.1 — LE RIB, ENFIN ÉCRIT.** `bankAccountLast4` était déclaré au
+     * schéma, lu à trois endroits, servi à deux écrans — et **écrit nulle part**.
+     * Le Voyageur ne pouvait donc pas voir son compte : *il n'existait pas en
+     * base.*
+     *
+     * La donnée était **dans la réponse ci-dessus**, sous `external_accounts` :
+     * `accounts.retrieve` est déjà appelé, et le code n'en lisait que trois
+     * booléens. **Zéro appel Stripe de plus** — même patron que D326, qui a tiré
+     * le calendrier de versement de cette même réponse.
+     *
+     * `bankAccountChangedAt` se **dérive** : un last4 observé différent de celui
+     * qu'on avait EST un changement de RIB, le sens littéral du champ. On ne
+     * l'écrit donc que lorsqu'il a vraiment changé — *écrire « ça a changé » à
+     * chaque lecture ferait croire à un changement permanent.*
+     */
+    const last4Observe = ribDeStripe(
+      account.external_accounts as ComptesExternesStripe | null | undefined,
+    );
+    const aChange = ribAChange(carrierPage.bankAccountLast4, last4Observe);
+
     await prisma.carrierPage.update({
       where: { userId },
-      data: etatDuComptePaiement({ chargesEnabled, payoutsEnabled, detailsSubmitted }),
+      data: {
+        ...etatDuComptePaiement({ chargesEnabled, payoutsEnabled, detailsSubmitted }),
+        // `null` explicite plutôt qu'absent : un champ optionnel laissé ABSENT
+        // n'est matché par aucun filtre Prisma+Mongo, `not` compris (payé six fois).
+        bankAccountLast4: last4Observe,
+        ...(aChange ? { bankAccountChangedAt: new Date() } : {}),
+      },
     });
 
     /**
