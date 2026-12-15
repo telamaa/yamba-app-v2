@@ -6,21 +6,34 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (75)** — **TOUT EST FUSIONNÉ jusqu'à #751** (`0d142066`,
-D248 → **D338**). **Le dépôt n'a que `dev` et `main`**, toutes les branches supprimées après croisement
-des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche squashée n'est jamais ancêtre
-de `dev`*. **Zéro « PR à venir » périmé** dans la doc technique **et** dans le backlog.
+**Dernière mise à jour : 15/12/2026 (76)** — **TOUT EST FUSIONNÉ jusqu'à #753** (`fd4e136f`,
+D248 → **D338**, plus la candidate **D339**). **Le dépôt n'a que `dev` et `main`**, toutes les branches
+supprimées après croisement des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche
+squashée n'est jamais ancêtre de `dev`*. **Un seul « PR à venir »** dans la doc technique : celui du
+lot en vol, le quota que R49.2 tolère.
 
 > ## ▶︎ REPRENDRE ICI — IL N'Y A RIEN EN VOL
 >
-> Les dix lots de la soirée (#742 → #751) sont sur `dev`. **Le prochain geste est un choix, pas une
-> dette** :
+> **#753 a livré le SERVEUR du fil direct** (R56.2, D338 ① → ④). Il reste :
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **le code de D338** — le fil direct | la décision est gravée, les cinq étapes sont balisées plus bas, et c'est la seule demande de la soirée **non livrée** |
-> | **②** | **le `<script>` de `layout.tsx`** | le **neuvième retour**, non traité : avertissement React 19 sur le script anti-flash du thème. *Pas un plantage, mais le seul retour resté sans lot* |
-> | **③** | **la recette** | **dix lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
+> | **①** | **le FRONT du fil direct** — D338 ④ et ⑤ | le **quatrième état** du bouton (`fil-avec-un-membre.ts` en porte trois) et l'écran qui réunit deux sources. Le serveur est là, **personne ne l'appelle** : c'est la suite immédiate, et elle rend R56.2 visible |
+> | **②** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog** — vérifié. S'il part, il part en **R60 commité d'abord** |
+> | **③** | **la recette** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
+>
+> ### ⛔️ ET UNE DÉCISION ATTEND LE PROPRIÉTAIRE, NÉE DE #753
+>
+> **La candidate D339** (registre) : *un fil direct n'émet aucun événement outbox*, ce qui **déroge à
+> D2**, règle non négociable. Trois mesures l'imposaient (le relais ne draine que
+> `aggregateType: "conversation"` · l'enveloppe exige `bookingId`/`shipperId`/`carrierId`, tous requis ·
+> le consommateur marque `FAILED` tout type inconnu). **Deux issues** : accepter la dérogation tant que
+> personne ne lit le fil direct, **ou** décider la notification d'un premier message d'inconnu — ce que
+> D338 1F laisse ouvert — et en faire un lot.
+>
+> ⚠️ **Ce qui la périmerait est écrit dans l'entrée** : au premier consommateur, *on n'ajoute pas un
+> événement, on ouvre un agrégat* (`direct_thread`) **avec son filtre de relais, sa branche de
+> consommateur et sa purge, dans le même lot*. Un événement ajouté sans ces trois pièces recrée la fuite.
 >
 > ### ⚠️ LA LEÇON MÉCANIQUE DE LA SOIRÉE, À RELIRE AVANT D'EN EMPILER DEUX
 >
@@ -62,7 +75,30 @@ de `dev`*. **Zéro « PR à venir » périmé** dans la doc technique **et** dan
 > libre** ;
 > · **quatre contenus** : « À propos », le blog, « Comment ça marche » (page ou ancre d'accueil).
 
-> ### ▶︎ D338 EST GRAVÉE, SON CODE RESTE À ÉCRIRE — C'EST LE PROCHAIN LOT
+> ### ▶︎ R56.2 (#753) — LE SERVEUR DU FIL DIRECT EST LIVRÉ ; LE FRONT NE L'EST PAS
+>
+> **Fait** : `DirectThread` + `DirectMessage` (collections NEUVES, aucun index existant touché) · les
+> règles pures · le service ouvrir-ou-retrouver / poster / lister / marquer lu · **cinq routes** sous
+> `/messages/direct` · `messaging.directThreadsPerDay` au catalogue (classe A : **52 → 53 clés**) ·
+> message-service **157 → 218 fiches / 25 suites**.
+>
+> **Les trois choses à ne pas redécouvrir** :
+>
+> | | ce qui a été appris |
+> |---|---|
+> | ① | **la paire est TRIÉE avant écriture**, et le tri est lexicographique — `localeCompare` dépend de l'environnement, donc deux instances trieraient différemment et recréeraient deux fils *par intermittence* |
+> | ② | **l'ORDRE des trois verrous est une mesure de sécurité** : le blocage avant la cible introuvable (*deux refus différents apprennent, par comparaison, qu'un blocage existe*), et le fil existant avant le plafond — le compteur n'est **même pas interrogé** |
+> | ③ | **une doctrine écrite s'est périmée le jour du lot** : l'en-tête de `@packages/libs/blocage` disait « il n'y a aucun message à empêcher ». Exact en D244, faux à la minute où #753 passe. *Corrigé dans le lot même qui l'invalide* |
+>
+> ⚠️ **Et un balayage existant a rougi à tort** : `refusal-codes.spec.ts` cherchait la chaîne `code:` et
+> ne voyait pas l'abréviation `{ code }` — six refus conformes déclarés « sans code ». **Cinquième fois
+> en un mois**, dont une dans un détecteur (A224 lot 5). *On vise un USAGE, jamais une ORTHOGRAPHE.*
+>
+> ⚠️ **`prisma format` est à écarter sur ce dépôt** : mesuré, il réaligne **164 lignes sans rapport** (le
+> fichier n'a jamais été formaté par la version courante) **et écrase les lignes vides à l'intérieur des
+> commentaires `/** */`**. Diff passé de **261/164** à **107/0**.
+>
+> ### ▶︎ CE QUI RESTE DE D338 — LE FRONT, ET RIEN D'AUTRE
 >
 > **La décision est prise** (registre, ligne 418) : *un fil direct n'est pas une `Conversation` sans
 > deal, c'est un autre objet.* Ce qui a tranché n'est **pas** le piège Mongo mais ceci : une
@@ -71,17 +107,21 @@ de `dev`*. **Zéro « PR à venir » périmé** dans la doc technique **et** dan
 > obligerait **chaque garde à demander d'abord « y a-t-il un deal ? »** — *une garde qui doit commencer
 > par demander si elle s'applique est une garde qu'on oubliera d'appliquer.*
 >
-> **Ce qu'il reste à écrire**, dans cet ordre :
+> **Les cinq étapes, et où elles en sont** :
 >
-> | # | quoi | le point d'attention |
+> | # | quoi | état |
 > |---|---|---|
-> | ① | `DirectThread` + `DirectMessage` au schéma | **la paire est TRIÉE avant écriture** (`participantAId` < `participantBId`) sous un `@@unique` composite — *une unicité par paire qui dépend de l'ordre d'arrivée n'est pas une unicité* |
-> | ② | le service : ouvrir-ou-retrouver, poster, lister | aucun index existant n'est touché : **risque de migration nul** |
-> | ③ | **les trois verrous d'abus** | le **blocage fait foi dans les DEUX sens** · **un seul fil par paire** · **un plafond de PREMIERS fils par jour**, dans les paramètres de plateforme (D62), **pas en dur** |
-> | ④ | le bouton du site | il a déjà **trois états** (`fil-avec-un-membre.ts`) ; le quatrième est « ouvrir un fil direct » |
-> | ⑤ | l'écran des messages | il devra **réunir deux sources** — *c'est une couture de front, pas une couture de règle* |
+> | ① | `DirectThread` + `DirectMessage` au schéma | ✅ **#753** — paire triée sous `@@unique`, `prisma db push` passé, aucun index existant touché |
+> | ② | le service : ouvrir-ou-retrouver, poster, lister, marquer lu | ✅ **#753** |
+> | ③ | **les trois verrous d'abus** | ✅ **#753** — blocage bidirectionnel et NEUTRE · un seul fil par paire (structurel) · plafond `messaging.directThreadsPerDay`, **24 h glissantes**, dans les paramètres (D62) |
+> | ④ | **le bouton du site** | ⬜ **à faire** — il a **trois** états (`fil-avec-un-membre.ts`) ; le quatrième est « ouvrir un fil direct », et il appelle `POST /api/messages/direct` |
+> | ⑤ | **l'écran des messages** | ⬜ **à faire** — il devra **réunir deux sources** (`/messages/conversations` et `/messages/direct`) : *une couture de front, pas une couture de règle* |
 >
-> **Non décidé** : la notification d'un premier message d'inconnu, et l'ouverture depuis le téléphone.
+> ⚠️ **Le serveur est là et PERSONNE ne l'appelle** : c'est pourquoi R56.2 porte 🔵 et non ✅, et
+> pourquoi ④⑤ est le lot suivant plutôt qu'un choix parmi d'autres.
+>
+> **Non décidé** (D338 1F) : la notification d'un premier message d'inconnu, et l'ouverture depuis le
+> téléphone.
 
 > ### ⚠️ TROIS PIÈGES PAYÉS AUJOURD'HUI, À NE PAS REPAYER
 >
