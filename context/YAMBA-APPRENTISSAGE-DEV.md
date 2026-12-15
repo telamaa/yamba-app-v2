@@ -51944,3 +51944,114 @@ C'est la même famille que le `-1` d'`indexOf` du chapitre précédent.
 - Le vrai sujet derrière ce lot est **l'échelle elle-même** : cinq crans suffisent-ils quand une
   carte d'identité a besoin d'un entre-deux ? Y répondre demanderait de recenser les usages de
   `subtitle` par **intention** (titre de section ? identité ? nombre ?), pas par fichier.
+
+# Chapitre — « Universel » décrit la signature, jamais la justesse (R43.2 ② / D332)
+
+## Le problème
+
+Une rangée de pastilles horizontale pour choisir « Tout / 2026 / sept. 2026 ». L'utilisateur :
+*« c'est pas beau. »* Trois défauts se laissent mesurer sur la capture — deux filtres empilés, deux
+peintures de sélection à dix pixels l'une de l'autre, trois granularités à plat. **Ils ont une seule
+cause**, et la trouver change entièrement le correctif.
+
+## 1. Chercher la cause unique avant de corriger trois symptômes
+
+La liste était **hiérarchique** — `periodesAProposer` rend *une année suivie de ses mois* — et elle
+avait été **couchée à l'horizontale**, où aucun moyen n'existe d'exprimer l'emboîtement.
+
+> **Méthode.** Trois défauts qui apparaissent ensemble sont rarement trois bugs. Ici : changer l'axe
+> les règle tous les trois, alors que retoucher les marges, la couleur des pastilles et l'ordre les
+> aurait tous les trois *déplacés*.
+>
+> Corollaire : *quand la donnée est juste et le rendu faux, on ne touche pas à la donnée.* Le module
+> pur n'a pas changé d'une ligne — et son jumeau du site non plus, ce qu'une fiche vérifie **octet
+> pour octet**.
+
+## 2. Lire le paquet installé, pas sa documentation
+
+```
+node_modules/@expo/ui/build/universal/Picker/
+```
+
+`Picker` n'est pas un composant : c'est **trois**, et Metro choisit.
+
+| plateforme | ce qui est rendu |
+|---|---|
+| iOS | `SwiftUI.Picker` + `.pickerStyle(.menu)` — le bouton « sept. 2026 ⌄ » |
+| web | un `<select>` du navigateur |
+| Android | un `ExposedDropdownMenuBox` ancré sur un **`TextField`** |
+
+> **Concept — un composant « universel » garantit une SIGNATURE, pas une justesse.** Deux des trois
+> rendus sont exactement le contrôle voulu ; le troisième est un **champ de formulaire**, et *un champ
+> de saisie annonce qu'on peut y écrire*. On s'en aperçoit **au point d'appel**, jamais dans la
+> documentation du paquet. (Ce dépôt l'avait déjà payé sur `selecteur-de-reglage.tsx` ; la leçon est
+> notée là-bas, et c'est pour ça qu'elle a été appliquée en vingt minutes ici.)
+
+D'où le jumeau Android, qui garde **le menu du système** et change seulement son **ancre** :
+
+```tsx
+<DropdownMenu expanded={ouvert} onDismissRequest={() => setOuvert(false)}>
+  <DropdownMenu.Trigger>
+    <AssistChip onClick={() => setOuvert(true)}>{libelle(valeur)}</AssistChip>
+  </DropdownMenu.Trigger>
+  <DropdownMenu.Items>…</DropdownMenu.Items>
+</DropdownMenu>
+```
+
+## 3. Un état contrôlé qui oublie sa sortie
+
+```ts
+expanded?: boolean;
+/** Must be provided when `expanded` is `true` to allow the menu to close. */
+onDismissRequest?: () => void;
+```
+
+Deux props **optionnelles** dont l'une devient obligatoire quand l'autre vaut `true` : le typage ne
+peut pas l'exprimer, donc rien ne l'attrape — ni `tsc`, ni le harnais, ni ce Mac qui ne lance pas
+d'émulateur Android. **Une fiche le tient à leur place.**
+
+> **Concept — une contrainte que le type ne peut pas porter devient une fiche.** C'est la forme
+> générale de tout ce harnais : on n'y teste pas ce que le compilateur sait déjà dire.
+
+## 4. Deux signatures, un seul type
+
+```ts
+// selecteur-de-periode.android.tsx
+import type { ProprietesDeSelecteurDePeriode } from './selecteur-de-periode';
+```
+
+Les jumeaux de fichier partagent le **type** plutôt que de le recopier. *Deux signatures recopiées
+dérivent* (D110) — et c'est exactement le défaut que `selecteur-de-reglage.tsx` nomme dans son propre
+en-tête.
+
+## 5. Supprimer, pas désactiver
+
+Partis avec la rangée : le gabarit `rangeeQuiDefile`, les styles `contenuDesPeriodes` et
+`pastilleDePeriode`, les `accessibilityRole="tab"` (une période n'est pas un onglet) et, côté site,
+les `aria-pressed` (ce n'était pas un groupe de bascules).
+
+> *Un style mort est une dette qui ressemble à une décision* (D100, où quatre branches de style
+> inatteignables ont survécu des semaines derrière un `const disabled = false`).
+
+## 6. Le contre-essai, encore, et sous une autre forme
+
+Un balayage qui vérifie une **absence** (`not.toContain('pastilleDePeriode')`) est vert quand il ne
+trouve rien — y compris quand il lit le mauvais fichier. La fiche porte donc la **forme d'hier** en
+clair et vérifie qu'elle la reconnaîtrait :
+
+```ts
+const forme = "style={[styles.pastilleDePeriode, …]}";
+expect(forme).toContain('pastilleDePeriode');                       // la fiche sait lire
+expect(sansCommentaires(lire(MOBILE, ECRAN_NATIF))).not.toContain('pastilleDePeriode');
+```
+
+**Et deux contre-essais réels ont été joués** : le composant renommé → rouge ; `onDismissRequest`
+retiré → rouge. *Une fiche qu'on n'a pas vue rougir est une hypothèse.*
+
+## Pour aller plus loin
+
+- `DropdownMenuPopup` + `DropdownMenuGroup` grouperaient nativement les mois **sous** leur année sur
+  Android. Volontairement non fait : *une amélioration qui n'existe que d'un côté est une divergence.*
+- La vraie question suivante n'est plus la forme mais le **besoin** : en janvier, on ne demande pas
+  « juillet », on demande « 2026 ». Le **récapitulatif annuel** reste nommé et non décidé (dette
+  héritée de D328).

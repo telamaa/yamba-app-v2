@@ -154,3 +154,105 @@ describe('④ le serveur reste le seul à compter', () => {
     expect(src).not.toMatch(/\.reduce\(\(acc/);
   });
 });
+
+/* ── ⑤ R43.2 ② / D332 — LA PÉRIODE EST UN MENU, PLUS UNE RANGÉE ───────────── */
+
+/**
+ * *« C'est pas beau, le “tout, 2026, …” que tu as ajouté. »* Trois défauts
+ * mesurés, **une seule cause** : une liste hiérarchique couchée à l'horizontale.
+ *
+ * Ces fiches gardent **le contrôle employé**, pas son apparence — *un effet
+ * d'interface se regarde ; ce qu'une fiche garde, c'est ce qui survit à un
+ * changement d'avis* (D98).
+ */
+describe('⑤ le contrôle de la période est celui du système', () => {
+  const NATIF = 'src/components/ui/selecteur-de-periode.tsx';
+  const ANDROID = 'src/components/ui/selecteur-de-periode.android.tsx';
+
+  it('le téléphone monte le sélecteur, il ne dessine plus de pastilles', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN_NATIF));
+    expect(src).toContain('<SelecteurDePeriode');
+    // La peinture de sélection faite à la main a disparu, pas été désactivée.
+    for (const mort of ['pastilleDePeriode', 'contenuDesPeriodes', 'rangeeQuiDefile']) {
+      expect(src).not.toContain(mort);
+    }
+    // Et plus aucun `accessibilityRole="tab"` : une période n'est pas un onglet.
+    expect(src).not.toMatch(/accessibilityRole="tab"/);
+  });
+
+  it('le site s’en remet au contrôle du NAVIGATEUR', () => {
+    const src = sansCommentaires(lire(WEB, ECRAN_WEB));
+    expect(src).toContain('<select');
+    // Un contrôle sans nom est muet au lecteur d'écran : le label est explicite.
+    expect(src).toContain('htmlFor="periode-des-finances"');
+    expect(src).toContain('id="periode-des-finances"');
+    // Plus de `aria-pressed` : ce n'était pas un groupe de bascules.
+    expect(src).not.toContain('aria-pressed={periode');
+  });
+
+  /**
+   * **iOS : `appearance="menu"`**, c'est-à-dire `SwiftUI.Picker` en
+   * `.pickerStyle(.menu)` — le bouton compact « sept. 2026 ⌄ ». *Rien à
+   * redessiner* (D143).
+   */
+  it('iOS prend le menu du système', () => {
+    const src = sansCommentaires(lire(MOBILE, NATIF));
+    expect(src).toContain('appearance="menu"');
+    expect(src).toContain("from '@expo/ui'");
+  });
+
+  /**
+   * **Android ancre le menu sur un `Chip`, jamais sur un `TextField`.** Le
+   * `Picker` d'`@expo/ui` y rend un `ExposedDropdownMenuBox` ancré sur un champ
+   * de formulaire — *un champ de saisie annonce qu'on peut y écrire*, et un
+   * filtre n'est pas une saisie. C'est `selecteur-de-reglage.tsx` réappliqué.
+   */
+  it('Android ancre le menu Material sur un Chip', () => {
+    const src = sansCommentaires(lire(MOBILE, ANDROID));
+    expect(src).toContain('AssistChip');
+    expect(src).toContain('DropdownMenu.Trigger');
+    expect(src).not.toContain('TextField');
+  });
+
+  /**
+   * **UN MENU QU'ON NE PEUT PLUS FERMER.** `expanded` sans `onDismissRequest` est
+   * exactement cela, et la documentation du paquet le dit. Le défaut ne se voit
+   * qu'à la main, sur un appareil — donc il se garde ici.
+   */
+  it('le menu Android sait se fermer', () => {
+    const src = sansCommentaires(lire(MOBILE, ANDROID));
+    expect(src).toContain('expanded={ouvert}');
+    expect(src).toContain('onDismissRequest');
+  });
+
+  /**
+   * **LE NOM ACCESSIBLE EST REQUIS PAR LA SIGNATURE** (D105 2A) : un contrôle qui
+   * n'affiche que sa valeur courante n'annonce pas ce qu'il règle.
+   */
+  it('le sélecteur exige son nom accessible', () => {
+    const src = lire(MOBILE, NATIF);
+    expect(src).toMatch(/nomAccessible:\s*string;/);
+    expect(src).not.toMatch(/nomAccessible\?:/);
+  });
+
+  /**
+   * **ET LES DEUX PLATEFORMES DISENT LA MÊME CHOSE.** Le jumeau Android partage le
+   * TYPE des propriétés plutôt que de le recopier : *deux signatures recopiées
+   * dérivent* (D110, et le défaut que `selecteur-de-reglage` nomme).
+   */
+  it('les deux rendus partagent une seule signature', () => {
+    expect(sansCommentaires(lire(MOBILE, ANDROID))).toContain(
+      "import type { ProprietesDeSelecteurDePeriode } from './selecteur-de-periode'",
+    );
+  });
+
+  /**
+   * **LE CONTRE-ESSAI** : la fiche doit savoir reconnaître la forme d'hier. Sans
+   * lui, un balayage qui ne trouve plus rien serait vert pour la pire des raisons.
+   */
+  it('sait reconnaître la rangée de pastilles d’hier', () => {
+    const forme = "style={[styles.pastilleDePeriode, { backgroundColor: actif ? theme.text : x }]}";
+    expect(forme).toContain('pastilleDePeriode');
+    expect(sansCommentaires(lire(MOBILE, ECRAN_NATIF))).not.toContain('pastilleDePeriode');
+  });
+});

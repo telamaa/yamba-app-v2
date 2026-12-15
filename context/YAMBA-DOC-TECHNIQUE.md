@@ -53355,3 +53355,79 @@ exactement l'écran nommé par la demande, et rien d'autre.
 `page-de-parametres.spec.ts` section ⑨ (**+5**) · mobile **4 571 → 4 576 / 194 suites**, sans cache ·
 **deux contre-essais joués** : la taille remise à 20 fait rougir, l'interligne ramené à 22
 (rapport 1,29) aussi · tous les autres projets **intouchés** · typecheck OK.
+
+# R43.2 ② / D332 — La période devient un menu (PR à venir)
+
+**Demande** : *« les filtres ne sont pas bien faits […] c'est pas beau, le “tout, 2026, …” que tu as
+ajouté »*, puis l'arbitrage de ③ : *« mois / année, mais redessiné proprement »*.
+
+## Trois défauts, une seule cause
+
+| ce qui était mesuré sur la capture | |
+|---|---|
+| deux filtres **empilés sans respiration** | la rangée de périodes collait au sélecteur de rôle |
+| **deux langages de sélection à dix pixels l'un de l'autre** | le rôle en **mangue** sur un contrôle segmenté natif, la période en **pastille noire** dessinée à la main |
+| « Tout · 2026 · sept. 2026 » se lit **comme des débris** | trois granularités à plat, sans dire qu'elles s'emboîtent |
+
+**La cause est unique** : une liste **hiérarchique** — une année suivie de ses mois — avait été
+**couchée à l'horizontale**, où aucun moyen n'existe d'exprimer l'emboîtement.
+
+> *Quand la donnée est juste et le rendu faux, on ne touche pas à la donnée.* `periodesAProposer`
+> produisait **déjà** la hiérarchie ; `lib/finances/periodes.ts` ne change pas d'une ligne, et son
+> jumeau octet pour octet du site non plus.
+
+## Le contrôle existe, et il est natif sur les trois surfaces
+
+Vérifié **dans le paquet installé**, pas supposé : `Picker` d'`@expo/ui` est **trois** composants que
+Metro choisit.
+
+| plateforme | ce que `Picker` rend | verdict |
+|---|---|---|
+| iOS | `SwiftUI.Picker` + `.pickerStyle(.menu)` → « sept. 2026 ⌄ » | ✅ exactement ce qu'il faut |
+| web | un **`<select>`** du navigateur | ✅ le contrôle du web est celui que le navigateur sert |
+| Android | `ExposedDropdownMenuBox` ancré sur un **`TextField`** | ❌ **un champ de formulaire** |
+
+*Un champ de saisie annonce qu'on peut y écrire*, et un filtre n'est pas une saisie — d'où le jumeau
+`selecteur-de-periode.android.tsx`, qui garde le menu Material et change seulement son **ancre** :
+un `AssistChip`, grammaire d'un filtre. C'est `selecteur-de-reglage.tsx` réappliqué : *« universel »
+décrit la **signature**, jamais la justesse* (A207).
+
+## Un seul langage de sélection par écran
+
+Le **rôle** garde le contrôle segmenté : il **change la page**. La **période** prend le menu : elle la
+**restreint**. Deux pouvoirs, deux gestes, et **une seule peinture de « c'est celui-ci »**.
+
+> *Deux signaux de sélection qui ne se ressemblent pas ne hiérarchisent pas : ils concurrencent.*
+
+## Le contrat ne bouge pas
+
+La piste de l'utilisateur — *« un filtre comme sur la page search »* — aurait donné une **plage
+libre**. Or `period` est un **préfixe ISO** (D328 1C) et *un préfixe ne sait pas dire « du 3 au 17 »*.
+L'arbitrage a tranché mois/année : le calendrier natif de la recherche reste à la recherche.
+
+## Ce qui a été SUPPRIMÉ, pas désactivé
+
+Le gabarit `rangeeQuiDefile`, les styles `contenuDesPeriodes` et `pastilleDePeriode`, les
+`accessibilityRole="tab"` (une période n'est pas un onglet) et, côté site, les `aria-pressed` (ce
+n'était pas un groupe de bascules). *Un style mort est une dette qui ressemble à une décision* (D100).
+
+## Un défaut qui ne se voit qu'à la main, gardé par une fiche
+
+`expanded` **sans** `onDismissRequest` donne un menu Android **qu'on ne peut plus fermer** — la
+documentation du paquet l'écrit. Ni `tsc`, ni le harnais, ni ce Mac ne peuvent le voir : une fiche le
+tient. Et le jumeau Android **importe le type** des propriétés plutôt que de le recopier, parce que
+*deux signatures recopiées dérivent* (D110).
+
+## Chiffres
+
+`periodes-des-deux-fronts.spec.ts` ⑤ (**+9**) · mobile **4 576 → 4 585 / 194 suites** · user-ui
+**1 634 / 100 suites, inchangé en nombre** (ses règles sont gardées depuis le harnais du mobile, qui
+lit le site avec `readFileSync` — jamais un `import`, D93) · **deux contre-essais joués** (le
+sélecteur renommé → rouge ; `onDismissRequest` retiré → rouge) · typecheck mobile **et** site OK ·
+i18n **miroir parfait**.
+
+## Dette NOMMÉE
+
+`DropdownMenuPopup` + `DropdownMenuGroup` permettraient de grouper nativement les mois **sous** leur
+année sur Android. **Non fait** : la liste reste plate, comme sur iOS, pour que les deux plateformes
+disent la même chose. *Une amélioration qui n'existe que d'un côté est une divergence.*

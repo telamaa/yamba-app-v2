@@ -30,7 +30,6 @@ import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
 import {
   TOUTES_LES_PERIODES,
-  estUneAnnee,
   libelleDeLaPeriode,
   periodesAProposer,
 } from "@/lib/finances/periodes"; // R42 / D328
@@ -88,31 +87,32 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
         ))}
       </div>
 
-      {/* R42 / D328 — le sélecteur de période. Il n'apparaît que s'il y a plus
-          d'un choix : *une porte qui ne mène qu'à l'endroit où l'on est déjà
-          n'est pas une porte* (A205). */}
+      {/* **R43.2 ② / D332 — LA PÉRIODE EST UN MENU, PLUS UNE RANGÉE.**
+          La rangée couchait à l'horizontale une liste HIÉRARCHIQUE (une année,
+          puis ses mois) : *trois granularités alignées à plat, sans dire qu'elles
+          s'emboîtent*. Le contrôle du web est celui que **le navigateur** sert —
+          un `<select>` —, pas celui qu'on dessine : il ouvre la liste native du
+          système, gère le clavier, le lecteur d'écran et le défilement tout seul.
+
+          Elle n'apparaît que s'il y a plus d'un choix : *une porte qui ne mène
+          qu'à l'endroit où l'on est déjà n'est pas une porte* (A205). */}
       {periodes.length > 1 && (
-        <div
-          role="group"
-          aria-label={t("period.label")}
-          className="mb-5 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-        >
-          {periodes.map((p) => (
-            <button
-              key={p || "tout"}
-              type="button"
-              onClick={() => setPeriode(p)}
-              aria-pressed={periode === p}
-              className={
-                chipBase +
-                "flex-shrink-0 " +
-                (periode === p ? chipActive : chipInactive) +
-                (estUneAnnee(p) ? " font-black" : "")
-              }
-            >
-              {libelleDeLaPeriode(p, locale, t("period.all"))}
-            </button>
-          ))}
+        <div className="mb-5">
+          <label htmlFor="periode-des-finances" className="sr-only">
+            {t("period.label")}
+          </label>
+          <select
+            id="periode-des-finances"
+            value={periode}
+            onChange={(e) => setPeriode(e.target.value)}
+            className={`${COMMANDE_COMPACTE} rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-corps font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white`}
+          >
+            {periodes.map((p) => (
+              <option key={p || "tout"} value={p}>
+                {libelleDeLaPeriode(p, locale, t("period.all"))}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 

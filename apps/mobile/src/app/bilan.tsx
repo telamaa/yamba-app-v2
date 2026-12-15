@@ -33,6 +33,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
+import { SelecteurDePeriode } from '@/components/ui/selecteur-de-periode';
 import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -57,12 +58,10 @@ import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { intlTagFor } from '@/lib/number-format';
 import {
   TOUTES_LES_PERIODES,
-  estUneAnnee,
   libelleDeLaPeriode,
   periodesAProposer,
 } from '@/lib/finances/periodes'; // R42 / D328 — jumeau octet pour octet du site
 import { libelleDuCorridor } from '@/lib/ville-et-pays';
-import { rangeeQuiDefile } from '@/lib/gabarit-de-page'; // R42 / D328
 import { formatLongDate } from '@/lib/trip-format';
 
 export default function BilanScreen() {
@@ -182,45 +181,29 @@ export default function BilanScreen() {
             formaterLeCompte={(libelle, compte) => t('compte', { libelle, count: compte })}
           />
 
-          {/* R42 / D328 — le sélecteur de période. Une rangée qui défile plutôt
-              qu'un `SegmentedControl` : celui-ci est fait pour deux ou trois
-              segments connus d'avance, pas pour une liste de mois qui grandit.
-              *Copier le widget de l'autre front est la mauvaise façon d'obtenir
-              la parité* (D101) — ici c'est la CONDITION et les MOTS qui sont
-              identiques, pas la forme. Elle n'apparaît qu'au-delà d'un choix :
-              *une porte qui ne mène qu'à l'endroit où l'on est déjà n'est pas une
-              porte* (A205). */}
+          {/* **R43.2 ② / D332 — LA PÉRIODE EST UN MENU, PLUS UNE RANGÉE.**
+              La rangée de pastilles couchait à l'horizontale une liste qui est
+              HIÉRARCHIQUE (une année, puis ses mois) : *trois granularités
+              alignées à plat, sans dire qu'elles s'emboîtent*. Et elle peignait
+              « c'est celui-ci » en noir à dix pixels du rôle, qui le peint en
+              mangue — *deux signaux de sélection qui ne se ressemblent pas ne
+              hiérarchisent pas : ils concurrencent.*
+
+              Le rôle garde le contrôle segmenté : il CHANGE la page. La période
+              prend le menu du système : elle la RESTREINT.
+
+              Elle n'apparaît qu'au-delà d'un choix : *une porte qui ne mène qu'à
+              l'endroit où l'on est déjà n'est pas une porte* (A205). */}
           {periodes.length > 1 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.rangeeDePeriodes}
-              contentContainerStyle={styles.contenuDesPeriodes}
-              accessibilityRole="tablist"
-              accessibilityLabel={t('periode.label')}>
-              {periodes.map((p) => {
-                const actif = p === periode;
-                return (
-                  <Pressable
-                    key={p || 'tout'}
-                    onPress={() => setPeriode(p)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: actif }}
-                    style={[
-                      styles.pastilleDePeriode,
-                      {
-                        backgroundColor: actif ? theme.text : theme.backgroundElement,
-                      },
-                    ]}>
-                    <ThemedText
-                      type={estUneAnnee(p) ? 'smallBold' : 'small'}
-                      style={{ color: actif ? theme.background : theme.textSecondary }}>
-                      {libelleDeLaPeriode(p, tag, t('periode.all'))}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <View style={styles.rangeeDePeriodes}>
+              <SelecteurDePeriode
+                periodes={periodes}
+                valeur={periode}
+                onChangeAction={setPeriode}
+                libelle={(p) => libelleDeLaPeriode(p, tag, t('periode.all'))}
+                nomAccessible={t('periode.label')}
+              />
+            </View>
           ) : null}
 
           {chargement && bilan === null ? (
@@ -370,7 +353,6 @@ export default function BilanScreen() {
 }
 
 /** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */
-const RANGEE = rangeeQuiDefile();
 
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
@@ -387,18 +369,13 @@ const styles = StyleSheet.create({
    */
   contenu: { ...ContenuDePagePoussee },
   attente: { marginTop: Spacing.six },
-  // R42 / D328 — la rangée de périodes : elle DÉFILE, parce que la liste des
-  // mois grandit. Le gabarit vient du dépôt (`rangeeQuiDefile`), pas d'une
-  // marge inventée ici.
-  rangeeDePeriodes: { ...RANGEE.conteneur, flexGrow: 0, marginBottom: Spacing.three },
-  contenuDesPeriodes: { ...RANGEE.contenu, gap: Spacing.two, alignItems: 'center' },
-  pastilleDePeriode: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    minHeight: 36,
-    justifyContent: 'center',
-  },
+  /**
+   * R43.2 ② / D332 — la période tient maintenant dans **un bouton de menu**, donc
+   * la rangée qui défilait n'a plus d'objet : le gabarit `rangeeQuiDefile`, les
+   * pastilles et leur peinture de sélection sont **supprimés**, pas désactivés.
+   * *Un style mort est une dette qui ressemble à une décision* (D100).
+   */
+  rangeeDePeriodes: { alignItems: 'flex-start', marginBottom: Spacing.three },
   bloc: { padding: Spacing.four, gap: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
   centre: { textAlign: 'center' },

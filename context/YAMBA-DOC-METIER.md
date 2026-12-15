@@ -21813,3 +21813,39 @@ l'application garde ses tailles.
 | 2 | nom long (29 caractères) | **deux lignes**, rien de tronqué |
 | 3 | adresse e-mail longue | elle, et elle seule, est abrégée |
 | 4 | n'importe quel autre écran | **inchangé** |
+
+# R43.2 ② — Choisir une période sans lire des débris
+
+## Le besoin
+
+Sur l'écran des gains, la période se choisissait dans une **rangée de pastilles** qui défilait :
+« Tout · 2026 · sept. 2026 · août 2026 … ». Trois niveaux de lecture alignés à plat, sans rien qui
+dise que les mois **appartiennent** à l'année au-dessus. Et la pastille sélectionnée se peignait
+autrement que le sélecteur de rôle juste au-dessus : deux façons de dire « c'est celui-ci » sur le
+même écran.
+
+## Les règles
+
+**RG-R43.2-4 — La période se choisit dans un menu, pas dans une rangée.** Un seul bouton affiche la
+période courante et ouvre la liste.
+
+**RG-R43.2-5 — Un seul langage de sélection par écran.** Le rôle (Voyageur / Expéditeur) **change** la
+page et garde son contrôle segmenté ; la période la **restreint** et prend le menu.
+
+**RG-R43.2-6 — Le menu est celui du système.** Celui d'iOS sur iPhone, celui de Material sur Android,
+celui du navigateur sur le site — jamais une liste redessinée.
+
+**RG-R43.2-7 — Le sélecteur n'apparaît qu'au-delà d'un choix.** Un seul mois disponible : pas de
+sélecteur.
+
+**RG-R43.2-8 — La période reste un mois ou une année.** Pas de plage libre : *« du 3 au 17 »* n'est
+pas une période de ce produit.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | versements sur deux mois | **un bouton** « Tout ⌄ », qui ouvre « Tout · 2026 · sept. 2026 · juil. 2026 » |
+| 2 | un choix sélectionné | le bouton porte le mois choisi ; les totaux suivent |
+| 3 | un seul mois disponible | **aucun** sélecteur |
+| 4 | au lecteur d'écran | le contrôle annonce ce qu'il règle, pas seulement sa valeur |
