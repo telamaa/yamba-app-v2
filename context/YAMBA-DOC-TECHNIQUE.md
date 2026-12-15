@@ -54529,3 +54529,88 @@ La même session de navigateur a vérifié, **dans les deux langues** : les quat
 deux sélecteurs de date), le « Fermer » de la palette ⌘K, le « Retour » du champ plein écran, et le
 bouton d'inversion de la création d'un trajet. **Trois restent** : le « Fermer » d'un toast, et les deux
 « Retirer » du dépôt d'un billet — ⚠️ *ceux-là demandent d'abord une clé ImageKit, absente.*
+
+# R52.1 — « Render Error » dans le tunnel : un hook après une sortie anticipée (PR à venir)
+
+## La cause, lue dans le journal de Metro plutôt que devinée
+
+```
+ERROR [Error: Rendered more hooks than during the previous render.]
+  exports.useRef (node_modules/react/cjs/react.development.js:1306:40)
+  BookingParcelScreen (apps/mobile/src/app/booking/parcel.tsx:323:34)
+```
+
+`parcel.tsx:323` posait `useRef<number | null>(null)` **après deux sorties anticipées** (`if (failed)`,
+`if (!trip)`). Au premier rendu le trajet n'est pas chargé, l'écran sort tôt et le hook n'existe pas ; au
+rendu suivant il apparaît. React refuse — et c'est **toute la raison d'être** de la règle d'ordre.
+
+## ⚠️ Le commentaire trois lignes au-dessus racontait ce défaut exact
+
+> *« **PAS DE `useCallback` ICI, ET C'EST UNE CORRECTION.** Le premier jet en posait un — placé APRÈS la
+> sortie anticipée de l'écran, ce qui viole les règles des hooks […] Le balayage
+> `hooks-avant-sortie.spec.ts` (D83) l'a attrapé, et c'est exactement le défaut qu'il existe pour
+> attraper — celui-là était "arrivé jusqu'au simulateur". »*
+
+**Le même défaut, au même endroit, sous le texte qui le dénonce.** *Une leçon écrite n'est pas une leçon
+apprise ; ce qui empêche la répétition est la structure, pas la mémoire* (D105) — et ici la structure
+existait, et n'a pas mordu.
+
+## Pourquoi le balayage ne l'a pas vu : il visait une ORTHOGRAPHE
+
+```ts
+const HOOK = /^ {2}(?:(?:const|let)\s+[^=]+=\s*)?use[A-Z]\w*\s*\(/;
+```
+
+Il exige **`(` juste après le nom**. Or TypeScript permet un **argument de type générique** entre les
+deux, et c'est la forme la plus courante du dépôt :
+
+| ligne | vue par le motif ? |
+|---|---|
+| `const r = useRef(null);` | **oui** |
+| `const r = useRef<number \| null>(null);` | **NON** |
+| `const [x, setX] = useState<string>('');` | **NON** |
+
+**Mesuré : `apps/mobile/src/app` portait 170 hooks écrits avec un argument de type** — tous hors de
+portée du balayage qui existe pour les surveiller. *On vise un usage, jamais une orthographe* : **septième
+fois ce mois-ci**, et cette fois **dans le garde-fou lui-même**.
+
+## Ce que le trou a coûté, COMPTÉ et non supposé
+
+Le balayage rejoué avec le motif corrigé rend **UN seul** fautif : celui-ci. *Le trou n'a pas laissé
+passer une vague, il a laissé passer un plantage* — et il fallait compter pour le savoir, parce qu'un
+trou de détecteur fait craindre le pire.
+
+## Le correctif, et ce qui NE remonte pas
+
+Le `useRef` remonte avec les autres hooks (ligne 132). **Son affectation reste en bas** : elle a besoin de
+`remainingKg`, qui n'existe qu'une fois le trajet chargé, et *une affectation n'est pas un hook*. Le
+motif accepte désormais `<[^;]*>` — le `[^;]` lui interdit de franchir une fin d'instruction, sans quoi
+une comparaison (`a < b`) deviendrait un faux positif.
+
+**Le contre-essai qui compte éprouve le BALAYAGE, pas l'expression régulière** : il reproduit la forme
+exacte du plantage (sortie anticipée puis `useRef<number | null>`) et exige que le fautif soit nommé.
+*Une fiche qui n'éprouve que sa brique la plus petite est verte pour la plus petite des raisons.*
+
+## ✅ Vérifié dans le BUNDLE SERVI, et la mesure a échoué deux fois avant de réussir
+
+| offset | ce qu'on y lit | position |
+|---|---|---|
+| **876** | `var placeALOuverture = (0, _react.useRef)(null);` | **AVANT** la sortie |
+| 5040 | `if (failed) {` | la sortie anticipée |
+| 6964 · 7023 · 7131 | l'affectation et les lectures | après — et c'est correct |
+
+**Mes deux premières mesures étaient fausses, pour deux raisons déjà écrites dans ce dépôt** : la première
+lisait **mon propre commentaire** (qui contient les mots `useRef`, `failed`, `placeALOuverture`) — *on
+dépouille les commentaires avant de chercher* ; la seconde cherchait `useRef(`, alors que la forme compilée
+est `(0, _react.useRef)(null)`, la parenthèse s'intercalant — **le défaut d'orthographe que ce lot
+corrige, commis dans l'outil qui le mesure.**
+
+> ⚠️ **Et une limite nommée** : le React Compiler est actif (220 cases de cache, `_reactCompilerRuntime`)
+> et réécrit la plupart des hooks en cases de cache. *Le bundle servi, qui tranche les questions de
+> résolution de Metro, ne tranche pas une question d'ORDRE des hooks en général* — ici il l'a fait parce
+> que `useRef` a survécu tel quel.
+
+## Chiffres
+
+`hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
+**intouchés** · typecheck mobile (les deux programmes) OK.

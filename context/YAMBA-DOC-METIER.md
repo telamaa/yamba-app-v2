@@ -22200,3 +22200,26 @@ propriétaire ».
 
 **Que doit faire « Aide » ?** Trois réponses possibles, et aucune n'est technique : écrire une page
 d'aide · retirer les deux liens jusqu'à ce qu'elle existe · les pointer vers un contact déjà en place.
+
+# R52.1 — Le tunnel de réservation s'ouvre
+
+## Le besoin
+
+L'écran du colis — la première étape d'une réservation — affichait **l'écran rouge d'erreur** au lieu du
+formulaire. Aucune réservation n'était possible.
+
+## La règle
+
+**RG-R52-1 — Une étape du tunnel s'ouvre, toujours.** Qu'on arrive avant que le trajet soit chargé, après
+un échec de chargement, ou directement par un lien : l'écran rend quelque chose, jamais une erreur.
+
+## Essais d'acceptation
+
+| # | situation | ce qui doit se produire |
+|---|---|---|
+| 1 | ouvrir le tunnel depuis une fiche de trajet | **l'étape « Ton colis »** s'affiche |
+| 2 | le trajet met du temps à charger | un **indicateur d'attente**, puis le formulaire |
+| 3 | le trajet est introuvable | la page **« indisponible »** et son bouton de retour |
+
+⚠️ **Ces trois essais demandent l'appareil** : un écran qui plante ne se prouve pas par une batterie de
+tests. Ce qui a été vérifié sans lui, c'est que **le bundle servi pose le hook au bon endroit**.

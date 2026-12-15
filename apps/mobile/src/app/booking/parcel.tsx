@@ -113,6 +113,23 @@ export default function BookingParcelScreen() {
   /** Le clavier ne monte QUE si on le demande, en touchant la valeur. */
   const [editingWeight, setEditingWeight] = useState(false);
   const draft = useBookingDraft();
+  /**
+   * Ce que l'écran a vu en s'ouvrant — **un souvenir, pas un état qui rend**.
+   *
+   * ⚠️ **R52.1 — il était déclaré PLUS BAS, après les sorties anticipées**
+   * (`if (failed)`, `if (!trip)`), ce qui plantait l'écran : au premier rendu le
+   * trajet n'est pas chargé, l'écran sort tôt et ce `useRef` n'existe pas ; au
+   * rendu suivant il apparaît, et React refuse — *« Rendered more hooks than
+   * during the previous render »*.
+   *
+   * Et le commentaire de `franchiseTientEncore`, quelques lignes plus bas,
+   * raconte **exactement ce défaut**, corrigé une fois sur un `useCallback`.
+   * *Une leçon écrite n'est pas une leçon apprise* : seule la place du hook
+   * protège, pas le texte qui la recommande. **Son AFFECTATION, elle, reste en
+   * bas** — elle a besoin de `remainingKg`, qui n'existe qu'une fois le trajet
+   * chargé, et une affectation n'est pas un hook.
+   */
+  const placeALOuverture = useRef<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -319,8 +336,8 @@ export default function BookingParcelScreen() {
    * annoncerait plus de place qu'il n'en reste.
    */
   const placeRestante = placeAnnoncee(remainingKg, capacityUsedKg);
-  /** Ce que l'écran a vu en s'ouvrant — un souvenir, pas un état qui rend. */
-  const placeALOuverture = useRef<number | null>(null);
+  // R52.1 — `placeALOuverture` est déclaré EN HAUT, avec les autres hooks. Ici
+  // ne reste que son affectation, qui attend `remainingKg`.
   if (placeALOuverture.current === null && remainingKg !== null) placeALOuverture.current = remainingKg;
   const changement = changementDeCapacite(placeALOuverture.current, remainingKg, capacityUsedKg);
 

@@ -5544,7 +5544,21 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ *(le site a sa propre structure d'écran)* | ➖ | *(PR à venir)* | *(à venir)* | le hook remonté · le **motif du balayage** corrigé avec son contre-essai · vérifier à l'écran que le tunnel s'ouvre |
+| 🟡 | 🟡 | ➖ *(le site a sa propre structure d'écran)* | ➖ | *(PR à venir)* | `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196** | ⚠️ **l'écran reste à OUVRIR** : un écran qui plante ne se prouve pas par une batterie |
+
+> **✅ VÉRIFIÉ DANS LE BUNDLE SERVI** (commentaires dépouillés) : `var placeALOuverture = (0,
+> _react.useRef)(null);` à l'offset **876**, soit **AVANT** le `if (failed) {` de l'offset **5040**. Les
+> trois occurrences suivantes sont l'affectation et les lectures — correct, ce ne sont pas des hooks.
+>
+> ⚠️ **Mes deux premières mesures étaient fausses**, pour deux raisons déjà écrites dans ce dépôt : la
+> première lisait **mon propre commentaire** (il contient `useRef`, `failed`, `placeALOuverture`) ; la
+> seconde cherchait `useRef(` alors que la forme compilée est `(0, _react.useRef)(null)` — **le défaut
+> d'orthographe que ce lot corrige, commis dans l'outil qui le mesure.**
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **recharger l'app**, ouvrir une fiche de trajet, toucher « Réserver ».
+> L'étape **« Ton colis »** doit s'afficher. ⚠️ **Le React Compiler réécrit la plupart des hooks en cases
+> de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
+> parce que `useRef` a survécu tel quel.
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
