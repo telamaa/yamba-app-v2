@@ -5488,6 +5488,46 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R49 — Trente et un en-têtes de la doc technique disent « PR à venir » (15/12/2026, trouvé en rangeant)
+
+- **R49.1** 🟡 **LE DÉFAUT DES MARQUEURS, UNE TROISIÈME FOIS — ET CETTE FOIS DANS LA DOC.**
+
+> **Trouvé le 15/12/2026** en datant les en-têtes de R48.2, donc **en rangeant et non en cherchant**.
+> `grep -c "PR à venir" context/YAMBA-DOC-TECHNIQUE.md` rendait **37**, dont **31 en-têtes de section**
+> — des lots **fusionnés depuis des jours**, jusqu'à `R41.13` qui remonte au 13/12.
+>
+> ### C'EST LE MÊME DÉFAUT QUE LE 14/12, DÉPLACÉ D'UN FICHIER
+>
+> Le 14/12, **huit points du backlog** portaient ⬜ ou 🟡 alors qu'ils étaient livrés. Le 15/12 au
+> matin, **R48.1 portait « (PR à venir) »** dans sa propre table alors qu'elle était fusionnée depuis
+> #731. *Un état faux dans un sens cache ce qui reste à faire ; dans l'autre, il cache ce qui est
+> fait* — et ici il empêche de **retrouver le code** d'un lot dont on lit la description.
+>
+> ### CE QUI A ÉTÉ CORRIGÉ, ET CE QUI NE L'A PAS ÉTÉ — AVEC SA RAISON
+>
+> **21 en-têtes sur 31 sont datés** (#704 → #733), chacun **prouvé** par un commit unique de `dev`
+> citant son identifiant.
+>
+> **Les 15 autres ne le sont PAS, et c'est délibéré** : les en-têtes se distinguent par ①②③ (« R41.13
+> ③ », « R41.8 ② ») que **les messages de commit ne portent pas** — `R41.13` apparaît dans **quatre**
+> PR, `R41.8` dans **trois**, `R41.12` dans **trois**. Les apparier automatiquement reviendrait à
+> deviner.
+>
+> *Un numéro faux est pire qu'un numéro absent : il a l'air d'une preuve.* Les rattacher demande
+> d'ouvrir chaque PR et de confronter son diff à la section — un geste par lot, pas un balayage.
+>
+> ### LA VRAIE CORRECTION N'EST PAS CELLE-LÀ
+>
+> Dater 31 en-têtes à la main ne protège de rien : le 32ᵉ arrivera. **Le défaut est qu'une section est
+> écrite AVANT que son numéro existe**, et que rien ne revient le poser. Deux remèdes possibles, à
+> arbitrer : une fiche qui **rougit** sur tout « PR à venir » plus vieux que la dernière PR fusionnée,
+> ou un geste de clôture qui date la section **au moment de la fusion** — là où les quatre signaux
+> sont déjà croisés.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | ➖ *(documentaire)* | **15 en-têtes** à rattacher PR par PR (famille R41, plus `A229`, `R41.2` et « le colis devient UN objet ») · **le remède de fond** : fiche de garde **ou** geste de clôture — arbitrage |
+
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 
 - **R48.1** 🔵 **CINQ ÉCRANS AJOUTENT UNE PHOTO, ET ILS LE PROPOSENT DE DEUX FAÇONS.**
@@ -5600,7 +5640,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`tuile-dajout.spec.ts`, **quatre** contre-essais joués) · user-ui **1 641 → 1 660 / 102** | ➖ **rien de livrable** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre assumé · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) | **19** (`tuile-dajout.spec.ts`, **quatre** contre-essais joués) · user-ui **1 641 → 1 660 / 102** | ➖ **rien de livrable** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre assumé · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **le site**, à quatre endroits — ① le **tunnel de réservation**
 > (étape des photos du colis) · ② **Mes trajets → une remise** et ③ **une prise en charge** · ④ un

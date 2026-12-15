@@ -52287,7 +52287,7 @@ Un Voyageur peut transporter sans jamais achever son dossier : les fonds restent
 
 ---
 
-# R41.5 — Un rendez-vous se prend, il ne se devine pas (PR à venir)
+# R41.5 — Un rendez-vous se prend, il ne se devine pas (#700)
 
 ## L'essentiel était déjà là — sixième demande de R41 dans ce cas
 
@@ -52330,7 +52330,7 @@ Les deux sont écrites au backlog **à côté** de la version juste, pas à sa p
 
 ---
 
-# R41.4 — Le montant de la taille nomme sa cause (PR à venir)
+# R41.4 — Le montant de la taille nomme sa cause (#701)
 
 ## La prémisse de la question était fausse, et la mesure la corrige
 
@@ -52447,7 +52447,7 @@ n'ajoute aucune fiche native ni web, il en rend une juste (le recensement) et en
 deux (la parité, le portefeuille). *Un compte stable n'est pas un front intouché.*
 Typecheck **11/11** · 8 projets verts · i18n miroir parfait · 5 `openapi.json` régénérés.
 
-# R41.14 ⑤ / D325 — Le nombre de jours cesse d'être de la prose (PR à venir)
+# R41.14 ⑤ / D325 — Le nombre de jours cesse d'être de la prose (#704)
 
 ## Le constat, et il se COMPTE
 
@@ -52574,7 +52574,7 @@ champ, **chacune le refuse absent**, et le mapper le pose **deux fois** depuis l
 Typecheck **11/11** · 8 projets verts · i18n miroir parfait (34 espaces, 68 fichiers) ·
 5 `openapi.json` régénérés · `nx build` des deux fronts OK · smoke **6/6**.
 
-# R41.14 ③ / D326 — Yamba transfère vers un SOLDE, pas vers une banque (PR à venir)
+# R41.14 ③ / D326 — Yamba transfère vers un SOLDE, pas vers une banque (#706)
 
 ## Le constat
 
@@ -52712,7 +52712,7 @@ notification et api-gateway **intouchés**. Typecheck **11/11** · 8 projets ver
 parfait · **aucun `openapi.json` ne bouge** (le contrat ajouté est du type pur, sans zod) ·
 `nx build` des deux fronts OK · smoke **6/6**.
 
-# R41.14 ④ écarté, R41.14 ⑥ / D327 — la réputation au moment où l'Expéditeur décide (PR à venir)
+# R41.14 ④ écarté, R41.14 ⑥ / D327 — la réputation au moment où l'Expéditeur décide (#708)
 
 ## Le challenge était à l'envers, et c'est la machine qui le dit
 
@@ -52837,7 +52837,7 @@ builds des deux fronts OK · smoke **6/6**.
 > isolément : 25/25 à chaque fois, et **aucun fichier de ce parcours n'est touché par la branche**.
 > *Un échec qu'on explique se nomme ; un échec qu'on n'explique pas se nomme aussi.*
 
-# R42 / D328 — Filtrer ses gains par mois et par année (PR à venir)
+# R42 / D328 — Filtrer ses gains par mois et par année (#710)
 
 ## La demande, et les deux questions auxquelles le code avait déjà répondu
 
@@ -52952,7 +52952,7 @@ régénérés · builds des deux fronts OK · smoke **6/6**.
 > complets de deal-service donnent 1 029/1 029**. Mêmes conclusions qu'hier : parallélisme, pas la
 > branche.
 
-# R41.9 — L'audit des quatre points sensibles (PR à venir)
+# R41.9 — L'audit des quatre points sensibles (#713)
 
 Lot d'**audit** : aucune ligne de produit. Une seule garde posée, et elle est née d'une mesure fausse
 (voir ③).
@@ -53037,7 +53037,7 @@ commission qui fixe le prix, pas le marché.*
 autres projets **intouchés** · typecheck **11/11**. **Aucune ligne de produit, aucun contrat, aucun
 dictionnaire.**
 
-# R43.2 ① — « Versé ce mois-ci — 0,00 € » sous une période choisie (PR à venir)
+# R43.2 ① — « Versé ce mois-ci — 0,00 € » sous une période choisie (#716)
 
 **Défaut vu sur un iPhone réel le 15/12, et livré la veille par moi.**
 
@@ -53094,7 +53094,7 @@ serveur plus ancien aurait affiché « 0,00 € » au lieu de se taire. Même ca
 `bilan.spec.ts` 22 → **33** (contre-essai joué : le `?? 0` réintroduit fait rougir la garde) ·
 mobile **4 487 → 4 501 / 192 suites** · tous les autres projets **intouchés** · typecheck OK.
 
-# R43.4 / D329 — Le journal du colis : huit actes, chacun avec son acteur (PR à venir)
+# R43.4 / D329 — Le journal du colis : huit actes, chacun avec son acteur (#717)
 
 **Demande de l'utilisateur, 15/12, sur un iPhone réel** : *« le suivi d'un voyage devrait être
 Réservation – Dépôt – Voyage – Arrivée – Livré, dans le genre »*, puis l'arbitrage qui change la
@@ -53203,7 +53203,7 @@ jour (7 champs) · mobile **4 501 → 4 546 / 193 suites** (mesuré sans cache) 
 y est couvert par transitivité, exception **nommée** au recensement) · typecheck OK · i18n miroir
 parfait.
 
-# R43.3 / D330 — La porte du fil devient flottante (PR à venir)
+# R43.3 / D330 — La porte du fil devient flottante (#719)
 
 **Demande, sur l'iPhone de la recette** : *« Le bouton “Écrire à XXX” est trop bas et peu visible au
 premier coup. Remplace-le par un bouton flottant en bas à droite de la page, icône chat, qui reste
@@ -53307,7 +53307,7 @@ cache **des deux côtés** (le lot retiré, puis remis) · la vingt-cinquième n
 balayage qui **énumère** les fichiers de `src/` a gagné une case, ce qui est la preuve qu'il balaye ·
 tous les autres projets **intouchés** · typecheck OK · i18n **miroir parfait**.
 
-# R43.5 / D331 — Le nom du compte ne crie plus (PR à venir)
+# R43.5 / D331 — Le nom du compte ne crie plus (#720)
 
 **Demande, en cours de lot R43.3** : *« Dans Réglage, le nom et prénom sont trop grands, baisse la
 police. »*
@@ -53356,7 +53356,7 @@ exactement l'écran nommé par la demande, et rien d'autre.
 **deux contre-essais joués** : la taille remise à 20 fait rougir, l'interligne ramené à 22
 (rapport 1,29) aussi · tous les autres projets **intouchés** · typecheck OK.
 
-# R43.2 ② / D332 — La période devient un menu (PR à venir)
+# R43.2 ② / D332 — La période devient un menu (#721)
 
 **Demande** : *« les filtres ne sont pas bien faits […] c'est pas beau, le “tout, 2026, …” que tu as
 ajouté »*, puis l'arbitrage de ③ : *« mois / année, mais redessiné proprement »*.
@@ -53432,7 +53432,7 @@ i18n **miroir parfait**.
 année sur Android. **Non fait** : la liste reste plate, comme sur iOS, pour que les deux plateformes
 disent la même chose. *Une amélioration qui n'existe que d'un côté est une divergence.*
 
-# R43.1 / D333 — L'écran du compte de versement nomme enfin le compte (PR à venir)
+# R43.1 / D333 — L'écran du compte de versement nomme enfin le compte (#722)
 
 **Demande** : *« je devrais voir mon RIB, pouvoir modifier mes infos KYC de Stripe… mes finances et
 modifier le RIB devraient être dans Yamba, pas dans Stripe. »*
@@ -53521,7 +53521,7 @@ fiches au-delà des 28 viennent de balayages qui **énumèrent** les fichiers de
 fermée retirée → rouge ; la banque conditionnée à `actif` → rouge) · typecheck **11/11** · i18n
 **miroir parfait** · les cinq `openapi.json` régénérés (**+14 / −2** chacun).
 
-# R43.4 ③ / D334 — La page de remise rend la place qu'elle a (PR à venir)
+# R43.4 ③ / D334 — La page de remise rend la place qu'elle a (#723)
 
 **Demande** : *« Les éléments sont trop coincés dans cette page […] faire respirer tous les
 éléments »*, et *« il reste un tiers d'écran vide »*.
@@ -53609,7 +53609,7 @@ Le jumeau **`pickup.tsx`** porte la même grammaire et le même écart de 4 pt. 
 temps — *une amélioration qui n'existe que d'un côté est une divergence* (la leçon de R43.2 ②, deux
 lots plus tôt).
 
-# R44.1 — « Pickup » quitte le français du site (PR à venir)
+# R44.1 — « Pickup » quitte le français du site (#726)
 
 **Défaut trouvé le 15/12 en mesurant le suivi de l'Expéditeur, pas demandé par l'utilisateur.** *Un
 défaut trouvé se note comme une demande, ou il se perd.*
@@ -53672,7 +53672,7 @@ date.*
 autres projets **intouchés** · i18n **miroir parfait** · **16 valeurs françaises** réécrites, **zéro
 clé** renommée.
 
-# R45.1 / D335 — La barre d'onglets cesse de changer de couleur (PR à venir)
+# R45.1 / D335 — La barre d'onglets cesse de changer de couleur (#727)
 
 **Demande, sur l'iPhone réel** : *« quand je suis connecté, la couleur et le fond de la tab bar sont
 différents que quand je ne suis pas connecté. Conserver la couleur actuelle et le fond actuel utilisés
@@ -53748,7 +53748,7 @@ le même réglage.*
 projets **intouchés** · **deux contre-essais joués** (fond revenu au gris d'iOS → rouge ; `backgroundColor`
 retiré du layout → rouge) · typecheck OK.
 
-# R18.7 / D336 — La session se reprend, au lieu de rester anonyme (PR à venir)
+# R18.7 / D336 — La session se reprend, au lieu de rester anonyme (#728)
 
 **Retour de l'utilisateur, iPhone physique, 15/12** : *« mon user est toujours connecté même quand je
 tue l'application, et de plus en étant connecté il me propose la page de connexion. »*
@@ -53830,7 +53830,7 @@ réintroduit dans la reprise → rouge) · typecheck OK.
 reprend. Non traité ici — *une correction qui n'existe que d'un côté est une divergence*, et celle-ci
 est **nommée** plutôt que créée en silence.
 
-# R46.1 — La respiration ne se voyait pas : deux gouttières sur un nœud (PR à venir)
+# R46.1 — La respiration ne se voyait pas : deux gouttières sur un nœud (#729)
 
 **Retour, 15/12** : *« la page remise du colis n'a toujours pas changé »* — après la livraison de
 R43.4 ③ (#723) **et** après un redémarrage de Metro cache vidé.
@@ -53885,7 +53885,7 @@ borne désormais sur **l'accolade fermante**.
 projets **intouchés** · **deux contre-essais joués** (gouttière remise dans la feuille → rouge ;
 plafond ramené à 16 → rouge) · typecheck OK.
 
-# R47.1 — Le suivi sort de la page de remise, pour de bon (PR à venir)
+# R47.1 — Le suivi sort de la page de remise, pour de bon (#730)
 
 **Retour, 15/12** : *« La page Remise du colis affiche toujours le suivi horizontal, alors qu'on a
 validé de sortir le suivi de cette page, de mettre le suivi du voyage dans une autre page dédiée et
@@ -53956,7 +53956,7 @@ mobile **4 656 → 4 640 / 195 suites** — **en baisse de 16**, et c'est voulu 
 supprimé), −5 (les fiches du ruban retournées en 4 assertions plus générales) · tous les autres
 projets **intouchés** · typecheck **deux programmes** OK · i18n miroir parfait.
 
-# R48.1 / D337 — Ajouter une photo : une seule forme, partagée (PR à venir)
+# R48.1 / D337 — Ajouter une photo : une seule forme, partagée (#731)
 
 **Demande, capture à l'appui** : *« dans la page remise du colis, l'ajout de la photo doit être
 identique à [celle du tunnel], comme toutes les pages d'ajout d'une photo. »*
@@ -54028,7 +54028,7 @@ de la grille → rouge) · typecheck OK · i18n miroir parfait.
 
 **Le site n'a pas été regardé** : a-t-il lui aussi deux formes d'ajout de photo ?
 
-# R48.2 — La même tuile sur le site : cinq copies privées, une seule source (PR à venir)
+# R48.2 — La même tuile sur le site : cinq copies privées, une seule source (#733)
 
 ## La dette nommée par R48.1 est payée, et sa réponse n'est pas celle qu'on attendait
 

@@ -6,9 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (71)** — **tout est fusionné jusqu'à #732** (`355c6255`,
-D248 → **D337**), **plus la branche `fix/r48-2-la-tuile-du-site` en attente de PR**. Le dépôt n'avait
-que `dev` et `main` au début de cette session : toutes les branches précédentes sont supprimées,
+**Dernière mise à jour : 15/12/2026 (71)** — **tout est fusionné jusqu'à #733** (`1262d11e`,
+D248 → **D337**). **Le dépôt n'a de nouveau que `dev` et `main`** : la branche du lot est supprimée,
+distant et local, après croisement des quatre signaux — et `git branch -d` l'a **refusée**, parce
+qu'*une branche squashée n'est jamais ancêtre de `dev`*. Les branches précédentes sont supprimées,
 distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`, un commit de
 `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée n'est jamais
 ancêtre de `dev`*).
