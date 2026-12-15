@@ -104,9 +104,15 @@ export const MANGUE_SELECTION = '#804D00';
  * comparée, donc elle ne peut pas être fausse : elle peut seulement se
  * remarquer sur une capture.*
  *
- * Les rapports, calculés par les fiches et non cités ici de mémoire :
- *  · repos : **5,94:1** sur blanc, **6,53:1** sur `#1C1C1E` ;
- *  · libellé actif : **16,22:1** et **16,80:1** — c'est du TEXTE (seuil 4,5:1).
+ * Les rapports, calculés par les fiches et non cités ici de mémoire — **remesurés
+ * le 15/12 contre le fond RÉEL de la barre**, qui est désormais FIXÉ sur l'aplat
+ * de la page (R45.1 / D335) et non plus le gris de chrome translucide d'iOS :
+ *  · repos : **5,94:1** sur `#ffffff`, **8,06:1** sur `#000000` (c'était 6,53:1
+ *    sur `#1C1C1E`, et ce fond n'existe plus) ;
+ *  · libellé actif : **7,05:1** et **9,81:1** — c'est du TEXTE (seuil 4,5:1).
+ *
+ * *Un rapport de contraste porte le fond contre lequel il a été calculé, ou il ne
+ * veut rien dire* — et celui-ci vient de changer.
  */
 export const ICONE_BARRE_AU_REPOS = { clair: '#60646C', sombre: '#9BA1A8' } as const;
 

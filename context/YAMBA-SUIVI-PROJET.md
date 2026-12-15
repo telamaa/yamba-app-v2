@@ -2320,3 +2320,41 @@ autres projets **intouchés** · i18n miroir parfait.
 **Rien n'a été vu à l'écran**, mais c'est du texte : le suivi de l'envoi, la carte du Voyageur, les
 photos de la remise, « Faire la remise » dans Mes trajets. Et **le harnais navigateur doit être
 rejoué** une fois la pile debout — il n'est pas dans la CI.
+
+## 15/12/2026 (nuit) — R45.1 / D335 : la barre d'onglets cesse de changer de couleur
+
+**Observé sur l'iPhone réel** : *« la couleur et le fond de la tab bar sont différents quand je suis
+connecté »*, puis, après question : **plus foncée**.
+
+### Le défaut n'était pas dans la barre
+
+`(tabs)/_layout.tsx` ne lit **ni session, ni membre, ni jeton**. La cause est le **matériau** : la
+barre native est translucide et échantillonne ce qui défile dessous. **Déconnecté**, `IdentityGate`
+peint un aplat statique et rien ne passe sous la barre ; **connecté**, `Reanimated.ScrollView` et
+`FlatList` y font passer leurs cartes. Les deux états sont lisibles dans le code — *regarder les deux
+états, c'était lire ce que chacun peint*.
+
+### Ce que la session a appris
+
+- **Un arbitrage qui contredit une doctrine se grave.** Fixer le fond retire le matériau et le flou du
+  système, alors que le layout revendique l'inverse et que D143 dit « les composants natifs, pas des
+  imitations ». La demande prime, mais la ligne est une **exception nommée** — *sinon elle se
+  redécouvre comme une faute.*
+- **Deux fiches mesuraient contre un fond que le produit n'a plus.** Elles recopiaient le gris de
+  chrome d'iOS (`#1C1C1E`), exact tant que la barre était translucide. Elles **lisent** maintenant la
+  source. *Une fiche verte contre un fond périmé est verte et fausse* — et garder les deux valeurs
+  donnerait deux fonds pour une barre, ce que D225 interdit.
+- **Et le contraste se MESURE avant d'affirmer qu'il tient** : l'icône au repos passe de 6,53:1 à
+  **8,06:1** en sombre, le libellé actif à **9,81:1**. C'est la seule raison pour laquelle changer une
+  surface est sans risque ici.
+
+### Chiffres — MESURÉS, sans cache
+
+`barre-couleurs-du-theme.spec.ts` ④ (**+4**) · mobile **4 638 → 4 642 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** · typecheck OK.
+
+### Ce qui attend un geste humain
+
+**À voir sur l'appareil, et c'est le but même du lot** : la barre doit avoir **exactement** la même
+couleur connecté et déconnecté, en thème clair comme en sombre. ⚠️ **Si le flou te manque**, c'est
+D335 (1C) qu'il faut relire : il a été échangé contre cette constance, sciemment.

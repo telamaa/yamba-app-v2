@@ -53671,3 +53671,79 @@ date.*
 `un-seul-mot-pour-la-remise.spec.ts` (**7**, nouveau) · user-ui **1 634 → 1 641 / 101 suites** · les
 autres projets **intouchés** · i18n **miroir parfait** · **16 valeurs françaises** réécrites, **zéro
 clé** renommée.
+
+# R45.1 / D335 — La barre d'onglets cesse de changer de couleur (PR à venir)
+
+**Demande, sur l'iPhone réel** : *« quand je suis connecté, la couleur et le fond de la tab bar sont
+différents que quand je ne suis pas connecté. Conserver la couleur actuelle et le fond actuel utilisés
+quand l'user n'est pas connecté, dans tous les cas. »* Puis, après question : **« plus foncée quand
+l'user est connecté »**.
+
+## Le défaut n'est pas dans la barre, et c'est mesuré
+
+`(tabs)/_layout.tsx` ne lit **ni session, ni membre, ni jeton**. Ses sept propriétés d'apparence
+(`tintColor`, `iconColor`, `labelStyle`, `indicatorColor`, `rippleColor`, `labelVisibilityMode`,
+`minimizeBehavior`) dépendent de la **plateforme** et du **thème**, jamais de l'authentification.
+
+## La cause, lisible dans le code des deux états
+
+La barre native est un **matériau translucide** : elle échantillonne ce qui défile dessous.
+
+| état | ce qu'il y a derrière la barre |
+|---|---|
+| **déconnecté** | `IdentityGate` — un `View` statique avec un `spacer` en `flex: 1`, qui peint un **aplat** (`backgroundColor: c.background`). **Rien ne passe sous la barre.** |
+| **connecté** | `favorites` → `Reanimated.ScrollView`, `messages` → `FlatList`, `activity` → liste : **les cartes passent dessous**. |
+
+D'où « plus foncée une fois connecté ». *Une barre dont l'apparence dépend d'une vue qu'elle ne voit
+pas se rabat sur le pire des deux cas* — la phrase est dans ce fichier depuis le 01/12, pour un cousin
+de ce défaut.
+
+## Le correctif, et son coût écrit
+
+```ts
+export function fondDeLaBarre(sombre: boolean): string {
+  return sombre ? FONDS.sombre.page : FONDS.clair.page;
+}
+```
+
+`backgroundColor` sur `NativeTabs` rend la barre **opaque** : elle cesse d'échantillonner, donc elle
+cesse de changer.
+
+> ⚠️ **Et le matériau du système disparaît avec le flou.** L'en-tête du layout revendique l'inverse
+> (*« le reste suit le système : matériau, flou, hauteur, typographie, parce que c'est précisément ce
+> qu'on vient chercher »*) et D143 dit *« les composants natifs, pas des imitations »*. **La demande
+> prime** — elle vient de l'écran réel — et la ligne est l'**exception nommée**, gravée en D335 (1C).
+> *Un arbitrage qui contredit une doctrine se grave, sinon il se redécouvre comme une faute.*
+
+## Le contraste s'améliore, il ne se dégrade pas — mesuré
+
+| encre | fond d'hier (translucide) | fond fixé | seuil |
+|---|---|---|---|
+| icône au repos, sombre | 6,53:1 sur `#1C1C1E` | **8,06:1** sur `#000000` | 3:1 |
+| libellé actif, sombre | — | **9,81:1** | 4,5:1 |
+| icône au repos, clair | 5,94:1 | **5,94:1** (inchangé) | 3:1 |
+| libellé actif, clair | — | **7,05:1** | 4,5:1 |
+
+## Et deux fiches mesuraient contre un fond que le produit n'a plus
+
+`barre-couleurs-du-theme.spec.ts` et `barre-qui-se-nomme.spec.ts` recopiaient `{ clair: '#FFFFFF',
+sombre: '#1C1C1E' }` — exact tant que la barre était translucide. Elles **lisent** désormais
+`fondDeLaBarre()`.
+
+> *Une fiche qui mesure contre un fond que le produit n'a plus est verte et fausse.* Laisser les deux
+> valeurs dans le dépôt donnerait **deux fonds pour une seule barre**, ce que D225 interdit nommément.
+> Les rapports cités dans `couleurs.ts` sont recalculés ; ceux de `barre-native.ts`, qui racontent
+> **l'histoire** de D147/D109 bis, sont laissés et **datés** comme historiques.
+
+## Ce qu'on ne touche pas
+
+Ni la teinte de sélection, ni les deux encres, ni la pastille Material : le seul changement est la
+**surface**. Et `disableTransparentOnScrollEdge` reste — il répondait à un autre défaut (la barre
+transparente au-dessus d'une liste imbriquée). *Deux réglages qui visent le même symptôme ne sont pas
+le même réglage.*
+
+## Chiffres
+
+`barre-couleurs-du-theme.spec.ts` ④ (**+4**) · mobile **4 638 → 4 642 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** (fond revenu au gris d'iOS → rouge ; `backgroundColor`
+retiré du layout → rouge) · typecheck OK.

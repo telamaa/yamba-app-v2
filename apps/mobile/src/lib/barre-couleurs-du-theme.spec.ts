@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { contraste, SEUIL_AA_GRAND, SEUIL_AA_TEXTE } from '@/lib/couleurs';
+import { contraste, FONDS, SEUIL_AA_GRAND, SEUIL_AA_TEXTE } from '@/lib/couleurs';
 import {
   COULEURS_DE_BARRE,
   icôneActive,
   icôneAuRepos,
   libelleActif,
   ONGLETS_NATIFS,
+  fondDeLaBarre,
 } from '@/lib/barre-native';
 
 /**
@@ -34,12 +35,16 @@ import {
 /**
  * Les fonds de barre contre lesquels on mesure.
  *
- * Ce ne sont pas des couleurs inventées : `#1C1C1E` est le gris de chrome du
- * thème sombre d'iOS et `#FFFFFF` celui du thème clair, les deux valeurs déjà
- * employées par les fiches de D147 et D109 bis. On garde la MÊME référence que
- * le dépôt pour que deux fiches ne mesurent pas contre deux fonds différents.
+ * **R45.1 / D335 — ILS NE SONT PLUS RECOPIÉS, ILS SONT LUS.** Ces valeurs étaient
+ * `#FFFFFF` et `#1C1C1E`, les gris de chrome d'iOS : exacts tant que la barre
+ * était **translucide**. Depuis que son fond est **fixé** (`fondDeLaBarre`), le
+ * produit n'a plus ce fond-là, et *une fiche qui mesure contre un fond que le
+ * produit n'a plus est verte et fausse.*
+ *
+ * On lit donc la source : deux références du même fond, c'est exactement ce que
+ * D225 interdit.
  */
-const FOND_DE_BARRE = { clair: '#FFFFFF', sombre: '#1C1C1E' } as const;
+const FOND_DE_BARRE = { clair: fondDeLaBarre(false), sombre: fondDeLaBarre(true) } as const;
 
 const THEMES = [
   ['clair', false],
@@ -210,5 +215,55 @@ describe('④ les glyphes existent dans les catalogues OFFICIELS', () => {
     const accueil = ONGLETS_NATIFS.find((o) => o.cleDeLibelle === 'home');
     expect(accueil?.sf.default).toBe('house');
     expect(accueil?.md.default).toBe('home');
+  });
+});
+
+/* ── ④ R45.1 / D335 — LE FOND EST FIXÉ, DONC IL NE DÉPEND PLUS DU CONTENU ─── */
+
+/**
+ * *« La couleur est plus foncée quand l'user est connecté »*, vu sur l'iPhone réel.
+ * Le réglage de la barre n'y était pour rien : elle ne lit **ni session, ni membre,
+ * ni jeton**. C'est le **matériau** qui échantillonnait ce qui défilait dessous.
+ *
+ * Ces fiches tiennent **la surface**, pas l'effet — *une fiche épingle ce qui
+ * survit à un changement d'avis* (D98).
+ */
+describe('④ le fond de la barre est celui de la page, et il est servi', () => {
+  it('il vaut l’aplat de la page, dans les deux thèmes', () => {
+    expect(fondDeLaBarre(false)).toBe(FONDS.clair.page);
+    expect(fondDeLaBarre(true)).toBe(FONDS.sombre.page);
+  });
+
+  /**
+   * **CE N'EST PLUS LE GRIS DE CHROME D'iOS.** Tant que la barre était
+   * translucide, `#1C1C1E` était la bonne référence ; elle ne l'est plus, et
+   * laisser les deux dans le dépôt donnerait **deux fonds pour une barre** — ce
+   * que D225 interdit nommément.
+   */
+  it('les deux thèmes diffèrent, et aucun n’est le gris translucide d’hier', () => {
+    expect(fondDeLaBarre(false)).not.toBe(fondDeLaBarre(true));
+    expect([fondDeLaBarre(false), fondDeLaBarre(true)]).not.toContain('#1C1C1E');
+  });
+
+  it('le layout le passe à la barre, et le lit du thème COURANT', () => {
+    const layout = readFileSync(
+      join(resolve(__dirname, '../..'), 'src/app/(tabs)/_layout.tsx'),
+      'utf8',
+    );
+    expect(layout).toContain('backgroundColor={fondDeLaBarre(sombre)}');
+    // Aucune couleur en dur au point d'appel : le jeton est la seule source.
+    expect(layout).not.toMatch(/backgroundColor=\{?['"]#/);
+  });
+
+  /**
+   * **ET LE CONTRASTE S'AMÉLIORE, il ne se dégrade pas.** C'est la seule raison
+   * pour laquelle ce changement de surface est sans risque de lisibilité : on le
+   * **mesure** au lieu de l'espérer.
+   */
+  it('le fond sombre fixé est MEILLEUR que le gris translucide d’hier', () => {
+    const avant = contraste(icôneAuRepos(true), '#1C1C1E');
+    const apres = contraste(icôneAuRepos(true), fondDeLaBarre(true));
+    expect(apres).toBeGreaterThan(avant);
+    expect(apres).toBeGreaterThanOrEqual(SEUIL_AA_GRAND);
   });
 });
