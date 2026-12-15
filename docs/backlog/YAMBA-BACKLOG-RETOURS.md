@@ -5650,6 +5650,46 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > que viser une orthographe plutôt qu'un usage se paie**, dont une fois dans un détecteur (A224 lot 5).
 > Le détecteur vise désormais la propriété, et **il est lui-même sous fiche**.
 
+- **R56.3** ⬜ **LE FRONT DU FIL DIRECT — D338 ④ ET ⑤, ET LES DEUX NE PEUVENT PAS SE SÉPARER.**
+
+> **Le serveur est livré (#753) et PERSONNE ne l'appelle.** Les cinq routes de `/messages/direct`
+> répondent, aucun écran ne les connaît. *Un serveur qu'aucun front n'atteint n'a jamais été vu, et
+> R56.2 porte 🔵 pour cette raison exacte.*
+>
+> ### ⛔️ POURQUOI ④ ET ⑤ SONT UN SEUL LOT, ET NON DEUX
+>
+> Livrer le bouton seul produirait **un bouton qui ouvre un fil que rien n'affiche** — c'est-à-dire
+> **le défaut que R56.1 vient de corriger**, sous une autre forme. *Un geste sans destination est pire
+> qu'un geste grisé : le second est honnête.*
+>
+> ### CE QUE CE LOT LIVRE
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | **le quatrième état du bouton** | `fil-avec-un-membre.ts` en porte trois. Le quatrième n'est **pas un lien mais une ACTION** (`POST /messages/direct`), et c'est ce qui le distingue des trois autres |
+> | ② | **la sélection devient DISCRIMINÉE** | l'écran est aujourd'hui clé par `bookingId` ; il devra distinguer `{ genre: "deal" }` de `{ genre: "direct" }` — *deux significations sous un même nom, jamais* (D185) |
+> | ③ | **la liste réunit deux sources** | deux requêtes, un seul tri par activité. La règle de fusion est **pure** et sort de l'écran (frontière A224) |
+> | ④ | **le fil direct a sa propre vue** | ni rendez-vous, ni téléphone, ni code : *servir des champs toujours nuls « pour l'uniformité » apprendrait au client à les ignorer* |
+> | ⑤ | les clés i18n **FR et EN** | la CI compare les deux dictionnaires |
+>
+> ### ⚠️ DEUX PIÈGES CONNUS D'AVANCE, ÉCRITS AVANT DE LES PAYER
+>
+> · **le refus `BLOCKED` doit rester NEUTRE À L'ÉCRAN aussi.** Le serveur ne dit jamais qui a bloqué
+> qui (SIG-04) ; une interface qui écrirait « cette personne vous a bloqué » **annulerait la mesure du
+> serveur depuis le front**. La phrase affichée ne nomme personne ;
+> · **`?conversation=` porte un `bookingId`** (piège écrit en R56.1, conservé pour ne pas casser les
+> liens existants). Le fil direct ne peut donc PAS réemployer ce paramètre : il lui en faut un autre,
+> et l'écran doit lire **les deux**.
+>
+> ### CE QUE CE LOT NE LIVRE PAS
+>
+> ⛔ **le téléphone** — D338 1F : le site d'abord, parce que c'est lui qui portait le bouton signalé ;
+> ⛔ **la notification** d'un premier message d'inconnu — D338 1F, et la candidate **D339** en dépend.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **ce lot** | ✅ **#753** | **PR à venir** | ⬜ | le téléphone, puis la notification |
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
