@@ -5624,7 +5624,31 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **lot suivant** (bouton + écran) | ⬜ **ce lot** | **PR à venir** | ⬜ | le front, puis la notification et le téléphone |
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **lot suivant** (bouton + écran) | 🔵 **LIVRÉ, JAMAIS VU** | **PR à venir** | **61** (`fil-direct.rules.spec.ts` 28 · `fil-direct.service.spec.ts` 32 · `refusal-codes.spec.ts` +1) · message-service **157 → 218 / 25 suites** | le front, puis la notification et le téléphone |
+
+> **🔵 et non ✅ : rien de ce lot n'a été vu à l'écran**, et il ne PEUT pas l'être — aucun front n'appelle
+> encore ces cinq routes. Où regarder le jour du lot suivant : la fiche publique d'un trajet, bouton
+> « Discuter avec X », **quatrième état**.
+>
+> ### ⛔️ CE LOT DÉROGE À UNE RÈGLE NON NÉGOCIABLE, ET LA DÉROGATION EST PROPOSÉE AU REGISTRE
+>
+> **Aucun événement outbox n'est écrit** là où D2 l'exige (« aucun changement d'état sans événement
+> outbox dans la MÊME transaction »). Trois mesures l'imposent : le relais de ce service ne draine que
+> `aggregateType: "conversation"` et le cron ne purge que le PUBLIÉ (*un événement que personne ne draine
+> n'est pas une trace, c'est une fuite*) ; ranger le fil direct sous l'agrégat existant exigerait de
+> **mentir dans l'enveloppe** (`bookingId`, `shipperId`, `carrierId` sont requis) ; et le consommateur
+> marque `FAILED` tout type inconnu, soit **une ligne d'échec par message envoyé**.
+>
+> Étendre relais + union + consommateur, **c'est décider la notification d'un premier message
+> d'inconnu** — ce que D338 1F laisse ouvert. ⚠️ **À ARBITRER** : accepter la dérogation (candidate
+> **D339**, gravée au registre), ou décider la notification maintenant.
+>
+> ### ⚠️ UN BALAYAGE EXISTANT A ROUGI, ET C'ÉTAIT UN FAUX POSITIF
+>
+> `refusal-codes.spec.ts` a déclaré **six refus conformes** « sans code » : son détecteur cherchait la
+> chaîne `code:` et ne voyait pas l'abréviation `{ code }` — *le même usage*. **Cinquième fois en un mois
+> que viser une orthographe plutôt qu'un usage se paie**, dont une fois dans un détecteur (A224 lot 5).
+> Le détecteur vise désormais la propriété, et **il est lui-même sous fiche**.
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 

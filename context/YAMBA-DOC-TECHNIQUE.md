@@ -54991,3 +54991,148 @@ légale.*
 
 > ⚠️ **Les trois champs du webhook restent vides en local** : leur seul écrivain est le webhook Stripe,
 > et **aucun `STRIPE_WEBHOOK_SECRET` n'est posé**. Ce lot ne change rien à cela — il est nommé.
+
+# R56.2 — Le fil direct : un autre objet, trois verrous, et un événement qu'on n'écrit pas (PR à venir)
+
+**La demande d'origine, mot pour mot** : *« il doit être possible de discuter avec un user, la seule
+condition c'est d'être connecté, valable sur le web et sur mobile »*. **R56.1** avait fait la moitié du
+chemin : il a **arrêté le mensonge** du bouton (« Bientôt disponible » sur une messagerie livrée depuis
+D61) et **nommé** ce qui n'était pas décidé. Ce lot écrit le serveur de ce qui l'est depuis — **D338**.
+
+## Pourquoi un AUTRE modèle, et pourquoi ce n'est pas le piège Mongo qui tranche
+
+L'option évidente était `Conversation.bookingId` nullable. Elle est écartée, et **le piège Mongo n'est
+que l'argument secondaire** :
+
+| # | l'argument | ce qu'il pèse |
+|---|---|---|
+| ① | un **unique nullable collisionne sur `null`** en Mongo (P2002) | réel, mais contournable : `@@unique([shipperId, carrierId, bookingId])` — au prix d'un **index changé sur une collection peuplée** |
+| ② | **les quatre gardes de la `Conversation` sont attachées à la TRANSACTION** | *décisif* |
+| ③ | `shipperId` / `carrierId` sont des **RÔLES dérivés du deal** | deux significations sous un même nom, ce que ce dépôt s'interdit depuis **D185** |
+
+L'argument ② est le seul qui ne se contourne pas. Une `Conversation` porte le **refus du code de
+livraison** (comparaison bcrypt sur les groupes de six chiffres), le **signalement des coordonnées**, le
+**rendez-vous** comme objet de première classe, et le **numéro révélé au plus 2 h avant la remise**.
+Fusionner les deux modèles obligerait **chacune de ces quatre gardes à commencer par demander « y
+a-t-il un deal ? »**.
+
+> *Une garde qui doit commencer par demander si elle s'applique est une garde qu'on oubliera
+> d'appliquer.*
+
+## La paire est TRIÉE avant écriture — et c'est ce qui rend l'unicité vraie
+
+`@@unique([participantAId, participantBId])` **ne protège de rien** si l'ordre dépend de qui a cliqué
+le premier : (A,B) et (B,A) sont alors deux documents parfaitement valides, donc **deux fils pour les
+mêmes personnes**. Le tri est posé par `paireTriee` (pur) avant toute lecture ET toute écriture.
+
+| détail | pourquoi |
+|---|---|
+| tri **lexicographique** (`<`), jamais `localeCompare` | l'ordre de `localeCompare` dépend de l'environnement : deux instances du service trieraient différemment et créeraient deux fils |
+| `A` / `B` ne disent **ni rôle, ni antériorité** | qui a ouvert est dit par `openedById`, et par rien d'autre |
+| la **lecture** d'existence emploie la même clé triée | sinon elle manquerait le fil ouvert dans l'autre sens, et en créerait un second |
+
+La fiche centrale du lot ne regarde pas ce que la fonction rend : **elle regarde ce qui part en base**,
+dans les deux sens, et elle porte son **contre-exemple** — le non-tri produit deux clés là où le tri en
+produit une. *Une fiche qui compare une fonction à elle-même est verte par construction.*
+
+## Les trois verrous d'abus, et leur ORDRE est la partie qui se réfléchit
+
+Écrire à un inconnu sans transaction ouvre le démarchage et le harcèlement. D338 1E en fait **la règle
+du lot, pas une option**.
+
+| verrou | forme | ce qui compte |
+|---|---|---|
+| **le blocage, dans les DEUX sens** | `affaireBloquee` (déjà écrite, D244) | refus **NEUTRE** — `BLOCKED`, jamais `YOU_ARE_BLOCKED` |
+| **un seul fil par paire** | `@@unique` + tri | **structurel**, pas gardé par une relecture |
+| **un plafond de PREMIERS fils** | `messaging.directThreadsPerDay` (D62), **24 h glissantes** | jamais en dur, et jamais calendaire |
+
+**L'ordre, lui, est une mesure de sécurité.** Le blocage passe **avant** la cible introuvable : répondre
+`TARGET_NOT_FOUND` à un bloqué et `BLOCKED` à un autre apprendrait, *par comparaison*, qu'un blocage
+existe. *Une différence de réponse est elle-même une information* (SIG-04).
+
+Et le fil existant passe **avant** le plafond :
+
+> **Un plafond d'ouverture qui ferme des fils ouverts est un plafond de lecture**, et personne ne l'a
+> décidé. Deux membres qui discutent depuis des semaines se verraient refuser leur propre conversation
+> parce que l'un a écrit à dix inconnus ce matin-là.
+
+Le code ne se contente pas d'ordonner les conditions : **il n'interroge même pas le compteur** quand le
+fil existe. *Une garantie structurelle vaut mieux qu'une condition correcte* — et une fiche l'épingle en
+vérifiant que `count` n'est **pas appelé**, plafond à zéro.
+
+## ⚠️ Ce lot va au-delà de la lettre de D338 sur un point, et c'est écrit
+
+D338 1A range le **signalement des coordonnées** parmi les gardes « attachées à la transaction ». Ce lot
+l'applique quand même : **le fil direct est le vecteur de désintermédiation le plus direct du produit**
+(« écris-moi sur WhatsApp, on s'arrange hors Yamba »), `detectContactInfo` est **déjà** une règle pure et
+partagée de ce service, et le drapeau **avertit sans bloquer**. *Réemployer une règle écrite n'est pas
+inventer une architecture.*
+
+En revanche le **refus du code de livraison** est **réellement sans objet** : il compare les groupes de
+six chiffres au hash **du deal**, et il n'y a pas de deal. Une fiche l'épingle — `742891` passe. *Une
+garde qui n'a pas d'objet ne doit pas être imitée « au cas où » : elle refuserait des messages au hasard.*
+
+## ⛔️ L'événement outbox N'EST PAS écrit — dérogation assumée à D2, candidate D339
+
+« Aucun changement d'état sans événement outbox dans la MÊME transaction » est une règle non négociable
+du dépôt. **Elle n'est pas tenue ici, et c'est délibéré.** Trois mesures, et aucune n'autorisait à
+l'écrire :
+
+| # | la mesure | la conséquence |
+|---|---|---|
+| ① | `messaging-relay.ts:132` ne draine **que** `aggregateType: "conversation"`, et le cron de purge ne supprime que les événements **publiés** | un événement `direct_thread` s'accumulerait **pour toujours**, sans lecteur et sans purge |
+| ② | `basePayload` exige `bookingId`, `shipperId`, `carrierId` — **tous requis** | il faudrait **mentir dans l'enveloppe** pour satisfaire un filtre de relais |
+| ③ | le consommateur parse au contrat et marque `FAILED` tout type inconnu | **une ligne d'échec par message envoyé** |
+
+> *Un événement que personne ne draine n'est pas une trace, c'est une fuite.*
+
+Étendre le relais, l'union d'événements **et** le consommateur, **c'est décider la notification d'un
+premier message d'inconnu** — ce que **D338 1F laisse explicitement ouvert**. *On ne décide pas une
+architecture par le chemin le plus court vers une règle de forme.* La dérogation est donc **proposée au
+registre** (candidate **D339**) plutôt qu'écrite en silence, et rien n'en dépend : **aucune projection
+inter-services ne lit le fil direct aujourd'hui.**
+
+## ⚠️ Une doctrine écrite est devenue fausse le jour de ce lot
+
+L'en-tête de `@packages/libs/blocage/index.ts` disait, depuis D244 : *« il n'existe aucune messagerie
+libre ici — une `Conversation` naît d'un deal accepté et de rien d'autre, et deux membres ne se lient
+qu'en UN point (`POST /deals`) […] il n'y a aucun message à empêcher »*.
+
+**C'était exact le jour où il a été écrit, et faux à la minute où ce lot passe.** Il aurait fait
+conclure, à qui l'aurait lu de bonne foi, que le blocage n'a rien à faire du côté de la messagerie.
+
+> *Un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.*
+
+Il est corrigé **dans le lot même qui l'invalide**, et nomme désormais les **deux** points de liaison.
+
+## ⚠️ Un balayage existant a rougi — et c'était un faux positif instructif
+
+`refusal-codes.spec.ts` (ANO-API-20) exige qu'un refus métier porte un `details.code`. Il a déclaré
+**six refus parfaitement conformes** de `fil-direct.service.ts` « sans code ». Cause : son détecteur
+cherchait la chaîne `code:` et ne voyait pas **l'abréviation ES2015** `{ code }` — *le même usage*.
+
+> *On vise un USAGE, jamais une ORTHOGRAPHE.* Cinquième fois en un mois dans ce dépôt, dont une à
+> l'intérieur d'un détecteur (A224 lot 5). *Un faux positif dans un balayage coûte autant qu'un trou,
+> parce qu'on finit par le désactiver* (D110).
+
+Le détecteur vise maintenant la **propriété** — *le mot `code` est-il une clé de l'objet de détails ?* —
+et **il est lui-même sous fiche**, avec trois formes acceptées et trois refusées (`errorCode:`,
+`details.code`, aucun objet).
+
+## ⚠️ Et `prisma format` a été écarté, après mesure
+
+Lancé une fois, il réaligne **164 lignes** sans rapport avec le lot (le fichier du dépôt n'a jamais été
+formaté par la version courante) **et écrase les lignes vides à l'intérieur des commentaires `/** */`**,
+donc la structure des trois blocs de documentation du schéma. Le diff est passé de **261/164** à
+**107/0**. *Le bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement va se cacher.*
+
+## Chiffres
+
+`fil-direct.rules.spec.ts` (**28**, nouveau, pur) · `fil-direct.service.spec.ts` (**32**, nouveau) ·
+`refusal-codes.spec.ts` (**+1**, la garde du détecteur) · message-service **157 → 218 / 25 suites** ·
+`messaging.directThreadsPerDay` ajouté au catalogue (classe A : **52 → 53 clés**) · les **cinq**
+`openapi.json` régénérés · typecheck **11/11** · tous les autres projets **intouchés**.
+
+⬜ **Le front n'est pas dans ce lot** : le quatrième état du bouton (`fil-avec-un-membre.ts` en porte
+trois) et l'écran qui réunit deux sources — *une couture de front, pas une couture de règle* (D338 1D).
+Lot suivant, **fusionné après celui-ci plutôt qu'empilé dessus** (la leçon du train de fusions du 15/12).

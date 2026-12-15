@@ -22314,3 +22314,79 @@ dit déjà pourquoi.
 **Modifier son RIB depuis Yamba** suppose de passer des comptes Stripe **Express** aux comptes
 **Custom** — ce qui transfère à Yamba la charge réglementaire de la connaissance client. Ce n'est pas
 un arbitrage de développeur.
+# R56.2 — Écrire à un membre sans avoir de colis en cours
+
+## Le besoin
+
+Un Expéditeur voit un trajet qui l'intéresse et veut **poser une question au Voyageur avant de
+réserver** — « est-ce que tu prends du fragile ? », « tu passes bien par Pointe-Noire ? ». Jusqu'ici le
+produit n'ouvrait un fil **qu'à l'acceptation d'une demande** : la question qui précède la réservation
+n'avait aucun endroit où se poser.
+
+La demande du propriétaire, mot pour mot : *« il doit être possible de discuter avec un user, la seule
+condition c'est d'être connecté »*.
+
+## Pourquoi ce n'est pas le même fil que celui d'une réservation
+
+Le fil d'une réservation porte quatre choses qui n'ont de sens **qu'avec un colis en cours** : le refus
+du code de livraison, le rendez-vous de remise, le numéro de téléphone révélé juste avant la remise, et
+la mise en lecture seule pendant un litige. Un fil ouvert **avant** toute réservation n'a ni remise, ni
+code, ni litige. Ce sont **deux objets**, et les mélanger affaiblirait les garanties du premier.
+
+Conséquence visible pour le membre : **un fil direct ne propose ni rendez-vous, ni numéro de
+téléphone.** Ce n'est pas un manque, c'est la différence entre « on se parle » et « on se retrouve ».
+
+## Les règles
+
+**RG-R56-5 — Deux membres n'ont qu'UN seul fil direct, quel que soit celui qui l'ouvre.** Rouvrir la
+discussion depuis l'autre côté retombe sur la même conversation, avec tout son historique.
+
+**RG-R56-6 — La seule condition pour écrire est d'être dans le fil.** Pas de fenêtre de temps, pas de
+lecture seule, pas de statut de réservation : ce sont des états d'un colis, et il n'y a pas de colis.
+
+**RG-R56-7 — Un membre bloqué n'ouvre ni n'écrit, et il ne l'apprend pas.** Le refus est **le même des
+deux côtés** et ne dit jamais qui a bloqué qui. *Dire à quelqu'un qu'il est bloqué transforme une mise
+à distance en motif de représailles.*
+
+**RG-R56-8 — Un blocage ne reprend jamais ce qui existe.** Le fil déjà ouvert **reste lisible** ; c'est
+l'écriture qui se ferme. On bloque pour la suite, pas pour effacer le passé.
+
+**RG-R56-9 — Un membre ne peut pas ouvrir un nombre illimité de NOUVEAUX fils.** Le plafond est de
+**dix par 24 heures glissantes**, réglable par le super administrateur. *Celui qui en ouvre trente en une
+heure ne discute pas, il démarche.*
+
+**RG-R56-10 — Répondre dans un fil existant n'est JAMAIS plafonné.** Le plafond vaut pour les premières
+ouvertures seulement : il ne doit jamais fermer une conversation déjà commencée.
+
+**RG-R56-11 — On n'écrit pas à un compte effacé ni suspendu.** Les fils déjà ouverts avec un compte
+effacé restent lisibles, sous le nom « Membre supprimé ».
+
+**RG-R56-12 — Les coordonnées écrites dans un fil direct sont signalées à la modération, jamais
+bloquées.** Même traitement que dans un fil de réservation : un numéro peut être légitime, et bloquer se
+contourne en écrivant « zéro six ».
+
+**RG-R56-13 — Un compte restreint ou suspendu n'ouvre ni n'écrit, mais garde la lecture de ses fils.**
+Lui retirer ses conversations ouvertes serait une sanction que personne n'a décidée.
+
+## Essais d'acceptation
+
+| # | situation | ce qui doit se passer |
+|---|---|---|
+| 1 | j'écris à Marc, puis Marc m'écrit | **un seul fil**, le même, avec tout l'historique |
+| 2 | nous cliquons tous les deux à la même seconde | **un seul fil**, aucune erreur visible |
+| 3 | Marc m'a bloqué | je ne peux ni ouvrir ni écrire, et **rien ne me dit que c'est lui** |
+| 4 | je l'ai bloqué, et un fil existait déjà | je **lis** le fil, je ne peux plus y écrire |
+| 5 | j'ai ouvert dix fils depuis hier midi | le onzième est refusé ; **mes dix fils restent ouverts et lisibles** |
+| 6 | j'ai ouvert dix fils, et je réponds dans le premier | **ma réponse part** |
+| 7 | j'écris six chiffres (« 742891 ») | **le message passe** : il n'y a aucun code de livraison à protéger |
+| 8 | j'écris mon numéro de téléphone | le message **passe**, et la modération le voit signalé |
+| 9 | le compte de Marc est supprimé | le fil reste lisible, « **Membre supprimé** », écriture fermée |
+| 10 | j'essaie d'ouvrir un fil avec moi-même | refusé |
+
+## ⛔ Ce qui n'est PAS décidé, et attend le propriétaire
+
+| # | la question | pourquoi elle n'est pas tranchée ici |
+|---|---|---|
+| ① | **un premier message d'inconnu prévient-il ?** | il n'a pas le même poids qu'un message dans une réservation en cours : notification, e-mail, rien ? |
+| ② | **l'ouverture depuis le téléphone** | le site d'abord, parce que c'est lui qui portait le bouton signalé |
+| ③ | **la valeur du plafond** | dix est un point de départ raisonné, pas une mesure : il se règle en ligne, sans déploiement |
