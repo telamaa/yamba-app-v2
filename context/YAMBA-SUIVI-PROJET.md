@@ -2129,3 +2129,54 @@ contre-essais joués** (taille 20 → rouge ; interligne 22 → rouge) · tous l
 **Rien n'a été vu à l'écran.** La recette : Réglages → la carte du compte en haut. Le nom est
 nettement plus discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux**
 lignes sans être tronqué.
+
+## 15/12/2026 (suite) — R43.2 ② / D332 : la période devient un menu
+
+**Troisième retour de l'iPhone réel.** *« C'est pas beau, le “tout, 2026, …” que tu as ajouté. »*
+
+### Trois défauts, une seule cause
+
+Deux filtres empilés sans respiration · **deux langages de sélection à dix pixels l'un de l'autre**
+(le rôle en mangue sur un contrôle segmenté natif, la période en pastille noire dessinée à la main) ·
+« Tout · 2026 · sept. 2026 » qui *« se lit comme des débris »*. **Cause unique** : une liste
+**hiérarchique** couchée à l'**horizontale**, où rien ne peut exprimer l'emboîtement.
+
+> *Trois défauts qui apparaissent ensemble sont rarement trois bugs.* Changer l'axe les règle tous les
+> trois ; retoucher marges, couleurs et ordre les aurait tous les trois **déplacés**.
+
+### Ce que la session a appris
+
+- **« Universel » décrit la SIGNATURE, jamais la justesse.** `Picker` d'`@expo/ui` est **trois**
+  composants : un menu SwiftUI sur iOS (parfait), un `<select>` sur le web (parfait), et un
+  `ExposedDropdownMenuBox` ancré sur un **`TextField`** sur Android — *un champ de saisie annonce
+  qu'on peut y écrire*. D'où un jumeau qui garde le menu Material et change seulement son **ancre**.
+  **La leçon était déjà écrite** dans `selecteur-de-reglage.tsx` : c'est pourquoi elle a coûté vingt
+  minutes au lieu d'une recette.
+- **Quand la donnée est juste et le rendu faux, on ne touche pas à la donnée.** Le module pur et son
+  jumeau du site n'ont pas changé d'une ligne.
+- **Une contrainte que le type ne peut pas porter devient une fiche** : `expanded` sans
+  `onDismissRequest` donne un menu Android qu'on ne peut plus fermer, et ni `tsc`, ni le harnais, ni
+  ce Mac ne peuvent le voir.
+- **Supprimer, pas désactiver** : le gabarit de rangée, les deux styles de pastille, les
+  `accessibilityRole="tab"` et les `aria-pressed` sont partis avec elle.
+
+### Chiffres — MESURÉS, sans cache
+
+`periodes-des-deux-fronts.spec.ts` ⑤ (**+9**) · mobile **4 576 → 4 585 / 194 suites** · user-ui
+**1 634 / 100 suites**, inchangé en nombre (ses règles sont gardées depuis le harnais du mobile, qui
+lit le site avec `readFileSync`) · **deux contre-essais joués** · typecheck mobile **et** site OK ·
+i18n miroir parfait.
+
+### Dettes NOMMÉES
+
+| | |
+|---|---|
+| **les groupes natifs d'Android** | `DropdownMenuPopup` + `DropdownMenuGroup` grouperaient les mois **sous** leur année. Non fait : *une amélioration qui n'existe que d'un côté est une divergence* |
+| **le récapitulatif annuel** | en janvier, on ne demande pas « juillet » mais « 2026 ». Nommé, non décidé (hérité de D328) |
+| **l'export CSV de la période** | la brique existe (`packages/libs/csv`) — nommé, non décidé |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : Bilan (téléphone) ou Tableau de bord → Finances (site),
+avec des versements sur **deux mois différents** → un **seul bouton** porte la période et ouvre la
+liste du système ; les totaux suivent ; un seul mois disponible → **aucun** sélecteur.
