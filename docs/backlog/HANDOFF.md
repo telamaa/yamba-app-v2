@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (76)** — **TOUT EST FUSIONNÉ jusqu'à #753** (`fd4e136f`,
+**Dernière mise à jour : 15/12/2026 (77)** — **TOUT EST FUSIONNÉ jusqu'à #755** (`5b71de15`,
 D248 → **D338**, plus la candidate **D339**). **Le dépôt n'a que `dev` et `main`**, toutes les branches
 supprimées après croisement des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche
 squashée n'est jamais ancêtre de `dev`*. **Un seul « PR à venir »** dans la doc technique : celui du
@@ -14,13 +14,17 @@ lot en vol, le quota que R49.2 tolère.
 
 > ## ▶︎ REPRENDRE ICI — IL N'Y A RIEN EN VOL
 >
-> **#753 a livré le SERVEUR du fil direct** (R56.2, D338 ① → ④). Il reste :
+> **R56 EST SERVI EN ENTIER SUR LE SITE** : #753 a livré le serveur du fil direct, **#755 son écran**,
+> et les deux ont été **VUS** — dans un vrai Chrome et contre la base. La demande d'origine du 15/12
+> (*« il doit être possible de discuter avec un user, la seule condition c'est d'être connecté »*) est
+> vraie sur le web. Il reste :
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **le FRONT du fil direct** — D338 ④ et ⑤ | le **quatrième état** du bouton (`fil-avec-un-membre.ts` en porte trois) et l'écran qui réunit deux sources. Le serveur est là, **personne ne l'appelle** : c'est la suite immédiate, et elle rend R56.2 visible |
-> | **②** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog** — vérifié. S'il part, il part en **R60 commité d'abord** |
-> | **③** | **la recette** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
+> | **①** | **le fil direct sur le TÉLÉPHONE** | D338 1F l'a laissé ouvert, « le site d'abord ». Le site est fait, et la demande disait **« valable sur le web et sur mobile »** — c'est donc la moitié qui manque, pas une option |
+> | **②** | **la candidate D339**, qui attend un arbitrage | *un fil direct n'émet aucun événement outbox* — dérogation à D2. Trancher ouvre (ou ferme) la **notification d'un premier message d'inconnu** |
+> | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog** — regrepé ce soir. S'il part, il part en **R60 commité d'abord** |
+> | **④** | **la recette** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
 > ### ⛔️ ET UNE DÉCISION ATTEND LE PROPRIÉTAIRE, NÉE DE #753
 >
@@ -75,7 +79,30 @@ lot en vol, le quota que R49.2 tolère.
 > libre** ;
 > · **quatre contenus** : « À propos », le blog, « Comment ça marche » (page ou ancre d'accueil).
 
-> ### ▶︎ R56.2 (#753) — LE SERVEUR DU FIL DIRECT EST LIVRÉ ; LE FRONT NE L'EST PAS
+> ### ▶︎ R56.3 (#755) — L'ÉCRAN, ET TROIS CHOSES QUE SEUL L'ŒIL A TROUVÉES
+>
+> **Livré** : un composant `BoutonDeDiscussion` partagé par **les deux pages** · quatre états · la
+> sélection **discriminée** (`{genre:"deal"}` / `{genre:"direct"}`) · une **seule** liste entrelacée ·
+> `DirectThreadView` · l'identifiant du membre servi par le profil public · user-ui **1 768 → 1 824
+> fiches / 113 suites**.
+>
+> | | ce qui a été trouvé, et par quoi |
+> |---|---|
+> | ① | **IL Y AVAIT DEUX BOUTONS.** `FollowSidebar.tsx` portait encore `disabled` EN DUR + « Bientôt » — *le défaut que R56.1 dénonce*, intact sur le profil public. Trouvé en **comptant** les copies, pas en cherchant « le » jumeau |
+> | ② | **`23:23` sans la date du jour** dans le fil direct — sur un fil de plusieurs journées, une information **fausse**, pas incomplète. Le fil de deal l'avait corrigé (D173) **dans un `useMemo` local** : la règle ne protégeait qu'une page, et a été repayée le jour même. **Trouvé en REGARDANT** |
+> | ③ | **trois balayages ont rougi, et les trois avaient raison** : un dixième lecteur de refus à la main · un bouton à libellé sans hauteur · une dette de petits textes **payée** dont le fichier devait sortir de la carte |
+>
+> ⚠️ **ET J'AI FAILLI ACCUSER UN FRONT INNOCENT.** Le bouton était absent du profil connecté ; cause
+> réelle : `dist/main.js` datait de **22:53**, ma modification de **23:07** — `nx serve` **n'avait pas
+> reconstruit**. Sans `id`, le front rendait son état `chargement`, exactement ce qu'il devait faire.
+> *Le contrôle qui tranche est le BUNDLE SERVI, jamais le typecheck* (D102) — **ni le code source**.
+> Le réflexe : `ls -l dist/main.js` contre `ls -l` du fichier modifié, avant d'accuser quoi que ce soit.
+>
+> ⚠️ **Et `next dev` a bien réécrit `next-env.d.ts`**, comme `CLAUDE.md` le dit : `./.next/types/` à la
+> place de `./.next/dev/types/`. Restauré avant la PR — *le bruit dans `git status` est là où un vrai
+> changement va se cacher.*
+>
+> ### ▶︎ R56.2 (#753) — LE SERVEUR DU FIL DIRECT
 >
 > **Fait** : `DirectThread` + `DirectMessage` (collections NEUVES, aucun index existant touché) · les
 > règles pures · le service ouvrir-ou-retrouver / poster / lister / marquer lu · **cinq routes** sous
@@ -114,14 +141,16 @@ lot en vol, le quota que R49.2 tolère.
 > | ① | `DirectThread` + `DirectMessage` au schéma | ✅ **#753** — paire triée sous `@@unique`, `prisma db push` passé, aucun index existant touché |
 > | ② | le service : ouvrir-ou-retrouver, poster, lister, marquer lu | ✅ **#753** |
 > | ③ | **les trois verrous d'abus** | ✅ **#753** — blocage bidirectionnel et NEUTRE · un seul fil par paire (structurel) · plafond `messaging.directThreadsPerDay`, **24 h glissantes**, dans les paramètres (D62) |
-> | ④ | **le bouton du site** | ⬜ **à faire** — il a **trois** états (`fil-avec-un-membre.ts`) ; le quatrième est « ouvrir un fil direct », et il appelle `POST /api/messages/direct` |
-> | ⑤ | **l'écran des messages** | ⬜ **à faire** — il devra **réunir deux sources** (`/messages/conversations` et `/messages/direct`) : *une couture de front, pas une couture de règle* |
+> | ④ | **le bouton du site** | ✅ **#755** — quatre états, **un seul composant** pour les deux pages |
+> | ⑤ | **l'écran des messages** | ✅ **#755** — une seule liste entrelacée, sélection discriminée |
 >
-> ⚠️ **Le serveur est là et PERSONNE ne l'appelle** : c'est pourquoi R56.2 porte 🔵 et non ✅, et
-> pourquoi ④⑤ est le lot suivant plutôt qu'un choix parmi d'autres.
+> ✅ **Les cinq étapes de D338 sont faites, et VUES.** Contre la base : un seul fil pour la paire **dans
+> les deux sens** · six chiffres qui passent · numéro **signalé sans blocage** · tiers **403** ·
+> blocage **neutre des deux côtés**, fil **lisible** et écriture fermée (BLO-01) · **plafond mordant
+> exactement au onzième**, le fil *retrouvé* n'ayant rien consommé.
 >
 > **Non décidé** (D338 1F) : la notification d'un premier message d'inconnu, et l'ouverture depuis le
-> téléphone.
+> téléphone — ce dernier étant désormais **la moitié manquante de la demande d'origine**.
 
 > ### ⚠️ TROIS PIÈGES PAYÉS AUJOURD'HUI, À NE PAS REPAYER
 >
