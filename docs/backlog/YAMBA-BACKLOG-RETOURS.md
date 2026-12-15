@@ -5197,9 +5197,26 @@ signaler · **migrations additives et réversibles uniquement**.
 > ailleurs, on le réutilise. *Une charte ne se défait pas par malice, elle se défait par un
 > composant de plus.*
 
+> ### ✅ LE FLOTTANT EXISTE DÉJÀ — ET IL NE PEUT PAS SERVIR (mesuré le 15/12)
+>
+> `apps/mobile/src/components/ui/bouton-action-flottant.tsx` + son jumeau `.android.tsx`, monté par
+> `(tabs)/_layout.tsx`. **Mais le jumeau générique ne rend RIEN sur iOS, par doctrine** : publier est
+> une **destination** de la barre chez Apple, un **bouton d'action flottant** chez Material 3, et le
+> choix est rendu STRUCTUREL par le suffixe de fichier plutôt que par un `Platform.OS` au point
+> d'appel. Le réutiliser tel quel donnerait **un bouton invisible sur l'appareil même où le défaut a
+> été vu**.
+>
+> **Donc la demande est honorée telle quelle** (flottant, bas à droite, icône chat, visible partout),
+> et la tension avec les conventions d'Apple est **nommée ici plutôt que tranchée à la place de
+> l'utilisateur**. Ce qu'il faut tenir en plus : la porte du fil porte aujourd'hui une **pastille de
+> non-lus** et la règle D117 (*elle n'apparaît QUE si une conversation existe — un bouton qui mène à
+> rien est pire qu'un bouton absent*) ; l'écran n'a **aucune barre basse fixe** (un simple
+> `ScrollView`), donc rien à couvrir, mais il faudra un `paddingBottom` pour que le flottant ne
+> masque pas la dernière carte.
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · **vérifier s'il existe déjà un flottant** avant d'en dessiner un |
+| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · ✅ **la vérification est faite** : un flottant existe, **inutilisable sur iOS** — il en faut un autre, et il ne doit pas devenir le neuvième motif |
 
 - **R43.4** 🟡 **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
 
@@ -5339,7 +5356,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | *(PR à venir)* | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | **#717** | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
 
 > **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
 > qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat
