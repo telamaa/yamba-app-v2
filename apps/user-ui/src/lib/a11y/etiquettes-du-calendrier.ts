@@ -49,8 +49,19 @@ export type MotsDuCalendrier = {
   readonly aujourdhui: string;
   /** « sélectionné » — suffixe de la cellule choisie. */
   readonly selectionne: string;
-  /** « Semaine {n} » — le `{n}` est remplacé par le numéro. */
-  readonly semaine: string;
+  /**
+   * « Semaine 51 » — **une FONCTION, et c'est une correction (R54.1)**.
+   *
+   * Le premier jet recevait le gabarit `"Semaine {n}"` et faisait le `.replace`
+   * ici. Impossible : `next-intl` **valide et formate à l'APPEL**, donc
+   * `t("datePicker.week")` sans son paramètre jette
+   * `FORMATTING_ERROR: The intl string context variable "n" was not provided`.
+   *
+   * *L'interpolation appartient à celui qui traduit, pas à celui qui compose* —
+   * l'appelant passe donc `(n) => t("datePicker.week", { n })`, et l'ICU reste
+   * du côté d'ICU.
+   */
+  readonly semaine: (numero: number) => string;
 };
 
 /**
@@ -100,6 +111,6 @@ export function etiquettesDuCalendrier(mots: MotsDuCalendrier, locale: Locale) {
   return {
     labelDayButton: nomDuJour,
     labelGridcell: nomDuJour,
-    labelWeekNumber: (numero: number) => mots.semaine.replace("{n}", String(numero)),
+    labelWeekNumber: (numero: number) => mots.semaine(numero),
   };
 }
