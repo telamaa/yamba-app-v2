@@ -169,22 +169,23 @@ export function hauteurDuContenu(forme: FormeDeLaRemise): number {
    */
 
   /**
-   * **La photo : UN SEUL bouton depuis D258, et c'est ce qui rend ce budget
-   * VRAI.** Il comptait déjà une seule `action` — en appelant cela « la rangée
-   * de boutons ». Or `photo-shelf.tsx` les disposait en `flexDirection: 'row'`
-   * avec **`flexWrap: 'wrap'`**, et les deux libellés ne tiennent pas sur une
-   * ligne : ils passaient à la ligne, et le budget sous-estimait de 48 pt sur
-   * les TROIS écrans qui montent l'étagère.
+   * **R48.1 / D337 — LA PHOTO : UNE RANGÉE, TOUJOURS, ET PLUS DE BOUTON SOUS ELLE.**
    *
-   * > **Un `flexWrap` fait mentir un budget calculé sur une rangée.** Les fiches
-   * > de D242 confrontent chaque CONSTANTE à son fichier ; aucune ne confrontait
-   * > une DISPOSITION. Celle de D258 le fait.
+   * L'invite était un bouton pleine largeur (48 pt) posé SOUS la grille ; c'est
+   * désormais la **tuile pointillée**, qui vit **DANS** la grille — la forme que
+   * l'utilisateur a désignée, et la même sur les cinq écrans qui ajoutent une
+   * photo.
+   *
+   * Le budget s'en trouve **plus simple ET plus vrai** : la rangée existe dans
+   * les deux cas (des vignettes, ou la seule tuile), et elle mesure 84 dans les
+   * deux. Le modèle cesse donc de brancher sur `photoPosee` pour ce bloc.
+   *
+   * ⚠️ **Et il cesse aussi de prétendre que l'explication disparaît** : le
+   * commentaire d'hier disait l'explication et l'étagère « mutuellement
+   * exclusives », mais `deliver.tsx` rend la phrase **sans condition**. *Un
+   * modèle qui décrit une exclusion que le code n'applique pas sous-estime.*
    */
-  total += section(
-    (forme.photoPosee ? HAUTEURS.etagereDePhotos : HAUTEURS.ligneDeTexte) +
-      HAUTEURS.ecartInterne +
-      HAUTEURS.action
-  );
+  total += section(HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.etagereDePhotos);
 
   // Le code : son explication, les six cases, puis ce qui dépend de l'état.
   let code = HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.casesDuCode;

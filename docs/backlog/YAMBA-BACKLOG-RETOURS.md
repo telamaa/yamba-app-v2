@@ -5490,7 +5490,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 
-- **R48.1** ⬜ **CINQ ÉCRANS AJOUTENT UNE PHOTO, ET ILS LE PROPOSENT DE DEUX FAÇONS.**
+- **R48.1** 🔵 **CINQ ÉCRANS AJOUTENT UNE PHOTO, ET ILS LE PROPOSENT DE DEUX FAÇONS.**
 
 > **Demande de l'utilisateur, 15/12/2026**, capture à l'appui
 > (`context/captures/15-12/Screenshot 2026-12-12 at 14.57.02.png`) : *« dans la page remise du colis,
@@ -5532,7 +5532,12 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ | ➖ | — | — | une **tuile partagée** · les **cinq** écrans l'emploient · le style local supprimé · le **budget remesuré** · une fiche qui **compte** les deux formes |
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **12** (`tuile-de-photo.spec.ts`, deux contre-essais joués) | ➖ **rien côté natif** · le **site** n'a pas été regardé : a-t-il lui aussi deux formes d'ajout ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis**, **Prise en charge**, **Ma version** (médiation),
+> **Signaler un envoi** et **le tunnel de réservation** → la **même** tuile pointillée avec un `+`,
+> posée à la suite des vignettes. Et les quatre états de la remise mesurent désormais
+> **432 · 464 · 490 · 514** pour un plafond de 627.
 
 ## R47 — Le suivi sort de la page de remise, pour de bon
 

@@ -51,7 +51,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { ChoixDeSourcePhoto } from '@/components/choix-de-source-photo';
 import { ThemedText } from '@/components/themed-text';
-import { Icone } from '@/components/ui/icone';
+import { TuileDAjoutDePhoto } from '@/components/ui/tuile-dajout-de-photo'; // R48.1 / D337
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { placesLibres, type PhotoLocale } from '@/lib/photos';
@@ -93,7 +93,10 @@ export function PhotoShelf({
 
   return (
     <View style={styles.bloc}>
-      {photos.length > 0 ? (
+      {/* **R48.1 / D337 — LA TUILE VIT DANS LA GRILLE.** La rangée se rend donc
+          dès qu'il y a une photo OU une place libre : auparavant elle
+          n'existait qu'avec des photos, et l'invite était un bouton SOUS elle. */}
+      {photos.length > 0 || libres > 0 ? (
         <View style={styles.rangee}>
           {photos.map((photo) => (
             <View key={photo.id} style={styles.boite}>
@@ -127,6 +130,15 @@ export function PhotoShelf({
               </Pressable>
             </View>
           ))}
+
+          {/* L'invite, **à la suite des vignettes** — la forme que l'utilisateur
+              a désignée, et la même sur les cinq écrans qui ajoutent une photo. */}
+          {libres > 0 ? (
+            <TuileDAjoutDePhoto
+              onPressAction={() => setChoixOuvert(true)}
+              nomAccessible={textes.ajouter}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -140,24 +152,10 @@ export function PhotoShelf({
           </ThemedText>
         ))}
 
-      {/* **UN SEUL BOUTON, PLEINE LARGEUR (D258).** Il ne dit plus QUELLE
-          source : il dit l'INTENTION. Le choix de la source arrive après,
-          dans la feuille — et il n'est plus payé par qui ne photographie
-          pas. */}
-      {libres > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={textes.ajouter}
-          onPress={() => setChoixOuvert(true)}
-          style={({ pressed }) => [
-            styles.bouton,
-            { borderColor: theme.backgroundSelected },
-            pressed && styles.presse,
-          ]}>
-          <Icone nom="appareil-photo" taille="moyenne" couleur={theme.text} />
-          <ThemedText type="smallBold">{textes.ajouter}</ThemedText>
-        </Pressable>
-      ) : null}
+      {/* **R48.1 / D337 — LE BOUTON PLEINE LARGEUR A CÉDÉ LA PLACE À LA TUILE.**
+          D258 l'avait voulu « un seul, pleine largeur », et sa raison de fond
+          tient toujours : *il dit l'INTENTION, pas la source* — la feuille
+          ci-dessous est intacte. Ce qui change est la FORME de l'invite. */}
 
       <ChoixDeSourcePhoto
         ouvert={choixOuvert}
@@ -203,19 +201,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
-  bouton: {
-    flexDirection: 'row',
-    // **D258 — CENTRÉ ET PLEINE LARGEUR, DONC PAS DE `flexWrap`.** La rangée
-    // de deux boutons portait `flexWrap: 'wrap'` et c'est elle qui faisait
-    // mentir le budget : un seul bouton ne peut plus passer à la ligne.
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    borderWidth: 1,
-    borderRadius: 12,
-    // 44 pt : la cible minimale d'un geste sur un téléphone.
-    minHeight: 44,
-    paddingHorizontal: Spacing.three,
-  },
-  presse: { opacity: 0.7 },
 });

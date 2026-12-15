@@ -52,15 +52,17 @@ describe('① la mesure REJOUÉE : les quatre états tiennent', () => {
    * faux (668) trois fois de suite. *Un chiffre qu'une fiche tient ne se recopie
    * plus de mémoire.*
    */
-  it('le pire état mesure 544 pour un plafond de 627', () => {
+  it('le pire état mesure 514 pour un plafond de 627', () => {
     const pire = Math.max(...ETATS_A_TENIR.map((e) => hauteurDeLEtatCourant(e)));
     /**
-     * **R47.1 — 596 EST DEVENU 544**, parce que le ruban du parcours a quitté
-     * l'écran (52 pt, ruban + gouttière). Le chiffre est épinglé parce qu'il a
-     * déjà été rapporté FAUX une fois (D334 1A) : *un chiffre qu'une fiche tient
-     * ne se recopie plus de mémoire.*
+     * **596 → 544 → 514**, en trois lots du même jour : le ruban du parcours est
+     * parti (R47.1, −52), puis le bouton pleine largeur a cédé la place à la
+     * tuile, qui vit DANS la grille (R48.1, −30 dans cet état).
+     *
+     * Le chiffre est épinglé parce qu'il a déjà été rapporté **faux** une fois
+     * (D334 1A) : *un chiffre qu'une fiche tient ne se recopie plus de mémoire.*
      */
-    expect(pire).toBe(544);
+    expect(pire).toBe(514);
     expect(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN).toBe(627);
   });
 });
