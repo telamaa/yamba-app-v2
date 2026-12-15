@@ -170,7 +170,10 @@ describe("largeur-de-page — le balayage : aucun contournement", () => {
       "app/[locale]/dashboard/saved-routes/page.tsx",
       "app/[locale]/dashboard/trips/page.tsx",
       "app/[locale]/dashboard/trips/preview/page.tsx",
-      "app/[locale]/share/page.tsx",
+      // R51.1 — `app/[locale]/share/page.tsx` est SORTIE de ce recensement : elle
+      // rendait « Share your trip (UI only) » dans un `max-w-6xl`, et elle REDIRIGE
+      // désormais vers `/trips/create`. Un recensement qui rougit quand une colonne
+      // disparaît fait son travail : c'est ainsi que cette ligne a été retirée.
       "app/[locale]/u/[slug]/UserProfileClient.tsx",
       "app/[locale]/u/[slug]/not-found.tsx",
       // R33 (D289) — les cinq blocs de la proposition d'accueil. Même raison que

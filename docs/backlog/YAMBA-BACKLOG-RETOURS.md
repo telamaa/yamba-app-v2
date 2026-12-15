@@ -5488,6 +5488,85 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
+
+- **R51.1** ⬜ **« Help (UI only) » S'AFFICHE À UN VISITEUR FRANÇAIS, DEPUIS DEUX LIENS DE L'ACCUEIL.**
+
+> **Trouvé dans le navigateur**, en vérifiant R50.2 — donc **en regardant, pas en cherchant**. C'est la
+> troisième trouvaille d'affilée que la recette fait et qu'aucun balayage n'avait faite.
+>
+> ### LA MESURE, DANS UN VRAI CHROME
+>
+> | URL | HTTP | ce qui s'affiche | atteignable depuis l'interface ? |
+> |---|---|---|---|
+> | `/fr/help` | **200** | « **Help (UI only)** », en anglais, entouré de l'en-tête et du pied **français** | **oui — DEUX liens depuis l'accueil** (pied de page + menu de l'en-tête) |
+> | `/en/help` | 200 | idem | oui |
+> | `/fr/share` | 200 | « **Share your trip (UI only)** » | **non** — orpheline, aucun lien |
+>
+> ### C'EST LA MALADIE D'ANO-WEB-11, QUI AVAIT LAISSÉ DEUX JUMELLES
+>
+> `become/carrier/page.tsx` porte encore le récit de sa correction : *« `/become/carrier` était un
+> bouchon de la migration i18n (« Become a carrier (UI only) »), pourtant visé par le bloc d'acquisition
+> de la page destinataire et par l'appel final de l'accueil »*. **Le remède y fut une redirection vers
+> l'écran réel du produit.**
+>
+> Il en restait **trois** ; ANO-WEB-11 en a corrigé **une**. *« Grep ton jumeau » contient un singulier
+> tacite : ne cherche pas LE jumeau, COMPTE les copies* (A224 lot 4, mot pour mot).
+>
+> ### CE QUI SE DÉCIDE ET CE QUI NE SE DÉCIDE PAS
+>
+> | page | nature | qui tranche |
+> |---|---|---|
+> | **`/share`** | **orpheline**, et sa destination est **déjà choisie par le produit** : `useShareTrip` envoie le bouton « Partager un trajet » vers `/trips/create` | **la mesure** — même remède qu'ANO-WEB-11, aucune invention |
+> | **`/help`** | **liée deux fois**, et il n'existe **aucun contenu d'aide** dans le produit | **le propriétaire** — « retirer les liens » ou « écrire la page » n'est pas un arbitrage technique |
+>
+> *Un lot de passage corrige ce que le produit a déjà décidé, et NOMME ce qu'il n'a pas décidé.*
+>
+> ### ⚠️ ET LA DATE COMPTE : LE LANCEMENT EST LA FIN DU JALON 2
+>
+> Une page « Help (UI only) » **liée depuis le pied de page** partirait en production telle quelle. Ce
+> n'est pas une dette de confort : c'est la première chose qu'un visiteur perdu va cliquer.
+
+> ### ⚠️ ET LA CI A ARRÊTÉ CE LOT — PAR MA PROPRE GARDE, POUR DEUX RAISONS
+>
+> `Tests unitaires (user-ui)` a **échoué sur la PR** alors que la batterie était **verte en local**.
+> Deux causes, et la seconde est la plus instructive.
+>
+> **① La garde de R49.2 a fait son travail** : la section de **R50.2 portait encore « PR à venir »**
+> alors que #739 était fusionnée. *Écrire la section du lot N+1 oblige à dater celle du lot N* — la
+> règle a mordu son auteur dès son deuxième usage, et c'est exactement ce pour quoi elle existe.
+>
+> **② Le vert local était un COUP DE CACHE.** `sections-datees.spec.ts` lit
+> `context/YAMBA-DOC-TECHNIQUE.md`, qui n'était **pas** déclaré dans les entrées du projet : modifier le
+> document n'invalidait rien, et Nx servait le résultat d'avant.
+>
+> *Une fiche qui lit un fichier hors des entrées de son projet est servie périmée* — et le pire est
+> qu'elle est servie **verte**. **Mesuré dans les deux sens** : avec la déclaration, une modification du
+> document donne `Cache: 0/1 hit` ; sans elle, `1/1` et le vert d'hier.
+>
+> Le dépôt avait **déjà** le bon outil : `nx.json` porte un `namedInputs` nommé
+> **`fichiersLusParLesFiches`**, qui déclare justement ce que les fiches lisent (`scripts/**`,
+> `context/YAMBA-REGISTRE-*.md`, `.env.example`…). **Mes trois nouvelles fiches n'y avaient pas été
+> ajoutées.** *Une source de vérité qu'on n'alimente pas est un commentaire* — variante de D110, côté
+> outillage.
+>
+> **Deux lignes ajoutées** : `context/YAMBA-DOC-TECHNIQUE.md` dans la liste, et `react-day-picker` dans
+> les `externalDependencies` du target `test` (la fiche de R50.2 lit la **source installée** : une montée
+> de version doit invalider le cache).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | **10** (`ebauches-de-page.spec.ts`) · user-ui **1 711 → 1 721 / 106** | ✅ `/share` **redirigée et VUE à l'écran** · ⛔ **`/help` attend un arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant |
+
+> **✅ VU À L'ÉCRAN** : `/fr/share` et `/en/share` **redirigent vers l'assistant réel** (« Créer un
+> trajet · Tes kilos libres rapportent »). ⛔ **`/fr/help` affiche toujours son bouchon** — et c'est la
+> question posée, pas un oubli.
+>
+> ⚠️ **Un recensement préexistant a rougi, et il avait raison** : `largeur-de-page.spec.ts` (D110)
+> comptait la colonne `max-w-6xl` de l'ébauche. La ligne a été **retirée avec sa raison**, pas effacée —
+> *un recensement protège dans les DEUX sens : une colonne de plus ne passe pas en silence, une de moins
+> non plus.*
+
 ## R50 — Onze noms accessibles ne sont dans la langue de personne (15/12/2026, dette promue de R48.2)
 
 - **R50.1** ⬜ **LE SITE A RETAPÉ EN ANGLAIS DES MOTS QU'IL AVAIT DÉJÀ TRADUITS.**
@@ -5567,6 +5646,27 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
 
+> ### ✅ HUIT DES ONZE SONT VUS À L'ÉCRAN (15/12/2026, Chrome, les deux langues)
+>
+> Vérifiés en pilotant un vrai navigateur, **après** la fusion — et c'est ce qui a fait trouver R50.2
+> puis R51.1, deux défauts qu'aucun balayage ne pouvait atteindre.
+>
+> | surface | fr | en |
+> |---|---|---|
+> | `SmartDatePicker` ① ② | « Mois précédent » · « Mois suivant » | « Previous month » · « Next month » |
+> | `MobileSmartDatePicker` ③ ④ (390 px) | idem | idem |
+> | `CommandPalette` ⑥ (⌘K) | « Fermer » | « Close » |
+> | `MobileFieldFullScreen` ⑦ (390 px) | « Retour » | « Back » |
+> | `TripFormUi` ⑩ (`/trips/create`) | « Intervertir départ et destination » | « Swap origin and destination » |
+> | `CreateSavedRouteModal` ⑪ | « Intervertir départ et destination » | *(non rejoué)* |
+> | `HeaderLogo` (exception) | « Yamba » | « Yamba » |
+>
+> **Zéro mot de l'autre langue** sur les pages inspectées, dans les deux sens.
+>
+> ⚠️ **TROIS restent à voir** : ⑤ le « Fermer » d'un **toast** (il faut en déclencher un), et ⑧ ⑨ les
+> deux « Retirer » du **dépôt d'un billet** (il faut avoir téléversé un document). ⚠️ *Et les clés
+> ImageKit sont absentes, donc tout téléversement échoue* — ces deux-là demandent d'abord une clé.
+>
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : ⚠️ **nulle part — c'est le point du backlog qui demande le plus un
 > lecteur d'écran**, avec R31. Avec **VoiceOver (ou TalkBack) activé**, sur le **site** : ① le
 > **calendrier** d'une recherche → « **Mois précédent** » / « **Mois suivant** » · ② un **message de
