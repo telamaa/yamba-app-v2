@@ -5140,7 +5140,7 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ⬜ | ➖ **déjà servi** | — | — | **a** et **b** sont faisables tout de suite · **le RIB éditable dans Yamba est un ARBITRAGE** (Express → Custom), renvoyé à R41.12 |
 
-- **R43.2** ⬜ **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
+- **R43.2** 🟡 **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
 
 > **Demande, capture `06.52.16`** : *« les filtres ne sont pas bien faits. Le but c'est qu'un user
 > puisse voir les gains pour une période donnée ; s'il faut, ajouter un filtre comme sur la page
@@ -5173,9 +5173,25 @@ signaler · **migrations additives et réversibles uniquement**.
 > change le contrat (`period` est aujourd'hui un préfixe ISO, D328 1C) : *un préfixe ne sait pas dire
 > « du 3 au 17 ».*
 
+> ### ✅ ③ TRANCHÉ PAR L'UTILISATEUR, PUIS ② DÉCIDÉ (D332)
+>
+> *« Mois / année, mais redessiné proprement. »* Donc **le contrat ne bouge pas** : `period` reste un
+> préfixe ISO (D328 1C), et *un préfixe ne sait pas dire « du 3 au 17 »* — le calendrier natif de la
+> recherche reste à la recherche.
+>
+> **La cause des trois défauts est unique** : une liste **hiérarchique** a été couchée à
+> l'**horizontale**, où rien ne peut exprimer l'emboîtement. La donnée était déjà juste
+> (`periodesAProposer` rend une année suivie de ses mois) — *quand la donnée est juste et le rendu
+> faux, on ne touche pas à la donnée* : le module pur ne change pas d'une ligne.
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **① corriger le `?? 0`** (défaut livré, visible à l'écran) · ② redessiner le sélecteur · ③ **arbitrage** : plage libre (change le contrat) ou mois/année ? |
+| 🔵 ① + ② | 🔵 ① + ② | 🔵 ① + ② | ➖ **rien au contrat** | ① **#716** · ② *(PR à venir)* | ① 33 (`bilan.spec.ts`) · ② voir la PR | ➖ **rien** · dettes héritées de D328 : le **récapitulatif annuel** et l'**export CSV** de la période, nommés et non décidés |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : Bilan (téléphone) ou Tableau de bord → Finances (site), avec des
+> versements sur **deux mois différents**. Le rôle garde le contrôle segmenté ; la période est
+> maintenant **un seul bouton de menu** (« sept. 2026 ⌄ ») qui ouvre la liste du système — plus de
+> rangée de pastilles, et **un seul langage de sélection** sur l'écran.
 
 - **R43.3** 🔵 **« ÉCRIRE À X » EST TROP BAS — un bouton flottant, visible partout.**
 
