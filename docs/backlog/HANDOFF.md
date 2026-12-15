@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (71)** — **tout est fusionné jusqu'à #733** (`1262d11e`,
+**Dernière mise à jour : 15/12/2026 (72)** — **tout est fusionné jusqu'à #734** (`4fa06509`,
 D248 → **D337**). **Le dépôt n'a de nouveau que `dev` et `main`** : la branche du lot est supprimée,
 distant et local, après croisement des quatre signaux — et `git branch -d` l'a **refusée**, parce
 qu'*une branche squashée n'est jamais ancêtre de `dev`*. Les branches précédentes sont supprimées,
@@ -28,6 +28,24 @@ ancêtre de `dev`*).
 > à **deux sites d'appel liés**, `_libTuileDePhoto.COTE_DE_LA_TUILE` lié. *On grepe le PRÉFIXE de la
 > référence liée, pas le nom seul* — donc **aucun `--clear` nécessaire**.
 >
+> ### ▶︎ R49.1 — TRENTE ET UN EN-TÊTES DE LA DOC TECHNIQUE DISAIENT « PR À VENIR » (#734)
+>
+> **Trouvé en RANGEANT, pas en cherchant** : en datant l'en-tête de R48.2, `grep -c "PR à venir"`
+> rendait **37** dans `YAMBA-DOC-TECHNIQUE.md`, dont **31 en-têtes de lots fusionnés** — jusqu'à
+> `R41.13`, du 13/12. **C'est le défaut des marqueurs du 14/12, déplacé d'un fichier**, et il coûte la
+> même chose : on lit la description d'un lot et *on ne peut pas retrouver son code*.
+>
+> **21 sur 31 sont datés**, chacun **prouvé** par un commit unique de `dev` citant son identifiant.
+> **Les 15 autres ne le sont pas, délibérément** : les en-têtes se distinguent par ①②③ que les messages
+> de commit ne portent pas — `R41.13` est cité par **4** PR, `R41.8` et `R41.12` par **3** chacune.
+> *Un numéro faux est pire qu'un numéro absent : il a l'air d'une preuve.*
+>
+> ⚠️ **Et le fond n'est PAS corrigé** : dater 31 en-têtes à la main ne protège pas du 32ᵉ. Le défaut
+> est qu'une section s'écrit **avant que son numéro existe** et que rien ne revient le poser. Deux
+> remèdes **nommés, à arbitrer** : une fiche qui rougit sur tout « PR à venir » plus vieux que la
+> dernière PR fusionnée, **ou** un geste de clôture qui date la section au moment de la fusion, là où
+> les quatre signaux sont déjà croisés.
+
 > ### ▶︎ R48.2 — LA DETTE QUE R48.1 AVAIT LAISSÉE ÉCRITE EST PAYÉE
 >
 > Sa colonne Web disait ⬜ *« le site a-t-il lui aussi deux formes d'ajout ? »*. **Mesuré : non —

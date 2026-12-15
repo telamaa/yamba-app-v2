@@ -5526,7 +5526,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | ➖ *(documentaire)* | **15 en-têtes** à rattacher PR par PR (famille R41, plus `A229`, `R41.2` et « le colis devient UN objet ») · **le remède de fond** : fiche de garde **ou** geste de clôture — arbitrage |
+| ➖ | ➖ | ➖ | ➖ | **#734 FUSIONNÉE** (`4fa06509`) | ➖ *(documentaire)* | **15 en-têtes** à rattacher PR par PR (famille R41, plus `A229`, `R41.2` et « le colis devient UN objet ») · **le remède de fond** : fiche de garde **ou** geste de clôture — arbitrage |
 
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 
