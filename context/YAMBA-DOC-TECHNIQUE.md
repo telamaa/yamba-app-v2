@@ -54430,3 +54430,75 @@ vide dirait seulement que le calendrier ne s'est pas rendu.
 `etiquettes-du-calendrier.spec.ts` (**18**, nouveau) · `etiquettes-du-calendrier.ts` (pur, un seul
 import : `date-fns`) · user-ui **1 693 → 1 711 / 105 suites** · tous les autres projets **intouchés** ·
 typecheck OK · i18n miroir parfait.
+
+# R51.1 — Deux pages du site étaient des ébauches en anglais (PR à venir)
+
+## Trouvé en REGARDANT, pour la troisième fois d'affilée
+
+En vérifiant R50.2 dans Chrome, l'inventaire d'une page a laissé voir `« Share your trip (UI only) »`.
+C'est la **troisième** trouvaille consécutive que la recette fait et qu'aucun balayage n'avait faite —
+après le `Today,` du calendrier et les onze noms accessibles.
+
+## La mesure, dans un vrai navigateur
+
+| URL | HTTP | ce qui s'affiche | atteignable depuis l'interface ? |
+|---|---|---|---|
+| `/fr/help` | **200** | « **Help (UI only)** », en anglais, entouré de l'en-tête et du pied **français** | **oui — DEUX liens depuis l'accueil** |
+| `/en/help` | 200 | idem | oui |
+| `/fr/share` | 200 | « **Share your trip (UI only)** » | **non** — orpheline |
+
+## C'est la maladie d'ANO-WEB-11, qui avait laissé deux jumelles
+
+`become/carrier/page.tsx` porte encore le récit de sa propre correction : le même bouchon de migration
+(« Become a carrier (UI only) »), le même remède (**une redirection vers l'écran réel du produit**).
+Il en restait **trois** ; ANO-WEB-11 en a corrigé **une**.
+
+> *« Grep ton jumeau » contient un singulier tacite : ne cherche pas LE jumeau, COMPTE les copies*
+> (A224 lot 4, mot pour mot).
+
+## Ce qui se décide par la mesure, et ce qui ne se décide pas
+
+| page | nature | qui tranche |
+|---|---|---|
+| **`/share`** | orpheline, et **sa destination est déjà choisie par le produit** : `useShareTrip` envoie le bouton « Partager un trajet » vers `/trips/create` | **la mesure** — aucune invention |
+| **`/help`** | **liée deux fois**, et **aucun contenu d'aide n'existe** | **le propriétaire** — « retirer les liens » ou « écrire la page » n'est pas un arbitrage technique |
+
+*Un lot de passage corrige ce que le produit a déjà décidé, et NOMME ce qu'il n'a pas décidé.*
+
+## La fiche lit la destination chez le produit, jamais de mémoire
+
+```ts
+const cibleDuBouton = /router\.push\("([^"]+)"\)/.exec(lire(HOOK));
+expect(lire(PAGE)).toContain(`href: "${cibleDuBouton?.[1]}"`);
+```
+
+Si le bouton de l'en-tête change de cible un jour, **la fiche rougit** et la porte cesse de diverger en
+silence. *Une destination recopiée de tête est une divergence différée.*
+
+## ✅ Un recensement préexistant a rougi, et il avait raison
+
+`largeur-de-page.spec.ts` (D110) recense les colonnes centrées plus étroites que le cadre. L'ébauche en
+portait une (`mx-auto max-w-6xl`) ; la redirection l'a fait disparaître, **et le recensement a rougi**.
+
+> C'est exactement sa raison d'être : *une trentième colonne ne doit pas passer en silence* — et une
+> vingt-neuvième ne doit pas disparaître en silence non plus. La ligne a été retirée **avec sa raison**,
+> pas « corrigée ».
+
+## ✅ VÉRIFIÉ À L'ÉCRAN
+
+`/fr/share` → **redirige vers `/fr/trips/create`**, et le vrai assistant s'affiche (« Créer un trajet ·
+Tes kilos libres rapportent »). `/fr/help` affiche toujours son bouchon, **et c'est l'arbitrage en
+attente**, nommé dans le backlog et dans la liste d'exceptions de la fiche.
+
+## Chiffres
+
+`ebauches-de-page.spec.ts` (**10**, nouveau) · `ebauches-de-page.ts` (pur, zéro import) ·
+`largeur-de-page.spec.ts` : une ligne de recensement retirée **avec sa raison** · user-ui
+**1 711 → 1 721 / 106 suites** · tous les autres projets **intouchés**.
+
+## Et huit des onze noms de R50.1 sont désormais VUS
+
+La même session de navigateur a vérifié, **dans les deux langues** : les quatre étiquettes de mois (les
+deux sélecteurs de date), le « Fermer » de la palette ⌘K, le « Retour » du champ plein écran, et le
+bouton d'inversion de la création d'un trajet. **Trois restent** : le « Fermer » d'un toast, et les deux
+« Retirer » du dépôt d'un billet — ⚠️ *ceux-là demandent d'abord une clé ImageKit, absente.*

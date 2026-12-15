@@ -52831,3 +52831,76 @@ dirait la même chose si le calendrier ne s'était pas rendu. D'où le contrôle
 · `apps/user-ui/src/lib/a11y/etiquettes-du-calendrier.ts` — la composition et la recopie nommée ;
 · `apps/user-ui/src/lib/a11y/etiquettes-du-calendrier.spec.ts` — 18 fiches, dont la confrontation à la
   source installée et la dispense auto-vérifiée.
+
+# Chapitre — Corriger ce que le produit a décidé, nommer le reste (R51.1)
+
+## 1. La trouvaille vient du navigateur, encore
+
+Troisième fois d'affilée. L'inventaire des étiquettes d'une page a laissé passer, dans son texte :
+
+```
+YambaBETA | FR | EN | Partager un trajet | Connexion | Share your trip (UI only)
+```
+
+> *Un balayage de code répond à « qu'est-ce qui est écrit ? ». Seule la page répond à « qu'est-ce qu'on
+> voit ? ».* Les trois défauts de la soirée — le `Today,` du calendrier, les onze noms accessibles, ces
+> deux ébauches — ont tous été trouvés en **regardant**, pas en cherchant.
+
+## 2. Le réflexe qui double la valeur : chercher le précédent
+
+```sh
+grep -rn "UI only" apps/user-ui/src/app
+# [locale]/(marketing)/help/page.tsx   ← un bouchon
+# [locale]/share/page.tsx              ← un bouchon
+# [locale]/become/carrier/page.tsx     ← un COMMENTAIRE qui raconte sa correction
+```
+
+Le troisième fichier **n'est pas un défaut** : c'est la correction d'ANO-WEB-11, avec son récit. Donc
+le dépôt avait **déjà** rencontré ce défaut, l'avait corrigé **une fois**, et avait laissé **deux**
+jumelles.
+
+> **À retenir.** Quand vous trouvez un défaut, cherchez d'abord s'il a déjà été corrigé ailleurs. Dans
+> ce dépôt, la réponse a été « oui » **quatre fois ce mois-ci** — et chaque fois le remède existait déjà,
+> écrit, à trois fichiers de distance.
+
+## 3. Séparer ce qui se mesure de ce qui s'arbitre
+
+| page | la question | qui répond |
+|---|---|---|
+| `/share` | « où doit-elle mener ? » | **le code** : `useShareTrip` envoie déjà le bouton de l'en-tête vers `/trips/create` |
+| `/help` | « que doit contenir l'aide ? » | **le propriétaire** : aucun contenu n'existe |
+
+*Un lot de passage corrige ce que le produit a déjà décidé, et nomme ce qu'il n'a pas décidé.* Corriger
+`/help` « pour faire propre » reviendrait à inventer une décision de produit dans un commit technique.
+
+## 4. Lire la destination plutôt que la recopier
+
+```ts
+const cibleDuBouton = /router\.push\("([^"]+)"\)/.exec(lire(HOOK));
+expect(lire(PAGE)).toContain(`href: "${cibleDuBouton?.[1]}"`);
+```
+
+La fiche ne vérifie pas que `/share` mène à `/trips/create` : elle vérifie que `/share` mène **là où le
+bouton mène**. Si le produit change d'avis, la fiche rougit au lieu de laisser les deux diverger.
+
+> *Une destination recopiée de tête est une divergence différée.* Même raisonnement que le rayon lu
+> dans la feuille native (R50.2) ou le format lu dans la bibliothèque : **on lit la vérité chez son
+> propriétaire.**
+
+## 5. Un recensement préexistant qui rougit est une bonne nouvelle
+
+Supprimer le `<div className="mx-auto max-w-6xl …">` de l'ébauche a fait rougir `largeur-de-page.spec.ts`
+(D110), qui recense les colonnes centrées plus étroites que le cadre.
+
+**Ce n'est pas un faux positif.** Ce recensement existe pour qu'une trentième colonne ne passe pas en
+silence — et il protège aussi dans l'autre sens : une vingt-neuvième ne disparaît pas en silence. La
+ligne a été **retirée avec sa raison**, en commentaire, pas effacée.
+
+> **À retenir.** Quand votre changement fait rougir une fiche que vous n'avez pas écrite, lisez-la avant
+> de la corriger : elle vous dit ce que quelqu'un a jugé digne d'être tenu.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/app/[locale]/share/page.tsx` — la redirection et sa justification ;
+· `apps/user-ui/src/lib/gouvernance/ebauches-de-page.ts` — la marque, et l'ébauche qui subsiste ;
+· `apps/user-ui/src/app/[locale]/become/carrier/page.tsx` — le précédent, ANO-WEB-11.

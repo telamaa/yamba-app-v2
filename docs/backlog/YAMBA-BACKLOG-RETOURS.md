@@ -5529,7 +5529,16 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | *(à venir)* | ✅ `/share` redirigée comme ANO-WEB-11 · ⛔ **`/help` attend un arbitrage** : retirer les deux liens, ou écrire la page · une **fiche** interdit toute nouvelle ébauche « UI only » |
+| ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | **10** (`ebauches-de-page.spec.ts`) · user-ui **1 711 → 1 721 / 106** | ✅ `/share` **redirigée et VUE à l'écran** · ⛔ **`/help` attend un arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant |
+
+> **✅ VU À L'ÉCRAN** : `/fr/share` et `/en/share` **redirigent vers l'assistant réel** (« Créer un
+> trajet · Tes kilos libres rapportent »). ⛔ **`/fr/help` affiche toujours son bouchon** — et c'est la
+> question posée, pas un oubli.
+>
+> ⚠️ **Un recensement préexistant a rougi, et il avait raison** : `largeur-de-page.spec.ts` (D110)
+> comptait la colonne `max-w-6xl` de l'ébauche. La ligne a été **retirée avec sa raison**, pas effacée —
+> *un recensement protège dans les DEUX sens : une colonne de plus ne passe pas en silence, une de moins
+> non plus.*
 
 ## R50 — Onze noms accessibles ne sont dans la langue de personne (15/12/2026, dette promue de R48.2)
 
@@ -5610,6 +5619,27 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
 
+> ### ✅ HUIT DES ONZE SONT VUS À L'ÉCRAN (15/12/2026, Chrome, les deux langues)
+>
+> Vérifiés en pilotant un vrai navigateur, **après** la fusion — et c'est ce qui a fait trouver R50.2
+> puis R51.1, deux défauts qu'aucun balayage ne pouvait atteindre.
+>
+> | surface | fr | en |
+> |---|---|---|
+> | `SmartDatePicker` ① ② | « Mois précédent » · « Mois suivant » | « Previous month » · « Next month » |
+> | `MobileSmartDatePicker` ③ ④ (390 px) | idem | idem |
+> | `CommandPalette` ⑥ (⌘K) | « Fermer » | « Close » |
+> | `MobileFieldFullScreen` ⑦ (390 px) | « Retour » | « Back » |
+> | `TripFormUi` ⑩ (`/trips/create`) | « Intervertir départ et destination » | « Swap origin and destination » |
+> | `CreateSavedRouteModal` ⑪ | « Intervertir départ et destination » | *(non rejoué)* |
+> | `HeaderLogo` (exception) | « Yamba » | « Yamba » |
+>
+> **Zéro mot de l'autre langue** sur les pages inspectées, dans les deux sens.
+>
+> ⚠️ **TROIS restent à voir** : ⑤ le « Fermer » d'un **toast** (il faut en déclencher un), et ⑧ ⑨ les
+> deux « Retirer » du **dépôt d'un billet** (il faut avoir téléversé un document). ⚠️ *Et les clés
+> ImageKit sont absentes, donc tout téléversement échoue* — ces deux-là demandent d'abord une clé.
+>
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : ⚠️ **nulle part — c'est le point du backlog qui demande le plus un
 > lecteur d'écran**, avec R31. Avec **VoiceOver (ou TalkBack) activé**, sur le **site** : ① le
 > **calendrier** d'une recherche → « **Mois précédent** » / « **Mois suivant** » · ② un **message de

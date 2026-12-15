@@ -22162,3 +22162,41 @@ créerait une seconde vérité. Seuls les trois mots ajoutés changent.
 
 **✅ Les essais 1, 2 et 4 ont été joués dans un vrai navigateur, dans les deux langues.** L'essai 3
 reste à jouer : la sélection ne s'est pas produite pendant la mesure.
+
+# R51.1 — Une porte du site ne mène nulle part
+
+## Le besoin
+
+Un visiteur français qui clique « Aide » dans le pied de page arrive sur **« Help (UI only) »** — un mot
+de développeur, en anglais. Une autre adresse du site affichait « Share your trip (UI only) ».
+
+*Une porte qui porte un nom doit mener quelque part ; sinon, elle apprend au visiteur à ne plus faire
+confiance aux noms.*
+
+## Les règles
+
+**RG-R51-1 — Aucune page du site ne reste un brouillon de migration.** Si elle n'a pas de contenu, elle
+mène à l'écran qui en a.
+
+**RG-R51-2 — La destination d'une porte est celle que le produit a déjà choisie.** « Partager un
+trajet » mène à la création d'un trajet : l'adresse `/share` fait désormais la même chose, elle ne choisit
+pas une autre route.
+
+**RG-R51-3 — Un brouillon qui subsiste est nommé, avec la question qu'il pose.** Pas « on verra » : « il
+n'existe aucun contenu d'aide, et choisir entre retirer les liens et écrire la page revient au
+propriétaire ».
+
+## Essais d'acceptation
+
+| # | geste | ce qui doit se produire |
+|---|---|---|
+| 1 | aller sur `/fr/share` | **on arrive sur « Créer un trajet »**, l'assistant réel |
+| 2 | même geste en anglais | idem, en anglais |
+| 3 | cliquer « Aide » dans le pied de page | ⛔ **encore le brouillon** — c'est la question posée au propriétaire |
+
+**✅ Les essais 1 et 2 ont été joués dans un vrai navigateur.**
+
+## La question posée au propriétaire
+
+**Que doit faire « Aide » ?** Trois réponses possibles, et aucune n'est technique : écrire une page
+d'aide · retirer les deux liens jusqu'à ce qu'elle existe · les pointer vers un contact déjà en place.
