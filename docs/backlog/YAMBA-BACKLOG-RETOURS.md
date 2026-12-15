@@ -5488,6 +5488,49 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R47 — Le suivi sort de la page de remise, pour de bon
+
+- **R47.1** ⬜ **DEUX OBJETS DANS LE CODE, UN SEUL À L'ŒIL — ET C'EST MOI QUI AI FAIT LA DIFFÉRENCE.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« La page Remise du colis affiche toujours le suivi
+> horizontal, alors qu'on a validé de sortir le suivi de cette page, de mettre le suivi du voyage
+> dans une autre page dédiée et verticalement. »*
+>
+> ### IL A RAISON, ET VOICI POURQUOI JE NE L'AVAIS PAS FAIT
+>
+> J'ai traité **deux objets distincts** là où l'utilisateur en voit **un seul** :
+>
+> | objet | d'où il vient | ce que R43.4 en a fait |
+> |---|---|---|
+> | la **frise à cinq étapes** | la demande de R43.4 | **partie** sur sa propre page, verticale — `deal/[id]/suivi.tsx` |
+> | le **ruban du parcours** (3 crans, horizontal) | **D258**, à la demande de l'utilisateur : *« il doit toujours apparaître mais en lecture seule »* | **laissé en place** |
+>
+> *Deux objets dans le code ne font qu'une seule chose à l'œil.* Le lot R43.4 ② a donc tenu sa lettre
+> et manqué son intention : l'écran montre toujours « le suivi », horizontalement.
+>
+> ### ⚠️ ET CELA RENVERSE UNE DEMANDE PRÉCÉDENTE DU MÊME UTILISATEUR
+>
+> **D258 existe parce qu'il l'a demandé** (*« il doit toujours apparaître mais en lecture seule »*),
+> et D242 avant lui avait retiré le résumé du voyage pour gagner 72 pt. Le ruban était le compromis :
+> 44 pt, sans titre de section, sans geste. **Aujourd'hui il demande l'inverse.**
+>
+> C'est **son droit**, et c'est la leçon de D98 : *un effet d'interface ne se raisonne pas, il se
+> regarde* — le compromis tenait sur le papier et ne tient pas à l'écran. Mais le renversement est
+> **écrit ici** plutôt que silencieux : si l'absence de tout repère sur cet écran venait à manquer,
+> c'est D258 qu'il faudra relire.
+>
+> ### CE QUE ÇA LIBÈRE, ET CE QUE ÇA POSE
+>
+> · **+52 pt** rendus à la page (44 du ruban, plus sa gouttière) — l'état le plus chargé passe de
+> **596 à 544** pour un plafond de 627, et la respiration en profite ;
+> · **la porte reste sur la page du deal**, et nulle part ailleurs : une contre-fiche de D258
+> l'interdit depuis l'écran de remise (*on ne met pas une porte dans un couloir qu'on demande de
+> terminer*), et cette règle-là n'est **pas** renversée.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ | ➖ | — | — | retirer le ruban de l'écran de remise · remesurer les quatre états · **retourner la contre-fiche de D258**, qui exige aujourd'hui sa présence |
+
 ## R46 — La respiration de la page de remise ne se voyait pas
 
 - **R46.1** 🔵 **DEUX GOUTTIÈRES SUR LE MÊME CONTENEUR, ET RIEN NE DIT LAQUELLE GAGNE.**
