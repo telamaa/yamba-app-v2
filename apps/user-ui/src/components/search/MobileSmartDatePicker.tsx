@@ -123,7 +123,8 @@ export default function MobileSmartDatePicker({
     {
       aujourdhui: t("datePicker.today"),
       selectionne: t("datePicker.selected"),
-      semaine: t("datePicker.week"),
+      // R54.1 — le nombre est passé À L'APPEL : `next-intl` formate là, pas après.
+      semaine: (n: number) => t("datePicker.week", { n }),
     },
     dfnsLocale,
   );

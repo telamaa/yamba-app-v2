@@ -5546,6 +5546,62 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **numéro seul sur sa ligne**, la date et le CVC en dessous. ⚠️ **Et en thème SOMBRE** : le texte saisi
 > doit rester lisible.
 
+## R54 — `FORMATTING_ERROR` sur la page de recherche : une régression de R50.2 (15/12/2026, recette)
+
+- **R54.1** ⬜ **J'AI LIVRÉ CE DÉFAUT DEUX PR PLUS TÔT, ET IL CASSE LA PAGE DE RECHERCHE.**
+
+> **Retour de l'utilisateur, 15/12/2026** :
+>
+> ```
+> FORMATTING_ERROR: The intl string context variable "n" was not provided
+> to the string "Semaine {n}"
+>   at SmartDatePicker (src/components/ui/SmartDatePicker.tsx:164:16)
+>   at TripSearchBar → SearchResultsView → SearchPage
+> ```
+>
+> ### LA CAUSE EST UNE ERREUR DE CONCEPTION DE MA PART
+>
+> R50.2 (#739) faisait passer au module le **gabarit brut** `"Semaine {n}"`, à charge pour lui de faire
+> le `.replace("{n}", …)`. **Impossible** : `next-intl` **valide et formate à l'APPEL**, donc
+> `t("datePicker.week")` sans son paramètre jette avant même que le module existe.
+>
+> *L'interpolation appartient à celui qui traduit, pas à celui qui compose.* Le type devient
+> `semaine: (numero: number) => string`, et l'appelant passe `(n) => t("datePicker.week", { n })` —
+> l'ICU reste du côté d'ICU.
+>
+> ### POURQUOI AUCUN CONTRÔLE NE L'A DIT, ET C'EST LE PLUS INSTRUCTIF
+>
+> | contrôle | pourquoi il est aveugle |
+> |---|---|
+> | `TypeScript (user-ui)` | le second argument de `t()` est **facultatif** |
+> | `i18n messages (miroir FR/EN)` | il compare les deux dictionnaires **entre eux** — le message est présent des deux côtés, et correct |
+> | **ma propre fiche de R50.2** | elle éprouvait la **composition** avec un objet de test : **elle n'a jamais appelé `t`** |
+>
+> **C'est la frontière A223 qui a coûté** : la fiche ne peut pas charger le composant (il tire React),
+> donc le SITE D'APPEL n'était éprouvé par rien. *Quand une frontière empêche d'éprouver un appel, on
+> éprouve le TEXTE de l'appel* — d'où `parametres-fournis.spec.ts`.
+>
+> ### LE BALAYAGE, ET SON PREMIER JET QUI RENDAIT 3 371 FAUX POSITIFS
+>
+> Le détecteur résout le **namespace réel** (`useTranslations("x")` → la variable qui le porte) avant
+> d'apparier. **Sans cette résolution, il rendait 3 371 « suspects »** : il appariait toute clé
+> *finissant* par `.title`, donc `t("title")` touchait cinquante messages.
+>
+> *Un détecteur à faux positifs coûte autant qu'un trou, parce qu'on finit par le désactiver.* Avec la
+> résolution exacte : **zéro** sur tout le site, et **un contre-essai qui reproduit le code livré par
+> R50.2** prouve qu'il l'aurait vu.
+>
+> ⚠️ **Et mon propre jeu d'essai mentait aussi** : il plaçait « Fermer » (sans paramètre) dans la carte
+> des messages **à** paramètre, et le contre-essai rougissait sur son cas licite. *Un jeu d'essai qui
+> ment fait douter du détecteur innocent.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone a son propre calendrier)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **7** (`parametres-fournis.spec.ts`) · user-ui **1 721 → 1 728 / 107** | ➖ **rien** |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN** : `/fr/search` et `/en/search` se rendent, **zéro erreur de formatage** dans la
+> console des deux langues. Les trois erreurs restantes sont des `401` sur `/me`, normales pour un
+> visiteur anonyme.
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 
 - **R52.1** ⬜ **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.**
@@ -5617,6 +5673,122 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > L'étape **« Ton colis »** doit s'afficher. ⚠️ **Le React Compiler réécrit la plupart des hooks en cases
 > de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
 > parce que `useRef` a survécu tel quel.
+
+## R59 — Sortir du tunnel de réservation sans le rejouer à l'envers (15/12/2026, recette)
+
+- **R59.1** ⬜ **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« prévoir un bouton quitter ou abandonner dans le
+> processus de booking, car actuellement le retour refait tout le parcours pour sortir. »*
+>
+> ### LE CONSTAT
+>
+> `BookingStepFrame` — le cadre partagé des étapes — ne porte **qu'un `BackButton`**. Le tunnel compte
+> **sept écrans** (`parcel`, `places`, `content`, `recipient`, `protection`, `charter`, `payment/*`) :
+> pour abandonner, il faut les remonter un par un. *Une sortie qui coûte sept gestes n'est pas une
+> sortie, c'est un labyrinthe poli.*
+>
+> ### ET LE PRÉCÉDENT EXISTE, ENTIER — R25.4 L'A DÉJÀ RÉSOLU POUR LA PUBLICATION
+>
+> `publish-step-frame.tsx` porte **une croix**, avec ses trois décisions écrites et **un piège de
+> navigation payé en recette**. Ce lot ne réinvente rien : il **applique** la même forme au tunnel de
+> réservation.
+>
+> | décision du précédent | pourquoi elle vaut ici aussi |
+> |---|---|
+> | **elle CONFIRME** | on peut avoir tapé sept écrans ; *une croix qui ferme sans demander se touche par accident au bord de l'écran* |
+> | **elle ne DÉTRUIT rien** | le brouillon survit — *une sortie qui détruit se paie une fois, en silence, et sans deuxième chance* |
+> | **elle dit ce qui se passe** | « ta réservation ne sera pas créée », et l'empreinte de paiement n'est pas posée |
+> | **la sortie est DANS LE CADRE** | *une sortie ajoutée écran par écran en oublie un* — sept écrans partagent ce cadre |
+>
+> ### LE PIÈGE DE NAVIGATION, REPRIS DU PRÉCÉDENT PLUTÔT QUE REDÉCOUVERT
+>
+> R25.4 a mesuré, **sur l'appareil, dans les logs de Metro** : enchaîner `router.dismissAll()` puis un
+> retour donne `The action 'GO_BACK' was not handled by any navigator` — *deux gestes de navigation dans
+> la même frappe ne se lisent pas l'un l'autre*. Et `dismissAll()` seule ramène à la **première étape**
+> du tunnel, pas dehors.
+>
+> **Une seule navigation, vers une destination connue** : la **fiche du trajet**, celle d'où la
+> réservation est partie. Le brouillon porte déjà `tripId`, donc *la destination se déduit de ce qu'on a
+> déjà* plutôt que de se faire passer par sept écrans. `replace` et non `push` — *un repli ne laisse pas
+> d'entrée fantôme derrière lui* (D193).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ouvrir une réservation, avancer de **deux ou trois étapes**, puis
+> toucher la **croix en haut à droite**. Elle doit **demander confirmation** (« Ta réservation ne sera
+> pas créée et **aucun montant ne sera bloqué** »), puis ramener **directement sur la fiche du trajet**
+> — sans rejouer les étapes. Et en rouvrant la réservation du même trajet, **ce qui avait été saisi est
+> toujours là**.
+## R58 — Le RIB ne s'affiche nulle part, et R43.1 était marqué « livré » (15/12/2026, recette)
+
+- **R58.1** ⬜ **UN CHAMP DÉCLARÉ, LU TROIS FOIS, SERVI À DEUX ÉCRANS — ET ÉCRIT NULLE PART.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« je ne peux toujours pas visualiser mon RIB dans
+> l'application, ni le modifier »*, sur l'écran **Compte de versement**.
+>
+> ### LA MESURE, CHAMP PAR CHAMP
+>
+> | champ de l'axe bancaire | **qui l'écrit** | qui le lit |
+> |---|---|---|
+> | `payoutsBlockedReason` · `lastBankPayoutStatus` · `lastBankPayoutAt` | le **webhook Stripe**, et lui seul | l'écran + le Bilan |
+> | `bankAccountChangedAt` | **personne** | idem |
+> | **`bankAccountLast4`** — *le RIB* | **PERSONNE, nulle part dans le dépôt** | idem |
+>
+> `grep -rn bankAccountLast4` hors `dist/` rend **cinq** occurrences : la déclaration du schéma, deux
+> lectures (`wallet.controller`, `wallet.service`), et deux dans la règle partagée. **Aucune écriture.**
+> *Le RIB ne peut pas s'afficher : il n'existe pas en base.*
+>
+> ⚠️ **Et les trois autres ne valent pas mieux en local** : leur seul écrivain est le webhook Stripe, et
+> **aucun `STRIPE_WEBHOOK_SECRET` n'est posé** (noté au handoff). Ils restent vides eux aussi.
+>
+> ### ⛔️ R43.1 PORTAIT 🔵 « LIVRÉ », ET C'ÉTAIT FAUX
+>
+> Son entrée dit : *« la route sert une `banque` projetée depuis la page que le contrôleur lisait déjà
+> — zéro requête, zéro appel Stripe de plus »*. **C'est vrai, et c'est le défaut** : le lot a ajouté un
+> **lecteur** pour une donnée que **personne n'écrit**. *Projeter depuis une page qu'on lit déjà ne sert
+> à rien si la page ne porte pas la donnée.*
+>
+> C'est la quatrième fois que ce dépôt rencontre cette classe, et la première dans ce sens : *le serveur
+> sert, le front jette* (D241, D327, `mes-demandes.ts`) devient ici **Stripe sert, notre serveur jette.**
+>
+> ### LA DONNÉE EST DÉJÀ DANS LA RÉPONSE EN MAIN
+>
+> `carrier.controller.ts:403` appelle **déjà** `stripe.accounts.retrieve(...)` et n'en lit que **trois
+> booléens** (`charges_enabled`, `payouts_enabled`, `details_submitted`). L'objet Stripe porte
+> `external_accounts`, **où vivent les quatre derniers chiffres du RIB**.
+>
+> **C'est D326 mot pour mot** — *« la donnée était à un champ, et le code la jetait »* — et le remède
+> est le même : une règle **pure**, en types larges, éprouvable avec des objets nus, et **zéro appel
+> Stripe de plus**.
+>
+> ### ET `bankAccountChangedAt` SE DÉRIVE, IL NE SE DEVINE PAS
+>
+> Stripe ne dit pas « quand le RIB a changé ». Mais **un last4 observé différent du last4 enregistré
+> EST un changement de RIB** — c'est le sens littéral du champ (« Stripe suspend les virements le temps
+> de vérifier »). La dérivation est donc exacte, et elle n'invente rien.
+>
+> ### ⛔️ LE MODIFIER RESTE UN ARBITRAGE, ET IL N'EST PAS TECHNIQUE
+>
+> Avec Stripe **Express**, le RIB se change **dans le tableau de bord Stripe** — c'est le contrat du
+> produit Express. Le rendre modifiable dans Yamba impose de passer en comptes **Custom**, ce qui
+> **déplace la charge réglementaire (KYC, conformité) sur Yamba**. *Un développeur ne décide pas de qui
+> porte une obligation légale.* Renvoyé à R41.12, nommé, non fait.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🟡 | 🟡 | 🟡 | ✅ | *(PR à venir)* | **26** (`rib-de-stripe.spec.ts`) · auth **976 → 1 002 / 89** | ✅ `last4` projeté depuis la réponse déjà en main · ✅ `bankAccountChangedAt` dérivé · ⛔ **le RIB MODIFIABLE** = Express → Custom, charge réglementaire, **arbitrage du propriétaire** · ⚠️ les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET` |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Réglages → Compte de versement**, avec un compte Stripe **actif
+> portant un RIB**. Le bloc « Ton compte bancaire » doit nommer les **quatre derniers chiffres**. Même
+> bloc sur **Bilan**. ⚠️ **Sans compte Stripe actif, il n'y a toujours rien ici — et c'est voulu** : la
+> carte d'état en haut de l'écran dit déjà pourquoi, *une absence expliquée deux fois n'est pas mieux
+> expliquée*.
+>
+> ⚠️ **Décision prise et écrite** : aucun message n'a été ajouté sous le bloc vide. La carte d'état
+> explique déjà le cas, mesuré dans le code (`etats.${cle}.titre` + texte).
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
