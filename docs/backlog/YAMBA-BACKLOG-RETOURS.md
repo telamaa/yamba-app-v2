@@ -5090,6 +5090,183 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | 🔵 rangée qui défile | 🔵 idem | 🔵 rangée de chips | ✅ `period` au contrat, filtre sur la PROJECTION, refus d'une période illisible | **#710 FUSIONNÉE** le 14/12 (`c63a6ae8`, vérifiée par le CONTENU sur `dev`) | ✅ `periode-de-portefeuille.spec.ts` (**30**) · `finances/periodes.spec.ts` (**29**) · `periodes-des-deux-fronts.spec.ts` (**19**, contre-essai) · `wallet.service.spec.ts` 10 → **18** · deal **1 029 / 69** · user-ui **1 634 / 100** · mobile **4 487 / 192** mesurés | **la recette humaine** : deux mois de versements → la rangée propose « Tout · 2026 · juil. · mai », le total SUIT la période, « dont X ce mois-ci » disparaît, et un mois creux n'est pas proposé · **dettes nommées** : la pagination, l'export CSV de la période, le récapitulatif annuel, et la maquette `/finances/preview` |
 
+## R43 — Recette iPhone du 15/12/2026 (quatre retours, premier passage sur un appareil RÉEL)
+
+> **Première fois que l'app est regardée sur un iPhone physique.** Les lots D112 → D328 étaient tous
+> 🔵 — *du code qui marche en test n'est pas un écran qui marche*. Quatre retours en une demi-heure,
+> et **l'un d'eux est un défaut que j'ai livré la veille**.
+>
+> ⚠️ **La pastille bleue à engrenage** visible sur les quatre captures est le **menu de développement
+> d'Expo Go**, pas un élément de Yamba. Elle disparaîtra d'un build. *Un objet qui apparaît sur
+> toutes les captures au même endroit n'appartient pas à l'écran qu'on regarde.*
+
+- **R43.1** ⬜ **COMPTE DE VERSEMENT — « je devrais voir mon RIB », et la page ne montre rien.**
+
+> **Demande, capture `07.25.09`** : *« je devrais voir mon RIB, pouvoir modifier mes infos KYC de
+> Stripe… mes finances et modifier le RIB devraient être dans Yamba, pas dans Stripe, quitte à
+> utiliser l'API de Stripe pour mettre à jour. Le Voyageur ne va dans Stripe (incorporé dans Yamba)
+> que pour le KYC, mais tout le reste doit se faire dans Yamba. »*
+>
+> ### CE QUI EST MESURÉ, ET IL Y A DEUX DEMANDES DANS UNE
+>
+> **① LE PAS CHER, ET C'EST UN VRAI OUBLI.** `GET /me/wallet` sert **déjà** `bank.last4`,
+> `bank.state`, `lastPayoutAt` et `accountChangedAt` (R41.13 ③, `CarrierBankLegSchema`) — et l'écran
+> **Bilan** les affiche. L'écran **Compte de versement**, lui, n'en montre **aucun** : il dit « ton
+> compte est vérifié » sans jamais dire **de quel compte il parle**. *Un écran qui s'appelle « compte
+> de versement » et ne nomme pas le compte répond à côté de son propre titre.* Coût : le champ est
+> déjà dans la réponse que cette page appelle.
+>
+> **② LE CHER, ET C'EST R41.12 QUI REVIENT.** Saisir et **modifier le RIB dans Yamba** est la
+> question posée le 13/12 (*« une solution où l'utilisateur ajoute juste son RIB sur l'appli »*), et
+> la réponse mesurée alors n'a pas changé : avec **Stripe Connect Express**, le formulaire bancaire
+> appartient à Stripe. Pour le reprendre, il faut passer en **Connect Custom** — la plateforme
+> possède toute l'interface **et toute la responsabilité** (collecte du RIB, LCB-FT, vérification
+> d'identité) — ou migrer vers MangoPay / Lemonway. *Ce n'est pas un choix d'écran, c'est un choix de
+> régime.* **À arbitrer, pas à glisser dans un lot d'affichage.**
+>
+> **③ ET LE KYC, LUI, RESTE CHEZ STRIPE — c'est même ce que la demande dit.** « Le Voyageur ne va
+> dans Stripe que pour le KYC » est **exactement** l'architecture actuelle (R41.12 ③ : le formulaire
+> s'ouvre dans l'app, la page reste celle de Stripe, donc Stripe garde la charge du KYC).
+>
+> ### CE QUI EST PROPOSÉ, DANS CET ORDRE
+>
+> **a.** afficher le compte bancaire **déjà servi** sur cette page : les quatre derniers chiffres,
+> l'état (arrivé / en vérification / refusé / aucun), la date du dernier virement ;
+> **b.** y ajouter le geste **« changer mon compte bancaire »** qui ouvre le tableau de bord Express
+> *à la bonne page* — c'est le maximum que l'Express autorise sans changer de régime ;
+> **c.** et **nommer la décision** (b → Custom) dans R41.12, avec son coût.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ➖ **déjà servi** | — | — | **a** et **b** sont faisables tout de suite · **le RIB éditable dans Yamba est un ARBITRAGE** (Express → Custom), renvoyé à R41.12 |
+
+- **R43.2** ⬜ **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
+
+> **Demande, capture `06.52.16`** : *« les filtres ne sont pas bien faits. Le but c'est qu'un user
+> puisse voir les gains pour une période donnée ; s'il faut, ajouter un filtre comme sur la page
+> search pour sélectionner la période. Mais c'est pas beau, le “tout, 2026, …” que tu as ajouté. »*
+>
+> ### ⚠️ D'ABORD LE DÉFAUT, PARCE QU'IL EST DE MOI ET QU'IL EST VISIBLE SUR LA CAPTURE
+>
+> **« Versé ce mois-ci — 0,00 € » s'affiche ALORS QUE « sept. 2026 » est sélectionné.** D328 (1D) dit
+> l'inverse : `sentThisMonthCents` devient `null` dans une période choisie, et la carte **disparaît**.
+> Le site le fait (`!== null && > 0`) ; le téléphone **non** — `bilan.tsx` écrit
+> `(roleCourant as Record<string, number>)[total.champ] ?? 0`, et **le `?? 0` transforme le « je ne
+> dis rien » du serveur en « zéro euro »**. *Un repli qui remplace une absence par une valeur est un
+> mensonge poli* — et c'est une parité que j'ai cassée en livrant, la veille, les deux fronts.
+>
+> ### ET LA FORME, MESURÉE SUR LA CAPTURE
+>
+> · **deux filtres empilés sans respiration** : la rangée de périodes colle au sélecteur de rôle ;
+> · **deux langages de sélection sur un même écran** — le rôle est en **mangue**, la période en
+> **pastille noire**. *Deux « c'est celui-ci » qui ne se ressemblent pas, à dix pixels l'un de
+> l'autre ;*
+> · **« Tout · 2026 · sept. 2026 » se lit comme des débris** : trois granularités alignées à plat,
+> sans dire qu'elles s'emboîtent.
+>
+> ### LA PISTE DE L'UTILISATEUR, ET CE QU'ELLE COÛTE
+>
+> *« Un filtre comme sur la page search »* : la recherche a un **calendrier natif**
+> (`search-calendar.tsx`, D103) qui choisit une **plage**. Le réutiliser donne au Bilan le même geste
+> qu'ailleurs — *la parité se mesure sur le GESTE, pas sur la forme* — mais il faudra décider si la
+> période devient une **plage libre** (deux dates) ou reste **mois / année**. ⚠️ Une plage libre
+> change le contrat (`period` est aujourd'hui un préfixe ISO, D328 1C) : *un préfixe ne sait pas dire
+> « du 3 au 17 ».*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **① corriger le `?? 0`** (défaut livré, visible à l'écran) · ② redessiner le sélecteur · ③ **arbitrage** : plage libre (change le contrat) ou mois/année ? |
+
+- **R43.3** ⬜ **« ÉCRIRE À X » EST TROP BAS — un bouton flottant, visible partout.**
+
+> **Demande, capture `06.53.15`** : *« Le bouton “Écrire à XXX” est trop bas et peu visible au premier
+> coup. Remplace-le par un bouton flottant en bas à droite de la page, icône chat, qui reste visible
+> peu importe où je suis dans la page. »*
+>
+> **Mesuré** : sur « La demande », le bouton est la **sixième** carte — il faut passer le colis,
+> l'Expéditeur, le trajet, la remise et le gain avant de le voir. *Une action qu'il faut mériter par
+> un défilement n'est pas offerte, elle est cachée.*
+>
+> ### CE QU'IL FAUDRA TENIR EN LE FAISANT
+>
+> · un flottant **ne doit pas couvrir l'action principale** de la barre du bas quand il y en a une
+> (cet écran en a une sur d'autres états) ;
+> · il porte un **nom accessible** (D105 : la signature l'impose), pas une icône muette ;
+> · **44 pt minimum** (R40.6 / D317) ;
+> · et il ne doit pas devenir **le neuvième motif de bouton** du dépôt : si un flottant existe
+> ailleurs, on le réutilise. *Une charte ne se défait pas par malice, elle se défait par un
+> composant de plus.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · **vérifier s'il existe déjà un flottant** avant d'en dessiner un |
+
+- **R43.4** ⬜ **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
+
+> **Demande, capture `06.58.00`**, puis **arbitrage de l'utilisateur le 15/12** : *« garder “voyage”,
+> car il n'y a pas que les voyages en vol : il y a aussi voiture et train »*, puis *« le suivi d'un
+> voyage devrait être Réservation – Dépôt – Voyage – Arrivée – Livré, dans le genre »*. **Validé.**
+>
+> ### ⚠️ LE DÉFAUT N'EST PAS CELUI QUE J'AVAIS NOMMÉ
+>
+> J'avais proposé de **renommer la frise « Le vol »**. L'utilisateur a refusé pour une raison que je
+> n'avais pas mesurée : **`TransportMode` vaut `PLANE | TRAIN | CAR`**. Renommer en « vol » aurait
+> aggravé le défaut au lieu de le corriger. *Une correction qui part d'un périmètre faux corrige
+> dans le mauvais sens.*
+>
+> ### ① LES MOTS : QUATRE VOCABULAIRES POUR TROIS CRANS, DONT TROIS EN AVION
+>
+> | surface | `AT_AIRPORT` | `FLIGHT_DEPARTED` | `FLIGHT_ARRIVED` |
+> |---|---|---|---|
+> | `deliver.json` (remise, natif) | « Aéroport » | « Décollage » | « Arrivée » |
+> | `myDeals.json` (natif) | « Je suis à l'**aéroport** avec le colis » | « L'**avion** a décollé » | « L'**avion** a atterri » |
+> | `shipments.json` (site) | « arrivé à l'**aéroport** » | « **décollage** confirmé » | « **atterrissage** confirmé » |
+> | `shipment.json` (natif, Expéditeur) | « Arrivé au point de départ » | « Parti vers {destination} » | « Arrivé à {destination} » |
+>
+> **La quatrième est DÉJÀ neutre.** *La bonne formulation existait, trois fichiers plus loin* — c'est
+> la cinquième fois ce mois-ci. Un Voyageur qui prend le **train** lit aujourd'hui « L'avion a
+> décollé » sur trois surfaces sur quatre.
+>
+> ### ② LA FRISE : ELLE DIT « 3 SUR 3 » QUAND LE COLIS N'EST PAS REMIS
+>
+> Sur la capture, trois ✓ verts et « 3 crans sur 3 » — **au-dessus de l'écran dont tout l'objet est
+> que le colis n'est pas encore remis**. Et `jalons.ts` écrit lui-même la règle que l'écran viole :
+> *« ils sont FACULTATIFS […] l'écran ne doit donc jamais les présenter comme une étape à
+> franchir »*. *Une frise qui se lit « terminé » au-dessus d'une tâche à faire est pire qu'une frise
+> absente.*
+>
+> ### LA DÉCISION (D329) — CINQ ÉTAPES, ET CE QU'ELLES NE SONT PAS
+>
+> **Réservation → Dépôt → Voyage → Arrivée → Livré.** Trois précisions portées par l'arbitrage :
+>
+> **a. « Voyage » s'allume sur le STATUT, pas sur les crans.** Les crans sont facultatifs : un
+> Voyageur qui n'en coche aucun ferait un colis « en voyage » dans aucune frise, alors qu'il voyage.
+> Les trois crans deviennent un **détail À L'INTÉRIEUR** de l'étape, jamais sa source.
+>
+> **b. Elle s'arrête à « Livré ».** Pour le Voyageur, la vraie fin est l'argent — mais *une frise qui
+> raconte à la fois le colis et le paiement a deux sujets et n'en dit plus aucun correctement*. La
+> sixième étape (« Versé ») est **nommée, non décidée**.
+>
+> **c. Elle répond « où est le colis ? », pas « qu'ai-je à faire ? ».** « Réservation » est le geste
+> de l'Expéditeur : c'est cohérent **parce que** l'action reste dans la barre du bas. Conséquence
+> assumée : **la même frise vaut des DEUX côtés** — aujourd'hui chacun a sa propre chronologie.
+>
+> ### ③ ET LA PAGE DOIT RESPIRER
+>
+> Tout le contenu tient dans les **deux tiers hauts** ; il reste **un tiers d'écran vide** sous
+> « Appeler Lukeni ». *Une page qui serre en haut et laisse un vide en bas n'a pas trop de contenu :
+> elle a un mauvais partage.* La frise passe en **vertical**, ce qui remplit sans rien inventer.
+>
+> ### CE QUE ÇA COÛTE : RIEN AU CONTRAT
+>
+> Les cinq étapes ne remplacent pas `TrackingStep` — elles s'en **déduisent**, avec le statut du deal
+> que les deux vues portent déjà. Un module pur de plus (le dépôt en a deux de cette forme :
+> `jalons.ts`, `parcours-de-la-remise.ts`). **Zéro migration, zéro changement d'énumération.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ➖ **rien au contrat** | — | — | ① les mots neutres sur les **trois** surfaces aéronautiques · ② la frise à **cinq étapes**, verticale, des deux côtés · ③ la respiration · **nommé non décidé** : la 6ᵉ étape « Versé » |
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
