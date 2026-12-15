@@ -54614,3 +54614,72 @@ corrige, commis dans l'outil qui le mesure.**
 
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
+
+# R55.1 — Un lien n'est montré que s'il mène quelque part (PR à venir)
+
+## La mesure nuance la plainte, et trouve pire
+
+Le retour disait « les CGU n'existent pas ». **Elles existent** : `/fr/legal/terms` rend « Conditions
+générales d'utilisation, version 2026-04-26 ». Mais le balayage des **douze** liens internes de
+l'accueil, dans Chrome, en rend **cinq morts** :
+
+```
+❌ /fr/about   ❌ /fr/blog   ❌ /fr/contact   ❌ /fr/how-it-works
+❌ /fr/legal/notice     ← les mentions légales, obligatoires en France
+⚠️ /fr/help             ← « Help (UI only) »
+```
+
+> *Une porte qui porte un nom doit mener quelque part ; sinon, elle apprend au visiteur à ne plus faire
+> confiance aux noms.*
+
+## Ce que le lot fait, et ce qu'il refuse de faire
+
+| destination | décision | pourquoi |
+|---|---|---|
+| **`/contact`** | ✅ `mailto:support@yamba.app` | l'adresse existe et son module la documente « **publique par nature** » : *le produit avait déjà décidé comment être contacté, seule la porte manquait* |
+| `/about` · `/blog` · `/how-it-works` | **masquées** | aucun contenu. `/how-it-works` en a un en **section d'accueil**, sans ancre ni page |
+| **`/legal/notice`** | **masquée** | elles demandent les **DONNÉES de la société**. ⚠️ *Les inventer serait PIRE qu'un lien mort : une mention légale fausse est une exposition juridique* |
+| `/help` | **masquée** | nommée en R51.1, en attente d'arbitrage. *Masquée plutôt que servie en anglais* |
+
+**Masquer est réversible en une ligne ; mentir au visiteur ne l'est pas.**
+
+## Le patron existait déjà dans le même fichier
+
+`SOCIAL_LINKS_ENABLED` masquait **déjà** des liens pas encore réels. Ce lot le **généralise** plutôt que
+d'en inventer un second (D110) — et remplace le booléen par un **registre avec raisons** : *un booléen
+dit « masqué », il ne dit pas ce qu'il faudrait pour rallumer*, et c'est précisément ce qui a manqué
+pendant des mois.
+
+## ⚠️ Une fiche a imposé une distinction que je n'avais pas vue
+
+Le premier jet nommait toute la liste `DESTINATIONS_SANS_PAGE`. La fiche, qui confronte le registre au
+**disque**, a rougi : **`/help` A une page** — c'est son *contenu* qui est un bouchon.
+
+> *Un registre dont le nom ment sur la moitié de ses entrées ne peut pas être confronté à la réalité.*
+
+Les deux causes (`absente`, `ebauche`) se vérifient désormais **différemment, et dans les deux sens** :
+une « absente » devenue servie **rallume** le lien, une « ébauche » sans page a une **cause fausse**.
+C'est le sens qui se périme en silence : *sans cette garde, un lien resterait masqué pour toujours — il
+n'y a plus de 404 pour le signaler.*
+
+## Le même filtre des deux côtés
+
+Le menu de l'en-tête pointait aussi vers `/help`. *Masquer un lien mort d'un côté en le laissant vivant
+de l'autre serait pire que rien : un visiteur qui le trouve quand même apprend que le produit se
+contredit.* ⚠️ Seule la page **publique** est masquée — `/dashboard/help`, le centre d'aide des membres,
+**existe et répond 200** (mesuré).
+
+## ✅ Vérifié à l'écran
+
+Balayage rejoué : **zéro lien mort sur six** (contre cinq sur douze). Le pied de page n'offre plus que
+**Devenir Voyageur · Nous contacter · Conditions générales · Confidentialité**, et « Nous contacter »
+ouvre bien `mailto:support@yamba.app`.
+
+## Chiffres
+
+`destinations-du-pied.spec.ts` (**12**, nouveau) · user-ui **1 728 → 1 733 / 107 suites** · tous les
+autres projets **intouchés** · typecheck OK.
+
+> ⛔ **Quatre contenus manquent, et aucun n'est technique** : « À propos », le blog, « Comment ça
+> marche » (page ou ancre), et **les données société des mentions légales**. R41.6 reste bloqué à part
+> pour la charte, les CGV et le contrat de transport.
