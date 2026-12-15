@@ -5488,6 +5488,48 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
+
+- **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« dans la page de paiement sur le parcours de booking,
+> page "Ta carte bancaire", placer les champs par Numéro de la carte en une ligne et mois + CVC sur une
+> autre ligne, et non tout sur une ligne comme actuellement. »*
+>
+> ### LE CONSTAT : AUCUN DE NOS STYLES NE GOUVERNE CETTE RANGÉE
+>
+> `booking/payment/card.tsx:136` monte **`CardField`**, le champ natif de Stripe
+> (`@stripe/stripe-react-native@0.81.0`). Il rend **une seule rangée** — numéro, date et CVC côte à côte
+> — et cette disposition est décidée **dans le natif**. *Changer `flexDirection` ne ferait rien : il n'y
+> a rien à retourner de notre côté.*
+>
+> Le SDK installé expose **`CardForm`**, le formulaire natif **multi-lignes**. **C'est exactement la
+> demande**, et c'est la doctrine D143 — *un contrôle que le système fournit est utilisé, pas redessiné.*
+>
+> ### ⚠️ CE QUE LE CHANGEMENT COÛTE, LU DANS LES TYPES INSTALLÉS
+>
+> | ce qui change | `CardField` (aujourd'hui) | `CardForm` (demandé) |
+> |---|---|---|
+> | **disposition** | une rangée | **numéro / date + CVC** ✅ |
+> | **`placeholders`** | iOS **et** Android | ⚠️ *« Android only »* — l'iPhone affichera **le gabarit de Stripe**, localisé par l'appareil |
+> | **`cardStyle`** | tout | ⚠️ *« All styles except backgroundColor, cursorColor, borderColor, and borderRadius are Android only »* |
+> | **hauteur** | 50 | **plusieurs rangées**, à donner explicitement |
+> | **le rappel** | `onCardChange(details.complete)` | `onFormComplete(CardFormView.Details)` |
+>
+> **Le risque sérieux est le THÈME SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, donc Stripe
+> choisit la couleur du texte sur le fond que nous posons. *Un formulaire de carte illisible en sombre
+> serait un défaut plus grave que la disposition qu'on corrige* — **à REGARDER, pas à supposer.**
+>
+> ### CE QUI NE CHANGE PAS, ET C'EST L'ESSENTIEL
+>
+> La confirmation passe toujours par `confirmCardPayment({ clientSecret, holderName })` : **les données
+> de carte ne traversent jamais notre JavaScript**, ni avec l'un ni avec l'autre. Le champ « Nom du
+> porteur », qui est à NOUS, reste inchangé sous le formulaire.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | *(PR à venir)* | *(à venir)* | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué · le gabarit du numéro devient celui de Stripe sur iOS |
+
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 
 - **R52.1** ⬜ **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.**
