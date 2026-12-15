@@ -6,11 +6,48 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 14/12/2026 (67)** — **tout est fusionné jusqu'à #713** (`8f93b6e2`,
-D248 → **D328**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 15/12/2026 (68)** — **tout est fusionné jusqu'à #717** (`14360085`,
+D248 → **D329**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ LA RECETTE SUR UN iPHONE PHYSIQUE A OUVERT **R43** — #715 → #717
+>
+> **Premier passage sur un appareil réel.** Quatre retours, et le plus instructif est que **l'un
+> d'eux a invalidé ma propre correction** : j'allais renommer la frise du suivi « Le vol » alors que
+> `TransportMode` vaut `PLANE | TRAIN | CAR`. *Une correction qui part d'un périmètre faux corrige
+> dans le mauvais sens.*
+>
+> | point | état | où ça en est |
+> |---|---|---|
+> | **R43.1** — « je devrais voir mon RIB » | ⬜ | le serveur sert **déjà** `bank.last4`, `bank.state`, `lastPayoutAt` et la page n'en montre **rien** (a/b). Le RIB **modifiable dans Yamba** est un arbitrage **Express → Custom**, renvoyé à R41.12 |
+> | **R43.2** — les filtres de période sont laids | 🟡 | **① corrigé et fusionné** (#716) : un `?? 0` transformait le « je ne dis rien » du serveur en « Versé ce mois-ci — 0,00 € ». **② le redessin de la rangée reste à faire** (mois/année, choix de l'utilisateur, contrat inchangé) |
+> | **R43.3** — « Écrire à X » est trop bas | ⬜ | **mesuré** : la porte du fil est la **6ᵉ carte** de `deal/[id]/index.tsx`. ⚠️ **un flottant existe déjà et ne peut PAS servir** — `bouton-action-flottant.tsx` **ne rend rien sur iOS** par doctrine (publier est une *destination* chez Apple, un FAB chez Material 3) |
+> | **R43.4** — le suivi raconte le vol | 🟡 | **livré (#717)** : les mots neutres sur les **quatre** surfaces, et la frise devenue **journal à huit actes** sur sa propre page. Reste **③ la respiration** |
+>
+> ### ⚠️ UNE CONTRAINTE CHIFFRÉE A CHANGÉ LA FORME DU LOT R43.4
+>
+> L'écran de remise tient **sans défiler** (D242, plafond **627 pt** = iPhone SE). Exécuté le 15/12 :
+> **deux états sur quatre débordent DÉJÀ** (644 et 668), et une frise verticale coûte **+170 pt**.
+> Donc la plainte « un tiers est vide » (grand écran) et le débordement (SE) sont **le même défaut** :
+> un écran dimensionné pour **un seul budget**. L'utilisateur a tranché ① — la frise **part** sur sa
+> propre page, et l'écran de remise **ne reçoit même pas de lien** (*on ne met pas une porte dans un
+> couloir qu'on demande de terminer*). **R43.4 ③ reste ouvert** : deux états débordent toujours.
+>
+> ### CE QUE CES TROIS LOTS ONT APPRIS
+>
+> · **Le serveur sert, le front jette — TROISIÈME fois** (D241, puis D327, puis `mes-demandes.ts` qui
+> jetait les sept instants du journal). C'est devenu une classe de défaut, pas un accident.
+> · **La batterie de tests peut être VERTE pendant que `TypeScript (fiches de test)` est ROUGE** :
+> `ts-jest` transpile un `.spec.ts` sans vérifier le programme entier. Sept champs **requis** de plus
+> ont cassé un jeu d'essai que 4 546 fiches vertes n'ont pas vu.
+> · **Une fiche qui interdit doit porter son contre-essai.** La garde du vocabulaire vérifie que les
+> formulations d'hier la font rougir — sans quoi une expression régulière cassée rendrait les huit
+> surfaces vertes. Onzième faux positif évité ce mois-ci.
+>
+> **`PAYMENT_PROVIDER=stripe`** a été demandé et appliqué pendant cette recette. **Aucun
+> `STRIPE_WEBHOOK_SECRET` n'est posé** : les événements pilotés par webhook n'arrivent pas.
 
 > ### ▶︎ #713 — R41.9 : L'AUDIT DES QUATRE POINTS SENSIBLES, ET **PLUS AUCUN ⬜**
 >
