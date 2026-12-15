@@ -31,12 +31,16 @@
  *
  * Les deux raisons étaient justes, et **aucune ne disait qu'il fallait cacher
  * le parcours** : elles disaient qu'il ne faut pas l'ACTIONNER ici, et qu'il
- * ne doit pas coûter cher. Le `RubanDuParcours` fait les deux — une rangée de
- * 44 pt, trois pastilles, aucun geste. *Montrer n'est pas offrir.*
+ * ne doit pas coûter cher. D'où le `RubanDuParcours` de D258 — une rangée de
+ * 44 pt, trois pastilles, aucun geste — **demandé mot pour mot le 10/12/2026** :
+ * *« il doit toujours apparaître mais en lecture seule dans ce cas. »*
  *
- * Demandé mot pour mot (10/12/2026) : *« il y avait l'état d'avancement mais
- * il n'apparaît peut-être plus car déjà renseigné. Il doit toujours apparaître
- * mais en lecture seule dans ce cas. »*
+ * ⚠️ **R47.1 — ET CE RUBAN EST PARTI, sur demande du même utilisateur** (15/12) :
+ * *« la page Remise du colis affiche toujours le suivi horizontal, alors qu'on a
+ * validé de sortir le suivi de cette page »*. J'avais traité **deux objets** —
+ * la frise de R43.4 et le ruban de D258 — là où il n'en voit **qu'un**. *Deux
+ * objets dans le code ne font qu'une seule chose à l'œil.* Le suivi du voyage
+ * vit désormais sur `deal/[id]/suivi.tsx`, en VERTICAL, et nulle part ailleurs.
  *
  * L'ORDRE EST PHOTO → CODE (D219, D242). Le code vient en DERNIER parce
  * qu'il est irréversible : il confirme la remise, arme la fenêtre de
@@ -86,7 +90,6 @@ import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { PhotoShelf } from '@/components/photo-shelf';
 import { Icone } from '@/components/ui/icone';
-import { RubanDuParcours } from '@/components/ui/ruban-du-parcours';
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
 import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
@@ -108,7 +111,6 @@ import {
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
 import { jalonsConfirmes, type Jalon } from '@/lib/jalons';
 import { hauteurDeLEtatCourant } from '@/lib/hauteur-de-la-remise'; // R43.4 ③ / D334
-import { cransPoses, parcoursAffiche } from '@/lib/parcours-de-la-remise';
 import { ESPACE_DE_BASE, respirationDeLaRemise } from '@/lib/respiration-de-la-remise'; // R43.4 ③ / D334, R46.1
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
@@ -422,8 +424,6 @@ function RemiseContent() {
   const manque = montrerLesManques ? phraseDuManque() : null;
   const verrouille = restantMs > 0;
   // D258 — l'état d'avancement, lu du serveur, affiché dans TOUS ses états.
-  const crans = parcoursAffiche(confirmes);
-  const poses = cransPoses(confirmes);
 
   /**
    * **R43.4 ③ / D334 — LA PAGE REND LA PLACE QU'ELLE A.**
@@ -471,41 +471,24 @@ function RemiseContent() {
              */
             contentContainerStyle={[styles.page, { gap: ESPACE_DE_BASE + respiration }]}
             keyboardShouldPersistTaps="handled">
-            {/* ── ① LE PARCOURS, VU SANS ÊTRE OFFERT (D258) ─────────────────
-                D242 avait retiré le résumé du voyage : 72 pt pour une section
-                NON ACTIONNABLE, sur un écran qui débordait. La raison tenait,
-                et elle ne disait pas de CACHER — elle disait de ne pas
-                ACTIONNER ici, et de ne pas coûter cher.
+            {/* ── ① LE SUIVI N'EST PLUS ICI (R47.1) ────────────────────────
+                D242 avait retiré le résumé du voyage ; **D258 avait remis un
+                ruban de trois crans, à la demande de l'utilisateur** (*« il doit
+                toujours apparaître mais en lecture seule »*). R43.4 a ensuite
+                sorti la frise sur sa propre page, verticale — et laissé ce
+                ruban, parce que c'était un autre objet.
 
-                Le ruban coûte 44 pt, n'a pas de titre de section (un titre en
-                coûterait 54 pour annoncer ce que trois pastilles montrent) et
-                ne porte AUCUN geste : une contre-fiche l'interdit. Le plus
-                lourd des quatre états mesure 596 pt pour un plafond de 627
-                (`lib/hauteur-de-la-remise.ts`), contre 668 avant ce lot. */}
-            <View style={styles.ruban}>
-              <View style={styles.enTeteDuRuban}>
-                <ThemedText type="smallBold">{t('parcours.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('parcours.summary', { done: poses, total: crans.length })}
-                </ThemedText>
-              </View>
-              <RubanDuParcours
-                crans={crans.map((cran) => ({
-                  cle: cran.cran,
-                  libelle: t(cran.cleDeLibelle),
-                  etat: cran.etat,
-                }))}
-                /* Trois pastilles et trois mots lus un par un donnent six
-                   arrêts pour une information : le ruban est UN élément, et
-                   c'est ici qu'on a les mots pour le nommer (D105). */
-                nomAccessible={`${t('parcours.title')} — ${t('parcours.summary', {
-                  done: poses,
-                  total: crans.length,
-                })} : ${crans
-                  .map((cran) => `${t(cran.cleDeLibelle)} ${t(`parcours.statuses.${cran.etat}`)}`)
-                  .join(', ')}`}
-              />
-            </View>
+                **C'en était un dans le code, pas à l'œil.** Retour du 15/12 :
+                *« la page Remise du colis affiche toujours le suivi horizontal,
+                alors qu'on a validé de sortir le suivi de cette page »*. Il a
+                raison : le lot avait tenu sa lettre et manqué son intention.
+
+                Le ruban part donc, et avec lui **52 pt** (44 + sa gouttière) :
+                l'état le plus chargé passe de 596 à **544** pour un plafond de
+                627. *Le suivi du voyage vit sur `deal/[id]/suivi.tsx`, en
+                vertical, et la porte reste sur la page du deal* — la
+                contre-fiche de D258 l'interdit toujours depuis ici, et CETTE
+                règle-là n'est pas renversée. */}
 
             {/* ── ② La photo : AVANT le code, parce que le code est irréversible ─ */}
             <View onLayout={mesurer('photos')}>
@@ -754,9 +737,6 @@ const styles = StyleSheet.create({
     // seul connaît la respiration. Deux déclarations se disputeraient le nœud.
   },
   cases: { paddingVertical: Spacing.three },
-  // D258 — le ruban du parcours : pas de `Section`, donc sa propre respiration.
-  ruban: { paddingTop: Spacing.three, gap: Spacing.one },
-  enTeteDuRuban: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   /**
    * Le recours : aligné à gauche comme tout le reste de l'écran, et une cible
    * de 24 pt complétée par `hitSlop` plutôt qu'une bande de 48 (D105 — le

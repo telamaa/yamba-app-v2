@@ -57,9 +57,15 @@ describe('① chaque état tient sans défiler', () => {
     const pire = Math.max(...ETATS_A_TENIR.map((e) => hauteurDeLEcran(AUJOURDHUI(e))));
     const marge = HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN - pire;
     expect(marge).toBeGreaterThan(0);
-    // Mesurée à 15 pt dans le pire état : le prochain bloc ne s'ajoute pas à
-    // l'aveugle. *Une marge qu'on ne connaît pas se dépense sans le savoir.*
-    expect(marge).toBeLessThan(HAUTEURS.action);
+    /**
+     * **R47.1 — LA MARGE A TRIPLÉ, et c'est la fiche qui doit changer, pas elle.**
+     * Elle valait 15 pt quand le ruban du parcours occupait l'écran (D258) ; le
+     * ruban est parti le 15/12, et elle vaut **83**. Le plancher reste le point :
+     * *une marge qu'on ne connaît pas se dépense sans le savoir* — mais le
+     * plafond devient **la hauteur d'une section entière**, parce qu'au-delà ce
+     * n'est plus une marge, c'est de la place pour un bloc de plus.
+     */
+    expect(marge).toBeLessThan(HAUTEURS.titreDeSection + HAUTEURS.rembourrageDeSection + HAUTEURS.casesDuCode);
   });
 });
 

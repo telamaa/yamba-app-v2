@@ -53884,3 +53884,74 @@ borne désormais sur **l'accolade fermante**.
 `respiration-de-la-remise.spec.ts` (**+3**) · mobile **4 653 → 4 656 / 196 suites** · tous les autres
 projets **intouchés** · **deux contre-essais joués** (gouttière remise dans la feuille → rouge ;
 plafond ramené à 16 → rouge) · typecheck OK.
+
+# R47.1 — Le suivi sort de la page de remise, pour de bon (PR à venir)
+
+**Retour, 15/12** : *« La page Remise du colis affiche toujours le suivi horizontal, alors qu'on a
+validé de sortir le suivi de cette page, de mettre le suivi du voyage dans une autre page dédiée et
+verticalement. »*
+
+**Il a raison**, et la cause est une distinction que j'ai faite et qu'il ne voit pas.
+
+## Deux objets dans le code, un seul à l'œil
+
+| objet | d'où il vient | ce que R43.4 en avait fait |
+|---|---|---|
+| la **frise à cinq étapes** | la demande de R43.4 | **partie** sur sa propre page, verticale (`deal/[id]/suivi.tsx`) |
+| le **ruban du parcours** (3 crans, horizontal, 44 pt) | **D258**, à sa demande : *« il doit toujours apparaître mais en lecture seule »* | **laissé en place** |
+
+> *Deux objets dans le code ne font qu'une seule chose à l'œil.* Le lot R43.4 ② a tenu **sa lettre** et
+> manqué **son intention** — l'écran montrait toujours « le suivi », horizontalement.
+
+## ⚠️ Et cela renverse une demande du même utilisateur
+
+**D258 existe parce qu'il l'avait demandé.** Aujourd'hui il demande l'inverse, après avoir vu
+l'écran — *un effet d'interface ne se raisonne pas, il se regarde* (D98). Le renversement est donc
+**écrit** plutôt que silencieux : la fiche `D258 ③` n'est pas supprimée, elle **change de sens avec sa
+raison**, pour qu'on sache dans six mois que l'absence est une décision et non un oubli.
+
+**Ce qui n'est PAS renversé** : la contre-fiche qui interdit une **porte** vers le journal depuis cet
+écran (*on ne met pas une porte dans un couloir qu'on demande de terminer*).
+
+## Ce que ça rend à la page — mesuré
+
+| état | avant | après |
+|---|---|---|
+| libre, sans photo | 448 | **396** |
+| libre, photo + appel | 546 | **494** |
+| essais montrés | 572 | **520** |
+| **verrouillé** (le pire) | 596 | **544** |
+
+**52 pt** rendus (44 du ruban + sa gouttière), pour un plafond de 627. Et la respiration de R43.4 ③
+en profite : **28 pt dans les quatre états** sur un grand écran, **28 / 21 / 14 / 8** sur un
+iPhone SE — *elle décroît quand l'écran se charge, ce qui est exactement sa définition.*
+
+## Le code mort est parti avec lui
+
+`ruban-du-parcours.tsx`, `parcours-de-la-remise.ts` et sa fiche (11) sont **supprimés** : plus
+personne ne les montait. *Un composant que personne n'importe est un commentaire* (D110), et *une
+dette morte ressemble à une décision* (D100). Le bloc `parcours` de `deliver.json` part aussi, des
+deux locales.
+
+## Quatre fiches ont rougi, et chacune disait quelque chose
+
+| fiche | ce qu'elle a dit |
+|---|---|
+| `recensement-des-textes` | deux clés devenaient **orphelines** → le bloc du dictionnaire est parti |
+| `la-remise-refondue` D258 ③ | elle **exigeait** le ruban → section retournée, avec sa raison |
+| `hauteur-de-la-remise` | la marge annoncée passait de 15 à **83** → le plafond de la fiche devient « la hauteur d'une section » |
+| `parcours-du-colis` ⑧ | la **quatrième surface** de vocabulaire n'existait plus → le balayage passe de 8 à 6 fichiers |
+
+> **La dernière est la plus satisfaisante** : elle traite un bloc absent comme un **échec** et non
+> comme un succès, *et c'est précisément ce pour quoi elle a été écrite*.
+
+Et deux fiches ont été **réécrites sur la règle plutôt que sur le cas** : « le pire état ne respire
+pas sur un SE » était vrai tant que le ruban prenait 52 pt ; la fiche énonce désormais *« zéro dès que
+la marge n'excède pas la réserve »* et *« plus l'écran est chargé, moins il respire »*. **Une fiche
+calée sur un cas meurt avec le cas.**
+
+## Chiffres
+
+mobile **4 656 → 4 640 / 195 suites** — **en baisse de 16**, et c'est voulu : −11 (la fiche du module
+supprimé), −5 (les fiches du ruban retournées en 4 assertions plus générales) · tous les autres
+projets **intouchés** · typecheck **deux programmes** OK · i18n miroir parfait.

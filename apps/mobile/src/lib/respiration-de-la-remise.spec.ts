@@ -52,18 +52,31 @@ describe('① la mesure REJOUÉE : les quatre états tiennent', () => {
    * faux (668) trois fois de suite. *Un chiffre qu'une fiche tient ne se recopie
    * plus de mémoire.*
    */
-  it('le pire état mesure 596 pour un plafond de 627', () => {
+  it('le pire état mesure 544 pour un plafond de 627', () => {
     const pire = Math.max(...ETATS_A_TENIR.map((e) => hauteurDeLEtatCourant(e)));
-    expect(pire).toBe(596);
+    /**
+     * **R47.1 — 596 EST DEVENU 544**, parce que le ruban du parcours a quitté
+     * l'écran (52 pt, ruban + gouttière). Le chiffre est épinglé parce qu'il a
+     * déjà été rapporté FAUX une fois (D334 1A) : *un chiffre qu'une fiche tient
+     * ne se recopie plus de mémoire.*
+     */
+    expect(pire).toBe(544);
     expect(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN).toBe(627);
   });
 });
 
 describe('② la respiration est bornée des DEUX côtés', () => {
-  it('zéro quand la marge manque — le petit écran reste comme aujourd’hui', () => {
+  /**
+   * **R47.1 — LA RÈGLE, PLUS L'INSTANCE.** Cette fiche épinglait un CAS (« le pire
+   * état sur un SE ne respire pas »), vrai tant que le ruban occupait 52 pt. Il
+   * est parti, le cas a disparu, et la fiche aurait pu être supprimée — *ce qui
+   * aurait emporté la règle avec lui*. Elle énonce donc la règle : **en dessous de
+   * la réserve, on ne distribue rien**, quel que soit l'écran.
+   */
+  it('zéro dès que la marge n’excède pas la réserve', () => {
     const pire = Math.max(...ETATS_A_TENIR.map((e) => hauteurDeLEtatCourant(e)));
-    // 627 − 596 = 31, soit moins que la réserve : rien n'est distribué.
-    expect(respirationDeLaRemise(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN, pire)).toBe(0);
+    expect(respirationDeLaRemise(pire + RESERVE_DU_MODELE, pire)).toBe(0);
+    expect(respirationDeLaRemise(pire + 1, pire)).toBe(0);
   });
 
   it('plafonnée quand la marge abonde — une page ne se disloque pas', () => {
@@ -122,13 +135,21 @@ describe('③ ce que ça donne sur de vrais appareils', () => {
     }
   });
 
-  it('le petit écran respire seulement là où il peut', () => {
+  /**
+   * **R47.1 — LE PETIT ÉCRAN RESPIRE MOINS, et c'est tout ce qu'il faut dire.**
+   * Depuis le départ du ruban, même l'état le plus lourd y gagne 8 pt : la fiche
+   * n'épingle donc plus « le plus lourd ne respire pas » (un cas) mais **la
+   * décroissance** (la règle). *Une fiche calée sur un cas meurt avec le cas.*
+   */
+  it('plus l’écran est chargé, moins il respire', () => {
     const valeurs = ETATS_A_TENIR.map((etat) =>
       respirationDeLaRemise(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN, hauteurDeLEtatCourant(etat)),
     );
-    // Le plus léger respire, le plus lourd non : la liste est ordonnée du léger au lourd.
-    expect(valeurs[0]).toBeGreaterThan(0);
-    expect(valeurs[valeurs.length - 1]).toBe(0);
+    // La liste est ordonnée du plus léger au plus lourd.
+    for (let i = 1; i < valeurs.length; i += 1) {
+      expect(valeurs[i]).toBeLessThanOrEqual(valeurs[i - 1]);
+    }
+    expect(valeurs[0]).toBeGreaterThan(valeurs[valeurs.length - 1]);
   });
 });
 

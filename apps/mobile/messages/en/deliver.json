@@ -1,21 +1,6 @@
 {
   "title": "Hand the parcel over",
   "back": "Back",
-  "parcours": {
-    "title": "The journey",
-    "steps": {
-      "AT_AIRPORT": "Departure point",
-      "FLIGHT_DEPARTED": "Departed",
-      "FLIGHT_ARRIVED": "Arrived"
-    },
-    "summary": "{done, plural, one {# step of {total}} other {# steps of {total}}}",
-    "update": "Update the tracking",
-    "statuses": {
-      "fait": "done",
-      "courant": "to log",
-      "a-venir": "to come"
-    }
-  },
   "codeTitle": "The delivery code",
   "codeWhy": "{name} received a six-digit code. Ask them to read it out.",
   "codeWhyNoName": "The recipient received a six-digit code. Ask them to read it out.",
