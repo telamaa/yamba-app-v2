@@ -9,7 +9,8 @@
     "unread": "{count, plural, one {# non lu} other {# non lus}}"
   },
   "entry": {
-    "open": "Écrire à {name}"
+    "open": "Écrire à {name}",
+    "openWithUnread": "Écrire à {name} · {count, plural, one {# message non lu} other {# messages non lus}}"
   },
   "thread": {
     "back": "Retour",
