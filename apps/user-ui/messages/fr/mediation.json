@@ -30,6 +30,7 @@
     "minHint": "Au moins {min} caractères.",
     "photosLabel": "Photos (jusqu'à {max})",
     "uploadError": "Échec",
+    "addPhoto": "Ajouter une photo",
     "removePhoto": "Retirer la photo",
     "cta": "Envoyer ma version",
     "sending": "Envoi…",

@@ -10,7 +10,6 @@ import {
   MapPin,
   Package,
   Plane,
-  Plus,
   ShieldCheck,
   Train,
   X,
@@ -30,6 +29,7 @@ import type {
 } from "./booking.types";
 import { MANGO, NOTATION } from "@/lib/charte-de-couleurs";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
 
 // ============================================================
 // COLOR TOKENS
@@ -794,14 +794,10 @@ export function PhotoSlot({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-mango-on-tint dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
-      >
-        <Plus size={20} />
-        <span className="mt-1">{addLabel}</span>
-      </button>
+      {/* R48.2 — la tuile est PARTAGÉE. Elle était écrite ici, et quatre autres
+          surfaces en portaient leur propre copie : *une source de vérité qu'on
+          n'importe pas est un commentaire* (D110). */}
+      <TuileDAjoutDePhoto onClickAction={() => inputRef.current?.click()} libelle={addLabel} />
       <input
         ref={inputRef}
         type="file"

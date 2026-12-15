@@ -8,7 +8,8 @@
 
 "use client";
 
-import { AlertCircle, Camera, Loader2, X } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
+import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import {
@@ -134,15 +135,12 @@ export default function ReportPhotosBlock({
             );
           }
           return (
-            <button
+            <TuileDAjoutDePhoto
               key={"empty_" + i}
-              type="button"
-              onClick={openPicker}
-              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-red-400 hover:bg-red-50 hover:text-red-800 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:bg-red-950/30"
-            >
-              <Camera size={compact ? 16 : 20} aria-hidden="true" />
-              <span>{t("report.photos.add")}</span>
-            </button>
+              onClickAction={openPicker}
+              libelle={t("report.photos.add")}
+              compact={compact}
+            />
           );
         })}
       </div>

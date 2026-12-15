@@ -22013,3 +22013,46 @@ photo ».
 | 2 | deux photos ajoutées | les deux vignettes **puis** la tuile, sur la même rangée |
 | 3 | maximum atteint | **plus de tuile** |
 | 4 | d'un écran à l'autre | **exactement la même** tuile |
+
+# R48.2 — La même invite sur le site que sur le téléphone
+
+## Le besoin
+
+La demande de R48.1 disait *« comme toutes les pages d'ajout d'une photo »* — **toutes**, donc le site
+aussi. Mesuré : le site ne montrait pas deux FORMES, mais cinq copies de la même, divergentes sur six
+points. Et sur l'une d'elles, **une personne qui n'y voit pas n'entendait que « bouton »**.
+
+## Les règles
+
+**RG-R48-5 — Une seule invite sur le site, et c'est celle du téléphone.** Même carré pointillé, même
+`+`, même rayon de 12 px. *Deux fronts se mettent d'accord sur des nombres, jamais sur des adjectifs.*
+
+**RG-R48-6 — L'invite a toujours un nom, même sans texte.** Là où aucun mot ne tient (une tuile de
+64 px à côté de vignettes de 64), le nom passe au lecteur d'écran. **Il ne peut pas être absent** :
+la signature du composant l'exige.
+
+**RG-R48-7 — Le survol est mangue partout.** Chaque écran teintait l'invite de SON accent — ambre,
+rouge, mangue. Le même contrôle avait l'air de quatre contrôles. *La constance d'un élément qu'on
+retrouve partout l'emporte sur l'expressivité locale* (même arbitrage que D335 pour la barre
+d'onglets).
+
+**RG-R48-8 — Une zone de dépôt de billet n'est pas une invite à ajouter une photo.** Les deux
+surfaces qui déposent un document gardent leur forme large, parce que l'objet et le geste
+(glisser-déposer) diffèrent — et elles sont **nommées** comme telles, pas oubliées.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | le tunnel de réservation, puis la remise, puis la prise en charge | **la même** tuile, au même rayon, avec le même `+` |
+| 2 | survol de la tuile, sur n'importe lequel des cinq écrans | **du mangue**, jamais de l'ambre ni du rouge |
+| 3 | « Ma version » d'un litige, **avec un lecteur d'écran** | « **Ajouter une photo** », plus jamais « bouton » |
+| 4 | le même écran en anglais | « Add a photo » |
+| 5 | l'écran de dépôt d'un billet de trajet | **inchangé** — autre objet, autre geste |
+
+## Ce qui reste à arbitrer
+
+À zéro photo, trois écrans du site affichent **une tuile par place libre** — quatre invites côte à
+côte — là où le téléphone en affiche **une**. La grille pleine dit *combien de photos sont attendues* ;
+la tuile unique ne le dit pas. **Les deux lectures se défendent, donc la question revient au
+propriétaire du produit.**

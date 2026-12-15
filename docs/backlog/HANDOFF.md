@@ -6,11 +6,51 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (70)** — **tout est fusionné jusqu'à #731** (`ac8eac4d`,
-D248 → **D337**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
-supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
-un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
-n'est jamais ancêtre de `dev`*).
+**Dernière mise à jour : 15/12/2026 (71)** — **tout est fusionné jusqu'à #732** (`355c6255`,
+D248 → **D337**), **plus la branche `fix/r48-2-la-tuile-du-site` en attente de PR**. Le dépôt n'avait
+que `dev` et `main` au début de cette session : toutes les branches précédentes sont supprimées,
+distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`, un commit de
+`dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée n'est jamais
+ancêtre de `dev`*).
+
+> ### ▶︎ LE MAC A REDÉMARRÉ — LA PILE EST REMONTÉE, ET R48 A ÉTÉ TERMINÉ CÔTÉ SITE
+>
+> **La pile, d'abord** : Mongo (Atlas) et Redis (Upstash) sont **distants**, donc ni Docker ni
+> Mailpit ne sont nécessaires. Cinq services relevés (`gateway` · `auth` · `trip` · `deal` ·
+> `message`), **`notification-service` laissé éteint** — consommateur Kafka, Redpanda demanderait
+> Docker. Conséquence écrite plutôt que subie : **`/api/status` répond 503 par construction**,
+> l'agrégat tombant à `down` dès qu'un service manque. Metro en `--go`, et le **`hostUri` a été
+> vérifié SUR LE LAN** (`192.168.1.155:8081`) : *le manifeste suit l'hôte de la requête*, donc une
+> connexion par `localhost` ferait viser le téléphone lui-même.
+>
+> **Le bundle servi a été grepé, pas le code** : `_componentsUiTuileDajoutDePhoto.TuileDAjoutDePhoto`
+> à **deux sites d'appel liés**, `_libTuileDePhoto.COTE_DE_LA_TUILE` lié. *On grepe le PRÉFIXE de la
+> référence liée, pas le nom seul* — donc **aucun `--clear` nécessaire**.
+>
+> ### ▶︎ R48.2 — LA DETTE QUE R48.1 AVAIT LAISSÉE ÉCRITE EST PAYÉE
+>
+> Sa colonne Web disait ⬜ *« le site a-t-il lui aussi deux formes d'ajout ? »*. **Mesuré : non —
+> cinq copies privées de la MÊME tuile**, divergentes sur six points, et le « un contre quatre » de
+> R48.1 est là, **passé de la forme au symbole** (un `Plus` contre quatre `Camera`, et l'un est
+> encore le tunnel).
+>
+> **Le défaut le plus grave ne se voit pas à l'œil** : la tuile de « Ma version » n'avait ni texte ni
+> `aria-label`, avec son glyphe en `aria-hidden` — un lecteur d'écran annonçait **« bouton »**. C'est
+> **D105 mot pour mot, sur le front que D105 n'a pas visité**. Le nom est désormais **exigé par la
+> signature**, pas recommandé par un commentaire.
+>
+> ### ⚠️ ET LA FICHE A EU TORT DEUX FOIS — c'est la leçon du lot
+>
+> `/\bCamera\b/` ramassait le glyphe d'une **vignette sans aperçu**, qui tient lieu de photo et
+> n'invite à rien ; `/\baddLabel\b/` ramassait le **nom d'une prop** dans une déclaration de type.
+> *On vise un usage, jamais une orthographe* — **sixième fois ce mois-ci, et la première où c'est le
+> CODE qui avait raison contre la fiche.** Les deux faux positifs sont **gardés comme contre-essais** :
+> *une fiche qui s'est trompée doit retenir de quoi.*
+>
+> **Hors périmètre, assumé et écrit** : *« une tuile ou N ? »* — trois surfaces du site en rendent
+> **une par place libre** (quatre invites côte à côte à zéro photo) là où le téléphone en rend **une**.
+> La grille pleine dit aussi **combien de photos sont attendues** : les deux lectures se défendent,
+> donc **la question revient à l'utilisateur** et n'a pas été tranchée seul.
 
 > ### ▶︎ LA SOIRÉE DU 15/12 — CINQ RETOURS DE PLUS, SUR L'APPAREIL RÉEL (#724 → #731)
 >

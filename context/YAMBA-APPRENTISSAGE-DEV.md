@@ -52292,3 +52292,137 @@ const debut = ECRAN_NU.indexOf('{telephone !== null ? (');   // la forme JSX, un
 - La question de fond reste ouverte : faut-il une **respiration de charte**, calculée une fois pour
   toutes les pages poussées, plutôt qu'un module par écran ? Y répondre demande de recenser les
   écrans qui ont un budget de hauteur — il y en a **un** aujourd'hui.
+
+# Chapitre — Une fiche qui se trompe deux fois, et ce qu'on en garde (R48.2)
+
+## Le point de départ : une question laissée écrite
+
+Le lot précédent (R48.1) s'est terminé sur une phrase, dans sa propre colonne de suivi : *« le site
+a-t-il lui aussi deux formes d'ajout ? »*. **C'est la forme utile d'une dette** — pas « il faudra
+vérifier le site », mais une question à laquelle on peut répondre par une commande.
+
+```sh
+grep -rl 'type="file"' apps/user-ui/src --include='*.tsx'   # → 8 fichiers
+```
+
+Huit. Cinq ajoutent une photo de colis, trois ajoutent autre chose. *Compter avant de lire* : la
+table des six divergences s'écrit ensuite toute seule.
+
+## 1. Rendre une garantie STRUCTURELLE plutôt que documentaire
+
+Le défaut le plus grave du lot ne se voyait pas :
+
+```tsx
+<button type="button" onClick={…} className="… border-dashed border-amber-300 …">
+  <Camera size={18} aria-hidden="true" />   {/* ← décoratif */}
+</button>                                    {/* ← et rien d'autre */}
+```
+
+Un glyphe `aria-hidden`, aucun texte, aucun `aria-label`. Le nom accessible calculé par le navigateur
+est donc **vide** : un lecteur d'écran annonce « bouton ».
+
+On pourrait corriger cette ligne. Ce serait réparer **l'instance**. La réparation de la **classe**
+passe par le typage :
+
+```tsx
+export function TuileDAjoutDePhoto({ libelle, afficherLeLibelle = true, … }: {
+  libelle: string;              // ← REQUIS : pas de `?`
+  afficherLeLibelle?: boolean;  // ← masque le TEXTE, pas le NOM
+})
+```
+
+`libelle: string` sans `?` fait de l'oubli une **erreur de compilation**, attrapée par
+`TypeScript (user-ui)`. Et quand le texte ne tient pas, il bascule en `aria-label` : *le nom ne peut
+pas disparaître, seulement changer de canal.*
+
+> **Concept — « make illegal states unrepresentable ».** Un commentaire qui recommande un nom
+> accessible dépend de la mémoire du prochain développeur. Une signature qui l'exige n'en dépend pas.
+> Le même raisonnement a produit `BackButton` sans prop `size` (D105) : *une charte ne se défait pas
+> par malveillance, elle se défait par une prop de trop.*
+
+## 2. Deux fronts ne s'accordent que sur des nombres
+
+La feuille native pose `borderRadius: 12`. Côté site, les classes disponibles sont des **adjectifs** :
+
+| classe Tailwind | valeur | en px (racine 16) |
+|---|---|---|
+| `rounded-lg` | `0.5rem` | 8 |
+| `rounded-xl` | `0.75rem` | **12** |
+
+Deux surfaces sur cinq portaient `rounded-lg`. Le choix n'est donc pas « laquelle est jolie » mais
+« laquelle vaut 12 ». Et la fiche ne fait pas confiance à ma conversion : elle **lit** le fichier
+natif.
+
+```ts
+const rayon = /borderRadius:\s*(\d+)/.exec(readFileSync(NATIF, "utf-8"));
+expect(Number(rayon?.[1])).toBe(RAYON_DE_LA_TUILE_PX);
+```
+
+> **Pourquoi `readFileSync` et pas un `import`.** `targetDefaults.test.dependsOn = ["^build"]` : un
+> `import` qui franchit la frontière d'un projet Nx en fait une **dépendance de build**. Lire le
+> fichier comme du texte compare les deux fronts **sans** les coupler (D93).
+
+## 3. La leçon du lot : viser un USAGE, jamais une orthographe
+
+La première garde interdisait le mot `Camera` dans les cinq surfaces. Rouge — et **le code avait
+raison** :
+
+```tsx
+{photo.previewUrl ? <img … /> : <div …><Camera size={28} /></div>}
+```
+
+Ce `Camera`-là **tient lieu de photo** dans une vignette sans aperçu. Il n'invite à rien.
+
+Deuxième essai : interdire `addLabel`. Rouge à nouveau — le mot est un **nom de prop** dans une
+déclaration de type, et le libellé traverse légitimement deux composants avant d'atteindre la tuile.
+
+La troisième formulation nomme l'usage fautif, et elle seule :
+
+```ts
+const LIBELLE_PEINT_PAR_L_ECRAN =
+  /<span[^>]*>\s*\{[^}]*(?:addLabel|photos\.add|addPhoto)[^}]*\}/;
+```
+
+*Le libellé n'est jamais **peint** par un `<span>` de l'écran.* Et les deux faux positifs ne sont pas
+jetés — ils deviennent des **contre-essais** :
+
+```ts
+expect('<div …><Camera size={28} /></div>').not.toMatch(LIBELLE_PEINT_PAR_L_ECRAN);
+expect("  addLabel: string;").not.toMatch(LIBELLE_PEINT_PAR_L_ECRAN);
+```
+
+> **À retenir.** Un faux positif dans un balayage coûte autant qu'un trou, *parce qu'on finit par
+> désactiver le balayage*. Une fiche qui s'est trompée doit garder **de quoi** elle s'est trompée,
+> sinon la correction suivante refera le même pas.
+
+## 4. Ne pas commettre le défaut qu'on corrige
+
+Le module avait besoin d'un plancher tactile. Il en existe déjà un :
+
+```ts
+import { CIBLE_DE_LA_MAISON_PX } from "@/lib/boutons/cible-tactile";  // 44, R40.5 / D316
+```
+
+Recopier `44` aurait créé une **sixième copie d'une constante** dans le lot qui supprime cinq copies
+d'une tuile. *Avant d'écrire un nombre, on cherche s'il a déjà un domicile.*
+
+## 5. Deux régimes nommés plutôt qu'un nombre libre
+
+```ts
+const TAILLES = {
+  grille: "aspect-square w-full",      // 4 surfaces : la tuile remplit sa cellule
+  vignette: "h-16 w-16 flex-shrink-0", // 1 surface : 64 px, à côté de vignettes de 64
+} as const;
+export type TailleDeTuile = keyof typeof TAILLES;
+```
+
+`keyof typeof` transforme les clés de l'objet en **union de littéraux** : `"grille" | "vignette"`.
+L'appelant ne peut pas inventer une troisième taille, et il n'a pas non plus à deviner un nombre.
+C'est le compromis entre D105 (aucune prop de taille) et la tuile native (un côté, **avec sa raison**).
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/components/ui/TuileDAjoutDePhoto.tsx` — le composant et ses raisons ;
+· `apps/user-ui/src/lib/photos/tuile-dajout.ts` — les nombres, purs, avec la liste des exceptions ;
+· `apps/user-ui/src/lib/photos/tuile-dajout.spec.ts` — les 19 fiches et les quatre contre-essais ;
+· `apps/mobile/src/components/ui/tuile-dajout-de-photo.tsx` — le jumeau natif (R48.1 / D337).
