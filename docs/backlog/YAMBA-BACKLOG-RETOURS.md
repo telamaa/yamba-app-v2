@@ -5600,7 +5600,14 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | *(PR à venir)* | *(à venir)* | la **tuile partagée** sur les cinq surfaces · le **nom accessible exigé par la signature** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre · la dette `aria-label="Remove"` |
+| ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`tuile-dajout.spec.ts`, **quatre** contre-essais joués) · user-ui **1 641 → 1 660 / 102** | ➖ **rien de livrable** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre assumé · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **le site**, à quatre endroits — ① le **tunnel de réservation**
+> (étape des photos du colis) · ② **Mes trajets → une remise** et ③ **une prise en charge** · ④ un
+> envoi **signalé**. La tuile doit être **la même** partout : carré pointillé, un `+`, rayon 12 px, et
+> **du mangue au survol** — plus jamais d'ambre ni de rouge. ⚠️ **Le cinquième point ne se voit pas à
+> l'œil** : « Ma version » d'un litige, **avec un lecteur d'écran** (VoiceOver), doit annoncer
+> « **Ajouter une photo** » là où elle disait « bouton ».
 
 
 ## R47 — Le suivi sort de la page de remise, pour de bon
