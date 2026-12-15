@@ -24,18 +24,22 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, type ReactNode } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
+import { router } from 'expo-router';
+
 import { BackButton } from '@/components/back-button';
+import { Icone } from '@/components/ui/icone';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useBookingDraft } from '@/lib/booking-draft';
 
 /** Le nombre d'écrans du parcours. La jauge s'en sert, l'Expéditeur ne le lit jamais. */
 export const BOOKING_STEPS = 7;
@@ -91,6 +95,59 @@ export function BookingStepFrame({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const t = useTranslations('booking');
+  const draft = useBookingDraft();
+
+  /**
+   * **R59.1 — LA SORTIE DU TUNNEL, ET ELLE VIT DANS LE CADRE.**
+   *
+   * Sept écrans partagent ce cadre, et il n'avait qu'un retour : pour abandonner
+   * il fallait les remonter un par un. *Une sortie qui coûte sept gestes n'est
+   * pas une sortie, c'est un labyrinthe poli.* Elle est ici, et non écran par
+   * écran, parce qu'*une sortie ajoutée écran par écran en oublie un* (R25.4).
+   *
+   * ── LES TROIS DÉCISIONS, REPRISES DU PRÉCÉDENT ─────────────────────────────
+   * ① **Elle CONFIRME** : on peut avoir tapé sept écrans, et *une croix qui ferme
+   *    sans demander se touche par accident au bord de l'écran* ;
+   * ② **elle ne DÉTRUIT rien** — le brouillon survit, il est lié au trajet et se
+   *    reprend. *Une sortie qui détruit se paie une fois, en silence, et sans
+   *    deuxième chance* ;
+   * ③ **elle dit ce qui se passe** : la réservation ne sera pas créée, et
+   *    surtout **aucun montant ne sera bloqué** — c'est la question que se pose
+   *    quelqu'un qui abandonne au milieu d'un tunnel de paiement.
+   *
+   * ── LE PIÈGE DE NAVIGATION, REPRIS PLUTÔT QUE REDÉCOUVERT ──────────────────
+   * R25.4 l'a mesuré **sur l'appareil** : enchaîner `router.dismissAll()` puis un
+   * retour rend `The action 'GO_BACK' was not handled by any navigator` — *deux
+   * gestes de navigation dans la même frappe ne se lisent pas l'un l'autre* — et
+   * `dismissAll()` seule ramène à la **première étape** du tunnel, pas dehors.
+   *
+   * Donc **une seule navigation, vers une destination connue** : la fiche du
+   * trajet, celle d'où la réservation est partie. Le brouillon porte déjà
+   * `tripId`, donc *la destination se déduit de ce qu'on a déjà* plutôt que de se
+   * faire passer par sept écrans. `replace` et non `push` : *un repli ne laisse
+   * pas d'entrée fantôme derrière lui* (D193).
+   *
+   * Et si le trajet est inconnu — un brouillon repris sans lui — on sort vers
+   * l'accueil plutôt que de ne pas sortir : *une sortie qui ne peut pas échouer
+   * vaut mieux qu'une sortie élégante.*
+   */
+  const quitter = useCallback(() => {
+    Alert.alert(t('quitter.titre'), t('quitter.corps'), [
+      { text: t('quitter.rester'), style: 'cancel' },
+      {
+        text: t('quitter.confirmer'),
+        style: 'destructive',
+        onPress: () => {
+          if (draft.tripId !== null) {
+            router.replace({ pathname: '/trip/[id]', params: { id: draft.tripId } });
+            return;
+          }
+          router.replace('/(tabs)');
+        },
+      },
+    ]);
+  }, [draft.tripId, t]);
+
   const phase = phaseOfStep(step);
   const phaseLabel = t(`phases.${phase.key}`);
   // Le lecteur d'écran, lui, a droit au chiffre : « Colis, phase 1 sur 4 ».
@@ -132,6 +189,17 @@ export function BookingStepFrame({
                 );
               })}
             </ThemedText>
+            {/* La sortie, au bout de la rangée : à l'opposé du retour, parce que
+                *deux gestes voisins qui ne font pas la même chose se touchent
+                par erreur* (R25.4). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('quitter.nomAccessible')}
+              onPress={quitter}
+              hitSlop={Spacing.two}
+              style={({ pressed }) => [styles.sortie, pressed && styles.sortiePressee]}>
+              <Icone nom="fermer" taille="moyenne" couleur={theme.textSecondary} />
+            </Pressable>
           </View>
           {/* La jauge avance à CHAQUE écran (septièmes), alors que l'en-tête
               n'annonce que quatre phases : on sent qu'on progresse sans jamais
@@ -203,6 +271,8 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
   },
+  sortie: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  sortiePressee: { opacity: 0.6 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

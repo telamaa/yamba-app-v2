@@ -5616,6 +5616,54 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
 > parce que `useRef` a survécu tel quel.
 
+## R59 — Sortir du tunnel de réservation sans le rejouer à l'envers (15/12/2026, recette)
+
+- **R59.1** ⬜ **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« prévoir un bouton quitter ou abandonner dans le
+> processus de booking, car actuellement le retour refait tout le parcours pour sortir. »*
+>
+> ### LE CONSTAT
+>
+> `BookingStepFrame` — le cadre partagé des étapes — ne porte **qu'un `BackButton`**. Le tunnel compte
+> **sept écrans** (`parcel`, `places`, `content`, `recipient`, `protection`, `charter`, `payment/*`) :
+> pour abandonner, il faut les remonter un par un. *Une sortie qui coûte sept gestes n'est pas une
+> sortie, c'est un labyrinthe poli.*
+>
+> ### ET LE PRÉCÉDENT EXISTE, ENTIER — R25.4 L'A DÉJÀ RÉSOLU POUR LA PUBLICATION
+>
+> `publish-step-frame.tsx` porte **une croix**, avec ses trois décisions écrites et **un piège de
+> navigation payé en recette**. Ce lot ne réinvente rien : il **applique** la même forme au tunnel de
+> réservation.
+>
+> | décision du précédent | pourquoi elle vaut ici aussi |
+> |---|---|
+> | **elle CONFIRME** | on peut avoir tapé sept écrans ; *une croix qui ferme sans demander se touche par accident au bord de l'écran* |
+> | **elle ne DÉTRUIT rien** | le brouillon survit — *une sortie qui détruit se paie une fois, en silence, et sans deuxième chance* |
+> | **elle dit ce qui se passe** | « ta réservation ne sera pas créée », et l'empreinte de paiement n'est pas posée |
+> | **la sortie est DANS LE CADRE** | *une sortie ajoutée écran par écran en oublie un* — sept écrans partagent ce cadre |
+>
+> ### LE PIÈGE DE NAVIGATION, REPRIS DU PRÉCÉDENT PLUTÔT QUE REDÉCOUVERT
+>
+> R25.4 a mesuré, **sur l'appareil, dans les logs de Metro** : enchaîner `router.dismissAll()` puis un
+> retour donne `The action 'GO_BACK' was not handled by any navigator` — *deux gestes de navigation dans
+> la même frappe ne se lisent pas l'un l'autre*. Et `dismissAll()` seule ramène à la **première étape**
+> du tunnel, pas dehors.
+>
+> **Une seule navigation, vers une destination connue** : la **fiche du trajet**, celle d'où la
+> réservation est partie. Le brouillon porte déjà `tripId`, donc *la destination se déduit de ce qu'on a
+> déjà* plutôt que de se faire passer par sept écrans. `replace` et non `push` — *un repli ne laisse pas
+> d'entrée fantôme derrière lui* (D193).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ouvrir une réservation, avancer de **deux ou trois étapes**, puis
+> toucher la **croix en haut à droite**. Elle doit **demander confirmation** (« Ta réservation ne sera
+> pas créée et **aucun montant ne sera bloqué** »), puis ramener **directement sur la fiche du trajet**
+> — sans rejouer les étapes. Et en rouvrant la réservation du même trajet, **ce qui avait été saisi est
+> toujours là**.
 ## R58 — Le RIB ne s'affiche nulle part, et R43.1 était marqué « livré » (15/12/2026, recette)
 
 - **R58.1** ⬜ **UN CHAMP DÉCLARÉ, LU TROIS FOIS, SERVI À DEUX ÉCRANS — ET ÉCRIT NULLE PART.**

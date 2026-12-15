@@ -54668,7 +54668,54 @@ corrige, commis dans l'outil qui le mesure.**
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
 
-# R58.1 — Le RIB existe enfin : un champ lu partout, écrit nulle part (PR à venir)
+# R59.1 — Quitter le tunnel de réservation, sans le rejouer à l'envers (#745)
+
+## Le constat, et le précédent qui existait déjà
+
+`BookingStepFrame` — le cadre partagé des **sept** étapes — ne portait **qu'un `BackButton`**. Pour
+abandonner, il fallait remonter les sept écrans un par un.
+
+> *Une sortie qui coûte sept gestes n'est pas une sortie, c'est un labyrinthe poli.*
+
+Et **R25.4 avait déjà tout résolu pour le tunnel de publication** : une croix dans le cadre, trois
+décisions écrites, et un piège de navigation mesuré sur l'appareil. Ce lot **applique**, il n'invente
+pas. *Deux tunnels, la même règle, et le second l'ignorait depuis deux mois.*
+
+## Les trois décisions, reprises telles quelles
+
+| # | décision | pourquoi elle vaut ici aussi |
+|---|---|---|
+| ① | **elle CONFIRME** | *une croix qui ferme sans demander se touche par accident au bord de l'écran* |
+| ② | **elle ne DÉTRUIT rien** | le brouillon survit et se reprend depuis le trajet. *Une sortie qui détruit se paie une fois, en silence, et sans deuxième chance* |
+| ③ | **elle dit ce qui se passe** | et surtout **qu'aucun montant ne sera bloqué** — *c'est la question de quelqu'un qui abandonne au milieu d'un tunnel de paiement*, et aucun autre écran ne la lui pose |
+
+## Le piège de navigation, repris plutôt que redécouvert
+
+R25.4 l'avait mesuré **dans les logs de Metro** : enchaîner `router.dismissAll()` puis un retour rend
+*« The action 'GO_BACK' was not handled by any navigator »* — **deux gestes de navigation dans la même
+frappe ne se lisent pas l'un l'autre** — et `dismissAll()` seule ramène à la **première étape** du
+tunnel, pas dehors.
+
+Donc **une seule navigation, vers une destination connue** : la fiche du trajet, celle d'où la
+réservation est partie. Le brouillon porte déjà `tripId`, donc *la destination se déduit de ce qu'on a
+déjà* plutôt que de se faire passer par sept écrans. `replace` et non `push` — *un repli ne laisse pas
+d'entrée fantôme derrière lui* (D193). Et si le trajet est inconnu, on sort vers l'accueil : *une sortie
+qui ne peut pas échouer vaut mieux qu'une sortie élégante.*
+
+## La fiche garde l'invariant des DEUX tunnels, pas d'un seul
+
+C'est tout l'objet : une leçon écrite dans un fichier **ne protège pas le fichier d'à côté**.
+`sorties-des-tunnels.spec.ts` exige des deux cadres une sortie nommée, une confirmation, l'absence de
+destruction, **et l'absence de `dismissAll`** — *une erreur mesurée une fois se garde, elle ne se
+raconte pas.*
+
+## Chiffres
+
+`sorties-des-tunnels.spec.ts` (**16**, nouveau) · mobile **4 655 → 4 671 / 197 suites** · tous les autres
+projets **intouchés** · typecheck (les deux programmes) OK · i18n miroir parfait.
+
+> ⚠️ **Le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? Nommé, non fait.
+# R58.1 — Le RIB existe enfin : un champ lu partout, écrit nulle part (#744)
 
 ## Le constat se mesure champ par champ
 
