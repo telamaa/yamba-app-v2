@@ -5488,6 +5488,49 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
+
+- **R51.1** ⬜ **« Help (UI only) » S'AFFICHE À UN VISITEUR FRANÇAIS, DEPUIS DEUX LIENS DE L'ACCUEIL.**
+
+> **Trouvé dans le navigateur**, en vérifiant R50.2 — donc **en regardant, pas en cherchant**. C'est la
+> troisième trouvaille d'affilée que la recette fait et qu'aucun balayage n'avait faite.
+>
+> ### LA MESURE, DANS UN VRAI CHROME
+>
+> | URL | HTTP | ce qui s'affiche | atteignable depuis l'interface ? |
+> |---|---|---|---|
+> | `/fr/help` | **200** | « **Help (UI only)** », en anglais, entouré de l'en-tête et du pied **français** | **oui — DEUX liens depuis l'accueil** (pied de page + menu de l'en-tête) |
+> | `/en/help` | 200 | idem | oui |
+> | `/fr/share` | 200 | « **Share your trip (UI only)** » | **non** — orpheline, aucun lien |
+>
+> ### C'EST LA MALADIE D'ANO-WEB-11, QUI AVAIT LAISSÉ DEUX JUMELLES
+>
+> `become/carrier/page.tsx` porte encore le récit de sa correction : *« `/become/carrier` était un
+> bouchon de la migration i18n (« Become a carrier (UI only) »), pourtant visé par le bloc d'acquisition
+> de la page destinataire et par l'appel final de l'accueil »*. **Le remède y fut une redirection vers
+> l'écran réel du produit.**
+>
+> Il en restait **trois** ; ANO-WEB-11 en a corrigé **une**. *« Grep ton jumeau » contient un singulier
+> tacite : ne cherche pas LE jumeau, COMPTE les copies* (A224 lot 4, mot pour mot).
+>
+> ### CE QUI SE DÉCIDE ET CE QUI NE SE DÉCIDE PAS
+>
+> | page | nature | qui tranche |
+> |---|---|---|
+> | **`/share`** | **orpheline**, et sa destination est **déjà choisie par le produit** : `useShareTrip` envoie le bouton « Partager un trajet » vers `/trips/create` | **la mesure** — même remède qu'ANO-WEB-11, aucune invention |
+> | **`/help`** | **liée deux fois**, et il n'existe **aucun contenu d'aide** dans le produit | **le propriétaire** — « retirer les liens » ou « écrire la page » n'est pas un arbitrage technique |
+>
+> *Un lot de passage corrige ce que le produit a déjà décidé, et NOMME ce qu'il n'a pas décidé.*
+>
+> ### ⚠️ ET LA DATE COMPTE : LE LANCEMENT EST LA FIN DU JALON 2
+>
+> Une page « Help (UI only) » **liée depuis le pied de page** partirait en production telle quelle. Ce
+> n'est pas une dette de confort : c'est la première chose qu'un visiteur perdu va cliquer.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🟡 | ➖ | *(PR à venir)* | *(à venir)* | ✅ `/share` redirigée comme ANO-WEB-11 · ⛔ **`/help` attend un arbitrage** : retirer les deux liens, ou écrire la page · une **fiche** interdit toute nouvelle ébauche « UI only » |
+
 ## R50 — Onze noms accessibles ne sont dans la langue de personne (15/12/2026, dette promue de R48.2)
 
 - **R50.1** ⬜ **LE SITE A RETAPÉ EN ANGLAIS DES MOTS QU'IL AVAIT DÉJÀ TRADUITS.**
