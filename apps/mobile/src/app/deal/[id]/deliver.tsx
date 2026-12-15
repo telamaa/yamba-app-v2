@@ -109,7 +109,7 @@ import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
 import { jalonsConfirmes, type Jalon } from '@/lib/jalons';
 import { hauteurDeLEtatCourant } from '@/lib/hauteur-de-la-remise'; // R43.4 ③ / D334
 import { cransPoses, parcoursAffiche } from '@/lib/parcours-de-la-remise';
-import { respirationDeLaRemise } from '@/lib/respiration-de-la-remise'; // R43.4 ③ / D334
+import { ESPACE_DE_BASE, respirationDeLaRemise } from '@/lib/respiration-de-la-remise'; // R43.4 ③ / D334, R46.1
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
   PHOTOS_REMISE_MAX,
@@ -459,7 +459,17 @@ function RemiseContent() {
 
           <ScrollView
             ref={defilement}
-            contentContainerStyle={[styles.page, { rowGap: Spacing.one + respiration }]}
+            /**
+             * **R46.1 — UNE SEULE DÉCLARATION DE GOUTTIÈRE, ET C'EST CELLE-CI.**
+             * La feuille de styles portait `gap: Spacing.one` pendant que cette
+             * ligne posait `rowGap` : deux propriétés **distinctes** côté Yoga,
+             * et l'ordre du tableau de styles ne décide pas laquelle l'emporte —
+             * l'objet est aplati, puis ses clés appliquées dans un ordre que
+             * rien ne garantit. *Deux déclarations du même espacement sur le
+             * même nœud, et c'est l'implémentation qui tranche.* `styles.page`
+             * n'en porte donc plus aucune.
+             */
+            contentContainerStyle={[styles.page, { gap: ESPACE_DE_BASE + respiration }]}
             keyboardShouldPersistTaps="handled">
             {/* ── ① LE PARCOURS, VU SANS ÊTRE OFFERT (D258) ─────────────────
                 D242 avait retiré le résumé du voyage : 72 pt pour une section
@@ -740,7 +750,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.five,
-    gap: Spacing.one,
+    // R46.1 — **pas de gouttière ici** : elle est posée au point de montage, qui
+    // seul connaît la respiration. Deux déclarations se disputeraient le nœud.
   },
   cases: { paddingVertical: Spacing.three },
   // D258 — le ruban du parcours : pas de `Section`, donc sa propre respiration.

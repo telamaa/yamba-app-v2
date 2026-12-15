@@ -38,13 +38,31 @@
 export const RESERVE_DU_MODELE = 48;
 
 /**
+ * **L'ÉCART DE BASE, celui qui vaut quand il n'y a aucune marge.**
+ *
+ * R46.1 — il vivait dans `styles.page` (`gap: Spacing.one`) pendant que l'écran
+ * posait un `rowGap` : **deux gouttières sur le même nœud**, et rien ne disait
+ * laquelle l'emporte. Il n'a plus qu'un domicile, et c'est celui-ci.
+ */
+export const ESPACE_DE_BASE = 4;
+
+/**
  * Le plus grand écart supplémentaire par interstice.
  *
- * **16 et pas davantage** : l'écart de base vaut 4 (`Spacing.one`), les sections
- * portent déjà 32 pt de rembourrage interne, et 4 → 20 est un changement qui se
- * voit. Au-delà, on ne fait plus respirer une page : on la disloque.
+ * **R46.1 — 16 ÉTAIT TROP PRUDENT POUR QU'ON LE VOIE.** *« La page n'a toujours
+ * pas changé »*, retour du 15/12 après la livraison. Mesuré sur un iPhone récent
+ * (852 pt, encoches déduites : **759**), la marge disponible vaut **115 pt** dans
+ * l'état le plus chargé et **263** dans le plus léger : le plafond n'en consommait
+ * que **64 au maximum**, soit 4 → 20 entre des sections qui portent déjà 32 pt de
+ * rembourrage interne. *Un plafond choisi contre la dislocation peut être trop
+ * prudent pour qu'on voie la différence.*
+ *
+ * **28** porte l'écart à **32**, c'est-à-dire la hauteur du rembourrage interne
+ * d'une section : au-delà, l'espace ENTRE deux blocs dépasserait l'espace DANS un
+ * bloc, et la page cesserait de se lire comme une suite. *La borne vient d'un
+ * nombre du dépôt, pas d'un goût.*
  */
-export const RESPIRATION_MAXIMALE = 16;
+export const RESPIRATION_MAXIMALE = 28;
 
 /**
  * Les interstices de l'écran de remise : parcours → photos → code, plus le bas

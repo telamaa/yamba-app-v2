@@ -7,6 +7,7 @@ import {
   hauteurDeLEtatCourant,
 } from '@/lib/hauteur-de-la-remise';
 import {
+  ESPACE_DE_BASE,
   INTERSTICES_DE_LA_REMISE,
   RESERVE_DU_MODELE,
   RESPIRATION_MAXIMALE,
@@ -88,6 +89,18 @@ describe('② la respiration est bornée des DEUX côtés', () => {
     expect(respirationDeLaRemise(800, v)).toBe(0);
   });
 
+  /**
+   * **R46.1 — LE PLAFOND A ÉTÉ RELEVÉ, et la borne vient d'un nombre du dépôt.**
+   * 16 était trop prudent pour qu'on voie la différence (*« la page remise du
+   * colis n'a toujours pas changé »*). 28 porte l'écart à **32**, la hauteur du
+   * rembourrage interne d'une section : au-delà, l'espace ENTRE deux blocs
+   * dépasserait l'espace DANS un bloc, et la page cesserait de se lire comme une
+   * suite.
+   */
+  it('l’écart maximal vaut le rembourrage interne d’une section', () => {
+    expect(ESPACE_DE_BASE + RESPIRATION_MAXIMALE).toBe(32);
+  });
+
   it('elle ne dépasse jamais son plafond, quelle que soit la hauteur', () => {
     for (let h = 300; h <= 2000; h += 7) {
       const r = respirationDeLaRemise(h, 450);
@@ -135,9 +148,39 @@ describe('④ l’écran mesure l’état COURANT, et n’a pas réintroduit d�
 
   it('la respiration va sur le CONTENU défilant, pas sur la fenêtre', () => {
     const src = sansCommentaires(lire(ECRAN));
-    expect(src).toContain('contentContainerStyle={[styles.page, { rowGap:');
-    // `style` habillerait la fenêtre qui défile : aucun espace ne serait créé.
-    expect(src).not.toMatch(/style=\{\[styles\.page/);
+    expect(src).toContain('contentContainerStyle={[styles.page, { gap:');
+  });
+
+  /**
+   * **R46.1 — UNE SEULE GOUTTIÈRE SUR LE NŒUD, et c'est le défaut qui rendait le
+   * lot INVISIBLE.** `styles.page` portait `gap: 4` pendant que le point de
+   * montage posait `rowGap: 20` : deux propriétés **distinctes** côté Yoga, et
+   * l'ordre du tableau de styles ne décide pas laquelle l'emporte. *Deux
+   * déclarations du même espacement sur le même nœud, et c'est l'implémentation
+   * qui tranche.*
+   */
+  it('la feuille de styles ne déclare plus de gouttière pour cette page', () => {
+    const src = sansCommentaires(lire(ECRAN));
+    const debut = src.indexOf('page: {');
+    /**
+     * ⚠️ **LA TRANCHE SE BORNE SUR L'ACCOLADE, PAS SUR UN NOMBRE DE CARACTÈRES.**
+     * Un `slice(debut, debut + 260)` débordait sur le style suivant (`ruban`, qui
+     * a légitimement sa propre gouttière) et rougissait pour rien. *Une tranche
+     * dont la fin est un nombre lit la fin d'autre chose* — c'est la leçon de
+     * D98 et de D334, payée une fois de plus.
+     */
+    expect(debut).toBeGreaterThan(0);
+    const fin = src.indexOf('\n  },', debut);
+    expect(fin).toBeGreaterThan(debut);
+    const bloc = src.slice(debut, fin);
+    for (const gouttiere of ['gap:', 'rowGap:', 'columnGap:']) {
+      expect(bloc).not.toContain(gouttiere);
+    }
+  });
+
+  /** Et l'écart de base n'a qu'un domicile, lui aussi. */
+  it('l’écart de base vient du module, pas d’un littéral au point d’appel', () => {
+    expect(sansCommentaires(lire(ECRAN))).toContain('gap: ESPACE_DE_BASE + respiration');
   });
 
   /**

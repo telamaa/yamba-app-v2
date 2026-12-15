@@ -5488,6 +5488,49 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R46 — La respiration de la page de remise ne se voyait pas
+
+- **R46.1** 🔵 **DEUX GOUTTIÈRES SUR LE MÊME CONTENEUR, ET RIEN NE DIT LAQUELLE GAGNE.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« la page remise du colis n'a toujours pas changé »*,
+> après la livraison de R43.4 ③ (#723) et après un redémarrage de Metro **cache vidé**.
+>
+> ### CE QUI A ÉTÉ ÉCARTÉ EN PREMIER, PAR LA MESURE
+>
+> · **Ce n'est pas le cache.** Le bundle réellement servi par Metro (15,3 Mo, téléchargé et
+> inspecté) contient `respirationDeLaRemise` (4×), `rowGap` (8×) et `hauteurDeLEtatCourant` (3×).
+> · **Ce n'est pas le mauvais écran.** `deliver.json` porte `title: "Remise du colis"` : la page
+> nommée par l'utilisateur est bien celle que R43.4 ③ a modifiée.
+>
+> ### LA CAUSE ① — UNE AMBIGUÏTÉ DE STYLE QUI PEUT ANNULER LE CHANGEMENT
+>
+> Le conteneur reçoit **deux gouttières de deux noms différents** :
+>
+> | | |
+> |---|---|
+> | `styles.page` | `gap: Spacing.one` (**4**) |
+> | la surcharge de R43.4 ③ | `rowGap: Spacing.one + respiration` (**20**) |
+>
+> `gap` et `rowGap` sont deux propriétés **distinctes** côté Yoga, et l'ordre du tableau de styles ne
+> décide pas laquelle l'emporte : l'objet est **aplati**, puis ses clés sont appliquées au nœud dans
+> un ordre que rien ne garantit. *Deux déclarations du même espacement sur le même nœud, et c'est
+> l'implémentation qui tranche* — exactement la famille « une source de vérité qui en a deux ».
+>
+> ### LA CAUSE ② — ET MÊME APPLIQUÉE, LA RESPIRATION ÉTAIT MODESTE
+>
+> Le plafond valait **16 pt** par interstice. Mesuré sur un iPhone récent (852 pt, encoches
+> déduites : **759**), la marge disponible vaut **115 pt** dans l'état le plus chargé et **263 pt**
+> dans le plus léger — le plafond n'en consommait donc que **64 au maximum**. *Un plafond choisi
+> pour éviter la dislocation peut être trop prudent pour qu'on voie la différence.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **+3** (`respiration-de-la-remise.spec.ts`, deux contre-essais joués) | ➖ **rien** · le jumeau `pickup.tsx` garde sa gouttière de 4 pt (dette de D334, toujours nommée) |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis** — les blocs doivent être **nettement** plus
+> espacés qu'avant (écart 4 → **32** sur un grand écran), et **inchangés** sur un petit écran dans
+> l'état verrouillé, où rien ne doit défiler.
+
 ## R45 — La barre d'onglets change d'aspect selon qu'on est connecté ou non
 
 - **R45.1** 🔵 **LA BARRE N'A PAS LA MÊME COULEUR NI LE MÊME FOND SELON L'ÉTAT DE SESSION.**
