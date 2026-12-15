@@ -119,3 +119,44 @@ export function peutReessayer(tentative: number): boolean {
 export function delaiAvantLaReprise(tentative: number): number | null {
   return DELAIS_DE_REPRISE_MS[tentative] ?? null;
 }
+
+/* ── R18.7 / D336 — LA REPRISE, APRÈS QUE LA RESTAURATION A RENONCÉ ───────── */
+
+/**
+ * **LE DÉLAI DE LA SEULE TENTATIVE TARDIVE.**
+ *
+ * Les deux reprises de `DELAIS_DE_REPRISE_MS` couvrent un réseau qui n'est pas
+ * encore prêt (1,2 s en tout). Au-delà, la restauration renonce — à raison :
+ * bloquer sur un écran d'amorce ferait d'une coupure un blocage total.
+ *
+ * Mais le membre qui **n'arrière-plane jamais** resterait alors devant une page
+ * de connexion dont l'app n'a pas besoin, jusqu'au prochain démarrage à froid.
+ * D'où **une** tentative de plus, cinq secondes après — assez tard pour qu'un
+ * réseau revenu le soit vraiment, assez tôt pour qu'on n'ait pas encore tapé
+ * « Se connecter ». *Marteler ne sert à rien ; attendre indéfiniment non plus.*
+ */
+export const DELAI_DE_LA_REPRISE_TARDIVE_MS = 5_000;
+
+/**
+ * **FAUT-IL REPRENDRE LA SESSION ?**
+ *
+ * La garde tient en deux faits, et **aucun des deux n'est un drapeau ajouté pour
+ * l'occasion** :
+ *
+ * · le statut dit **`anonymous`** — il n'y a rien à reprendre si on est déjà
+ *   connecté, et rien à conclure si la restauration est encore en cours ;
+ * · **un jeton de rafraîchissement subsiste**. C'est le signal établi par
+ *   `bootstrapSession` : `refreshSession` ne jette les jetons que sur un **refus
+ *   du serveur** (401, 403) ; sur un silence il les garde. Donc *« il reste un
+ *   jeton »* veut dire *« le serveur n'a jamais dit non »*.
+ *
+ * **R18.6 tient donc par construction** : une session réellement expirée n'a plus
+ * de jeton, donc n'est jamais retentée, donc mène à l'écran de connexion sans
+ * attente perceptible. *On lit l'effet plutôt que d'ajouter un canal.*
+ */
+export function faudraitReprendreLaSession(entree: {
+  readonly statut: string;
+  readonly aUnJetonDeRafraichissement: boolean;
+}): boolean {
+  return entree.statut === 'anonymous' && entree.aUnJetonDeRafraichissement;
+}

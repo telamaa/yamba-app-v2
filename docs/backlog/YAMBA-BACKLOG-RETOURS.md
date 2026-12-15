@@ -5912,11 +5912,44 @@ d'affichage prise avant de savoir**.
 > qui est là*. R00.2 a montré que le serveur ne fautait pas ; ici non plus, c'est le client
 > qui conclut trop tôt.
 
+### ⛔️ ROUVERT LE 15/12/2026 — LA RECETTE A VU CE QUE 🔵 ANNONÇAIT
+
+> **Retour de l'utilisateur, iPhone physique, Expo Go** : *« mon user est toujours connecté même
+> quand je tue l'application, et de plus en étant connecté il me propose la page de connexion. »*
+>
+> **Les deux moitiés disent la même chose, et la seconde est le défaut** : les jetons sont bien là
+> (d'où « toujours connecté »), **et** l'app propose quand même de se connecter. C'est R18 **mot pour
+> mot**, six jours après sa livraison — et c'est exactement ce que le marqueur 🔵 annonçait : *livré,
+> jamais vu.*
+
+- R18.7 🔵 **LA RÉ-ÉVALUATION NE VA QUE DANS UN SENS, ET C'EST ÇA LE DÉFAUT.** Mesuré dans
+  `session-context.tsx` :
+  **①** la restauration réessaie **deux fois** (300 ms, 900 ms) puis, reprises épuisées, conclut
+  `anonymous` **sans toucher aux jetons** — un **arbitrage assumé** de D256/D257, écrit noir sur
+  blanc : *« le pire cas devient une connexion proposée en vain, au lieu d'une session détruite »* ;
+  **②** la seule ré-évaluation qui existe ensuite, `auxSessionsPerdues` (D142 1B), va de
+  **`authenticated` → `anonymous`**. **Rien ne fait le chemin inverse.**
+  **③** Donc une coupure d'une seconde au démarrage coûte **toute la session d'utilisation** : l'app
+  propose de se connecter jusqu'au prochain démarrage à froid, alors que les jetons sont valides.
+  *Une porte qui ne s'ouvre que dans un sens n'est pas une porte.*
+- R18.8 🔵 **Réessayer quand l'app revient au premier plan**, et seulement si des jetons existent
+  pendant que le statut dit « anonyme ». C'est la condition qui rend la reprise **sûre** : on ne
+  retente jamais après un **refus** du serveur (les jetons ont alors été jetés), donc R18.6 tient.
+- R18.9 ➖ **Ce qui n'est PAS un défaut** : rester connecté après avoir tué l'app. C'est la promesse
+  du produit — le jeton de rafraîchissement vit dans le trousseau (`SecureStore`), et une session qui
+  mourrait à chaque fermeture rendrait l'app inutilisable. *La première moitié du retour décrit un
+  fonctionnement voulu ; c'est sa coexistence avec la seconde qui est fautive.*
+
+> **Ce que l'environnement a montré au passage** : les six services répondent **200** depuis le LAN
+> (`192.168.1.155`), et `/api/auth/refresh` y rend **401** sans jeton — donc, **au moment de la
+> mesure**, le réseau n'est pas en cause. Le défaut n'a pas besoin d'une panne durable : **1,2 seconde**
+> d'indisponibilité au démarrage suffit.
+
 ### Suivi
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 | 🔵 | 🔵 | ➖ | **#601** (D256, D257) | ✅ 52 fiches | **R18.2 → R18.5 faits**, les deux fronts. **R18.1 non joué** (recette : gestes 40-47). **R18.6 tenu par l'ISSUE et non par un délai** : un refus conclut immédiatement |
+| 🔵 | 🔵 | ⛔️ **même asymétrie, non traitée** | ➖ | **#601** (D256, D257) · **R18.7/R18.8** *(PR à venir)* | ✅ 52 + **11** fiches | **ROUVERT le 15/12** : R18.1 a enfin été joué, **sur un iPhone réel**, et le défaut est là. **R18.2 → R18.5 restent faits** ; ce qui manque est **R18.7/R18.8** — la ré-évaluation ne va que de « connecté » vers « anonyme », jamais l'inverse |
 
 **Ce que R18 a trouvé, et c'était deux défauts** : ① la restauration avalait **toute** panne
 (`me().catch(() => null)`) et concluait « anonyme » ; ② le `catch` réseau de `doRefresh`

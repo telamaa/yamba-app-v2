@@ -2358,3 +2358,45 @@ projets **intouchés** · **deux contre-essais joués** · typecheck OK.
 **À voir sur l'appareil, et c'est le but même du lot** : la barre doit avoir **exactement** la même
 couleur connecté et déconnecté, en thème clair comme en sombre. ⚠️ **Si le flou te manque**, c'est
 D335 (1C) qu'il faut relire : il a été échangé contre cette constance, sciemment.
+
+## 15/12/2026 (nuit) — R18.7 / D336 : la porte s'ouvre enfin dans l'autre sens
+
+**R18 est ROUVERT par la recette**, six jours après sa livraison : *« mon user est toujours connecté
+même quand je tue l'application, et de plus en étant connecté il me propose la page de connexion. »*
+**R18.1 (« reproduire ») vient d'être joué, sur un iPhone réel** — et c'est exactement ce que le
+marqueur 🔵 annonçait.
+
+### L'asymétrie était le défaut
+
+La restauration conclut `anonymous` après 1,2 s **sans toucher aux jetons** — arbitrage **assumé** de
+D256/D257. Mais la seule ré-évaluation ensuite (`auxSessionsPerdues`, D142 1B) va de `authenticated`
+vers `anonymous`, et **rien ne faisait l'inverse**. *Un arbitrage juste devient faux quand il est
+permanent.*
+
+### Ce que la session a appris
+
+- **La garde existait déjà, il fallait la lire** : la présence du jeton de rafraîchissement **est** le
+  signal, puisqu'un refus du serveur le jette. R18.6 tient donc **par construction**, sans drapeau
+  supplémentaire. *On lit l'effet plutôt que d'ajouter un canal.*
+- **Un `catch` qui ne conclut rien est l'inverse d'un `catch` qui conclut.** Le défaut d'origine de
+  R18 était `.catch(() => null)` **suivi d'un `setStatus`** ; le même `catch` dans la reprise est
+  légitime parce qu'il laisse l'écran tel quel.
+- **Un échec de reprise ne doit pas être pire que l'absence de reprise** : d'où l'interdiction de
+  repasser par `loading`, qui viderait l'écran sous le doigt du membre.
+- **🔵 a fait son travail** : le point était marqué « livré, jamais vu », et la première recette l'a
+  démenti. *Un marqueur qui dit l'incertitude vaut mieux qu'un ✅ qui la masque.*
+
+### Chiffres — MESURÉS, sans cache
+
+`issue-de-la-session.spec.ts` ⑤⑥ (**+11**) · mobile **4 642 → 4 653 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** · typecheck OK.
+
+### Dette NOMMÉE
+
+**Le site porte la même asymétrie** (R18.4) : `SessionExpiredGate` conclut, et rien ne reprend.
+
+### Ce qui attend un geste humain
+
+**La recette, et elle est simple** : couper le Wi-Fi, lancer l'app, le rallumer → **l'app doit
+retrouver la session toute seule**, soit au retour au premier plan, soit dans les cinq secondes. Et le
+contre-cas : se déconnecter vraiment → l'écran de connexion **immédiatement**, sans attente.

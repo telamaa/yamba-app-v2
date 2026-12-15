@@ -18,11 +18,14 @@ import {
   type ReactNode,
 } from 'react';
 
+import { AppState, type AppStateStatus } from 'react-native'; // R18.7 / D336
+
 import { usePreferredLocaleSetter } from '@/i18n/provider';
 import { useThemeDuCompteSetter } from '@/lib/preference-de-theme-context'; // D147
 import { useDesarmementDuVerrou } from '@/lib/verrou-context'; // D154
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
 import { storeSessionTokens, type SessionTokens } from '@/lib/api/client';
+import { getRefreshToken } from '@/lib/api/token-store'; // R18.7 / D336
 /**
  * P0 — **les imports un à un ont DISPARU, et c'est le cœur de la correction.**
  * Ce fichier importait `oublierTousLesFavoris`, `forgetLastSearch` et
@@ -64,7 +67,12 @@ import '@/lib/payment-choice';
 import '@/lib/publish-draft';
 import '@/lib/search-draft';
 import '@/lib/welcome-state';
-import { delaiAvantLaReprise, issueDeLaSession } from '@/lib/issue-de-la-session'; // R18
+import {
+  DELAI_DE_LA_REPRISE_TARDIVE_MS,
+  delaiAvantLaReprise,
+  faudraitReprendreLaSession,
+  issueDeLaSession,
+} from '@/lib/issue-de-la-session'; // R18, puis R18.7 / D336
 import {
   bootstrapSession,
   login,
@@ -229,6 +237,58 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }),
     [desarmerLeVerrou, setPreferredLocale, setThemeDuCompte]
   );
+
+  /**
+   * **R18.7 / D336 — LA PORTE S'OUVRE AUSSI DANS L'AUTRE SENS.**
+   *
+   * La restauration ci-dessus renonce après 1,2 s et conclut `anonymous` **sans
+   * toucher aux jetons** : c'est l'arbitrage de D256/D257, et il est juste — une
+   * coupure réseau ne doit pas devenir un blocage total. Ce qui ne l'était pas,
+   * c'est sa **permanence** : `auxSessionsPerdues` fait le chemin
+   * `authenticated → anonymous`, et **rien ne faisait l'inverse**. Une seconde
+   * d'indisponibilité au démarrage coûtait donc toute la session d'utilisation —
+   * *« en étant connecté il me propose la page de connexion »*, vu sur un iPhone
+   * réel le 15/12.
+   *
+   * **La garde n'est pas un drapeau de plus** : il reste un jeton de
+   * rafraîchissement ⇒ le serveur n'a **jamais** dit non (`refreshSession` ne les
+   * jette que sur un refus). R18.6 tient par construction.
+   *
+   * **Et la reprise ne repasse jamais par `loading`** : elle PROMEUT en cas de
+   * succès et ne fait **rien** sinon. *Un échec de reprise ne doit pas être pire
+   * que l'absence de reprise.*
+   */
+  const reprendre = useCallback(async () => {
+    if (!faudraitReprendreLaSession({ statut: status, aUnJetonDeRafraichissement: (await getRefreshToken()) !== null })) {
+      return;
+    }
+    if ((await bootstrapSession()) !== 'restauree') return; // toujours injoignable : on se tait
+    /**
+     * Ici le `catch` est légitime, et c'est l'inverse du défaut d'origine : il
+     * ne **conclut** rien. Échouer laisse l'écran exactement comme il était.
+     */
+    const repris = await me().catch(() => null);
+    if (repris === null) return;
+    setUser(repris);
+    setPreferredLocale(repris.preferredLocale ?? null);
+    setThemeDuCompte(repris.themePreference ?? null);
+    setStatus('authenticated');
+  }, [setPreferredLocale, setThemeDuCompte, status]);
+
+  /** ① Le retour au premier plan — le motif de `verrou-context.tsx` (D154). */
+  useEffect(() => {
+    const abonnement = AppState.addEventListener('change', (etat: AppStateStatus) => {
+      if (etat === 'active') void reprendre();
+    });
+    return () => abonnement.remove();
+  }, [reprendre]);
+
+  /** ② UNE seule tentative tardive, pour le membre qui n'arrière-plane jamais. */
+  useEffect(() => {
+    if (status !== 'anonymous') return undefined;
+    const minuteur = setTimeout(() => void reprendre(), DELAI_DE_LA_REPRISE_TARDIVE_MS);
+    return () => clearTimeout(minuteur);
+  }, [reprendre, status]);
 
   const adopterLesJetons = useCallback(
     async (tokens: SessionTokens) => {

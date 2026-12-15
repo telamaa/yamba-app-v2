@@ -21951,3 +21951,34 @@ réduire le contraste ; il l'augmente.
 
 Le **flou du système** disparaît : la barre devient opaque. C'est le prix de la constance demandée, et
 il est écrit — si le flou venait à manquer, c'est cette décision qu'il faudrait rouvrir.
+
+# R18.7 — Rester connecté veut dire ne plus voir l'écran de connexion
+
+## Le besoin
+
+Le membre ouvrait l'app, voyait une page de connexion, ne s'y connectait pas… et constatait qu'il
+était **déjà** connecté. L'app proposait une connexion **dont elle n'avait pas besoin**.
+
+## Les règles
+
+**RG-R18-7 — Tant qu'un jeton existe, l'app continue d'essayer.** Si la vérification échoue au
+démarrage faute de réseau, elle est retentée : au retour au premier plan, et une fois quelques
+secondes plus tard.
+
+**RG-R18-8 — Une session vraiment expirée mène immédiatement à la connexion.** Quand le serveur a dit
+« non », il n'y a plus de jeton : rien n'est retenté, et l'écran de connexion s'affiche sans attente.
+
+**RG-R18-9 — Une reprise ne doit jamais vider l'écran.** Elle fait apparaître le contenu quand elle
+réussit, et ne change rien quand elle échoue.
+
+**RG-R18-10 — Rester connecté après avoir fermé l'app est voulu.** C'est la promesse du produit ; ce
+n'est pas un défaut.
+
+## Essais d'acceptation
+
+| # | situation | ce que le membre voit |
+|---|---|---|
+| 1 | app lancée sans réseau, réseau revenu ensuite | la session **revient seule**, sans rien taper |
+| 2 | app lancée sans réseau, puis mise en arrière-plan et rouverte | la session est là |
+| 3 | déconnexion réelle (session expirée) | l'écran de connexion **tout de suite** |
+| 4 | reprise qui échoue | **rien ne change** à l'écran |
