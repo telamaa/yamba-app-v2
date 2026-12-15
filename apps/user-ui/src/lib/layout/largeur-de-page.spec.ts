@@ -153,6 +153,9 @@ describe("largeur-de-page — le balayage : aucun contournement", () => {
     // ici le groupe a UNE raison, écrite ci-dessus, pas vingt-cinq.
     const COLONNES_ETROITES = [
       "app/[locale]/(marketing)/help/page.tsx",
+      // R57.1 (15/12/2026) — la page des mentions légales : une liste de faits se
+      // lit en colonne ÉTROITE, comme les quatre autres documents juridiques.
+      "app/[locale]/(marketing)/legal/notice/page.tsx",
       // D245 — « Membres bloqués », trentième colonne. Même forme et même
       // raison que `following` plus bas : une liste personnelle courte se lit
       // mal sur 1 280 px. Recensée, donc COMPTÉE — tout l'objet de cette

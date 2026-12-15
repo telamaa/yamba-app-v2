@@ -60,6 +60,8 @@ export default {
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',
     '^@packages/accuses-de-lecture/etats$': '<rootDir>/../../packages/libs/accuses-de-lecture/etats.ts',
+    // R57.1 — les mentions légales sont une DONNÉE partagée, pas de la prose.
+    '^@packages/legal/mentions$': '<rootDir>/../../packages/libs/legal/mentions-legales.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
     '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
     '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',

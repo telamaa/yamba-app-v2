@@ -28,7 +28,7 @@
  * figure dans les moyens proposés, et elle n'y figure que si le module natif
  * a pu être chargé.
  */
-import { CardField } from '@stripe/stripe-react-native';
+import { CardForm } from '@stripe/stripe-react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useCallback, useState } from 'react';
@@ -133,18 +133,42 @@ export default function PaymentCardScreen() {
                 <View style={[styles.card, { borderColor: theme.backgroundElement }]}>
                   {/* Le champ NATIF de Stripe. Les données saisies ici ne
                       traversent jamais notre JavaScript. */}
-                  <CardField
-                    postalCodeEnabled={false}
+                  {/**
+                    * **R53.1 — `CardForm` et non `CardField`.** Le second rend
+                    * **une seule rangée** (numéro, date et CVC côte à côte), et
+                    * cette disposition est décidée **dans le natif** : aucun de
+                    * nos styles ne la gouverne. *Changer `flexDirection` ne
+                    * ferait rien, il n'y a rien à retourner de notre côté.*
+                    *
+                    * `CardForm` est le formulaire natif **multi-lignes** du même
+                    * SDK — le numéro sur sa rangée, la date et le CVC sur la
+                    * suivante. Doctrine D143 : *un contrôle que le système
+                    * fournit est utilisé, pas redessiné.*
+                    *
+                    * ⚠️ **CE QUE ÇA COÛTE, lu dans les `.d.ts` installés** :
+                    *   · `placeholders` est *« Android only »* — sur iPhone, le
+                    *     gabarit du numéro est celui de **Stripe**, localisé par
+                    *     l'appareil, et non notre « Numéro de carte » ;
+                    *   · de `cardStyle`, iOS n'applique que `backgroundColor`,
+                    *     `cursorColor`, `borderColor` et `borderRadius` — **ni
+                    *     `textColor`, ni `placeholderColor`**.
+                    *
+                    * Les deux sont **passés quand même** : ils servent Android,
+                    * et *un style qu'on retire parce qu'une plateforme l'ignore
+                    * le retire aussi à celle qui l'honore.*
+                    */}
+                  <CardForm
                     placeholders={{ number: t('card.placeholder') }}
                     cardStyle={{
                       backgroundColor: theme.background,
                       textColor: theme.text,
                       placeholderColor: theme.textSecondary,
+                      borderColor: theme.backgroundElement,
                       borderWidth: 0,
                       borderRadius: 8,
                     }}
                     style={styles.cardField}
-                    onCardChange={(details) => setComplete(details.complete)}
+                    onFormComplete={(details) => setComplete(details.complete)}
                   />
                 </View>
 
@@ -240,7 +264,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   card: { borderWidth: 1, borderRadius: 12, padding: Spacing.two },
-  cardField: { width: '100%', height: 50 },
+  /**
+   * **R53.1 — deux rangées, donc une hauteur à donner.** `CardField` tenait en 50
+   * (une rangée) ; `CardForm` en empile deux et **exige une hauteur explicite**
+   * (sa doc donne `{height: 200}` en exemple). 180 suffit aux deux rangées et à
+   * leur respiration sans ajouter de vide : *une hauteur généreuse sur un écran
+   * de paiement repousse le bouton hors de vue.*
+   */
+  cardField: { width: '100%', height: 180 },
   field: { gap: Spacing.one },
   input: {
     borderWidth: 1,

@@ -5560,6 +5560,63 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⚠️ **Et un paramètre mal nommé est conservé exprès** : `?conversation=` porte un **`bookingId`**
 > (mesuré dans `sections/Messages.tsx`). Le nom est gardé pour ne pas casser les liens existants, et le
 > piège est **écrit** plutôt que redécouvert.
+## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
+
+- **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« dans la page de paiement sur le parcours de booking,
+> page "Ta carte bancaire", placer les champs par Numéro de la carte en une ligne et mois + CVC sur une
+> autre ligne, et non tout sur une ligne comme actuellement. »*
+>
+> ### LE CONSTAT : AUCUN DE NOS STYLES NE GOUVERNE CETTE RANGÉE
+>
+> `booking/payment/card.tsx:136` monte **`CardField`**, le champ natif de Stripe
+> (`@stripe/stripe-react-native@0.81.0`). Il rend **une seule rangée** — numéro, date et CVC côte à côte
+> — et cette disposition est décidée **dans le natif**. *Changer `flexDirection` ne ferait rien : il n'y
+> a rien à retourner de notre côté.*
+>
+> Le SDK installé expose **`CardForm`**, le formulaire natif **multi-lignes**. **C'est exactement la
+> demande**, et c'est la doctrine D143 — *un contrôle que le système fournit est utilisé, pas redessiné.*
+>
+> ### ⚠️ CE QUE LE CHANGEMENT COÛTE, LU DANS LES TYPES INSTALLÉS
+>
+> | ce qui change | `CardField` (aujourd'hui) | `CardForm` (demandé) |
+> |---|---|---|
+> | **disposition** | une rangée | **numéro / date + CVC** ✅ |
+> | **`placeholders`** | iOS **et** Android | ⚠️ *« Android only »* — l'iPhone affichera **le gabarit de Stripe**, localisé par l'appareil |
+> | **`cardStyle`** | tout | ⚠️ *« All styles except backgroundColor, cursorColor, borderColor, and borderRadius are Android only »* |
+> | **hauteur** | 50 | **plusieurs rangées**, à donner explicitement |
+> | **le rappel** | `onCardChange(details.complete)` | `onFormComplete(CardFormView.Details)` |
+>
+> **Le risque sérieux est le THÈME SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, donc Stripe
+> choisit la couleur du texte sur le fond que nous posons. *Un formulaire de carte illisible en sombre
+> serait un défaut plus grave que la disposition qu'on corrige* — **à REGARDER, pas à supposer.**
+>
+> ### CE QUI NE CHANGE PAS, ET C'EST L'ESSENTIEL
+>
+> La confirmation passe toujours par `confirmCardPayment({ clientSecret, holderName })` : **les données
+> de carte ne traversent jamais notre JavaScript**, ni avec l'un ni avec l'autre. Le champ « Nom du
+> porteur », qui est à NOUS, reste inchangé sous le formulaire.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ➖ *(le site monte l'Element de Stripe, autre composant)* | ➖ | *(PR à venir)* | **9** (`formulaire-de-carte.spec.ts`, 3 contre-essais) · mobile **4 655 → 4 664 / 197** | ⚠️ **à REGARDER en thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, c'est Stripe qui choisit la couleur du texte |
+
+> ### ⚠️ ET LA VRAIE TROUVAILLE DU LOT : UNE PORTE PCI OUVERTE PAR LE CHANGEMENT
+>
+> `CardForm` expose une prop que `CardField` n'avait pas : **`dangerouslyGetFullCardDetails`**, dont la
+> doc dit *« the full card number will be returned in the `onFormComplete` handler »*. L'en-tête de
+> l'écran promet depuis D83 que le numéro *« ne passe jamais par notre JavaScript »* — **changer de
+> composant a ouvert une porte que cette promesse interdit**, et *une promesse écrite dans un
+> commentaire ne ferme aucune porte.*
+>
+> **La leçon : un lot qui change de composant hérite de TOUTES ses props, y compris celles qu'il ne
+> voulait pas.** La fiche l'interdit désormais, et c'est sa fiche la plus importante — elle ne vérifie
+> pas une apparence, elle vérifie que **le numéro de carte ne peut pas entrer dans notre code**.
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : tunnel de réservation → paiement → **« Ta carte bancaire »**. Le
+> **numéro seul sur sa ligne**, la date et le CVC en dessous. ⚠️ **Et en thème SOMBRE** : le texte saisi
+> doit rester lisible.
 
 ## R54 — `FORMATTING_ERROR` sur la page de recherche : une régression de R50.2 (15/12/2026, recette)
 
@@ -5689,6 +5746,131 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
 > parce que `useRef` a survécu tel quel.
 
+## R57 — Les mentions légales existent, et ce qui leur manque est NOMMÉ (15/12/2026)
+
+- **R57.1** ⬜ **PREMIÈRE VERSION, SANS UNE SEULE VALEUR INVENTÉE.**
+
+> **Demande de l'utilisateur, 15/12/2026**, après R55.1 : *« fais une première version et mentionne les
+> données manquantes »*.
+>
+> ### POURQUOI CETTE PAGE N'EST PAS UN MARKDOWN COMME SES VOISINES
+>
+> Les CGU et la confidentialité sont de la **prose** : elles vivent en markdown dans
+> `packages/libs/legal/content/`. Des mentions légales sont des **faits** — raison sociale, capital,
+> numéro d'immatriculation. *Les écrire en prose obligerait à inventer des valeurs pour tenir la
+> phrase.*
+>
+> **Une donnée structurée permet au contraire de rendre ce qui est connu et de nommer ce qui manque.**
+>
+> ### CE QUI EST RENSEIGNÉ : UN SEUL CHAMP, ET IL NE SORT PAS DE NULLE PART
+>
+> `contactEmail: "support@yamba.app"` — l'adresse est documentée « **publique par nature** » dans son
+> module, et R55.1 en a déjà fait la destination de « Nous contacter ». **Les treize autres sont `null`,
+> et c'est le livrable.**
+>
+> ### ⛔️ LES NEUF DONNÉES QUI MANQUENT, NOMMÉMENT
+>
+> | champ | ce qu'il te faut fournir |
+> |---|---|
+> | `raisonSociale` | la dénomination exacte de la société |
+> | `formeJuridique` | SAS, SASU, SARL… |
+> | `capitalSocial` | le montant, tel qu'il figure aux statuts |
+> | `siegeSocial` | l'adresse complète du siège |
+> | `immatriculation` | le numéro RCS **et la ville du greffe** |
+> | `directeurDeLaPublication` | la personne physique responsable |
+> | `hebergeurNom` · `hebergeurAdresse` | l'hébergeur du site, **son nom et son adresse** |
+> | `mediateurNom` | le médiateur de la consommation (obligatoire pour une place de marché) |
+>
+> **Deux champs ne sont PAS exigés, et c'est délibéré** : la TVA intracommunautaire n'existe pas pour
+> toutes les formes juridiques, et un téléphone n'est obligatoire que si l'éditeur en publie un.
+> *Exiger un champ qui peut légitimement ne pas exister ferait une page éternellement incomplète.*
+>
+> ### LE POINT DU LOT : LE LIEN SE RALLUME TOUT SEUL
+>
+> R55.1 masque `/legal/notice`. Sa cause **change de nature** : elle n'est plus « absente » mais
+> **`incomplete`** — *c'est la DONNÉE qui manque, pas le code*. Le registre consulte
+> `mentionsCompletes()`, donc **remplir les neuf champs rallume le lien**, sans qu'aucun développeur ait
+> à s'en souvenir.
+>
+> ### CE QUE LE VISITEUR VOIT AUJOURD'HUI
+>
+> La page **répond**, affiche le contact, et **dit** qu'elle est en cours de constitution. *Une absence
+> annoncée se comprend ; une absence déguisée se découvre au mauvais moment.* Le lien, lui, reste masqué
+> : la page est atteignable par son URL, pas offerte.
+>
+> ### ⚠️ CE QUE CE LOT N'EST PAS
+>
+> **Un avis juridique.** Le périmètre vient de la LCEN art. 6-III et du code de la consommation
+> L.616-1 ; il structure ce qu'un juriste validera. *Nommer ce qu'on ne sait pas est un travail de
+> développeur ; décider que la liste est complète ne l'est pas.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone l'ouvrira plus tard)* | ➖ | 🟡 | ➖ | *(PR à venir)* | **11** (`mentions-legales.spec.ts`) | ⛔ **les NEUF données de la société** — seul geste qui reste, et il rallume le lien tout seul |
+
+## R55 — Cinq liens morts sur douze, dont les mentions légales (15/12/2026, vu à l'écran)
+
+- **R55.1** ⬜ **LE PIED DE PAGE PROMETTAIT CINQ PAGES QUI N'EXISTENT PAS.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« les pages chartes, CGU… n'existent toujours pas, pourtant
+> c'était dans le backlog »*.
+>
+> ### LA MESURE NUANCE LA PHRASE, ET TROUVE PIRE
+>
+> **Les CGU existent et s'affichent** — `/fr/legal/terms` rend « Conditions générales d'utilisation,
+> version 2026-04-26 », `/fr/legal/privacy` aussi. Mais j'ai balayé les **douze** liens internes de
+> l'accueil dans Chrome :
+>
+> | lien | état |
+> |---|---|
+> | `/fr/about` · `/fr/blog` · `/fr/contact` · `/fr/how-it-works` | ❌ **404** |
+> | **`/fr/legal/notice`** | ❌ **404** — *les mentions légales, obligatoires en France* |
+> | `/fr/help` | ⚠️ « Help (UI only) » |
+> | `/fr/legal/terms` · `/privacy` · `/carrier/onboarding` · `/login` · `/search` · `/fr` | ✅ |
+>
+> **Cinq morts sur douze**, plus un bouchon. *Une porte qui porte un nom doit mener quelque part ;
+> sinon, elle apprend au visiteur à ne plus faire confiance aux noms.*
+>
+> ### ⚠️ ET LA CHARTE / LES CGV / LE CONTRAT SONT UN AUTRE SUJET — R41.6, ⛔ DEPUIS LE 13/12
+>
+> Ils ne sont pas dans cette liste parce qu'ils ne sont **pas liés depuis l'accueil** : ils sont dans le
+> tunnel de réservation, et R41.6 les a mesurés 404 il y a deux jours. **Deux questions t'y attendent
+> sans réponse** : *les CGV et le contrat de transport existent-ils quelque part (juriste, PDF) ?* et
+> *sinon, que doit dire la case d'acceptation ?*
+>
+> ### CE QUE CE LOT FAIT, ET CE QU'IL REFUSE DE FAIRE
+>
+> | destination | décision | pourquoi |
+> |---|---|---|
+> | **`/contact`** | ✅ **pointe sur `mailto:support@yamba.app`** | l'adresse existe et son module la documente « **publique par nature** » : *le produit avait déjà décidé comment être contacté, seule la porte manquait* |
+> | `/about` · `/blog` · `/how-it-works` | **masquées** | aucun contenu n'existe. `/how-it-works` en a un **en section d'accueil**, mais sans ancre ni page : rallumer demande de choisir entre les deux |
+> | **`/legal/notice`** | **masquée** | ⚠️ elles demandent les **DONNÉES de la société** — raison sociale, siège, capital, RCS, directeur de publication, hébergeur. **Les inventer serait PIRE qu'un lien mort** : une mention légale fausse est une **exposition juridique** |
+> | `/help` | **masquée** | nommée en R51.1, toujours en attente d'arbitrage. *Masquée plutôt que servie en anglais* |
+>
+> **Masquer est réversible en une ligne ; mentir au visiteur ne l'est pas.** Retirer une entrée du
+> registre rallume le lien.
+>
+> ### LE PATRON EXISTAIT DÉJÀ DANS LE MÊME FICHIER
+>
+> Le pied de page portait **déjà** `SOCIAL_LINKS_ENABLED` — des liens déclarés et masqués tant qu'ils
+> n'existent pas. Ce lot **généralise** ce patron plutôt que d'en inventer un second (D110). Et il
+> remplace le booléen par un **registre avec raisons** : *un booléen dit « masqué », il ne dit pas ce
+> qu'il faudrait pour rallumer* — et c'est précisément ce qui manquait pendant des mois.
+>
+> ### ⚠️ UNE FICHE A IMPOSÉ UNE DISTINCTION QUE JE N'AVAIS PAS VUE
+>
+> Le premier jet appelait toute la liste `DESTINATIONS_SANS_PAGE`. La fiche, qui confronte le registre
+> au **disque**, a rougi : **`/help` A une page** — c'est son *contenu* qui est un bouchon. *Un registre
+> dont le nom ment sur la moitié de ses entrées ne peut pas être confronté à la réalité.* Les deux
+> causes (`absente`, `ebauche`) se vérifient désormais **différemment**, et dans les deux sens.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ⛔ **quatre contenus manquent** : « À propos », le blog, « Comment ça marche » (page ou ancre), et **les données société des mentions légales** · ⛔ R41.6 pour la charte / CGV / contrat |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
+> douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
+> Confidentialité**, et « Nous contacter » ouvre bien `mailto:support@yamba.app`.
 ## R59 — Sortir du tunnel de réservation sans le rejouer à l'envers (15/12/2026, recette)
 
 - **R59.1** ⬜ **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.**

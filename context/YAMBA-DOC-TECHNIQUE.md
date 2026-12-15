@@ -54749,6 +54749,130 @@ raison** : *le recensement dit OÙ est la dette, donc une baisse se consigne, el
 
 `fil-avec-un-membre.spec.ts` (**17**, nouveau) · user-ui **1 733 → 1 738 / 107 suites** · tous les autres
 projets **intouchés** · typecheck OK · i18n miroir parfait.
+# R53.1 — « Ta carte bancaire » : deux rangées, et une porte PCI refermée (#747)
+
+## Le constat change la nature du lot
+
+Aucun de nos styles ne gouverne cette rangée. `card.tsx` montait **`CardField`**, le champ natif de
+Stripe, qui rend **une seule rangée** par décision du natif.
+
+> *Changer `flexDirection` ne ferait rien : il n'y a rien à retourner de notre côté.*
+
+`CardForm`, du **même SDK**, empile deux rangées — numéro, puis date + CVC. **C'est exactement la
+demande**, et c'est la doctrine D143 : *un contrôle que le système fournit est utilisé, pas redessiné.*
+
+## ⚠️ Ce que le changement coûte, lu dans les `.d.ts` installés
+
+| | `CardField` | `CardForm` |
+|---|---|---|
+| **disposition** | une rangée | **numéro / date + CVC** ✅ |
+| **`placeholders`** | iOS **et** Android | ⚠️ *« Android only »* |
+| **`cardStyle`** | tout | ⚠️ *« All styles except backgroundColor, cursorColor, borderColor, and borderRadius are Android only »* |
+| **hauteur** | 50 | **explicite**, plusieurs rangées |
+| **le rappel** | `onCardChange` | `onFormComplete` |
+
+Les deux props que **seul Android honore** sont **passées quand même** : *un style qu'on retire parce
+qu'une plateforme l'ignore le retire aussi à celle qui l'honore.*
+
+> ⚠️ **Le risque sérieux est le thème SOMBRE sur iPhone** : `textColor` n'y est pas appliqué, donc Stripe
+> choisit la couleur du texte sur le fond que nous posons. *Un formulaire de carte illisible en sombre
+> serait un défaut plus grave que la disposition qu'on corrige* — **à REGARDER, pas à supposer.**
+
+## ⚠️ Et la vraie trouvaille du lot : une porte PCI ouverte par le changement
+
+`CardForm` expose une prop que `CardField` n'avait pas :
+
+> `dangerouslyGetFullCardDetails` — *« WARNING: If set to `true` the full card number will be returned
+> in the `onFormComplete` handler. Only do this if you're certain that you fulfill the necessary PCI
+> compliance requirements. »*
+
+L'en-tête de l'écran promet depuis D83 que *« le numéro, la date et le cryptogramme restent dans le
+champ natif de Stripe : notre JavaScript ne les voit jamais, et c'est ce qui garde Yamba hors du
+périmètre PCI »*. **Changer de composant a ouvert une porte que cette promesse interdit** — et *une
+promesse écrite dans un commentaire ne ferme aucune porte.*
+
+> **La leçon générale : un lot qui change de composant hérite de TOUTES ses props, y compris celles
+> qu'il ne voulait pas.** La fiche interdit désormais celle-là, et c'est la plus importante du lot — elle
+> ne vérifie pas une apparence, elle vérifie que **le numéro de carte ne peut pas entrer dans notre
+> code**.
+
+## Ce qui ne change pas
+
+La confirmation passe toujours par `confirmCardPayment({ clientSecret, holderName })`, et le champ « Nom
+du porteur » — qui est à **nous** — reste inchangé sous le formulaire.
+
+## Chiffres
+
+`formulaire-de-carte.spec.ts` (**9**, nouveau) · mobile **4 655 → 4 664 / 197 suites** · tous les autres
+projets **intouchés** · typecheck (les deux programmes) OK.
+# R55.1 — Un lien n'est montré que s'il mène quelque part (#746)
+
+## La mesure nuance la plainte, et trouve pire
+
+Le retour disait « les CGU n'existent pas ». **Elles existent** : `/fr/legal/terms` rend « Conditions
+générales d'utilisation, version 2026-04-26 ». Mais le balayage des **douze** liens internes de
+l'accueil, dans Chrome, en rend **cinq morts** :
+
+```
+❌ /fr/about   ❌ /fr/blog   ❌ /fr/contact   ❌ /fr/how-it-works
+❌ /fr/legal/notice     ← les mentions légales, obligatoires en France
+⚠️ /fr/help             ← « Help (UI only) »
+```
+
+> *Une porte qui porte un nom doit mener quelque part ; sinon, elle apprend au visiteur à ne plus faire
+> confiance aux noms.*
+
+## Ce que le lot fait, et ce qu'il refuse de faire
+
+| destination | décision | pourquoi |
+|---|---|---|
+| **`/contact`** | ✅ `mailto:support@yamba.app` | l'adresse existe et son module la documente « **publique par nature** » : *le produit avait déjà décidé comment être contacté, seule la porte manquait* |
+| `/about` · `/blog` · `/how-it-works` | **masquées** | aucun contenu. `/how-it-works` en a un en **section d'accueil**, sans ancre ni page |
+| **`/legal/notice`** | **masquée** | elles demandent les **DONNÉES de la société**. ⚠️ *Les inventer serait PIRE qu'un lien mort : une mention légale fausse est une exposition juridique* |
+| `/help` | **masquée** | nommée en R51.1, en attente d'arbitrage. *Masquée plutôt que servie en anglais* |
+
+**Masquer est réversible en une ligne ; mentir au visiteur ne l'est pas.**
+
+## Le patron existait déjà dans le même fichier
+
+`SOCIAL_LINKS_ENABLED` masquait **déjà** des liens pas encore réels. Ce lot le **généralise** plutôt que
+d'en inventer un second (D110) — et remplace le booléen par un **registre avec raisons** : *un booléen
+dit « masqué », il ne dit pas ce qu'il faudrait pour rallumer*, et c'est précisément ce qui a manqué
+pendant des mois.
+
+## ⚠️ Une fiche a imposé une distinction que je n'avais pas vue
+
+Le premier jet nommait toute la liste `DESTINATIONS_SANS_PAGE`. La fiche, qui confronte le registre au
+**disque**, a rougi : **`/help` A une page** — c'est son *contenu* qui est un bouchon.
+
+> *Un registre dont le nom ment sur la moitié de ses entrées ne peut pas être confronté à la réalité.*
+
+Les deux causes (`absente`, `ebauche`) se vérifient désormais **différemment, et dans les deux sens** :
+une « absente » devenue servie **rallume** le lien, une « ébauche » sans page a une **cause fausse**.
+C'est le sens qui se périme en silence : *sans cette garde, un lien resterait masqué pour toujours — il
+n'y a plus de 404 pour le signaler.*
+
+## Le même filtre des deux côtés
+
+Le menu de l'en-tête pointait aussi vers `/help`. *Masquer un lien mort d'un côté en le laissant vivant
+de l'autre serait pire que rien : un visiteur qui le trouve quand même apprend que le produit se
+contredit.* ⚠️ Seule la page **publique** est masquée — `/dashboard/help`, le centre d'aide des membres,
+**existe et répond 200** (mesuré).
+
+## ✅ Vérifié à l'écran
+
+Balayage rejoué : **zéro lien mort sur six** (contre cinq sur douze). Le pied de page n'offre plus que
+**Devenir Voyageur · Nous contacter · Conditions générales · Confidentialité**, et « Nous contacter »
+ouvre bien `mailto:support@yamba.app`.
+
+## Chiffres
+
+`destinations-du-pied.spec.ts` (**12**, nouveau) · user-ui **1 728 → 1 733 / 107 suites** · tous les
+autres projets **intouchés** · typecheck OK.
+
+> ⛔ **Quatre contenus manquent, et aucun n'est technique** : « À propos », le blog, « Comment ça
+> marche » (page ou ancre), et **les données société des mentions légales**. R41.6 reste bloqué à part
+> pour la charte, les CGV et le contrat de transport.
 # R59.1 — Quitter le tunnel de réservation, sans le rejouer à l'envers (#745)
 
 ## Le constat, et le précédent qui existait déjà
