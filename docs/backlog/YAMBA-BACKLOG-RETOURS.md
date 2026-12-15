@@ -5201,37 +5201,71 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · **vérifier s'il existe déjà un flottant** avant d'en dessiner un |
 
-- **R43.4** ⬜ **« REMISE DU COLIS » : tout est tassé en haut, et le suivi n'a que trois crans.**
+- **R43.4** ⬜ **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
 
-> **Demande, capture `06.58.00`** : *« Les éléments sont trop coincés, la page n'est pas assez
-> épurée. Le tracking du voyage n'a que trois étapes — ne manque-t-il pas des étapes ? Mettre le
-> tracking en vertical, faire respirer tous les éléments afin que ça occupe correctement tout
-> l'espace. »*
+> **Demande, capture `06.58.00`**, puis **arbitrage de l'utilisateur le 15/12** : *« garder “voyage”,
+> car il n'y a pas que les voyages en vol : il y a aussi voiture et train »*, puis *« le suivi d'un
+> voyage devrait être Réservation – Dépôt – Voyage – Arrivée – Livré, dans le genre »*. **Validé.**
 >
-> ### LA MESURE DONNE RAISON, ET ELLE EST VISIBLE
+> ### ⚠️ LE DÉFAUT N'EST PAS CELUI QUE J'AVAIS NOMMÉ
 >
-> Tout le contenu tient dans les **deux tiers hauts** ; entre « Appeler Lukeni » et la barre du bas,
-> il reste **un tiers d'écran vide**. *Une page qui serre en haut et laisse un vide en bas n'a pas
-> trop de contenu : elle a un mauvais partage.*
+> J'avais proposé de **renommer la frise « Le vol »**. L'utilisateur a refusé pour une raison que je
+> n'avais pas mesurée : **`TransportMode` vaut `PLANE | TRAIN | CAR`**. Renommer en « vol » aurait
+> aggravé le défaut au lieu de le corriger. *Une correction qui part d'un périmètre faux corrige
+> dans le mauvais sens.*
 >
-> ### « NE MANQUE-T-IL PAS DES ÉTAPES ? » — RÉPONSE MESURÉE : NON, MAIS LE TITRE MENT
+> ### ① LES MOTS : QUATRE VOCABULAIRES POUR TROIS CRANS, DONT TROIS EN AVION
 >
-> La frise affiche les **trois crans que le Voyageur peut POSER** (`TrackingStep` :
-> `AT_AIRPORT` · `FLIGHT_DEPARTED` · `FLIGHT_ARRIVED`). Ce ne sont **pas** les jalons du deal —
-> acceptation, remise, livraison, fin de vérification — qui vivent ailleurs et sont, eux, au nombre
-> de **neuf**. Le titre « **Le voyage** » et le compteur « 3 crans sur 3 » laissent croire que la
-> frise raconte **tout le parcours**, alors qu'elle ne raconte que le **vol**.
+> | surface | `AT_AIRPORT` | `FLIGHT_DEPARTED` | `FLIGHT_ARRIVED` |
+> |---|---|---|---|
+> | `deliver.json` (remise, natif) | « Aéroport » | « Décollage » | « Arrivée » |
+> | `myDeals.json` (natif) | « Je suis à l'**aéroport** avec le colis » | « L'**avion** a décollé » | « L'**avion** a atterri » |
+> | `shipments.json` (site) | « arrivé à l'**aéroport** » | « **décollage** confirmé » | « **atterrissage** confirmé » |
+> | `shipment.json` (natif, Expéditeur) | « Arrivé au point de départ » | « Parti vers {destination} » | « Arrivé à {destination} » |
 >
-> **Donc : rien n'est perdu, mais une chose est mal nommée.** Deux voies, et c'est un arbitrage :
-> **①** garder trois crans et **renommer** (« Le vol ») — honnête, coût nul ;
-> **②** élargir la frise aux **jalons du deal** — plus riche, mais ils ne sont pas tous *posés* par
-> le Voyageur : la frise mélangerait alors ce qu'il fait et ce qui lui arrive.
+> **La quatrième est DÉJÀ neutre.** *La bonne formulation existait, trois fichiers plus loin* — c'est
+> la cinquième fois ce mois-ci. Un Voyageur qui prend le **train** lit aujourd'hui « L'avion a
+> décollé » sur trois surfaces sur quatre.
 >
-> *Une frise qui mélange « ce que tu as fait » et « ce qui t'est arrivé » n'a plus de verbe.*
+> ### ② LA FRISE : ELLE DIT « 3 SUR 3 » QUAND LE COLIS N'EST PAS REMIS
+>
+> Sur la capture, trois ✓ verts et « 3 crans sur 3 » — **au-dessus de l'écran dont tout l'objet est
+> que le colis n'est pas encore remis**. Et `jalons.ts` écrit lui-même la règle que l'écran viole :
+> *« ils sont FACULTATIFS […] l'écran ne doit donc jamais les présenter comme une étape à
+> franchir »*. *Une frise qui se lit « terminé » au-dessus d'une tâche à faire est pire qu'une frise
+> absente.*
+>
+> ### LA DÉCISION (D329) — CINQ ÉTAPES, ET CE QU'ELLES NE SONT PAS
+>
+> **Réservation → Dépôt → Voyage → Arrivée → Livré.** Trois précisions portées par l'arbitrage :
+>
+> **a. « Voyage » s'allume sur le STATUT, pas sur les crans.** Les crans sont facultatifs : un
+> Voyageur qui n'en coche aucun ferait un colis « en voyage » dans aucune frise, alors qu'il voyage.
+> Les trois crans deviennent un **détail À L'INTÉRIEUR** de l'étape, jamais sa source.
+>
+> **b. Elle s'arrête à « Livré ».** Pour le Voyageur, la vraie fin est l'argent — mais *une frise qui
+> raconte à la fois le colis et le paiement a deux sujets et n'en dit plus aucun correctement*. La
+> sixième étape (« Versé ») est **nommée, non décidée**.
+>
+> **c. Elle répond « où est le colis ? », pas « qu'ai-je à faire ? ».** « Réservation » est le geste
+> de l'Expéditeur : c'est cohérent **parce que** l'action reste dans la barre du bas. Conséquence
+> assumée : **la même frise vaut des DEUX côtés** — aujourd'hui chacun a sa propre chronologie.
+>
+> ### ③ ET LA PAGE DOIT RESPIRER
+>
+> Tout le contenu tient dans les **deux tiers hauts** ; il reste **un tiers d'écran vide** sous
+> « Appeler Lukeni ». *Une page qui serre en haut et laisse un vide en bas n'a pas trop de contenu :
+> elle a un mauvais partage.* La frise passe en **vertical**, ce qui remplit sans rien inventer.
+>
+> ### CE QUE ÇA COÛTE : RIEN AU CONTRAT
+>
+> Les cinq étapes ne remplacent pas `TrackingStep` — elles s'en **déduisent**, avec le statut du deal
+> que les deux vues portent déjà. Un module pur de plus (le dépôt en a deux de cette forme :
+> `jalons.ts`, `parcours-de-la-remise.ts`). **Zéro migration, zéro changement d'énumération.**
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ | ➖ | — | — | la **verticale** et la respiration · **arbitrage** sur le nom de la frise (① renommer / ② élargir) |
+| ⬜ | ⬜ | ⬜ | ➖ **rien au contrat** | — | — | ① les mots neutres sur les **trois** surfaces aéronautiques · ② la frise à **cinq étapes**, verticale, des deux côtés · ③ la respiration · **nommé non décidé** : la 6ᵉ étape « Versé » |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
