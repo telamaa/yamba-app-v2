@@ -52608,3 +52608,114 @@ d'une garde* — et elle est pire qu'absente, parce qu'elle gonfle le compte de 
 · `apps/user-ui/src/lib/gouvernance/sections-datees.ts` — la règle, les quinze exceptions, leurs raisons ;
 · `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — les 10 fiches et les quatre contre-essais ;
 · `apps/user-ui/src/lib/la-gouvernance-dit-vrai.spec.ts` — l'aînée : `CLAUDE.md` suit la CI (D225).
+
+# Chapitre — Deux signaux indépendants, et le détecteur qui visait une orthographe (R49.3)
+
+## 1. Dater sur preuve, jamais sur l'ordre
+
+Quinze sections de documentation devaient être rattachées à leur PR. La tentation : les prendre dans
+l'ordre chronologique. `R41.8 ①②③` → `#693, #697, #698` ? **C'est un pari**, et un numéro faux est pire
+qu'un numéro absent : *il a l'air d'une preuve.*
+
+Deux signaux, indépendants :
+
+```sh
+# ① la fiche que la section CITE n'a été créée qu'une fois
+git log --diff-filter=A --pretty=format:'%h %s' dev -- '*compte-a-rebours-ecran.spec.ts'
+# → 2a1f… feat(R41.8) — l'écran d'attente : un temps qui coule… (#697)
+
+# ② et le titre de la PR reprend le titre de la section
+git log --pretty=format:'%s' dev | grep -E '\(#697\)$'
+```
+
+> **Concept — la triangulation.** Deux mesures qui ne partagent pas leur source d'erreur valent bien
+> plus que deux fois une mesure. Ici l'une lit le **système de fichiers de l'historique**, l'autre lit
+> **le texte écrit par un humain** : une coïncidence devrait être fabriquée exprès.
+
+## 2. `--grep` ne lit pas le sujet
+
+```sh
+git log --grep="(#692)" -1    # → docs(R41.9) : FAUX
+```
+
+`--grep` cherche dans **tout le message**, et un corps de commit cite volontiers d'autres PR. La forme
+juste lit les sujets :
+
+```sh
+git log --pretty=format:'%s' dev | grep -E '\(#692\)$'   # → feat(R41.16) — l'authentification forte…
+```
+
+> **À retenir.** *Une contradiction entre deux mesures est d'abord un défaut de mesure.* Quand le signal
+> ① et le signal ② se contredisent, on ne choisit pas : on va voir **comment** chacun est produit.
+
+## 3. Quand `git` ne sait pas, l'API sait
+
+Un commit sans `(#NNN)` dans son sujet :
+
+```sh
+gh api repos/<owner>/<repo>/commits/e9079b41/pulls --jq '.[] | "PR #\(.number)"'   # → PR #391
+```
+
+GitHub garde le lien commit → PR **indépendamment de la stratégie de fusion**. Mesuré sur ce dépôt :
+**1 514 commits de `dev` sans numéro dans leur sujet, mais zéro sur les 120 derniers** — la convention du
+squash est récente, l'API couvre toute la durée.
+
+## 4. Le détecteur visait une orthographe — dans la fiche qui l'interdit
+
+Le motif écrit la veille :
+
+```ts
+/^# (.*?) \((#\d+|PR à venir)\)\s*$/
+```
+
+Il exige la parenthèse **de fin**, contenant **exactement** le marqueur. Or six en-têtes écrivent :
+
+```md
+# Le build de développement, et la décision qui le précède (PR à venir, D82)
+# R41.11 — Le palier payant de garantie est retiré (D321, PR à venir)
+```
+
+La parenthèse porte **aussi** la décision d'architecture. *On vise un usage, jamais une orthographe* —
+la règle de la maison, commise dans le fichier qui l'édicte.
+
+```ts
+// la forme juste : le marqueur, où qu'il soit dans un titre de niveau 1
+export function sectionsNonDatees(markdown: string): string[] {
+  return enTetesDeNiveau1(markdown).filter((ligne) => ligne.includes("PR à venir"));
+}
+```
+
+Et le contre-essai **reproduit l'ancien motif**, pour que la correction reste démontrée :
+
+```ts
+const motifDeLaVeille = /^# (.*?) \((#\d+|PR à venir)\)\s*$/;
+expect(motifDeLaVeille.test("# Un lot (PR à venir, D82)")).toBe(false);
+```
+
+## 5. L'élargissement qu'il ne faut PAS faire
+
+Tentant : « compte toute parenthèse d'en-tête ». Mesuré avant d'écrire la ligne :
+
+```sh
+grep -oE '^# .*\(([^)]*)\)\s*$' context/YAMBA-DOC-TECHNIQUE.md \
+  | sed -E 's/.*\(([^)]*)\)$/\1/' | sed -E 's/#[0-9]+/#NNN/g' | sort | uniq -c | sort -rn
+#   39 #NNN
+#   16 29/11/2026      ← des DATES
+#    3 Jalon 2
+#    1 solde D27
+```
+
+**Plus de cent faux positifs.** *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on
+finit par le désactiver.* Élargir un détecteur se mesure avant, pas après.
+
+## 6. Une exception se supprime, elle ne se vide pas
+
+Les quinze dispenses n'ont plus d'objet : `NON_DATEES_HERITEES` et `nonDateesInattendues` sont
+**supprimées**, pas laissées vides. *Une exception qui survit à son objet devient un mensonge* — et une
+machinerie d'exception sans exception est une invitation à en remettre une.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/gouvernance/sections-datees.ts` — la règle, et les deux formulations écartées ;
+· `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — 14 fiches, dont le contre-essai qui
+  reproduit l'ancien motif.

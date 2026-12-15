@@ -12997,7 +12997,7 @@ parfait**. Aucun service touché, aucune dépendance ajoutée.
 
 ---
 
-# Le colis devient UN objet — la carte qui fusionne le poids et la taille (PR à venir)
+# Le colis devient UN objet — la carte qui fusionne le poids et la taille (#391)
 
 ## Le constat, posé comme une critique d'expert
 
@@ -13549,7 +13549,7 @@ va jusqu'à la demande créée sans build de développement.
 
 ---
 
-# Le build de développement, et la décision qui le précède (PR à venir, D82)
+# Le build de développement, et la décision qui le précède (#392, D82)
 
 ## Le besoin, dans les mots de l'utilisateur
 
@@ -13732,7 +13732,7 @@ un appareil réel, au premier build de développement, puis à graver.
 
 ---
 
-# « Attends » n'est pas « c'est raté », et l'argent retenu pour rien se libère (PR à venir, D82 7A/8A/9A — serveur)
+# « Attends » n'est pas « c'est raté », et l'argent retenu pour rien se libère (#393, D82 7A/8A/9A — serveur)
 
 ## Le besoin
 
@@ -51317,7 +51317,7 @@ Tests **8/8 projets**, typecheck **11/11**, i18n miroir parfait, build des deux 
 
 ---
 
-# R41.11 — Le palier payant de garantie est retiré (D321, PR à venir)
+# R41.11 — Le palier payant de garantie est retiré (D321, #682)
 
 ## Ce qui était affiché, et ce qui était vrai
 
@@ -51412,7 +51412,7 @@ deal-service **+9 fiches** · mobile **4 371 → 4 401** (dont 19 nouvelles et l
 
 ---
 
-# R41.13 ② — La clé de déduplication était aléatoire (PR à venir)
+# R41.13 ② — La clé de déduplication était aléatoire (#683)
 
 ## Le constat, et il est structurel
 
@@ -51488,7 +51488,7 @@ deal-service **857 fiches / 58 suites**, MESURÉ le 13/12 au soir après ce lot 
 
 ---
 
-# R41.15 — Le badge a enfin un écrivain (D322, PR à venir)
+# R41.15 — Le badge a enfin un écrivain (D322, #684)
 
 ## Le constat se compte, il ne se lit pas
 
@@ -51560,7 +51560,7 @@ deal-service **868 / 59** · user-ui **1 494 / 92** · auth-service **934 / 85**
 
 ---
 
-# A229 — Deux réglages déclarés « réglables en ligne » étaient inéditables (PR à venir)
+# A229 — Deux réglages déclarés « réglables en ligne » étaient inéditables (#685)
 
 ## Le défaut est silencieux par construction
 
@@ -51618,7 +51618,7 @@ Elle **lit la source** d'admin-ui plutôt que de l'importer : *un `import` à tr
 ## Chiffres
 
 user-ui **1 494 → 1 500 / 93 suites**, mesuré · typecheck **11/11** · admin-ui typecheck vert avec la copie complétée.
-# R41.14 — La fenêtre de vérification devient un paramètre, et le front cesse de l'inventer (D323, PR à venir)
+# R41.14 — La fenêtre de vérification devient un paramètre, et le front cesse de l'inventer (D323, #686)
 
 ## Le challenge demandé, et sa réponse mesurée
 
@@ -51684,7 +51684,7 @@ deal-service **868 → 881 / 60 suites**, mesuré · typecheck **11/11** · **ci
 
 ---
 
-# R41.13 ⑤⑥ — Les clés d'idempotence, et celle qu'il ne faut PAS poser (PR à venir)
+# R41.13 ⑤⑥ — Les clés d'idempotence, et celle qu'il ne faut PAS poser (#687)
 
 ## Ce qui est posé, et pourquoi c'est sûr
 
@@ -51734,7 +51734,7 @@ deal-service **881 → 890 / 61 suites**, mesuré · typecheck **11/11** · **8 
 
 ---
 
-# R41.2 — Le bloc des familles nomme le Voyageur (PR à venir)
+# R41.2 — Le bloc des familles nomme le Voyageur (#688)
 
 ## Ce qui était écrit, et ce que l'Expéditeur demandait
 
@@ -51789,7 +51789,7 @@ user-ui **1 500 → 1 508 / 94** · mobile **4 390 → 4 400 / 187** — mesuré
 
 ---
 
-# R41.13 ③ — Où est l'argent, de bout en bout (PR à venir)
+# R41.13 ③ — Où est l'argent, de bout en bout (#689)
 
 ## La question, et pourquoi un seul statut n'y répondait pas
 
@@ -51860,7 +51860,7 @@ deal-service **890 → 912 / 63 suites**, mesuré · typecheck **11/11** · 8 pr
 
 ---
 
-# R41.13 ① — Un événement Stripe n'est traité qu'une fois (PR à venir)
+# R41.13 ① — Un événement Stripe n'est traité qu'une fois (#690)
 
 ## Le constat, et il tenait dans un mot
 
@@ -51918,7 +51918,7 @@ deal-service **912 → 933 / 64 suites**, mesuré · typecheck **11/11** · 8 pr
 
 ---
 
-# R41.16 ② — La vérification différée : lire ce qui ATTEND, pas seulement ce qui bloque (PR à venir)
+# R41.16 ② — La vérification différée : lire ce qui ATTEND, pas seulement ce qui bloque (#691)
 
 ## Le constat, mesuré
 
@@ -51963,7 +51963,7 @@ auth-service **934 → 943 / 86 suites**, mesuré · typecheck **11/11** · 8 pr
 
 ---
 
-# R41.16 ③ — L'authentification forte est décidée, plus subie (PR à venir)
+# R41.16 ③ — L'authentification forte est décidée, plus subie (#692)
 
 ## Le constat
 
@@ -52005,7 +52005,7 @@ Et la raison est gardée dans le fichier à dessein : *un réglage de sécurité
 
 ---
 
-# R41.8 ① — Le temps qu'il reste, calculé juste (PR à venir)
+# R41.8 ① — Le temps qu'il reste, calculé juste (#693)
 
 ## La règle qui tient tout le lot
 
@@ -52049,7 +52049,7 @@ Les **écrans** : afficher « Réponse attendue sous 23 h 12 min », la barre de
 
 ---
 
-# R41.12 ① — Un Voyageur est prêt quand il peut être PAYÉ (PR à venir)
+# R41.12 ① — Un Voyageur est prêt quand il peut être PAYÉ (#694)
 
 ## Le drapeau emprunté
 
@@ -52091,7 +52091,7 @@ La porte est corrigée **pour que ce retrait devienne possible** : c'est le but 
 
 ---
 
-# R41.12 ③ — L'enrôlement ne quitte pas l'app : déjà fait, désormais GARDÉ (PR à venir)
+# R41.12 ③ — L'enrôlement ne quitte pas l'app : déjà fait, désormais GARDÉ (#696)
 
 ## Le constat : la demande était déjà satisfaite
 
@@ -52137,7 +52137,7 @@ La fiche interdit `window.open(` **dans ces deux écrans seulement** — il rest
 
 ---
 
-# R41.8 ② — L'écran d'attente : un temps qui coule, et une action qu'on n'a pas mise (PR à venir)
+# R41.8 ② — L'écran d'attente : un temps qui coule, et une action qu'on n'a pas mise (#697)
 
 ## Ce que l'écran disait, et ce qu'il demandait au lecteur
 
@@ -52191,7 +52191,7 @@ La fiche « aucune action d'annulation » cherchait `/Cancel/i` dans tout le fic
 
 ---
 
-# R41.8 ③ — Le natif avait déjà son décompte, et j'avais créé un écart (PR à venir)
+# R41.8 ③ — Le natif avait déjà son décompte, et j'avais créé un écart (#698)
 
 ## Ce que la mesure a dit, après coup
 
@@ -52234,7 +52234,7 @@ mobile **4 403 → 4 408** · typecheck **11/11** · 8 projets verts · i18n mir
 
 ---
 
-# R41.12 ④ — Le verrou d'enrôlement change de porte (D324, PR à venir)
+# R41.12 ④ — Le verrou d'enrôlement change de porte (D324, #699)
 
 ## Deux conditions dans un seul verrou, qui ne gardaient pas la même chose
 
@@ -52378,7 +52378,7 @@ Sur les **deux fronts**, avec **la même phrase au caractère près** (une fiche
 
 `prix-de-la-taille.spec.ts` (**13**) · user-ui **1 555 → 1 568** · typecheck **11/11** · 8 projets verts · i18n miroir parfait · **aucune ligne serveur**.
 
-# R41.13 ③ (affichage) — L'axe B arrive à l'écran (PR à venir)
+# R41.13 ③ (affichage) — L'axe B arrive à l'écran (#702)
 
 ## Le constat
 
@@ -54207,7 +54207,7 @@ dû y ajouter une entrée pour rester cohérent avec ses voisines — *un dictio
 une traduction, c'est une seconde vérité.* Une fiche vérifie au moins que l'entrée ajoutée est **mot
 pour mot** celle du vrai dictionnaire.
 
-# R49.2 — La garde qui date les sections, puisque dater à la main n'en est pas une (PR à venir)
+# R49.2 — La garde qui date les sections, puisque dater à la main n'en est pas une (#737)
 
 ## R49.1 a écrit sa propre critique, ce lot l'exécute
 
@@ -54271,3 +54271,75 @@ code.*
 
 `sections-datees.spec.ts` (**10**, nouveau) · `sections-datees.ts` (pur, zéro import) · user-ui
 **1 679 → 1 689 / 104 suites** · tous les autres projets **intouchés** · **quatre contre-essais joués**.
+
+# R49.3 — Les trente-sept sections datées sur preuve, et le détecteur corrigé (PR à venir)
+
+## La méthode, parce que c'est elle le livrable
+
+R49.1 avait laissé quinze en-têtes indatables avec, pour chacun, **la raison précise** de son
+indatabilité : « `R41.13` est cité par QUATRE PR », « DEUX sections portent `R41.13 ③` ». Ces raisons
+disaient aussi **ce qu'il faudrait** pour les solder. La voici, appliquée :
+
+| signal | d'où il vient | pourquoi il fait preuve |
+|---|---|---|
+| ① **la fiche que la section cite** | `git log --diff-filter=A --pretty=%h\ %s dev -- '*<fiche>.spec.ts'` | un fichier n'est **créé qu'une fois**, par un seul lot |
+| ② **le titre de la PR** | le sujet du commit de `dev`, ou `gh api .../commits/<sha>/pulls` | il reprend le titre de la section **presque mot pour mot** |
+
+**Deux signaux indépendants pour chacun des vingt et un.** *Un numéro faux est pire qu'un numéro
+absent : il a l'air d'une preuve* — donc aucun n'a été déduit d'un ordre chronologique.
+
+## ⚠️ Et ma première contre-vérification était fausse
+
+`git log --grep="(#692)" -1` rendait `docs(R41.9)`, en contradiction avec le signal ①. Cause :
+**`--grep` lit tout le MESSAGE, pas le sujet** — un corps de commit cite d'autres numéros de PR. Lu sur
+les sujets seuls (`--pretty=format:'%s' | grep -E '\(#NNN\)$'`), les quatorze se croisent parfaitement.
+
+> *Une contradiction entre deux mesures est d'abord un défaut de mesure.* Elle a coûté trois minutes et
+> évité quatorze numéros faux.
+
+## Le quinzième résistait pour une raison de fond
+
+« Le colis devient UN objet » ne cite aucune fiche, et son commit **n'a pas de `(#NNN)`** :
+
+```sh
+gh api repos/telamaa/yamba-app-v2/commits/e9079b41/pulls   # → PR #391, MERGED
+```
+
+**#391 n'a pas été fusionnée en squash**, donc son commit a gardé son propre sujet. Mesuré :
+**1 514 commits de `dev` n'ont pas de numéro dans leur sujet — mais zéro sur les 120 derniers.** La
+convention du squash est récente ; l'API de GitHub, elle, répond pour toute la durée du dépôt.
+
+## ⚠️ SIX en-têtes de plus, que la garde de R49.2 NE VOYAIT PAS
+
+Et c'est le vrai enseignement du lot. Le détecteur écrit la veille cherchait :
+
+```ts
+/^# (.*?) \((#\d+|PR à venir)\)\s*$/   // la parenthèse de FIN, contenant EXACTEMENT le marqueur
+```
+
+Six sections écrivent `(PR à venir, D82)` ou `(D321, PR à venir)` — la parenthèse porte **aussi** la
+décision d'architecture. *On vise un usage, jamais une orthographe* : la règle de la maison, **commise
+dans la fiche qui l'édicte**, et trouvée le lendemain en soldant la dette.
+
+Un contre-essai **reproduit l'ancien motif** et prouve qu'il laissait passer les deux formes : une fiche
+qui se corrige doit garder la trace de ce qu'elle manquait.
+
+## Et pourquoi « toute parenthèse » serait pire
+
+Mesuré sur le document : les parenthèses d'en-tête portent **39 numéros de PR**, mais aussi **57 dates**
+(`(29/11/2026)`), des jalons (`(Jalon 2)`) et du texte libre (`(solde D27)`, `(micro-PR confiance,
+lot 2)`). Les traiter comme des marqueurs ferait **plus de cent faux positifs** — *et un faux positif
+dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+
+## La machinerie d'exceptions est SUPPRIMÉE, pas vidée
+
+Les quinze dispenses de R49.2 n'ont plus d'objet. *Une exception qui survit à son objet devient un
+mensonge* — donc `NON_DATEES_HERITEES` et `nonDateesInattendues` disparaissent, et la règle redevient
+nue : **au plus un en-tête non daté, celui du lot en vol.** Leurs raisons restent lisibles dans
+l'historique et dans ce chapitre.
+
+## Chiffres
+
+**37 en-têtes datés** (31 vus par la garde + 6 qui lui échappaient) · `sections-datees.spec.ts`
+**10 → 14** · user-ui **1 689 → 1 693 / 104 suites** · tous les autres projets **intouchés** ·
+**0 occurrence** de « PR à venir » dans le document, hors la section de ce lot.

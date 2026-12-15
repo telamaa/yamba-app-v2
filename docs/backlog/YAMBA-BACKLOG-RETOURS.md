@@ -5652,7 +5652,58 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | **10** (`sections-datees.spec.ts`, **quatre** contre-essais) | ➖ **la garde est posée** · les **15 en-têtes** restent à solder un par un, en ouvrant chaque PR — la liste ne peut que rétrécir |
+| ➖ | ➖ | ➖ | ➖ | **#737 FUSIONNÉE** (`931c67e8`) | **10** (`sections-datees.spec.ts`, **quatre** contre-essais) | ➖ **soldé par R49.3** |
+
+- **R49.3** ⬜ **LES TRENTE-SEPT SONT DATÉS SUR PREUVE — ET MA GARDE EN IGNORAIT SIX.**
+
+> R49.2 avait laissé **quinze** en-têtes indatables, chacun avec **la raison précise** de son
+> indatabilité. Ces raisons disaient aussi **ce qu'il faudrait pour les solder** : les voici soldés.
+>
+> ### DEUX SIGNAUX INDÉPENDANTS POUR CHACUN, JAMAIS UN ORDRE CHRONOLOGIQUE
+>
+> | signal | d'où il vient | pourquoi il fait preuve |
+> |---|---|---|
+> | ① **la fiche que la section cite** | `git log --diff-filter=A … -- '*<fiche>.spec.ts'` | un fichier n'est **créé qu'une fois**, par un seul lot |
+> | ② **le titre de la PR** | le sujet du commit de `dev`, ou `gh api …/commits/<sha>/pulls` | il reprend le titre de la section **presque mot pour mot** |
+>
+> *Un numéro faux est pire qu'un numéro absent : il a l'air d'une preuve.* Aucun n'a été déduit.
+>
+> ### ⚠️ ET MA PREMIÈRE CONTRE-VÉRIFICATION ÉTAIT FAUSSE
+>
+> `git log --grep="(#692)"` rendait `docs(R41.9)`, en contradiction avec le signal ①. Cause :
+> **`--grep` lit tout le MESSAGE, pas le sujet** — un corps de commit cite d'autres numéros. Lu sur les
+> sujets seuls, les quatorze se croisent parfaitement. *Une contradiction entre deux mesures est
+> d'abord un défaut de mesure* : trois minutes, et quatorze numéros faux évités.
+>
+> ### LE QUINZIÈME RÉSISTAIT POUR UNE RAISON DE FOND
+>
+> « Le colis devient UN objet » ne cite aucune fiche et son commit n'a **pas** de `(#NNN)` : **#391
+> n'a pas été fusionnée en squash**. Mesuré : **1 514 commits de `dev` sans numéro dans leur sujet,
+> mais ZÉRO sur les 120 derniers** — la convention du squash est récente, l'API de GitHub couvre toute
+> la durée du dépôt.
+>
+> ### ⚠️ SIX EN-TÊTES DE PLUS, QUE LA GARDE DE R49.2 NE VOYAIT PAS
+>
+> Son motif exigeait la parenthèse **de fin** contenant **exactement** le marqueur. Six sections
+> écrivent `(PR à venir, D82)` ou `(D321, PR à venir)` — la parenthèse porte **aussi** la décision
+> d'architecture. *On vise un usage, jamais une orthographe* : **la règle de la maison, commise dans la
+> fiche qui l'édicte**, trouvée le lendemain en soldant la dette. Un contre-essai **reproduit l'ancien
+> motif** pour que la correction reste démontrée.
+>
+> ### ET L'ÉLARGISSEMENT QU'IL NE FAUT PAS FAIRE, MESURÉ AVANT D'ÊTRE ÉCARTÉ
+>
+> « Compter toute parenthèse d'en-tête » donnerait **plus de cent faux positifs** : le document en porte
+> **39** qui sont des numéros de PR, mais **57 dates**, des jalons et du texte libre. *Un faux positif
+> dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+>
+> ### LA MACHINERIE D'EXCEPTIONS EST SUPPRIMÉE, PAS VIDÉE
+>
+> *Une exception qui survit à son objet devient un mensonge* — et une machinerie d'exception sans
+> exception est une invitation à en remettre une.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | *(PR à venir)* | **14** (`sections-datees.spec.ts`, 10 → 14) · user-ui **1 689 → 1 693 / 104** | ➖ **R49 est CLOS** : zéro « PR à venir » dans le document, et la garde voit désormais le marqueur où qu'il soit |
 
 ## R48 — Ajouter une photo : une seule façon de le faire, partout
 
