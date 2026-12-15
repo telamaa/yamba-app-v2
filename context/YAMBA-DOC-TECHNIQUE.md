@@ -54614,3 +54614,75 @@ corrige, commis dans l'outil qui le mesure.**
 
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
+
+# R58.1 — Le RIB existe enfin : un champ lu partout, écrit nulle part (PR à venir)
+
+## Le constat se mesure champ par champ
+
+| champ de l'axe bancaire | **qui l'écrit** | qui le lit |
+|---|---|---|
+| `payoutsBlockedReason` · `lastBankPayoutStatus` · `lastBankPayoutAt` | le **webhook Stripe**, et lui seul | l'écran + le Bilan |
+| `bankAccountChangedAt` | **personne** | idem |
+| **`bankAccountLast4`** — *le RIB* | **PERSONNE, nulle part** | idem |
+
+`grep -rn bankAccountLast4` hors `dist/` rend **cinq** occurrences : la déclaration du schéma, deux
+lectures, deux dans la règle partagée. **Aucune écriture.** *Le RIB ne pouvait pas s'afficher : il
+n'existait pas en base.*
+
+## ⛔️ Et R43.1 portait 🔵 « livré »
+
+Son entrée dit : *« la route sert une `banque` projetée depuis la page que le contrôleur lisait déjà —
+zéro requête, zéro appel Stripe de plus »*. **C'est vrai, et c'est le défaut** : le lot a ajouté un
+**lecteur** pour une donnée que personne n'écrit.
+
+> *Projeter depuis une page qu'on lit déjà ne sert à rien si la page ne porte pas la donnée.*
+
+Quatrième occurrence de cette classe, et la première dans ce sens : *le serveur sert, le front jette*
+(D241, D327) devient **Stripe sert, notre serveur jette**.
+
+## La donnée était dans la réponse en main
+
+`carrier.controller.ts:403` appelle **déjà** `stripe.accounts.retrieve(...)` et n'en lisait que **trois
+booléens**. L'objet porte `external_accounts`. **Zéro appel Stripe de plus** — exactement le patron de
+D326, qui a tiré le calendrier de versement de cette même réponse.
+
+## Trois refus, et ils sont le cœur de la règle
+
+| # | refus | pourquoi |
+|---|---|---|
+| ① | **une carte n'est pas un RIB** | `external_accounts` mélange `bank_account` et `card` ; afficher le last4 d'une carte sous « Ton compte bancaire » serait un mensonge poli |
+| ② | **un last4 qui n'est pas quatre chiffres n'en est pas un** | Stripe peut rendre `null`, un champ renommé rendrait n'importe quoi |
+| ③ | **on ne devine pas lequel est le bon** | celui que Stripe **désigne** (`default_for_currency`), à défaut le premier **de la bonne espèce** |
+
+## `bankAccountChangedAt` se DÉRIVE, et refuse deux faux changements
+
+Stripe ne dit pas « quand le RIB a changé ». Mais **un last4 observé différent de celui qu'on avait EST
+un changement** — le sens littéral du champ. La dérivation n'invente rien, et elle refuse :
+
+- passer de « rien » à un premier RIB → **première saisie**, pas un changement ;
+- perdre la lecture du last4 → **un oubli**. *« Je ne sais plus » n'est pas « ça a changé »* — le piège
+  du `null` payé six fois par ce dépôt.
+
+Et le champ n'est écrit **que** lorsqu'il a vraiment changé : *écrire « ça a changé » à chaque lecture
+ferait croire à un changement permanent.*
+
+## Ce qui n'a PAS été ajouté, et c'est une décision
+
+Le bloc du compte disparaît quand il n'y a rien à montrer. **Je n'y ai pas mis de message** : la carte
+d'état, en haut du même écran, explique déjà le cas « pas de compte » (`etats.${cle}.titre` + texte,
+mesuré dans le code). *Une absence expliquée deux fois n'est pas mieux expliquée.*
+
+## ⛔️ Le RIB MODIFIABLE reste un arbitrage, et il n'est pas technique
+
+Avec Stripe **Express**, le RIB se change **dans le tableau de bord Stripe** — c'est le contrat du
+produit. Le rendre modifiable dans Yamba impose des comptes **Custom**, ce qui **déplace la charge
+réglementaire (KYC, conformité) sur Yamba**. *Un développeur ne décide pas de qui porte une obligation
+légale.*
+
+## Chiffres
+
+`rib-de-stripe.spec.ts` (**26**, nouveau) · `rib-de-stripe.rules.ts` (pure, zéro import) · auth-service
+**976 → 1 002 / 89 suites** · tous les autres projets **intouchés** · typecheck OK.
+
+> ⚠️ **Les trois champs du webhook restent vides en local** : leur seul écrivain est le webhook Stripe,
+> et **aucun `STRIPE_WEBHOOK_SECRET` n'est posé**. Ce lot ne change rien à cela — il est nommé.

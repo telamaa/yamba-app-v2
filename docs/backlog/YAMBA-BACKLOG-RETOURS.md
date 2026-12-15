@@ -5617,7 +5617,16 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | *(PR à venir)* | *(à venir)* | ✅ `last4` projeté depuis la réponse déjà en main · ✅ `bankAccountChangedAt` dérivé d'un changement observé · ⛔ **le RIB MODIFIABLE** = Express → Custom, charge réglementaire, **arbitrage du propriétaire** · ⚠️ les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET` |
+| 🟡 | 🟡 | 🟡 | ✅ | *(PR à venir)* | **26** (`rib-de-stripe.spec.ts`) · auth **976 → 1 002 / 89** | ✅ `last4` projeté depuis la réponse déjà en main · ✅ `bankAccountChangedAt` dérivé · ⛔ **le RIB MODIFIABLE** = Express → Custom, charge réglementaire, **arbitrage du propriétaire** · ⚠️ les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET` |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Réglages → Compte de versement**, avec un compte Stripe **actif
+> portant un RIB**. Le bloc « Ton compte bancaire » doit nommer les **quatre derniers chiffres**. Même
+> bloc sur **Bilan**. ⚠️ **Sans compte Stripe actif, il n'y a toujours rien ici — et c'est voulu** : la
+> carte d'état en haut de l'écran dit déjà pourquoi, *une absence expliquée deux fois n'est pas mieux
+> expliquée*.
+>
+> ⚠️ **Décision prise et écrite** : aucun message n'a été ajouté sous le bloc vide. La carte d'état
+> explique déjà le cas, mesuré dans le code (`etats.${cle}.titre` + texte).
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
