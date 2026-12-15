@@ -119,7 +119,7 @@ export function CarteDeCompte({
           * lignes. On la suit jusqu'au bout. L'adresse, elle, reste sur une :
           * c'est elle qui cède.
           */}
-        <ThemedText type="subtitle" numberOfLines={2}>
+        <ThemedText type="subtitle" style={styles.nom} numberOfLines={2}>
           {nomComplet}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
@@ -172,5 +172,32 @@ const styles = StyleSheet.create({
   },
   photo: { width: '100%', height: '100%' },
   textes: { flex: 1, gap: 2 },
+  /**
+   * **R43.5 / D331 — LE NOM SE MESURE CONTRE LE MODÈLE QUE CETTE CARTE CITE.**
+   *
+   * Retour de l'utilisateur, 15/12 : *« dans Réglage, le nom et prénom sont trop
+   * grands »*. Mesuré : au cran `subtitle` (20 pt) au-dessus d'une adresse à
+   * 13 pt, le rapport valait **1,54** — là où la carte « Compte Apple » des
+   * Réglages d'iOS, que l'en-tête de ce fichier dit suivre *« mot pour mot »*,
+   * tient **17 pour 13**, soit **1,3**. *Une affirmation que le rendu dément est
+   * pire qu'une absence d'affirmation* — la phrase est de D204, dans ce fichier,
+   * et elle se retourne contre lui.
+   *
+   * **Pourquoi ici et pas dans l'échelle** : `subtitle` sert **62 fois dans 37
+   * fichiers**, et personne n'a demandé de changer trente-six autres écrans ; un
+   * sixième cran à 17, entre `default` (15) et `subtitle` (20), rapprocherait les
+   * niveaux au lieu de les distinguer, ce que l'échelle exige d'eux.
+   *
+   * **L'interligne n'est pas libre** : le plancher du dépôt est
+   * `lineHeight ≥ 1,35 × fontSize` (né de D95, Plus Jakarta Sans rognant accents
+   * et jambages en dessous). 17 exige 23 ; on prend **24** (1,41). *Une taille se
+   * change avec son interligne, ou elle se change à moitié.*
+   *
+   * Le `numberOfLines={2}` de D204 **reste** : baisser la police réduit la
+   * fréquence du repli, elle ne le rend pas inutile — vingt-neuf caractères ne
+   * tiennent toujours pas sur une ligne dans cette colonne. *Répondre à une
+   * demande en retirant un filet serait répondre par une régression.*
+   */
+  nom: { fontSize: 17, lineHeight: 24 },
   pressee: { opacity: 0.6 },
 });

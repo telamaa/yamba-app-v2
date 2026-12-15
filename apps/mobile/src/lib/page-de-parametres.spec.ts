@@ -568,3 +568,78 @@ describe('la colonne de droite d’une rangée reste courte', () => {
     expect(gabarit).toContain('flexBasis:0%');
   });
 });
+
+/* ── ⑨ R43.5 / D331 — LE NOM NE CRIE PLUS ────────────────────────────────── */
+
+/**
+ * *« Dans Réglage, le nom et prénom sont trop grands, baisse la police. »*
+ *
+ * Ces fiches tiennent **trois nombres et une relation**, pas une apparence : la
+ * taille, son interligne, le plancher du dépôt, et le fait que le nom reste plus
+ * lourd que l'adresse. *Un effet d'interface se regarde ; ce qu'une fiche garde,
+ * c'est ce qui survit à un changement d'avis* (D98).
+ */
+describe('⑨ le nom du compte se mesure contre la carte qu’il cite', () => {
+  const style = (nom: string): { taille: number; interligne: number } | null => {
+    const m = new RegExp(`\\b${nom}:\\s*\\{([^{}]*)\\}`).exec(CARTE);
+    if (m === null) return null;
+    const taille = /fontSize:\s*(\d+)/.exec(m[1]);
+    const interligne = /lineHeight:\s*(\d+)/.exec(m[1]);
+    if (taille === null || interligne === null) return null;
+    return { taille: Number(taille[1]), interligne: Number(interligne[1]) };
+  };
+
+  it('le nom porte une taille NOMMÉE, pas le cran de 20 pt', () => {
+    const nom = style('nom');
+    // Un `null` ici voudrait dire que la fiche n'a rien lu : elle serait verte
+    // pour la pire des raisons.
+    expect(nom).not.toBeNull();
+    expect(nom?.taille).toBe(17);
+  });
+
+  /**
+   * Le plancher du dépôt : `lineHeight ≥ 1,35 × fontSize` (D95 — en dessous,
+   * Plus Jakarta Sans rogne accents et jambages). `typography.spec.ts` ④ le
+   * balaye déjà sur tout `src/` ; cette fiche-ci le redit **sur ce style précis**
+   * parce que c'est la ligne que le prochain réglage de taille touchera.
+   */
+  it('et l’interligne suit la taille, jamais l’inverse', () => {
+    const nom = style('nom');
+    expect((nom?.interligne ?? 0) / (nom?.taille ?? 1)).toBeGreaterThanOrEqual(1.35);
+  });
+
+  /**
+   * **LA HIÉRARCHIE TIENT PAR DEUX SIGNAUX, pas par la couleur.** À 13 pt le nom
+   * aurait la taille de l'adresse, et *une hiérarchie qui ne tient que par la
+   * couleur n'est pas une hiérarchie* (D91 5A, D99 5C).
+   */
+  it('le nom reste plus grand que l’adresse', () => {
+    const nue = sansCommentaires(CARTE);
+    expect(nue).toMatch(/type="small"[^>]*themeColor="textSecondary"/);
+    expect(style('nom')?.taille).toBeGreaterThan(13);
+  });
+
+  /**
+   * **LE FILET DE D204 RESTE.** Baisser la police réduit la fréquence du repli,
+   * elle ne le rend pas inutile : *répondre à une demande en retirant un filet
+   * serait répondre par une régression.*
+   */
+  it('le nom peut toujours tenir sur deux lignes, l’adresse sur une', () => {
+    const nue = sansCommentaires(CARTE);
+    expect(nue).toContain('numberOfLines={2}');
+    expect(nue).toContain('numberOfLines={1}');
+  });
+
+  /**
+   * **ET LA CORRECTION RESTE LOCALE.** `subtitle` sert 62 fois dans 37 fichiers :
+   * le baisser aurait changé trente-six écrans que personne n'a demandé de
+   * changer. La fiche lit l'échelle elle-même — *on confronte une relation, pas
+   * une chaîne.*
+   */
+  it('l’échelle partagée n’a pas bougé', () => {
+    const echelle = lire(join(RACINE, 'components/themed-text.tsx'));
+    expect(/subtitle:\s*\{[^{}]*fontSize:\s*20/.test(echelle)).toBe(true);
+    // Pas de sixième cran ajouté pour une seule carte.
+    expect(/type\?:[^;]*'subtitle'[^;]*;/.test(echelle)).toBe(true);
+  });
+});

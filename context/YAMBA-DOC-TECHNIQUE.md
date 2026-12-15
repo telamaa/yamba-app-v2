@@ -53306,3 +53306,52 @@ maintenant avant d'être comparées.** C'est la famille de défaut que ce dépô
 cache **des deux côtés** (le lot retiré, puis remis) · la vingt-cinquième n'est pas de moi : un
 balayage qui **énumère** les fichiers de `src/` a gagné une case, ce qui est la preuve qu'il balaye ·
 tous les autres projets **intouchés** · typecheck OK · i18n **miroir parfait**.
+
+# R43.5 / D331 — Le nom du compte ne crie plus (PR à venir)
+
+**Demande, en cours de lot R43.3** : *« Dans Réglage, le nom et prénom sont trop grands, baisse la
+police. »*
+
+## La mesure, et elle se retourne contre un commentaire du fichier
+
+`carte-de-compte.tsx` rendait le nom complet au cran **`subtitle` — 20 pt / interligne 28 / gras** —
+au-dessus d'une adresse au cran `small` (**13 pt**). Rapport **1,54**. Or l'en-tête de ce même fichier
+dit suivre la carte « Compte Apple » des Réglages d'iOS *« mot pour mot »*, et celle-ci tient son nom
+autour de **17 pt** pour une adresse à 13, soit **1,3**.
+
+> *Une affirmation que le rendu dément est pire qu'une absence d'affirmation.* La phrase est de D204,
+> écrite dans ce fichier — et elle s'applique à lui.
+
+## Pourquoi la correction est LOCALE, et pourquoi c'est une décision
+
+| voie | coût mesuré | verdict |
+|---|---|---|
+| baisser `subtitle` dans l'échelle | **62 usages dans 37 fichiers** | ❌ changerait trente-six écrans que personne n'a demandé de changer |
+| ajouter un 6ᵉ cran à 17 pt | un niveau de plus entre `default` (15) et `subtitle` (20) | ❌ *rapproche* les niveaux alors que l'échelle exige qu'ils soient **distincts** (`typography.spec.ts` ③) |
+| une taille **nommée dans la carte**, avec sa raison | une ligne de style + une fiche | ✅ retenu |
+
+## L'interligne n'est pas libre
+
+Le dépôt impose **`lineHeight ≥ 1,35 × fontSize`** (`typography.spec.ts` ④, né de D95 : Plus Jakarta
+Sans a des ascendantes et des jambages plus généreux que SF Pro, et une boîte de ligne trop serrée
+rogne les accents). **17 pt exige 23** ; la carte prend **24** (rapport 1,41).
+
+> *Une taille se change avec son interligne, ou elle se change à moitié.*
+
+## Le filet de D204 reste
+
+D204 avait mis le nom sur **deux lignes** parce qu'à 20 pt *« vingt-neuf caractères ne tiennent pas
+sur une ligne »*. Baisser la police **réduit la fréquence** du repli — elle ne le rend pas inutile, et
+l'adresse continue de céder la première (`numberOfLines={1}`). *Répondre à une demande en retirant un
+filet serait répondre par une régression.*
+
+## Périmètre, vérifié plutôt que supposé
+
+`CarteDeCompte` n'a **qu'un seul point de montage** (`app/parametres.tsx`) : la correction touche
+exactement l'écran nommé par la demande, et rien d'autre.
+
+## Chiffres
+
+`page-de-parametres.spec.ts` section ⑨ (**+5**) · mobile **4 571 → 4 576 / 194 suites**, sans cache ·
+**deux contre-essais joués** : la taille remise à 20 fait rougir, l'interligne ramené à 22
+(rapport 1,29) aussi · tous les autres projets **intouchés** · typecheck OK.
