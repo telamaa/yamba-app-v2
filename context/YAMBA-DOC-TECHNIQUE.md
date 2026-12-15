@@ -54530,7 +54530,7 @@ deux sélecteurs de date), le « Fermer » de la palette ⌘K, le « Retour » d
 bouton d'inversion de la création d'un trajet. **Trois restent** : le « Fermer » d'un toast, et les deux
 « Retirer » du dépôt d'un billet — ⚠️ *ceux-là demandent d'abord une clé ImageKit, absente.*
 
-# R52.1 — « Render Error » dans le tunnel : un hook après une sortie anticipée (PR à venir)
+# R52.1 — « Render Error » dans le tunnel : un hook après une sortie anticipée (#742)
 
 ## La cause, lue dans le journal de Metro plutôt que devinée
 
