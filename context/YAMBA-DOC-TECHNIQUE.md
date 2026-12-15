@@ -54614,3 +54614,85 @@ corrige, commis dans l'outil qui le mesure.**
 
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
+
+# R56.1 — Le bouton de discussion cesse de mentir (PR à venir)
+
+## Le constat
+
+`ItineraryCard.tsx` portait **`disabled` en dur, sans aucune condition**, et un badge « Bientôt
+disponible ». C'était un bouchon d'avant la messagerie — **qui existe depuis le chantier F (D61) et
+tourne sur le port 6005**.
+
+> *Une mention « bientôt » qui survit à la livraison de ce qu'elle annonce devient un mensonge.*
+
+Et elle était fausse **dans les deux sens** : quand un fil existe, il est ouvrable et le site sait
+l'atteindre ; quand il n'en existe pas, ce n'est pas « bientôt » mais **conditionné**.
+
+## Trois états, exclusifs et exhaustifs
+
+```ts
+export type EtatDuBoutonDeDiscussion =
+  | { quoi: "connexion" }                   // la porte d'identité
+  | { quoi: "ouvrir"; lien: string }        // un fil existe
+  | { quoi: "conditionne" };                // la VRAIE condition
+```
+
+Le calcul vit dans le module partagé, pas dans un `if` de l'écran : *un écran qui calcule son propre
+état en invente un quatrième* — et c'est ce qu'il faisait, en disant « bientôt » dans les trois.
+
+## ⚠️ D124 — le piège que j'ai failli écrire
+
+Le premier jet appariait sur `conversation.id`. Le typecheck a refusé : **`id` est `string | null`**, et
+le contrat explique pourquoi.
+
+> *« Un fil EXISTE dès que le deal atteint l'un des six statuts ouverts ; sa ligne en base n'est écrite
+> qu'à la première ouverture. […] Un fil jamais ouvert se présente donc sans identifiant, et les clients
+> l'ouvrent par `bookingId`. »*
+
+**S'y fier aurait annoncé « indisponible » pour un fil parfaitement ouvrable** — *« pas encore
+matérialisé » n'est pas « inexistant »*, le piège du `null` que ce dépôt paie depuis Prisma. L'appariement
+se fait donc sur `bookingId`, **toujours présent**, et c'est déjà ce que la liste du site emploie
+(`onSelectAction(c.bookingId)`).
+
+> **C'est le typecheck qui a posé la question, et le contrat qui a donné la réponse.** Un champ nullable
+> dont la doc explique le « pourquoi » vaut mieux qu'un commentaire ailleurs.
+
+## ⚠️ Et un paramètre mal nommé, conservé exprès
+
+`/dashboard/messages?conversation=<id>` porte en réalité un **`bookingId`** — mesuré dans
+`sections/Messages.tsx`, qui verse la valeur dans le même `selectedId` qu'il remplit par ailleurs avec
+`data.items[0].bookingId`. *Un paramètre mal nommé ne devient pas juste parce qu'on le recopie* : le nom
+est **gardé** pour ne pas casser les liens existants (notifications, écrans de deal), et le piège est
+**écrit** plutôt que redécouvert.
+
+## ⛔️ Ce que ce lot ne fait pas, et pourquoi ce n'est pas un oubli
+
+*« Discuter avec n'importe qui, connecté suffit »* demande un **fil hors réservation**. Le modèle lie le
+fil à un deal (`Conversation.bookingId`, **requis et unique**), et le rendre optionnel :
+
+| ce qu'il faudrait | pourquoi c'est une décision |
+|---|---|
+| `bookingId` optionnel | ⚠️ **un unique nullable collisionne sur `null` en Mongo (P2002)** — piège nommé dans `CLAUDE.md`. Il faut `@@unique([shipperId, carrierId, bookingId])`, donc **changer un index sur une collection peuplée** |
+| unicité **par paire** | deux membres n'ont qu'un fil direct, et il ne doit pas se dédoubler sous la concurrence |
+| une règle d'**abus** | écrire à n'importe qui sans transaction ouvre le démarchage et le harcèlement |
+
+`CLAUDE.md` l'impose : *« toute nouvelle décision d'architecture doit être proposée comme une entrée du
+registre, jamais laissée implicite dans le code »*. **Un changement de schéma plus une règle d'abus est
+une décision d'architecture**, pas une tâche.
+
+## ✅ Vérifié à l'écran
+
+Sur la fiche publique d'un trajet : « **Discuter avec Marc** » s'affiche, « Bientôt disponible » **a
+disparu**, et la vraie condition est écrite — *« La discussion s'ouvre dès qu'une demande est
+acceptée. »*
+
+## Et une dette préexistante a baissé, consignée plutôt que tolérée
+
+`plancher-de-lisibilite.spec.ts` recense les petits textes : **73 → 72**, le badge supprimé. Sa garde
+était **double** — un ratchet *et* une égalité stricte — et c'est l'égalité qui a rougi. **Elle a
+raison** : *le recensement dit OÙ est la dette, donc une baisse se consigne, elle ne se tolère pas.*
+
+## Chiffres
+
+`fil-avec-un-membre.spec.ts` (**17**, nouveau) · user-ui **1 733 → 1 738 / 107 suites** · tous les autres
+projets **intouchés** · typecheck OK · i18n miroir parfait.

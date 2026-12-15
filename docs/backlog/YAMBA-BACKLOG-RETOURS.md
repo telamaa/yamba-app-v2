@@ -5542,7 +5542,24 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone n'a pas ce bouton sur la fiche publique)* | ➖ | 🟡 | ➖ | *(PR à venir)* | *(à venir)* | ⛔ **le fil HORS RÉSERVATION** : schéma (`@@unique` composite), règle d'unicité par paire, **règle d'abus**, notification — **décision d'architecture à graver avant le code** |
+| ➖ *(le téléphone n'a pas ce bouton sur la fiche publique)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **17** (`fil-avec-un-membre.spec.ts`) · user-ui **1 733 → 1 738 / 107** | ⛔ **le fil HORS RÉSERVATION** : schéma (`@@unique` composite), unicité par paire, **règle d'abus**, notification — **décision d'architecture à graver avant le code** |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN**, sur la fiche publique d'un trajet : « **Discuter avec Marc** » s'affiche,
+> « Bientôt disponible » **a disparu**, et la vraie condition est écrite — *« La discussion s'ouvre dès
+> qu'une demande est acceptée. »* Reste à voir **l'état `ouvrir`** : il demande un compte connecté ayant
+> déjà un deal avec ce Voyageur.
+>
+> ### ⚠️ D124 — LE PIÈGE QUE J'AI FAILLI ÉCRIRE, ET C'EST LE TYPECHECK QUI A POSÉ LA QUESTION
+>
+> Le premier jet appariait sur `conversation.id`. Refusé : **`id` est `string | null`**, et le contrat
+> dit pourquoi — *« un fil EXISTE dès que le deal atteint l'un des six statuts ouverts ; sa ligne en base
+> n'est écrite qu'à la première ouverture […] les clients l'ouvrent par `bookingId` »*. **S'y fier aurait
+> annoncé « indisponible » pour un fil parfaitement ouvrable** : *« pas encore matérialisé » n'est pas
+> « inexistant ».*
+>
+> ⚠️ **Et un paramètre mal nommé est conservé exprès** : `?conversation=` porte un **`bookingId`**
+> (mesuré dans `sections/Messages.tsx`). Le nom est gardé pour ne pas casser les liens existants, et le
+> piège est **écrit** plutôt que redécouvert.
 
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 
