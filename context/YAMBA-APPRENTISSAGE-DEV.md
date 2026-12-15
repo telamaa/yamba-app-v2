@@ -51839,3 +51839,108 @@ voyant les deux nouveaux fichiers.
 - Le site n'est pas tranché : la même carte y souffre-t-elle du même enfouissement ?
 - Le composant est prêt pour un deuxième usage (l'écran de l'Expéditeur), et c'est justement là que la
   règle *« pas un neuvième motif de bouton »* se vérifiera.
+
+# Chapitre — Changer une taille sans défaire une charte (R43.5 / D331)
+
+## Le problème, en une phrase
+
+*« C'est trop gros. »* Trois lettres de code suffisent à répondre — et c'est précisément pourquoi
+cette demande mérite un chapitre : **le geste minimal est presque toujours le mauvais**, et le geste
+maximal aussi.
+
+## 1. D'abord mesurer, et mesurer contre QUOI
+
+```
+nom    → type="subtitle"  → 20 pt / interligne 28 / gras
+e-mail → type="small"     → 13 pt
+rapport = 1,54
+```
+
+La référence n'est pas un goût : **le fichier lui-même dit suivre la carte « Compte Apple » des
+Réglages d'iOS « mot pour mot »**, et celle-ci tient 17/13 ≈ 1,3.
+
+> **Méthode — quand un fichier cite un modèle, la fiche se mesure contre ce modèle.** C'est plus
+> solide qu'un avis, et ça se relit dans six mois. L'inverse (« je trouve que 20 c'est trop ») ne
+> survit pas à la personne qui l'a écrit.
+
+## 2. Compter l'onde de choc avant de choisir la voie
+
+```sh
+grep -rc 'type="subtitle"' apps/mobile/src --include='*.tsx' | awk -F: '{s+=$2} END {print s}'
+# 62 usages, 37 fichiers
+```
+
+Trois voies, et **le chiffre** tranche :
+
+| voie | ce qu'elle coûte |
+|---|---|
+| baisser `subtitle` dans l'échelle | 36 écrans que personne n'a demandé de changer |
+| ajouter un 6ᵉ cran à 17 pt | un niveau **entre** 15 et 20, qui rapproche l'échelle au lieu de la distinguer |
+| une taille nommée **dans la carte** | une ligne de style + une fiche |
+
+> **Concept — une échelle typographique n'est pas une liste de tailles, c'est un ensemble de niveaux
+> DISTINCTS.** `typography.spec.ts` ③ l'exige littéralement (*« deux alias rendraient un écran
+> plat »*). Ajouter un cran pour un seul usage est une dette qui ressemble à une généralisation.
+
+## 3. Une taille ne voyage jamais seule
+
+```ts
+nom: { fontSize: 17, lineHeight: 24 },
+```
+
+Pourquoi 24 et pas 22 ? Parce que le dépôt impose un **plancher d'interligne** :
+
+```ts
+// apps/mobile/src/lib/typography.spec.ts ④
+const RATIO_MINIMAL = 1.35;  // lineHeight ≥ 1,35 × fontSize
+```
+
+Il est né d'un défaut de recette (D95) : Plus Jakarta Sans a des ascendantes et des jambages plus
+généreux que SF Pro, donc une boîte de ligne réglée pour l'ancienne police **rogne** les « É », les
+« g » et les « ç ». 17 × 1,35 = 22,95 → **23 minimum**, on prend 24.
+
+> *Une taille se change avec son interligne, ou elle se change à moitié.*
+
+## 4. Ne pas retirer le filet qu'on vient de rendre moins nécessaire
+
+D204 avait mis le nom sur **deux lignes** parce qu'à 20 pt vingt-neuf caractères débordaient. La
+tentation, une fois la police baissée : *« maintenant ça tient, on enlève `numberOfLines={2}` »*.
+**Non** : baisser la police réduit la **fréquence** du repli, pas son utilité — il existe des noms
+plus longs que celui de la capture.
+
+> *Répondre à une demande en retirant un filet, c'est répondre par une régression.*
+
+## 5. Vérifier le périmètre au lieu de le supposer
+
+```sh
+grep -rn "CarteDeCompte" apps/mobile/src --include="*.tsx" | grep -v "carte-de-compte.tsx"
+# un seul point de montage : app/parametres.tsx
+```
+
+Un composant partagé par six écrans et un composant monté une fois ne se modifient pas avec la même
+prudence. **Une ligne de `grep` sépare les deux cas**, et c'est moins cher que de le découvrir en
+recette.
+
+## 6. La fiche garde des nombres et une relation, jamais une apparence
+
+```ts
+it('le nom porte une taille NOMMÉE, pas le cran de 20 pt', () => {
+  const nom = style('nom');
+  expect(nom).not.toBeNull();   // ← la fiche prouve qu'elle a LU quelque chose
+  expect(nom?.taille).toBe(17);
+});
+```
+
+Le `not.toBeNull()` n'est pas décoratif : sans lui, un style renommé rendrait `null`, les
+`expect(nom?.taille)` liraient `undefined`… et la fiche serait **verte pour la pire des raisons**.
+C'est la même famille que le `-1` d'`indexOf` du chapitre précédent.
+
+**Et les deux contre-essais ont été joués** : taille remise à 20 → rouge ; interligne ramené à 22
+(rapport 1,29) → rouge. *Une fiche qu'on n'a pas vue rougir est une hypothèse.*
+
+## Pour aller plus loin
+
+- Le site a-t-il la même carte, avec le même écart ? Question posée, non tranchée.
+- Le vrai sujet derrière ce lot est **l'échelle elle-même** : cinq crans suffisent-ils quand une
+  carte d'identité a besoin d'un entre-deux ? Y répondre demanderait de recenser les usages de
+  `subtitle` par **intention** (titre de section ? identité ? nombre ?), pas par fichier.

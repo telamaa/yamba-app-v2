@@ -21782,3 +21782,34 @@ l'action du moment.
 · Le **site** n'est pas tranché : a-t-il le même défaut ? La question est posée dans le backlog.
 · Le `FloatingActionButton` natif de Material reste réservé à **publier un trajet**, et nulle part
 ailleurs.
+
+# R43.5 — Lire son nom sans qu'il crie
+
+## Le besoin
+
+Dans **Réglages**, la carte du compte écrivait le nom et le prénom plus gros que tout le reste de la
+page. L'utilisateur l'a dit en une phrase : *« trop grands, baisse la police »*. Une carte d'identité
+n'a pas à être un titre : elle doit se **reconnaître d'un coup d'œil**, pas s'imposer.
+
+## Les règles
+
+**RG-R43.5-1 — Le nom se lit, il ne titre pas.** Dans la carte du compte, le nom complet est écrit
+plus petit que le titre de la page.
+
+**RG-R43.5-2 — Il reste plus lourd que l'adresse.** Nom et adresse ne doivent jamais se distinguer
+par la seule couleur : *une hiérarchie qui ne tient que par la couleur n'est pas une hiérarchie.*
+
+**RG-R43.5-3 — Un nom long ne se coupe pas.** Il peut occuper deux lignes ; c'est l'adresse qui cède
+en premier.
+
+**RG-R43.5-4 — Aucun autre écran ne change.** La demande portait sur Réglages : le reste de
+l'application garde ses tailles.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | nom court (« Awa K. ») | une ligne, nettement plus discret qu'avant |
+| 2 | nom long (29 caractères) | **deux lignes**, rien de tronqué |
+| 3 | adresse e-mail longue | elle, et elle seule, est abrégée |
+| 4 | n'importe quel autre écran | **inchangé** |

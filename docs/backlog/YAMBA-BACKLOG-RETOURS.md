@@ -5385,7 +5385,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > colis »**. Contre-épreuves : un deal **refusé** rend une page **vide** ; un deal **en litige**
 > n'affiche **aucun** acte en cours.
 
-- **R43.5** ⬜ **DANS RÉGLAGES, LE NOM ET LE PRÉNOM SONT TROP GRANDS.**
+- **R43.5** 🔵 **DANS RÉGLAGES, LE NOM ET LE PRÉNOM SONT TROP GRANDS.**
 
 > **Demande de l'utilisateur, 15/12/2026, en cours de lot R43.3** : *« Dans Réglage, le nom et prénom
 > sont trop grands, baisse la police. »*
@@ -5414,9 +5414,23 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > · le nom doit rester **plus lourd que l'adresse** : à 13 pt gras il aurait la taille de l'e-mail, et
 > *une hiérarchie qui ne tient que par la couleur n'est pas une hiérarchie* (D91 5A, D99 5C).
 
+> ### ✅ TRANCHÉ (D331) — UNE TAILLE NOMMÉE DANS LA CARTE, PAS UN CRAN D'ÉCHELLE
+>
+> **Le chiffre a tranché, pas l'avis** : `subtitle` sert **62 fois dans 37 fichiers** (baisser
+> l'échelle = trente-six écrans que personne n'a demandé de changer), et un **sixième cran** à 17 pt,
+> entre `default` (15) et `subtitle` (20), **rapprocherait** des niveaux que l'échelle exige
+> **distincts**. Le nom reçoit donc **17 / interligne 24** (rapport 1,41, au-dessus du plancher 1,35 de
+> D95), nommé dans la carte avec sa raison. **Le repli à deux lignes de D204 RESTE** : baisser la
+> police réduit sa fréquence, pas son utilité. Et le périmètre est **vérifié** — `CarteDeCompte` n'a
+> **qu'un** point de montage (`app/parametres.tsx`).
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il la même carte ?)* | ➖ | — | — | tout · décider **cran local ou cran d'échelle** · vérifier ce que devient le repli à deux lignes de D204 |
+| 🔵 | 🔵 | ➖ *(à décider : le site a-t-il la même carte ?)* | ➖ | *(PR à venir)* | **+5** (`page-de-parametres.spec.ts` ⑨, deux contre-essais joués) | ➖ **rien** · à trancher : le site · **la vraie question de fond** : cinq crans suffisent-ils, quand une carte d'identité a besoin d'un entre-deux ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : Réglages → la carte du compte, en haut. Le nom est nettement plus
+> discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
+> tronqué.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

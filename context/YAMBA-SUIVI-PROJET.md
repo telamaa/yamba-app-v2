@@ -2090,3 +2090,42 @@ projets **intouchés** · typecheck OK · i18n **miroir parfait**.
 droite et **reste visible** en défilant · un deal **en attente** → **aucun** bouton · avec des
 messages non lus → la pastille porte le nombre, et le lecteur d'écran annonce « Écrire à {prénom} ·
 N messages non lus ».
+
+## 15/12/2026 (suite) — R43.5 / D331 : le nom du compte ne crie plus
+
+**Demande arrivée en cours de lot R43.3** : *« Dans Réglage, le nom et prénom sont trop grands,
+baisse la police. »* Enregistrée au backlog **avant** toute ligne de code, décision gravée **avant**
+le code.
+
+### La mesure se retourne contre un commentaire du fichier
+
+Le nom était au cran `subtitle` — **20 pt / interligne 28** — au-dessus d'une adresse à 13 : rapport
+**1,54**. Or l'en-tête du fichier dit suivre la carte « Compte Apple » des Réglages d'iOS *« mot pour
+mot »*, et celle-ci tient **1,3**. *Une affirmation que le rendu dément est pire qu'une absence
+d'affirmation* — phrase de **D204**, écrite dans ce même fichier.
+
+### Ce que la session a appris
+
+- **Le geste minimal est presque toujours le mauvais, le maximal aussi.** Baisser `subtitle` dans
+  l'échelle aurait changé **62 usages dans 37 fichiers** ; ajouter un sixième cran à 17 pt aurait
+  **rapproché** des niveaux que l'échelle exige **distincts**. Le chiffre a tranché, pas l'avis.
+- **Une taille ne voyage jamais seule** : plancher du dépôt `lineHeight ≥ 1,35 × fontSize` (D95,
+  Plus Jakarta Sans rognant accents et jambages). 17 exige 23 ; on prend 24.
+- **Ne pas retirer le filet qu'on vient de rendre moins nécessaire** : le repli à deux lignes de D204
+  reste. *Répondre à une demande en retirant un filet, c'est répondre par une régression.*
+- **Vérifier le périmètre plutôt que le supposer** : une ligne de `grep` dit que `CarteDeCompte` n'a
+  **qu'un** point de montage — la correction touche exactement l'écran nommé.
+- **Une fiche doit prouver qu'elle a lu quelque chose** : le `not.toBeNull()` avant les comparaisons,
+  sinon un style renommé la rendrait verte. Même famille que le `-1` d'`indexOf` du lot précédent.
+
+### Chiffres — MESURÉS, sans cache
+
+`page-de-parametres.spec.ts` ⑨ (**+5**) · mobile **4 571 → 4 576 / 194 suites** · **deux
+contre-essais joués** (taille 20 → rouge ; interligne 22 → rouge) · tous les autres projets
+**intouchés** · typecheck OK.
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : Réglages → la carte du compte en haut. Le nom est
+nettement plus discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux**
+lignes sans être tronqué.
