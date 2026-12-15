@@ -18,6 +18,7 @@ import { enUS, fr } from "date-fns/locale";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { etiquettesDuCalendrier } from "@/lib/a11y/etiquettes-du-calendrier"; // R50.2
 
 /**
  * SmartDatePicker — Composant de sélection de date intelligent.
@@ -151,6 +152,19 @@ export default function SmartDatePicker({
   const locale = useLocale();
   const localeTag = locale === "fr" ? "fr-FR" : "en-US";
   const dfnsLocale = locale === "fr" ? fr : enUS;
+  /**
+   * R50.2 — `react-day-picker` écrit « Today, » et « , selected » EN DUR, et
+   * `locale` ne gouverne que le FORMAT de la date. Les trois mots viennent donc
+   * du dictionnaire ; la composition vient du module partagé.
+   */
+  const etiquettes = etiquettesDuCalendrier(
+    {
+      aujourdhui: t("datePicker.today"),
+      selectionne: t("datePicker.selected"),
+      semaine: t("datePicker.week"),
+    },
+    dfnsLocale,
+  );
   const weekStartsOn: 0 | 1 = locale === "fr" ? 1 : 0;
 
   const [open, setOpen] = useState(false);
@@ -442,6 +456,7 @@ export default function SmartDatePicker({
           <div className="px-3 pb-2 pt-2">
             <DayPicker
               locale={dfnsLocale}
+              labels={etiquettes}
               mode="single"
               selected={value?.mode === "exact" ? value.date : undefined}
               onSelect={handleDateSelect}

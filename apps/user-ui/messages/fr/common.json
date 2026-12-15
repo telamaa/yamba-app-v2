@@ -145,7 +145,10 @@
     "clear": "Effacer",
     "selectDate": "Choisis une date",
     "prevMonth": "Mois précédent",
-    "nextMonth": "Mois suivant"
+    "nextMonth": "Mois suivant",
+    "today": "Aujourd'hui",
+    "selected": "sélectionné",
+    "week": "Semaine {n}"
   },
   "transportTabs": {
     "all": "Tout",

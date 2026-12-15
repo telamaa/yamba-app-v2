@@ -5622,7 +5622,21 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | *(PR à venir)* | *(à venir)* | les **trois** étiquettes traduites sur les **trois** instances · une **fiche** qui exige `labels` partout où `DayPicker` est monté · ⚠️ dette nommée : `Calendar.tsx`, code mort |
+| ➖ | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **18** (`etiquettes-du-calendrier.spec.ts`) · user-ui **1 693 → 1 711 / 105** | ➖ **rien** · ⚠️ dette nommée : `Calendar.tsx`, code mort, **dispensée mais la dispense est vérifiée** · l'essai « , sélectionné » reste à jouer à l'écran |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN, DANS UN VRAI CHROME, LES DEUX LANGUES** — et c'est le **premier point de la
+> journée qui n'est pas 🔵**.
+>
+> | langue | la cellule du jour | mots de l'autre langue |
+> |---|---|---|
+> | **fr** | « **Aujourd'hui**, mardi 15 décembre 2026 » | **aucun** |
+> | **en** | « **Today**, Tuesday, December 15th, 2026 » | **aucun** |
+>
+> **32 cellules de jour trouvées de chaque côté** — *la contre-mesure du zéro*, sans laquelle une liste
+> vide dirait seulement que le calendrier ne s'est pas rendu.
+>
+> Ce qui reste à voir : « **, sélectionné** » (la sélection ne s'est pas produite pendant la mesure) et
+> « **Semaine n** » (ne s'affiche que si les numéros de semaine sont montrés).
 
 ## R49 — Trente et un en-têtes de la doc technique disent « PR à venir » (15/12/2026, trouvé en rangeant)
 

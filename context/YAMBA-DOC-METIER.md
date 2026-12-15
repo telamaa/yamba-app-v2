@@ -22131,3 +22131,34 @@ absent, il a l'air d'une preuve.*
 | 1 | écrire une section de lot sans dater la précédente | **la CI rougit**, et le message **nomme** la section en trop |
 | 2 | renommer une section dispensée | **la CI rougit** — la dispense a perdu son objet |
 | 3 | dater une section héritée, puis retirer sa dispense | **vert**, et la liste a rétréci d'un |
+
+# R50.2 — Le calendrier aussi parle la langue du lecteur
+
+## Le besoin
+
+Une personne aveugle qui choisit une date entend chaque case. Sur la page française, la case du jour
+annonçait « **Today**, mardi 15 décembre 2026 ». Le mot le plus utile de la phrase — *celui qui dit « on
+est là »* — était dans la mauvaise langue.
+
+## Les règles
+
+**RG-R50-9 — Les mots que le calendrier ajoute lui-même sont traduits.** « Aujourd'hui », « sélectionné »
+et « Semaine n » viennent du dictionnaire, comme le reste.
+
+**RG-R50-10 — Le format de la date reste celui du calendrier.** Il est déjà localisé ; le réécrire
+créerait une seconde vérité. Seuls les trois mots ajoutés changent.
+
+**RG-R50-11 — Tout calendrier du site applique la règle.** Y compris celui que personne n'affiche encore
+— et s'il reste dispensé, c'est à la condition vérifiée que personne ne l'affiche.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne **entend** |
+|---|---|---|
+| 1 | VoiceOver en français, case du jour | « **Aujourd'hui**, mardi 15 décembre 2026 » |
+| 2 | VoiceOver en anglais, même case | « **Today**, Tuesday, December 15th, 2026 » |
+| 3 | une date choisie | le suffixe dans la langue — « …, **sélectionné** » |
+| 4 | n'importe quelle autre case | **aucun** mot de l'autre langue |
+
+**✅ Les essais 1, 2 et 4 ont été joués dans un vrai navigateur, dans les deux langues.** L'essai 3
+reste à jouer : la sélection ne s'est pas produite pendant la mesure.

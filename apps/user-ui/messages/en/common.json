@@ -145,7 +145,10 @@
     "clear": "Clear",
     "selectDate": "Select a date",
     "prevMonth": "Previous month",
-    "nextMonth": "Next month"
+    "nextMonth": "Next month",
+    "today": "Today",
+    "selected": "selected",
+    "week": "Week {n}"
   },
   "transportTabs": {
     "all": "All",

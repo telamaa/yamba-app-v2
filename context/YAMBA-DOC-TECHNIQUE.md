@@ -54343,3 +54343,90 @@ l'historique et dans ce chapitre.
 **37 en-têtes datés** (31 vus par la garde + 6 qui lui échappaient) · `sections-datees.spec.ts`
 **10 → 14** · user-ui **1 689 → 1 693 / 104 suites** · tous les autres projets **intouchés** ·
 **0 occurrence** de « PR à venir » dans le document, hors la section de ce lot.
+
+# R50.2 — Le calendrier disait « Today » à un francophone (PR à venir)
+
+## Le défaut a été VU avant d'être lu, et c'est tout l'intérêt du lot
+
+En allant **vérifier** R50.1 dans un vrai Chrome au lieu d'ajouter un lot de plus, la cellule du jour de
+la page **française** annonçait à un lecteur d'écran :
+
+```
+Today, mardi 15 décembre 2026
+```
+
+## Pourquoi R50.1 ne pouvait pas le trouver — c'est structurel
+
+Son motif vise `aria-label="…"`, une chaîne **littérale dans notre JSX**. Ici l'attribut est **produit
+par `react-day-picker`** : il n'existe dans **aucun fichier du dépôt**.
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| le motif de R50.1 | la chaîne n'est pas dans le code |
+| `i18n messages (miroir FR/EN)` | **aucune clé** n'est en jeu |
+| `TypeScript (user-ui)` | rien à typer |
+| l'œil | un `aria-label` ne s'affiche jamais |
+
+*Un balayage de code ne voit que le code ; ce que la page REND se voit dans la page.* C'est la
+démonstration, prise par l'autre bout, de « un correctif livré et invisible vaut un correctif absent » :
+**un défaut qu'aucune fiche ne peut atteindre n'existe qu'à l'écran.**
+
+## La cause, lue dans la source installée
+
+`react-day-picker@9.14.0`, `labels/labelDayButton.js` :
+
+```js
+if (modifiers.today)    label = `Today, ${label}`;
+if (modifiers.selected) label = `${label}, selected`;
+```
+
+**`locale` ne gouverne que le FORMAT de la date**, jamais ces mots-là. Les trois instances de
+`DayPicker` du dépôt passaient `locale` et **aucune ne passait `labels`**.
+
+## Un seul domicile, et la recopie est NOMMÉE
+
+Remplacer `labelDayButton` oblige à reproduire le format que la bibliothèque applique — `format(date,
+"PPPP")`. Le jeton est donc **une recopie**, la seule du lot, et **une fiche la confronte à la source
+installée** : une version future qui changerait de format rougit. *Une recopie nommée et gardée est une
+dette ; une recopie muette est un piège.*
+
+## ⚠️ Deux passes de typecheck, pour une raison qui vaut d'être gardée
+
+```
+Type '(date, modifiers: Record<string, boolean>) => string' is not assignable to
+     '(date, modifiers?: Modifiers | undefined, …) => string'
+```
+
+**Les deux rappels n'ont pas la même signature** : `labelGridcell` reçoit un `modifiers` **optionnel**,
+`labelDayButton` non. Et `Modifiers` vaut `Record<string, boolean>`, donc un type plus étroit n'est
+**pas assignable**, par contravariance des paramètres. *Le type d'un rappel se lit chez celui qui
+l'appelle* — les deux sont lues dans les `.d.ts` installés, et une fiche épingle la différence.
+
+> **Et la batterie était VERTE pendant que le typecheck était ROUGE** — `ts-jest` transpile un
+> `.spec.ts` sans vérifier le programme entier. La leçon est écrite dans le handoff depuis R43 ; c'est
+> sa deuxième application en deux jours.
+
+## L'exception qui prouve qu'elle est morte
+
+`components/ui/Calendar.tsx` monte un `DayPicker` et **personne ne l'importe** (vérifié sur les trois
+applications : tous les autres `<Calendar>` sont l'icône lucide). Elle est **dispensée**, et la fiche
+vérifie **qu'elle reste sans appelant** : le jour où quelqu'un l'importe, la garde tombe. *Une dispense
+qui peut devenir fausse doit savoir rougir.* La suppression du fichier reste une décision à part.
+
+## ✅ VÉRIFIÉ À L'ÉCRAN — et c'est la première fois de la session
+
+Rejoué dans Chrome après le correctif :
+
+| langue | la cellule du jour | mots de l'autre langue |
+|---|---|---|
+| **fr** | « **Aujourd'hui**, mardi 15 décembre 2026 » | **aucun** |
+| **en** | « **Today**, Tuesday, December 15th, 2026 » | **aucun** |
+
+**32 cellules de jour trouvées de chaque côté** — *la contre-mesure du zéro*, sans laquelle une liste
+vide dirait seulement que le calendrier ne s'est pas rendu.
+
+## Chiffres
+
+`etiquettes-du-calendrier.spec.ts` (**18**, nouveau) · `etiquettes-du-calendrier.ts` (pur, un seul
+import : `date-fns`) · user-ui **1 693 → 1 711 / 105 suites** · tous les autres projets **intouchés** ·
+typecheck OK · i18n miroir parfait.
