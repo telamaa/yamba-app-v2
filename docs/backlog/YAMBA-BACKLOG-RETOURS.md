@@ -5488,6 +5488,57 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R48 — Ajouter une photo : une seule façon de le faire, partout
+
+- **R48.1** 🔵 **CINQ ÉCRANS AJOUTENT UNE PHOTO, ET ILS LE PROPOSENT DE DEUX FAÇONS.**
+
+> **Demande de l'utilisateur, 15/12/2026**, capture à l'appui
+> (`context/captures/15-12/Screenshot 2026-12-12 at 14.57.02.png`) : *« dans la page remise du colis,
+> l'ajout de la photo doit être identique à la page [du tunnel de réservation], comme toutes les
+> pages d'ajout d'une photo. »*
+>
+> ### LE CONSTAT SE COMPTE, IL NE SE LIT PAS (D105)
+>
+> | écran | ce qu'il propose pour ajouter |
+> |---|---|
+> | `booking/content.tsx` — **la référence de la capture** | une **tuile carrée de 72 pt, bordure pointillée, un `+`**, posée DANS la grille des vignettes |
+> | `deal/[id]/deliver.tsx` (la remise) | un **bouton pleine largeur** : icône appareil photo + « Ajouter une photo » |
+> | `deal/[id]/pickup.tsx` | idem |
+> | `deal/[id]/ma-version.tsx` | idem |
+> | `shipment/[id]/report.tsx` | idem |
+>
+> **Un contre quatre** — et c'est **l'un** qui est la référence, parce que c'est celui que
+> l'utilisateur a photographié. *Une incohérence de charte ne se lit pas, elle se compte.*
+>
+> ### ET LA TUILE N'EXISTE QU'À UN SEUL ENDROIT, EN LOCAL
+>
+> `thumbAdd: { borderWidth: 1, borderStyle: 'dashed', … }` est déclarée **dans la feuille de styles de
+> l'écran**, pas dans un composant. *Une source de vérité qu'on n'importe pas est un commentaire*
+> (D110) — ici elle n'est même pas une source : c'est un style privé que personne ne peut réutiliser.
+>
+> ### ⚠️ CE QUE ÇA RENVERSE, ET IL FAUT LE DIRE
+>
+> **D258 avait fait du bouton « un seul, pleine largeur »**, et pour une bonne raison : *il ne dit plus
+> QUELLE source, il dit l'INTENTION* — le choix (appareil / photothèque) arrive ensuite dans une
+> feuille. **Cette raison-là n'est pas touchée** : la feuille reste. Ce qui change est **la forme de
+> l'invite**, pas le geste qu'elle ouvre.
+>
+> ### CE QU'IL FAUDRA MESURER AVANT
+>
+> Le budget de hauteur de l'écran de remise compte **48 pt** pour le bouton (`HAUTEURS.action`). La
+> tuile fait **72** — mais elle vit **dans la grille des vignettes**, donc elle ne coûte **rien** de
+> plus dès qu'une photo est posée. *Un changement de forme peut coûter dans un état et rendre dans un
+> autre : on remesure les quatre.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **12** (`tuile-de-photo.spec.ts`, deux contre-essais joués) | ➖ **rien côté natif** · le **site** n'a pas été regardé : a-t-il lui aussi deux formes d'ajout ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis**, **Prise en charge**, **Ma version** (médiation),
+> **Signaler un envoi** et **le tunnel de réservation** → la **même** tuile pointillée avec un `+`,
+> posée à la suite des vignettes. Et les quatre états de la remise mesurent désormais
+> **432 · 464 · 490 · 514** pour un plafond de 627.
+
 ## R47 — Le suivi sort de la page de remise, pour de bon
 
 - **R47.1** 🔵 **DEUX OBJETS DANS LE CODE, UN SEUL À L'ŒIL — ET C'EST MOI QUI AI FAIT LA DIFFÉRENCE.**

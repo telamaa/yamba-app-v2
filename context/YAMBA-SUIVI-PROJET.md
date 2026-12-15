@@ -2478,3 +2478,42 @@ SE — *elle décroît quand l'écran se charge, ce qui est sa définition même
 mobile **4 656 → 4 640 / 195 suites**, **en baisse de 16 et c'est voulu** (−11 la fiche du module
 supprimé, −5 les fiches du ruban généralisées) · typecheck **deux programmes** OK · i18n miroir
 parfait.
+
+## 15/12/2026 (nuit) — R48.1 / D337 : une seule tuile pour ajouter une photo
+
+*« Dans la page remise du colis, l'ajout de la photo doit être identique […] comme toutes les pages
+d'ajout d'une photo »*, capture à l'appui.
+
+### Le constat se compte
+
+**Une** tuile pointillée (le tunnel de réservation, la forme photographiée) contre **quatre** boutons
+pleine largeur. Et la tuile n'était **même pas une source** : un style privé (`thumbAdd`) dans la
+feuille d'un écran.
+
+### Ce que la session a appris
+
+- **C'est l'un qui gagne contre les quatre**, parce que c'est la forme que l'utilisateur désigne —
+  *un comptage dit où est la divergence, pas où est la bonne réponse.*
+- **Retourner une fiche sans jeter ce qu'elle protégeait** : D258 voulait « un seul bouton » parce
+  qu'il dit l'INTENTION et non la source. La feuille de choix reste ; seule la forme change.
+- **Une invite qui tient dans ce qu'elle remplit ne se paie qu'une fois** : la tuile vit DANS la
+  grille, donc le budget cesse de brancher sur `photoPosee`. Le pire état passe de 544 à **514**.
+- **Le modèle décrivait une exclusion que le code n'applique pas** (« l'explication et l'étagère
+  mutuellement exclusives ») : troisième fois ce mois-ci qu'un budget est corrigé en lisant le code
+  plutôt que son commentaire.
+- **Une fiche qui ne peut pas charger ton code te dit où est la frontière** : `COTE_DE_LA_TUILE` est
+  sorti du composant vers un module pur. Quatrième fois (D102, D105, A223).
+
+### Chiffres — MESURÉS, sans cache
+
+`tuile-de-photo.spec.ts` (**12**, nouveau) · mobile **4 642 → 4 654 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** · typecheck OK · i18n miroir parfait.
+
+### Les quatre états, après trois lots du même jour
+
+**432 · 464 · 490 · 514** pour un plafond de 627 (ils valaient 448 · 546 · 572 · 596 ce matin). La
+respiration atteint **28 pt dans les quatre états** sur grand écran.
+
+### Dette NOMMÉE
+
+**Le site n'a pas été regardé** : a-t-il lui aussi deux formes d'ajout de photo ?

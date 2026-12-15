@@ -53955,3 +53955,75 @@ calée sur un cas meurt avec le cas.**
 mobile **4 656 → 4 640 / 195 suites** — **en baisse de 16**, et c'est voulu : −11 (la fiche du module
 supprimé), −5 (les fiches du ruban retournées en 4 assertions plus générales) · tous les autres
 projets **intouchés** · typecheck **deux programmes** OK · i18n miroir parfait.
+
+# R48.1 / D337 — Ajouter une photo : une seule forme, partagée (PR à venir)
+
+**Demande, capture à l'appui** : *« dans la page remise du colis, l'ajout de la photo doit être
+identique à [celle du tunnel], comme toutes les pages d'ajout d'une photo. »*
+
+## Le constat se compte, il ne se lit pas
+
+| écran | ce qu'il proposait |
+|---|---|
+| `booking/content.tsx` — **la capture** | une **tuile carrée pointillée** avec un `+`, DANS la grille |
+| `deal/[id]/deliver.tsx` · `pickup.tsx` · `ma-version.tsx` · `shipment/[id]/report.tsx` | un **bouton pleine largeur** sous la grille |
+
+**Un contre quatre — et c'est l'un qui gagne**, parce que c'est la forme que l'utilisateur désigne.
+
+> Et la forme retenue **n'était même pas une source** : `thumbAdd` était un **style privé** dans la
+> feuille d'un écran. *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — celle-ci
+> n'était pas importable du tout.
+
+## Ce que ça ne renverse pas
+
+**D258 voulait « un seul bouton, pleine largeur »** pour une raison de fond : *il dit l'intention, pas
+la source* — le choix appareil/photothèque arrive **après**, dans une feuille. **La feuille est
+intacte.** La fiche de D258 est retournée **sur la forme seulement**, en gardant ce qu'elle protégeait
+vraiment : *aucune source nommée au point d'invite*.
+
+## La tuile vit dans la grille, et c'est ce qui la rend moins chère
+
+Un bouton sous la grille coûte **une ligne en plus** ; la tuile occupe la place libre **à côté** des
+vignettes. Le budget cesse donc de brancher sur `photoPosee` : la rangée existe dans les deux cas et
+mesure 84 dans les deux.
+
+| état | avant R47.1 | après R47.1 | **après R48.1** |
+|---|---|---|---|
+| libre, sans photo | 448 | 396 | **432** |
+| libre, photo + appel | 546 | 494 | **464** |
+| essais montrés | 572 | 520 | **490** |
+| **verrouillé** | 596 | 544 | **514** |
+
+*Une invite qui tient dans ce qu'elle remplit ne se paie qu'une fois.* La respiration atteint
+désormais **28 pt dans les quatre états** sur grand écran, et **28 / 28 / 22 / 16** sur un iPhone SE.
+
+## ⚠️ Et le modèle décrivait une exclusion que le code n'applique pas
+
+Son commentaire affirmait l'explication et l'étagère *« mutuellement exclusives »* — `deliver.tsx`
+rend la phrase **sans condition**. *Un modèle qui décrit une exclusion que le code n'applique pas
+sous-estime*, et c'est la troisième fois ce mois-ci qu'un budget est corrigé par la lecture du code
+plutôt que par celle de son commentaire.
+
+## Le nombre est sorti du composant, parce qu'une fiche ne pouvait pas le lire
+
+`COTE_DE_LA_TUILE` vivait dans le `.tsx` ; la fiche a échoué au chargement — `react-native` n'est pas
+transformé par le harnais (A223).
+
+> *Quand une fiche ne peut pas charger ton code, elle te dit où est la frontière : déplace le code,
+> pas la frontière.* **Quatrième fois** (D102 `search.api.ts`, D105 `BackButton`, A223 à l'origine).
+
+## La fiche compte, et elle balaye
+
+`tuile-de-photo.spec.ts` énumère **tout** `src/app` et `src/components` (plus de 60 fichiers) et exige
+**zéro** `borderStyle: 'dashed'` hors de la tuile — c'est exactement ce que `thumbAdd` faisait. Elle
+porte son **contre-essai** et vérifie que le balayage a bien lu l'arbre.
+
+## Chiffres
+
+`tuile-de-photo.spec.ts` (**12**, nouveau) · mobile **4 642 → 4 654 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** (style local réintroduit → rouge ; tuile sortie
+de la grille → rouge) · typecheck OK · i18n miroir parfait.
+
+## Dette NOMMÉE
+
+**Le site n'a pas été regardé** : a-t-il lui aussi deux formes d'ajout de photo ?

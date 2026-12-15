@@ -26,6 +26,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { COTE_DE_LA_TUILE, tuileAssezGrande } from './tuile-de-photo'; // R48.1
+
 
 const RACINE = resolve(__dirname, '..');
 const MESSAGES = resolve(__dirname, '..', '..', 'messages');
@@ -47,14 +49,22 @@ const ECRANS_A_ETAGERE = [
 ];
 
 describe('D258 ① UN SEUL bouton de photo, et il ne peut plus passer à la ligne', () => {
-  it('l’étagère n’offre qu’un bouton — c’est la demande, mot pour mot', () => {
-    // « Pour la photo pas besoin d'avoir 2 boutons distincts photos, un seul
-    // suffit, au clic soit on prend la photo ou on en choisit dans la galerie. »
+  /**
+   * **R48.1 / D337 — LA FORME A CHANGÉ, LE FOND NON.** D258 demandait *« un seul
+   * bouton, au clic soit on prend la photo soit on en choisit dans la galerie »* :
+   * l'invite dit l'**intention**, la source se choisit **après**, dans la feuille.
+   * **Cette raison-là tient toujours** — c'est la FORME de l'invite qui est
+   * devenue la tuile pointillée des cinq écrans.
+   *
+   * La fiche épingle donc le fond (une seule invite, aucune source au point
+   * d'appel) et non le dessin, *qui a déjà changé une fois*.
+   */
+  it('l’étagère n’offre qu’UNE invite, et elle ne nomme aucune source', () => {
+    // Restent, sur une PHOTO et non sur la source : le réessai et la croix.
     const pressables = [...ETAGERE_NUE.matchAll(/accessibilityRole="button"/g)];
-    // Deux restent : le réessai d'une photo en échec, et sa croix de retrait —
-    // ils portent sur UNE photo, pas sur la source.
-    expect(pressables.length).toBe(3);
-    expect(ETAGERE_NUE).toContain('textes.ajouter');
+    expect(pressables.length).toBe(2);
+    expect(ETAGERE_NUE).toContain('<TuileDAjoutDePhoto');
+    expect(ETAGERE_NUE).toContain('nomAccessible={textes.ajouter}');
   });
 
   it('les deux appels DIRECTS à une source ont disparu du bouton', () => {
@@ -76,10 +86,32 @@ describe('D258 ① UN SEUL bouton de photo, et il ne peut plus passer à la lign
     expect(enveloppants).toEqual(['rangee']);
   });
 
-  it('et le bouton tient le plancher de 44 pt', () => {
-    const bouton = ETAGERE_NUE.slice(ETAGERE_NUE.indexOf('  bouton: {'));
-    expect(bouton.length).toBeGreaterThan(50);
-    expect(bouton.slice(0, 400)).toContain('minHeight: 44');
+  /**
+   * **ET LA TUILE DÉPASSE LE PLANCHER TACTILE**, comme le bouton qu'elle
+   * remplace : 84 pt de côté contre les 44 exigés. On lit la constante du
+   * composant partagé plutôt que de la recopier (D110).
+   */
+  it('et la tuile tient le plancher tactile, largement', () => {
+    expect(tuileAssezGrande(COTE_DE_LA_TUILE)).toBe(true);
+    const tuile = lire(join(RACINE, 'components', 'ui', 'tuile-dajout-de-photo.tsx'));
+    expect(tuile).toContain("borderStyle: 'dashed'");
+    // Le nom accessible est REQUIS par la signature : un `+` seul ne se nomme pas.
+    expect(tuile).toMatch(/nomAccessible:\s*string;/);
+  });
+
+  /**
+   * **LA TUILE EST LA MÊME POUR LES CINQ ÉCRANS, et plus un style local.**
+   * `booking/content.tsx` la déclarait en privé (`thumbAdd`) pendant que quatre
+   * autres écrans montraient un bouton. *Une incohérence de charte ne se lit pas,
+   * elle se compte* (D105).
+   */
+  it('les cinq écrans d’ajout passent par la même tuile', () => {
+    const tunnel = nu(lire(join(RACINE, 'app', 'booking', 'content.tsx')));
+    expect(tunnel).toContain('<TuileDAjoutDePhoto');
+    expect(tunnel).not.toContain('thumbAdd');
+    // Et les quatre autres passent par l'étagère, qui la monte.
+    for (const chemin of ECRANS_A_ETAGERE) expect(nu(lire(chemin))).toContain('<PhotoShelf');
+    expect(ECRANS_A_ETAGERE.length).toBeGreaterThanOrEqual(3);
   });
 
   it('les TROIS écrans qui la montent passent les mots du nouveau contrat', () => {

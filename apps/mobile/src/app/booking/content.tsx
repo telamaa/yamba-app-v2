@@ -28,6 +28,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BookingStepFrame } from '@/components/booking/booking-step-frame';
+import { TuileDAjoutDePhoto } from '@/components/ui/tuile-dajout-de-photo'; // R48.1 / D337
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -239,13 +240,16 @@ export default function BookingContentScreen() {
               </View>
             ))}
             {draft.photos.length < MAX_PHOTOS ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('content.addPhoto')}
-                onPress={addPhoto}
-                style={[styles.thumb, styles.thumbAdd, { borderColor: theme.textSecondary }]}>
-                <Ionicons name="add" size={22} color={theme.textSecondary} />
-              </Pressable>
+              /* **R48.1 / D337 — LA TUILE EST PARTAGÉE.** Elle était déclarée ICI,
+                 en style local (`thumbAdd`), et quatre autres écrans proposaient
+                 autre chose. C'est cette forme-là que l'utilisateur a désignée :
+                 elle devient donc un composant, et cet écran l'importe comme les
+                 autres. */
+              <TuileDAjoutDePhoto
+                onPressAction={addPhoto}
+                nomAccessible={t('content.addPhoto')}
+                cote={72}
+              />
             ) : null}
           </View>
 
@@ -347,7 +351,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
-  thumbAdd: { borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   rulesTitle: { flex: 1 },

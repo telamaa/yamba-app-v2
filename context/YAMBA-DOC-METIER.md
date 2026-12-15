@@ -21982,3 +21982,34 @@ n'est pas un défaut.
 | 2 | app lancée sans réseau, puis mise en arrière-plan et rouverte | la session est là |
 | 3 | déconnexion réelle (session expirée) | l'écran de connexion **tout de suite** |
 | 4 | reprise qui échoue | **rien ne change** à l'écran |
+
+# R48.1 — Ajouter une photo, toujours de la même façon
+
+## Le besoin
+
+Cinq écrans demandent une photo — le contenu du colis, la prise en charge, la remise, un signalement,
+une version de médiation. Trois d'entre eux montraient un **bouton**, un autre une **tuile** : le même
+geste, deux apparences. *On n'apprend pas deux fois la même chose.*
+
+## Les règles
+
+**RG-R48-1 — Une seule invite, la même partout.** Un carré à bordure pointillée avec un `+`, posé à la
+suite des photos déjà ajoutées.
+
+**RG-R48-2 — L'invite dit l'intention, pas la source.** Au toucher, on choisit ensuite entre
+l'appareil photo et la photothèque.
+
+**RG-R48-3 — Elle disparaît quand le maximum est atteint.** Il n'y a pas d'invite qui mène à un
+refus.
+
+**RG-R48-4 — Elle se nomme pour qui ne voit pas le `+`.** Le lecteur d'écran annonce « Ajouter une
+photo ».
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | aucune photo encore | **la tuile seule**, avec sa phrase d'explication au-dessus |
+| 2 | deux photos ajoutées | les deux vignettes **puis** la tuile, sur la même rangée |
+| 3 | maximum atteint | **plus de tuile** |
+| 4 | d'un écran à l'autre | **exactement la même** tuile |
