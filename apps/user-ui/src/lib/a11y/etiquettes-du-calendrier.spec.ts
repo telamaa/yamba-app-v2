@@ -85,7 +85,7 @@ describe("② le jeton de format est celui de la bibliothèque, lu chez elle", (
    */
   it("les deux rappels n'ont PAS la même signature, et la nôtre tient les deux", () => {
     const e = etiquettesDuCalendrier(
-      { aujourdhui: "A", selectionne: "s", semaine: "S {n}" },
+      { aujourdhui: "A", selectionne: "s", semaine: (n: number) => `S ${n}` },
       fr,
     );
     expect(() => e.labelGridcell(new Date(2026, 11, 15))).not.toThrow();
@@ -118,7 +118,14 @@ describe("③ les trois mots vivent dans les deux dictionnaires", () => {
     expect(dicos.fr.datePicker.week).not.toBe(dicos.en.datePicker.week);
   });
 
-  it("le gabarit de la semaine porte son trou", () => {
+  /**
+   * R54.1 — le gabarit porte son trou, **et c'est l'APPELANT qui le remplit**.
+   * Le premier jet passait ce gabarit brut au module, qui faisait le `.replace` :
+   * impossible, `next-intl` valide et formate à l'APPEL, donc `t("datePicker.week")`
+   * sans son paramètre jette `FORMATTING_ERROR`. Le crash est arrivé jusqu'à la
+   * page de recherche du site.
+   */
+  it("le gabarit de la semaine porte son trou, que l'appelant remplit", () => {
     for (const langue of ["fr", "en"]) {
       expect(dicos[langue].datePicker.week).toContain("{n}");
     }
@@ -126,7 +133,12 @@ describe("③ les trois mots vivent dans les deux dictionnaires", () => {
 });
 
 describe("④ la composition, et ses contre-essais", () => {
-  const mots = { aujourdhui: "Aujourd'hui", selectionne: "sélectionné", semaine: "Semaine {n}" };
+  const mots = {
+    aujourdhui: "Aujourd'hui",
+    selectionne: "sélectionné",
+    // R54.1 — une FONCTION : `next-intl` interpole à l'appel, pas après.
+    semaine: (n: number) => `Semaine ${n}`,
+  };
   const e = etiquettesDuCalendrier(mots, fr);
   const quinzeDecembre = new Date(2026, 11, 15);
 
@@ -162,7 +174,7 @@ describe("④ la composition, et ses contre-essais", () => {
 
   it("et en anglais, le format change AUSSI — la locale est bien transmise", () => {
     const anglais = etiquettesDuCalendrier(
-      { aujourdhui: "Today", selectionne: "selected", semaine: "Week {n}" },
+      { aujourdhui: "Today", selectionne: "selected", semaine: (n: number) => `Week ${n}` },
       enUS,
     );
     expect(anglais.labelDayButton(quinzeDecembre, {})).toContain("December");

@@ -332,5 +332,12 @@
     "refused": "S'il refuse ou ne répond pas sous 24 h, l'autorisation tombe d'elle-même et tu n'as rien payé.",
     "cta": "Suivre mon envoi",
     "secondary": "Explorer d'autres trajets"
+  },
+  "quitter": {
+    "titre": "Quitter la réservation ?",
+    "corps": "Ta réservation ne sera pas créée et aucun montant ne sera bloqué. Tu pourras la reprendre depuis le trajet.",
+    "rester": "Continuer",
+    "confirmer": "Quitter",
+    "nomAccessible": "Quitter la réservation"
   }
 }
