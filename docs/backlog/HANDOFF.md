@@ -6,11 +6,61 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (69)** — **tout est fusionné jusqu'à #723** (`29ee1095`,
-D248 → **D334**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 15/12/2026 (70)** — **tout est fusionné jusqu'à #731** (`ac8eac4d`,
+D248 → **D337**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
+
+> ### ▶︎ LA SOIRÉE DU 15/12 — CINQ RETOURS DE PLUS, SUR L'APPAREIL RÉEL (#724 → #731)
+>
+> **La recette a repris sur l'iPhone, et elle a démenti trois livraisons.** C'est le meilleur emploi
+> possible du marqueur 🔵 : *livré, jamais vu* — et vu, enfin.
+>
+> | retour | ce que la mesure a dit | lot |
+> |---|---|---|
+> | *« pickup »* (trouvé par moi, non demandé) | **16** occurrences du mot anglais dans une valeur **française** du site, **0** sur le téléphone | **#726** |
+> | *« la barre est plus foncée quand je suis connecté »* | le layout **ne lit ni session, ni membre, ni jeton** : c'est le **matériau translucide** qui échantillonne les cartes qui défilent dessous | **#727** |
+> | *« je suis connecté et il me propose la page de connexion »* | **R18 mot pour mot**, six jours après sa livraison : la ré-évaluation n'allait que de `authenticated` → `anonymous` | **#728** |
+> | *« la page remise n'a toujours pas changé »* | **deux gouttières** sur le même nœud (`gap` dans la feuille, `rowGap` dans la surcharge) — rien ne dit laquelle gagne | **#729** |
+> | *« elle affiche toujours le suivi horizontal »* | **deux objets dans le code, un seul à l'œil** : la frise était partie, le ruban de D258 était resté | **#730** |
+> | *« l'ajout de photo doit être identique partout »* (capture) | **une** tuile pointillée contre **quatre** boutons — et la tuile n'était qu'un **style privé** | **#731** |
+>
+> ### ⚠️ TROIS DE MES LIVRAISONS ONT ÉTÉ DÉMENTIES PAR L'ŒIL, ET C'EST LA LEÇON DE LA SOIRÉE
+>
+> R43.4 ③ était **juste, mesuré, gardé par 23 fiches — et invisible**. R43.4 ② avait tenu **sa lettre**
+> et manqué **son intention**. R18 était **livré et faux dans la vraie vie**.
+>
+> *Un correctif livré et invisible vaut un correctif absent.* Et : **deux objets dans le code ne font
+> qu'une seule chose à l'œil** — quand l'utilisateur dit « ça n'a pas changé », il faut chercher ce
+> qu'il VOIT, pas ce qu'on a écrit.
+>
+> ### CE QUE LA PAGE DE REMISE EST DEVENUE, EN TROIS LOTS
+>
+> | état | ce matin | après #730 | **après #731** |
+> |---|---|---|---|
+> | libre | 448 | 396 | **432** |
+> | photo + appel | 546 | 494 | **464** |
+> | essais montrés | 572 | 520 | **490** |
+> | **verrouillé** | 596 | 544 | **514** |
+>
+> Plafond **627**. La respiration atteint **28 pt dans les quatre états** sur un grand écran.
+>
+> ### TROIS DOCTRINES RENVERSÉES, TOUTES LES TROIS PAR L'UTILISATEUR ET TOUTES LES TROIS ÉCRITES
+>
+> · **D258 ③** (le ruban « doit toujours apparaître ») → retourné, **avec sa raison**, pas supprimé ;
+> · **D258 ①** (un seul bouton pleine largeur) → la **forme** change, le **fond** reste (la feuille de
+> choix est intacte) ;
+> · **le matériau natif de la barre** (D143, « pas des imitations ») → échangé contre la **constance**,
+> gravé en D335 (1C).
+>
+> *Un arbitrage qui contredit une doctrine se grave, sinon il se redécouvre comme une faute.*
+>
+> ### ET DEUX FOIS, LE CODE DISAIT VRAI PENDANT QUE LA GOUVERNANCE DISAIT FAUX
+>
+> Déjà vu l'après-midi (la hauteur de la remise, le champ du RIB). Le soir : le **modèle de hauteur**
+> décrivait une exclusion que `deliver.tsx` n'applique pas. **Troisième fois ce mois-ci qu'un budget
+> est corrigé en lisant le code plutôt que son commentaire.**
 
 > ### ▶︎ LA RECETTE SUR UN iPHONE PHYSIQUE A OUVERT **R43** — #715 → #723, TOUT EST TRAITÉ
 >
