@@ -6,13 +6,13 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (68)** — **tout est fusionné jusqu'à #717** (`14360085`,
-D248 → **D329**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
+**Dernière mise à jour : 15/12/2026 (69)** — **tout est fusionné jusqu'à #723** (`29ee1095`,
+D248 → **D334**). **Le dépôt n'a plus que `dev` et `main`** : toutes les branches de la session sont
 supprimées, distant et local, après croisement des quatre signaux (PR `MERGED`, `baseRefName = dev`,
 un commit de `dev` portant `(#NNN)`, et le FICHIER du lot présent sur `dev` — *une branche squashée
 n'est jamais ancêtre de `dev`*).
 
-> ### ▶︎ LA RECETTE SUR UN iPHONE PHYSIQUE A OUVERT **R43** — #715 → #717
+> ### ▶︎ LA RECETTE SUR UN iPHONE PHYSIQUE A OUVERT **R43** — #715 → #723, TOUT EST TRAITÉ
 >
 > **Premier passage sur un appareil réel.** Quatre retours, et le plus instructif est que **l'un
 > d'eux a invalidé ma propre correction** : j'allais renommer la frise du suivi « Le vol » alors que
@@ -21,21 +21,33 @@ n'est jamais ancêtre de `dev`*).
 >
 > | point | état | où ça en est |
 > |---|---|---|
-> | **R43.1** — « je devrais voir mon RIB » | ⬜ | le serveur sert **déjà** `bank.last4`, `bank.state`, `lastPayoutAt` et la page n'en montre **rien** (a/b). Le RIB **modifiable dans Yamba** est un arbitrage **Express → Custom**, renvoyé à R41.12 |
-> | **R43.2** — les filtres de période sont laids | 🟡 | **① corrigé et fusionné** (#716) : un `?? 0` transformait le « je ne dis rien » du serveur en « Versé ce mois-ci — 0,00 € ». **② le redessin de la rangée reste à faire** (mois/année, choix de l'utilisateur, contrat inchangé) |
-> | **R43.3** — « Écrire à X » est trop bas | ⬜ | **mesuré** : la porte du fil est la **6ᵉ carte** de `deal/[id]/index.tsx`. ⚠️ **un flottant existe déjà et ne peut PAS servir** — `bouton-action-flottant.tsx` **ne rend rien sur iOS** par doctrine (publier est une *destination* chez Apple, un FAB chez Material 3) |
-> | **R43.4** — le suivi raconte le vol | 🟡 | **livré (#717)** : les mots neutres sur les **quatre** surfaces, et la frise devenue **journal à huit actes** sur sa propre page. Reste **③ la respiration** |
+> | **R43.1** — « je devrais voir mon RIB » | 🔵 **a** | **livré (#722)** : la route sert une `banque` projetée depuis la page que le contrôleur **lisait déjà** — zéro requête, zéro appel Stripe de plus. Le RIB **modifiable dans Yamba** reste un arbitrage **Express → Custom**, renvoyé à R41.12 |
+> | **R43.2** — les filtres de période sont laids | 🔵 | **① (#716)** le `?? 0` qui disait « 0,00 € » là où le serveur se taisait · **② (#721)** la rangée de pastilles devient **un menu du système** (SwiftUI sur iOS, `<select>` sur le web, Chip + menu Material sur Android) |
+> | **R43.3** — « Écrire à X » est trop bas | 🔵 | **livré (#719)** : la porte du fil était la **6ᵉ carte**, elle flotte désormais en bas à droite. ⚠️ **le flottant existant ne pouvait PAS servir** — `bouton-action-flottant.tsx` ne rend **rien** sur iOS, par doctrine |
+> | **R43.4** — le suivi raconte le vol | 🔵 | **livré (#717)** : mots neutres sur les **quatre** surfaces, frise devenue **journal à huit actes** · **③ livré (#723)** : la page **rend** la place dont elle dispose |
+> | **R43.5** — le nom est trop grand dans Réglages | 🔵 | **livré (#720)** : 20 pt → **17 / interligne 24**, nommé **dans la carte** — `subtitle` sert 62 fois dans 37 fichiers, et un 6ᵉ cran rapprocherait des niveaux que l'échelle exige distincts |
 >
-> ### ⚠️ UNE CONTRAINTE CHIFFRÉE A CHANGÉ LA FORME DU LOT R43.4
+> ### ⛔️ ET CE HANDOFF S'EST CONTREDIT LUI-MÊME — corrigé le 15/12 au soir (D334 1A)
 >
-> L'écran de remise tient **sans défiler** (D242, plafond **627 pt** = iPhone SE). Exécuté le 15/12 :
-> **deux états sur quatre débordent DÉJÀ** (644 et 668), et une frise verticale coûte **+170 pt**.
-> Donc la plainte « un tiers est vide » (grand écran) et le débordement (SE) sont **le même défaut** :
-> un écran dimensionné pour **un seul budget**. L'utilisateur a tranché ① — la frise **part** sur sa
-> propre page, et l'écran de remise **ne reçoit même pas de lien** (*on ne met pas une porte dans un
-> couloir qu'on demande de terminer*). **R43.4 ③ reste ouvert** : deux états débordent toujours.
+> Il écrivait ici *« deux états sur quatre débordent DÉJÀ (644 et 668) »*… alors que **son propre
+> tableau, § 3, portait la bonne mesure** : *« après D258 : 448 · 546 · 572 · **596** »*. **Deux
+> chiffres contradictoires dans un même document coûtent plus qu'un chiffre absent : ils font douter
+> des deux** (D225, mot pour mot).
 >
-> ### CE QUE CES TROIS LOTS ONT APPRIS
+> D'où venait le faux : le modèle avait été nourri avec `resumeDuVoyage: true`, **l'écran d'AVANT
+> D258** — une forme que la fiche du module appelle elle-même `HIER`. *Un modèle rend la hauteur de
+> la **forme** qu'on lui donne.* Le calcul était exact, l'entrée périmée, et **`deliver.tsx` disait
+> vrai à sa ligne 444**.
+>
+> **Les quatre états TIENNENT** (pire cas 596 pour 627, soit 31 pt de marge). La frise verticale, elle,
+> coûtait bien **+170 pt** : cette partie de la mesure tenait, et c'est elle qui a justifié l'arbitrage
+> ① — la frise part sur sa propre page, et l'écran de remise **ne reçoit même pas de lien**.
+>
+> **R43.4 ③ était donc l'autre moitié de la plainte** (*« trop coincés »*, *« un tiers vide »*), et
+> c'est ce qui a été livré par #723 : la page **rend** la place dont elle dispose, bornée des deux
+> côtés.
+>
+> ### CE QUE CES SEPT LOTS ONT APPRIS
 >
 > · **Le serveur sert, le front jette — TROISIÈME fois** (D241, puis D327, puis `mes-demandes.ts` qui
 > jetait les sept instants du journal). C'est devenu une classe de défaut, pas un accident.
@@ -46,8 +58,26 @@ n'est jamais ancêtre de `dev`*).
 > formulations d'hier la font rougir — sans quoi une expression régulière cassée rendrait les huit
 > surfaces vertes. Onzième faux positif évité ce mois-ci.
 >
+> · **Une mesure écrite reste une hypothèse tant qu'on ne l'a pas rejouée** — deux fois dans la même
+> journée : la hauteur de la remise (ci-dessus) et *« le champ est déjà dans la réponse que cette page
+> appelle »* (R43.1, faux : la page appelle auth-service, le champ venait de deal-service). **Dans les
+> deux cas le code disait vrai et la gouvernance disait faux.**
+> · **« Universel » décrit la SIGNATURE, jamais la justesse** : le `Picker` d'`@expo/ui` rend un menu
+> parfait sur iOS, un `<select>` parfait sur le web, et un **champ de formulaire** sur Android.
+> · **Vérifier qu'une brique existe ne suffit pas** : il faut vérifier qu'elle **rend quelque chose**
+> là où on la pose (le flottant qui ne rend rien sur iOS).
+> · **Une ancre de fiche doit être UNIQUE, pas seulement présente** — et c'est une fiche qui a trouvé
+> le défaut d'une autre fiche.
+>
 > **`PAYMENT_PROVIDER=stripe`** a été demandé et appliqué pendant cette recette. **Aucun
 > `STRIPE_WEBHOOK_SECRET` n'est posé** : les événements pilotés par webhook n'arrivent pas.
+>
+> ### ⚠️ CE QUI ATTEND UN GESTE HUMAIN : **TOUT**
+>
+> **Les sept points de R43 sont en 🔵 — rien n'a été vu à l'écran.** Le backlog dit pour chacun
+> l'écran et le geste. Le **bundle servi** a été vérifié (`FlottantDuFil`, `parcoursDuColis`,
+> « Le suivi du colis », `fontSize: 17` tous présents) : **Metro n'a pas besoin d'être relancé**, un
+> rechargement de l'app suffit.
 
 > ### ▶︎ #713 — R41.9 : L'AUDIT DES QUATRE POINTS SENSIBLES, ET **PLUS AUCUN ⬜**
 >
