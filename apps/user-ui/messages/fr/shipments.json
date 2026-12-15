@@ -30,7 +30,7 @@
   },
   "sub": {
     "pending": "{category} · {weight} · demande envoyée {when}",
-    "accepted": "{category} · {weight} · pickup {when} · {location}",
+    "accepted": "{category} · {weight} · remise {when} · {location}",
     "codeToShare": "{category} · {weight} · pris en charge {when}",
     "transit": "{category} · {weight} · {lastStep}",
     "verification": "Livré à {recipientFirstName} {when} · code validé par {carrierFirstName}",

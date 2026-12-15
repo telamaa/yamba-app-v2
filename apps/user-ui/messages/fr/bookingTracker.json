@@ -16,7 +16,7 @@
     "titleShort": "SUIVI DE L''ENVOI",
     "steps": {
       "accepted": "Accepté",
-      "pickup": "Pickup",
+      "pickup": "Remise",
       "transport": "Transport",
       "delivery": "Livraison",
       "verification": "Vérification",
@@ -48,7 +48,7 @@
   },
   "carrierCard": {
     "title": "Ton Voyageur",
-    "subtitle": "{carrierFirstName} va te contacter pour fixer le pickup",
+    "subtitle": "{carrierFirstName} va te contacter pour fixer la remise",
     "subtitleShort": "{carrierFirstName} va te contacter",
     "meta": "⭐ {rating} · {count, plural, =1 {# deal} other {# deals}} · {verified, select, true {Vérifié} other {}}",
     "viewProfile": "Voir profil →",
@@ -127,7 +127,7 @@
     },
     "pickupPhotos": {
       "title": "Photos de la prise en charge par {carrierFirstName}",
-      "titleShort": "Photos du pickup",
+      "titleShort": "Photos de la remise",
       "subtitle": "Prises le {date} à {time} · {location}",
       "subtitleShort": "Par {carrierFirstName}, {time} à {location}"
     },
@@ -194,7 +194,7 @@
       "photosLabel": "PHOTOS DE TRAÇABILITÉ",
       "photosLabelShort": "TRAÇABILITÉ",
       "photosPickup": "À la prise en charge ({location})",
-      "photosPickupShort": "Pickup {location}",
+      "photosPickupShort": "Remise {location}",
       "photosDelivery": "À la livraison ({city})",
       "photosDeliveryShort": "Livraison",
       "codeValidatedBadge": "Code validé"
@@ -296,7 +296,7 @@
       "titleShort": "Et après ?",
       "step1": "**Tu reçois un accusé sous 48h ouvrées.** Notre équipe prend ton dossier en main.",
       "step1Short": "**Accusé sous 48h ouvrées.**",
-      "step2": "**On contacte {carrierFirstName}** pour avoir sa version des faits et lui demander ses preuves (photos prises au pickup, etc).",
+      "step2": "**On contacte {carrierFirstName}** pour avoir sa version des faits et lui demander ses preuves (photos prises à la remise, etc).",
       "step2Short": "**Yamba contacte {carrierFirstName}** pour sa version.",
       "step3": "**On tranche sous 5 jours ouvrés.** Tu reçois notre décision par e-mail avec les détails. Si désaccord, médiation possible auprès d''un médiateur conventionnel.",
       "step3Short": "**Décision sous 5 jours ouvrés**, médiation possible si désaccord.",

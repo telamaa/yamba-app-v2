@@ -53608,3 +53608,66 @@ non branchée → rouge) · typecheck OK.
 Le jumeau **`pickup.tsx`** porte la même grammaire et le même écart de 4 pt. À aligner dans un second
 temps — *une amélioration qui n'existe que d'un côté est une divergence* (la leçon de R43.2 ②, deux
 lots plus tôt).
+
+# R44.1 — « Pickup » quitte le français du site (PR à venir)
+
+**Défaut trouvé le 15/12 en mesurant le suivi de l'Expéditeur, pas demandé par l'utilisateur.** *Un
+défaut trouvé se note comme une demande, ou il se perd.*
+
+## Le constat se compte
+
+| front | langue | occurrences du mot anglais dans une **valeur** |
+|---|---|---|
+| **site** | **français** | **16** |
+| site | anglais | 53 — *normal* |
+| **téléphone** | **français** | **0** |
+
+Le téléphone dit **« remise »** partout. *La bonne formulation existait sur l'autre front* — sixième
+fois ce mois-ci. Et le même fichier se contredisait : `myTrips.json` portait « Faire le pickup » **et**
+« Remise » ; `carrierDealAccepted.json` disait « la remise du colis » à la ligne 29 et « Pickup du
+colis » à la 19.
+
+## ⚠️ Et mon premier compte disait 18
+
+Le `grep` ramassait **`{pickupLocation}`**, un **nom de variable**, pas de la prose. Compté
+proprement — variables retirées, **valeurs extraites de l'arbre JSON** plutôt que des lignes du
+fichier — la réponse est **16**.
+
+> *Un périmètre de grep est une hypothèse, pas une mesure.* Onzième fois ce mois-ci qu'un balayage
+> vise une forme au lieu d'un usage — et cette fois-ci, le faux chiffre a été attrapé **avant** la PR,
+> parce que la correction a été vérifiée en relisant l'arbre, pas la sortie du grep.
+
+## Ce qui ne bouge pas
+
+· **les clés** (`pickup`, `pickupLabel`, `photosPickupShort`) — *une clé technique n'est pas une
+phrase* (D329 ①), et les renommer coûterait une migration pour zéro gain visible ;
+· **l'anglais**, où « pickup » est le mot juste ;
+· **le téléphone**, déjà correct.
+
+## Le harnais navigateur a suivi, et il le fallait
+
+`apps/e2e/src/chapitres/web-dea.spec.ts` épinglait la chaîne **« Pickup du colis »**. Le harnais
+**n'est pas un contrôle de CI** : une dérive y reste invisible jusqu'à la prochaine passe manuelle
+(mesuré le 28/11 : **dix-sept jours** sur le titre d'inscription). La fiche de ce lot vérifie donc le
+harnais **depuis la CI**.
+
+## La fiche vise un usage, jamais une orthographe
+
+Trois précautions, chacune payée ailleurs dans ce dépôt :
+
+```ts
+const prose = (texte: string) => texte.replace(/\{[^}]*\}/g, ' ');   // une variable n'est pas de la prose
+valeurs(JSON.parse(…))                                              // les VALEURS, pas les lignes
+expect(cles.some((c) => /pickup/i.test(c))).toBe(true);              // les clés gardent leur nom
+```
+
+Et elle **se garde elle-même** : un dossier mal résolu rendrait zéro fautif et serait vert pour la
+pire des raisons, donc elle vérifie qu'elle a lu **au moins 25 dictionnaires** par front (mesurés 34
+et 29) et plus de mille valeurs. *Un plancher prouve qu'on a lu ; un compte exact ne prouve que la
+date.*
+
+## Chiffres
+
+`un-seul-mot-pour-la-remise.spec.ts` (**7**, nouveau) · user-ui **1 634 → 1 641 / 101 suites** · les
+autres projets **intouchés** · i18n **miroir parfait** · **16 valeurs françaises** réécrites, **zéro
+clé** renommée.

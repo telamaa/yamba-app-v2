@@ -5488,6 +5488,115 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R45 — La barre d'onglets change d'aspect selon qu'on est connecté ou non
+
+- **R45.1** ⬜ **LA BARRE N'A PAS LA MÊME COULEUR NI LE MÊME FOND SELON L'ÉTAT DE SESSION.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« je remarque que quand je suis connecté, la couleur et
+> le fond de la tab bar sont différents que quand je ne suis pas connecté. Conserver la couleur
+> actuelle et le fond actuel utilisés quand l'user n'est pas connecté, dans tous les cas. »*
+>
+> ### CE QUI EST MESURÉ — ET LA BARRE N'A AUCUN RÉGLAGE LIÉ À LA SESSION
+>
+> `(tabs)/_layout.tsx` ne lit **ni session, ni membre, ni jeton** : les sept propriétés d'apparence
+> (`tintColor`, `iconColor`, `labelStyle`, `indicatorColor`, `rippleColor`, `labelVisibilityMode`,
+> `minimizeBehavior`) dépendent de la **plateforme** et du **thème**, jamais de l'authentification.
+> **Le défaut n'est donc pas dans la barre.**
+>
+> ### LA CAUSE PROBABLE, ET ELLE EST DANS LE DÉPÔT PAR ÉCRIT
+>
+> La barre d'onglets native est un **matériau translucide** : son aspect dépend de **ce qui défile
+> dessous**. Or :
+>
+> · **déconnecté**, quatre onglets sur cinq montrent `IdentityGate`, qui peint un **aplat opaque**
+> (`backgroundColor: c.background`) sur tout l'écran ;
+> · **connecté**, les mêmes onglets montrent des listes, des cartes et des photos.
+>
+> Le matériau échantillonne donc deux choses différentes, et la barre « change de couleur » sans
+> qu'une seule ligne de son réglage ait bougé. **Le fichier le dit déjà pour un cousin de ce
+> défaut** : *« une barre dont l'apparence dépend d'une vue qu'elle ne voit pas se rabat sur le pire
+> des deux cas »* (01/12, d'où `disableTransparentOnScrollEdge`).
+>
+> ### ⚠️ CE QUE LA CORRECTION COÛTE, ET IL FAUT LE DIRE AVANT
+>
+> Fixer le fond de la barre (`backgroundColor` sur `NativeTabs`) **retire le matériau du système** —
+> le flou, et sa façon de réagir au contenu. Or l'en-tête de ce fichier revendique l'inverse : *« le
+> reste suit le système (matériau, flou, hauteur, typographie), parce que c'est précisément ce qu'on
+> vient chercher »*, et D143 dit *« les composants natifs, pas des imitations »*.
+>
+> **La demande prime** — elle est explicite et vient de l'écran réel. Mais la tension est **nommée
+> ici**, pas effacée : ce lot échange un comportement natif contre une **constance** que l'utilisateur
+> a demandée. Si le flou lui manque un jour, c'est cette ligne qu'il faudra relire.
+>
+> ### CE QUI RESTE À VÉRIFIER AVANT DE CODER
+>
+> **Quelle est la couleur « actuelle » déconnectée ?** Si c'est l'aplat du thème (`theme.background`),
+> la fixer est immédiat. Si c'est le matériau translucide **par-dessus** cet aplat, alors « conserver
+> le fond actuel » veut dire *garder le matériau* et **changer ce qu'il y a dessous** — deux
+> corrections opposées. ⚠️ **Ce Mac ne peut pas le voir** (macOS 13.7.8, simulateur iOS 17.2) : une
+> capture des deux états, ou la réponse à « la barre est-elle plus claire ou plus foncée une fois
+> connecté ? », tranche en une seconde.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ | ➖ | — | — | **la mesure manquante** (capture des deux états) · puis fixer l'aspect · **tension nommée** : on échange le matériau natif contre la constance |
+
+## R44 — « Pickup » en français : le site dit deux mots pour une seule chose
+
+- **R44.1** 🔵 **LE FRANÇAIS DU SITE DIT « PICKUP » SEIZE FOIS, ET « REMISE » À CÔTÉ.**
+
+> **Défaut trouvé le 15/12/2026** en mesurant le suivi de l'Expéditeur, pas demandé par
+> l'utilisateur. *Un défaut trouvé se note comme une demande, ou il se perd.*
+>
+> ### LE CONSTAT SE COMPTE, IL NE SE LIT PAS
+>
+> | front | langue | occurrences du mot anglais dans une VALEUR |
+> |---|---|---|
+> | **site** | **français** | **16** — `bookingTracker` (5), `carrierDealAccepted` (6), `myTrips` (3), `booking` (1), `shipments` (1) |
+> | site | anglais | 53 — *normal, c'est de l'anglais* |
+> | **téléphone** | **français** | **0** |
+> | téléphone | anglais | 10 |
+>
+> **Le téléphone dit « remise » partout.** *La bonne formulation existait, sur l'autre front* — et
+> c'est la sixième fois ce mois-ci.
+>
+> ### ET LE MÊME FICHIER SE CONTREDIT
+>
+> `myTrips.json` porte **« Faire le pickup »** (ligne 33) **et** **« Remise »** (ligne 219). Même
+> fichier, même objet, deux mots. *Une incohérence de charte ne se lit pas, elle se compte* (D105) —
+> et quand le compte est dans un seul fichier, ce n'est plus une divergence, c'est une faute de frappe
+> de vocabulaire qui a duré.
+>
+> ### ⚠️ ET MON PREMIER COMPTE DISAIT 18
+>
+> Le `grep` ramassait **`{pickupLocation}`**, un **nom de variable**, pas de la prose. Compté
+> proprement — variables retirées, valeurs extraites de l'arbre JSON plutôt que des lignes du
+> fichier — la réponse est **16**. *Un périmètre de grep est une hypothèse, pas une mesure*, et c'est
+> la onzième fois ce mois-ci qu'un balayage vise une forme au lieu d'un usage.
+>
+> ### CE QUE CE N'EST PAS
+>
+> · **Pas une question de goût** : « remise » est le mot du produit, employé par le contrat
+> (`PICKED_UP` se lit « remis »), par les e-mails, par le téléphone et par trois fichiers du site.
+> · **Pas un renommage de clé** : les CLÉS (`pickup`, `pickupLabel`, `photosPickupShort`) ne bougent
+> pas — *une clé technique n'est pas une phrase* (D329 ①). Seules les **valeurs françaises** changent.
+> · **Pas l'anglais** : `en/*.json` garde « pickup », qui est le mot juste dans cette langue.
+>
+> ### ⚠️ CE QUI CASSERA SI ON L'OUBLIE
+>
+> `apps/e2e/src/chapitres/web-dea.spec.ts:255` **épingle la chaîne « Pickup du colis »**. Le harnais
+> navigateur **n'est pas un contrôle de CI** : une dérive y reste invisible jusqu'à la prochaine passe
+> manuelle (mesuré le 28/11 : dix-sept jours sur le titre d'inscription). Il est donc mis à jour dans
+> le même lot.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone dit déjà « remise »)* | ➖ | 🔵 | ➖ | *(PR à venir)* | **7** (`un-seul-mot-pour-la-remise.spec.ts`) | ➖ **rien** · ⚠️ **le harnais navigateur doit être REJOUÉ** une fois la pile debout : il n'est pas dans la CI |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : Tableau de bord → **Mes envois** (« remise {date} »), le **suivi de
+> l'envoi** (l'étape « Remise »), la **carte du Voyageur** (« va te contacter pour fixer la remise »),
+> **Mes trajets** (« Faire la remise ») et les **photos de la remise**.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
