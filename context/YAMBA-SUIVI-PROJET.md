@@ -2180,3 +2180,55 @@ i18n miroir parfait.
 **Rien n'a été vu à l'écran.** La recette : Bilan (téléphone) ou Tableau de bord → Finances (site),
 avec des versements sur **deux mois différents** → un **seul bouton** porte la période et ouvre la
 liste du système ; les totaux suivent ; un seul mois disponible → **aucun** sélecteur.
+
+## 15/12/2026 (fin) — R43.1 / D333 : l'écran du compte de versement nomme le compte
+
+**Dernier des quatre retours du premier iPhone réel.** *« Je devrais voir mon RIB. »* L'écran
+annonçait « ton compte est vérifié » sans jamais dire **de quel compte il parle**.
+
+### ⚠️ Et la mesure écrite dans le backlog était fausse
+
+Elle affirmait que *« le champ est déjà dans la réponse que cette page appelle »*. **Non** : cette page
+appelle `GET /carrier/onboarding/stripe/status` (auth-service), et les faits bancaires étaient servis
+par `GET /me/wallet` (deal-service). *Un fait servi quelque part n'est pas un fait servi ici.*
+
+> **La correction tenait quand même, mais pour une autre raison** — et c'est la leçon : *une mesure
+> écrite reste une hypothèse tant qu'on ne l'a pas rejouée*, y compris quand c'est moi qui l'ai
+> écrite trois jours plus tôt, y compris quand elle est dans le document qui fait autorité.
+>
+> La vraie raison est **meilleure** : `checkStripeStatus` lit **déjà** `carrierPage`, et les quatre
+> faits sont des champs de ce document. **Zéro requête de plus, zéro appel Stripe de plus.**
+
+### Ce que la session a appris
+
+- **Un `as` à une frontière de données est une dette, pas une conversion.** Les deux transtypages en
+  aveugle de `toBankLeg` faisaient qu'un `payoutsBlockedReason` **inconnu** entrait dans le `switch`
+  et en ressortait **en se faisant passer pour « aucun blocage »** : un compte bloqué pour une raison
+  que le code ignore s'affichait comme un compte sain. Remplacés par une **liste fermée**.
+- **Deux faits affichés côte à côte n'ont pas forcément la même condition.** Le réflexe était de
+  conditionner la banque à `actif`, comme le calendrier — or un compte **refusé** est justement celui
+  qu'il faut nommer.
+- **Ne pas replier un inconnu sur un connu** : un état hors liste rend `null`, jamais `bankUnknown`,
+  qui veut dire « aucun virement connu ». *Une phrase fausse mais crédible est pire qu'un bloc absent.*
+- **Le contrôle i18n lit le CODE, pas seulement les dictionnaires** : il a attrapé le déménagement des
+  neuf phrases à mi-chemin (`bilan.banque.title` « absente de toutes les locales »).
+
+### Chiffres — MESURÉS, sans cache
+
+`compte-bancaire-servi.spec.ts` (**28**, nouveau) · mobile **4 585 → 4 615 / 196 suites** ·
+auth-service **976** et deal-service **1 037**, **inchangés en nombre** · **deux contre-essais
+joués** · typecheck **11/11** · i18n miroir parfait · les cinq `openapi.json` régénérés (**+14 / −2**
+chacun — le tri des schémas de D328 tient).
+
+### Dettes NOMMÉES
+
+| | |
+|---|---|
+| **le RIB éditable dans Yamba** | **arbitrage de régime** (Connect Express → Custom : la plateforme prend toute l'interface **et toute la responsabilité**), renvoyé à **R41.12**. *Ce n'est pas un choix d'écran.* |
+| **`StripeStatusResponse` décrit moins que ce qu'il sert** | `statut`, `exigences`, `calendrier`, `motifDeDesactivation` ne sont pas au contrat. Les décrire demande de déménager `STATUTS_DE_VERSEMENT` vers le paquet — *un lot d'affichage ne déménage pas une énumération* |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : Réglages → Compte de versement, avec un compte Connect
+actif → le bloc « Ton compte bancaire » porte l'état **et** les quatre derniers chiffres · avec un RIB
+changé récemment → la phrase de vérification · sans compte bancaire → l'invitation à en ajouter un.

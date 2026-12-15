@@ -52055,3 +52055,131 @@ retiré → rouge. *Une fiche qu'on n'a pas vue rougir est une hypothèse.*
 - La vraie question suivante n'est plus la forme mais le **besoin** : en janvier, on ne demande pas
   « juillet », on demande « 2026 ». Le **récapitulatif annuel** reste nommé et non décidé (dette
   héritée de D328).
+
+# Chapitre — Un fait servi quelque part n'est pas un fait servi ici (R43.1 / D333)
+
+## Le point de départ, et il contenait une erreur
+
+Le backlog portait une mesure écrite trois jours plus tôt :
+
+> *« ① LE PAS CHER, ET C'EST UN VRAI OUBLI. `GET /me/wallet` sert **déjà** `bank.last4` […] Coût : le
+> champ est déjà dans la réponse que cette page appelle. »*
+
+Première vérification, et elle prend trente secondes :
+
+```sh
+grep -n "lireLEtatDeVersement\|/carrier/onboarding" apps/mobile/src/lib/etat-de-versement.ts
+# → GET /carrier/onboarding/stripe/status
+```
+
+**Cette page n'appelle pas `/me/wallet`.** Elle appelle auth-service ; les faits bancaires étaient
+servis par deal-service, pour un autre écran.
+
+> **La leçon de méthode du lot** : *une mesure écrite reste une hypothèse tant qu'on ne l'a pas
+> rejouée* — y compris quand c'est vous qui l'avez écrite, y compris quand elle est dans le document
+> qui fait autorité. Et : **un fait servi quelque part n'est pas un fait servi ici.**
+>
+> Ce qui sauve le lot, c'est que la **vraie** raison est meilleure : `checkStripeStatus` lit **déjà**
+> `carrierPage`, et les quatre faits sont des champs de ce document. Zéro requête de plus, zéro appel
+> Stripe de plus. *Rejouer une mesure ne détruit pas toujours la conclusion ; ici, ça l'a rendue plus
+> solide.*
+
+## 1. Deux services, une projection — où la mettre
+
+`toBankLeg` vivait dans deal-service. auth-service en aurait fait une copie.
+
+```ts
+// packages/libs/api-contracts/src/booking/etat-du-versement.ts
+export function etapeBancaire(faits: FaitsBancaires): EtapeBancaire | null
+```
+
+> **Concept — le paquet de contrats est le bon domicile d'une PROJECTION, pas seulement d'un schéma.**
+> Il est pur (zéro infrastructure), il est importé par tous les services, et il porte déjà des
+> projections de cette forme (`reputationPublique`, `etatDuComptePaiement`, `libelleDeLaBanque`).
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110).
+
+## 2. Le transtypage qui mentait
+
+```ts
+// avant
+libelleDeLaBanque(
+  (page.payoutsBlockedReason ?? null) as Parameters<typeof libelleDeLaBanque>[0], …
+)
+```
+
+`as` ne vérifie rien : il **fait taire** le compilateur. Conséquence précise ici — un
+`payoutsBlockedReason` inconnu entrait dans le `switch`, n'y trouvait aucun `case`, et sortait par le
+`default`, **c'est-à-dire en se faisant passer pour « aucun blocage »**. Un compte bloqué pour une
+raison que le code ne connaît pas s'affichait comme un compte sain.
+
+```ts
+const BLOCAGES: readonly string[] = ['AWAITING_BANK_ACCOUNT', 'BANK_VERIFICATION', …];
+const blocage = (brut !== null && BLOCAGES.includes(brut) ? brut : null) as BlocageBancaire;
+```
+
+> **Concept — un `as` à une frontière de données est une dette, pas une conversion.** La forme
+> correcte est une **liste fermée** : on vérifie l'appartenance, et le transtypage ne fait plus que
+> nommer ce qu'on vient de prouver. *Le dernier cas d'une cascade n'est pas un cas, c'est un
+> fourre-tout* (la leçon de `formatExpiresIn`, A224 lot 3).
+
+## 3. Deux faits voisins, deux conditions
+
+```ts
+const calendrier = actif ? lireLeCalendrier(etat?.calendrier) : null;
+const compte = lireLeCompteBancaire(etat?.banque);   // ← pas de condition
+```
+
+Le réflexe était de recopier la condition du voisin. **Faux** : un calendrier n'a de sens que si le
+compte verse, alors qu'un compte **refusé** est précisément celui qu'il faut nommer.
+
+> *Deux faits affichés côte à côte n'ont pas forcément la même condition d'affichage.* Lire les lignes
+> voisines ensemble, oui — les aligner par réflexe, non (c'est l'autre moitié de la leçon d'A224
+> lot 4 : « toute différence entre deux lignes voisines est une décision ou un bug » ; ici c'est une
+> décision, et elle s'écrit).
+
+## 4. Ne pas replier un inconnu sur un connu
+
+```ts
+if (typeof etat !== 'string' || !(ETATS_DU_COMPTE as readonly string[]).includes(etat)) return null;
+```
+
+`bankUnknown` existe et veut dire **« aucun virement connu »**. Y replier un état que le module ne
+comprend pas produirait une phrase **fausse mais crédible**.
+
+> *« Rien » et « on ne sait pas » ne sont pas le même « rien ».* Ce dépôt l'a payé six fois côté
+> Prisma, une fois sur un `?? 0` à l'écran de l'argent (R43.2 ①) — et ici on l'évite **par
+> construction**.
+
+## 5. Recopier une liste, et la confronter
+
+Le programme de Metro ne déclare pas `@packages/api-contracts` (zod hors du bundle, A223). La liste
+des sept états est donc **recopiée** dans le module… et **confrontée au contrat réel par la fiche**,
+qui, elle, le déclare (`tsconfig.spec.json`) :
+
+```ts
+import { CLES_DE_LA_BANQUE } from '@packages/api-contracts';
+expect([...ETATS_DU_COMPTE]).toEqual([...CLES_DE_LA_BANQUE]);
+```
+
+> **C'est le motif de tout le harnais du mobile** : la copie est assumée **parce qu'une fiche la
+> compare**. Sans la comparaison, ce serait une divergence qui attend son heure.
+
+## 6. Le vérificateur qui lit le code, pas seulement les dictionnaires
+
+Les neuf phrases de la banque ont déménagé de `bilan.json` vers un domaine `banque`. À mi-chemin :
+
+```
+- [mobile source] clé absente de toutes les locales : bilan.banque.title — app/bilan.tsx
+```
+
+`scripts/check-i18n-messages.mjs` ne compare pas seulement FR et EN entre eux : il **balaye les clés
+employées dans les sources**. Un déménagement à moitié fait est exactement ce qu'il attrape — et c'est
+le complément du trou de D83 (les clés **calculées**, qu'aucun balayage statique ne voit).
+
+## Pour aller plus loin
+
+- **Le vrai sujet suivant n'est pas un écran, c'est un régime** : saisir le RIB dans Yamba demande
+  Connect **Custom**, donc la responsabilité de la collecte, de la LCB-FT et de la vérification
+  d'identité. *Ce n'est pas un choix d'écran* — R41.12.
+- Le contrat `StripeStatusResponse` décrit toujours moins que ce que la route sert. Le combler
+  demande de déménager `STATUTS_DE_VERSEMENT` vers le paquet : un lot à soi.

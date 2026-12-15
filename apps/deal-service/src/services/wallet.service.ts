@@ -11,7 +11,7 @@
  */
 
 import type { CarrierWallet, ShipperWallet, WalletPaymentItem, WalletPayoutItem } from "@packages/api-contracts";
-import { libelleDeLaBanque } from "@packages/api-contracts"; // R41.13 ③
+import { etapeBancaire } from "@packages/api-contracts"; // R41.13 ③ puis R43.1 / D333
 import { bornerALaPeriode, periodesDisponibles } from "./periode-de-portefeuille"; // R42 / D328
 
 /** Sous-ensemble Booking lu par le portefeuille (mêmes noms que Prisma). */
@@ -110,16 +110,16 @@ export type CarrierBankRecord = {
  * état de vocabulaire produit, le front reflète.*
  */
 export function toBankLeg(page: CarrierBankRecord): CarrierWallet["bank"] {
-  if (page === null) return null;
-  return {
-    state: libelleDeLaBanque(
-      (page.payoutsBlockedReason ?? null) as Parameters<typeof libelleDeLaBanque>[0],
-      (page.lastBankPayoutStatus ?? null) as Parameters<typeof libelleDeLaBanque>[1]
-    ),
-    last4: page.bankAccountLast4 ?? null,
-    lastPayoutAt: page.lastBankPayoutAt ? page.lastBankPayoutAt.toISOString() : null,
-    accountChangedAt: page.bankAccountChangedAt ? page.bankAccountChangedAt.toISOString() : null,
-  };
+  /**
+   * R43.1 / D333 — la projection a DÉMÉNAGÉ dans le contrat, parce qu'un second
+   * service doit servir les mêmes faits (`/carrier/onboarding/stripe/status`).
+   * *Une source de vérité qu'on n'importe pas est un commentaire* (D110).
+   *
+   * Au passage, les deux transtypages en aveugle ont disparu : un
+   * `payoutsBlockedReason` inconnu entrait dans le `switch` et en ressortait **en
+   * se faisant passer pour « aucun blocage »**.
+   */
+  return etapeBancaire(page);
 }
 
 export function buildCarrierWallet(

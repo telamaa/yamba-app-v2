@@ -240,3 +240,70 @@ export function libelleDuVersement(signaux: SignauxDeVersement): LibelleDeVersem
   }
   return { ...parti, cle: "onItsWay" };
 }
+
+/* ── R43.1 / D333 — L'ÉTAPE BANCAIRE, UNE SEULE FOIS ──────────────────────── */
+
+/**
+ * Les faits bancaires tels que la base les porte, sur la page du Voyageur.
+ *
+ * **Tout est optionnel et tout peut être illisible** : ces champs sont écrits par
+ * des webhooks, et un document créé avant leur existence ne les porte pas du tout
+ * (le piège `null` / ABSENT que ce dépôt a payé six fois côté Prisma).
+ */
+export type FaitsBancaires = {
+  payoutsBlockedReason?: string | null;
+  bankAccountLast4?: string | null;
+  bankAccountChangedAt?: string | Date | null;
+  lastBankPayoutAt?: string | Date | null;
+  lastBankPayoutStatus?: string | null;
+} | null | undefined;
+
+/** La forme servie au front : une CLÉ à traduire, jamais une phrase recomposée. */
+export type EtapeBancaire = {
+  state: CleDeLaBanque;
+  last4: string | null;
+  lastPayoutAt: string | null;
+  accountChangedAt: string | null;
+};
+
+const BLOCAGES: readonly string[] = [
+  "AWAITING_BANK_ACCOUNT",
+  "BANK_VERIFICATION",
+  "BANK_REJECTED",
+  "REQUIREMENTS_DUE",
+  "ACCOUNT_RESTRICTED",
+];
+
+/**
+ * **LA PROJECTION DE L'ÉTAPE BANCAIRE, ET ELLE N'A QU'UN DOMICILE.**
+ *
+ * R43.1 : l'écran « Compte de versement » disait *« ton compte est vérifié »* sans
+ * jamais dire **de quel compte il parle** — *un écran qui ne nomme pas le compte
+ * répond à côté de son propre titre*. Deux services doivent donc servir ces quatre
+ * faits, et la veille de ce lot un seul le faisait, avec son propre calcul.
+ *
+ * *Une source de vérité qu'on n'importe pas est un commentaire* (D110) : la
+ * projection vit ici, les deux services l'appellent.
+ *
+ * **Et elle ne CROIT pas la base.** La version précédente transtypait en aveugle
+ * (`as Parameters<typeof libelleDeLaBanque>[0]`) : un `payoutsBlockedReason`
+ * inconnu — renommé, ou écrit par un service plus ancien — serait entré dans le
+ * `switch` et serait ressorti par son `default`, c'est-à-dire **en se faisant
+ * passer pour « aucun blocage »**. Ici, ce qui n'est pas dans la liste FERMÉE vaut
+ * `null`, et `null` veut dire « rien ne bloque » parce que c'est le seul sens
+ * qu'on puisse lui donner sans inventer.
+ */
+export function etapeBancaire(faits: FaitsBancaires): EtapeBancaire | null {
+  if (faits === null || faits === undefined) return null;
+  const brut = faits.payoutsBlockedReason ?? null;
+  const blocage = (brut !== null && BLOCAGES.includes(brut) ? brut : null) as BlocageBancaire;
+  const dernier = faits.lastBankPayoutStatus;
+  const virement: DernierVirementBancaire =
+    dernier === "PAID" || dernier === "FAILED" ? dernier : null;
+  return {
+    state: libelleDeLaBanque(blocage, virement),
+    last4: faits.bankAccountLast4 ?? null,
+    lastPayoutAt: iso(faits.lastBankPayoutAt),
+    accountChangedAt: iso(faits.bankAccountChangedAt),
+  };
+}

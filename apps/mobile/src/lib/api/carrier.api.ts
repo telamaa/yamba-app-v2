@@ -37,6 +37,13 @@ export type EtatDeVersementServi = {
    * comme si on en était sûr, c'est cacher la question, pas y répondre.*
    */
   calendrier?: unknown;
+  /**
+   * R43.1 / D333 — le compte bancaire du Voyageur, SERVI. `unknown` pour la même
+   * raison que le calendrier : la forme est validée par `lireLeCompteBancaire`,
+   * qui rend `null` sur tout ce qu'il ne reconnaît pas — y compris sur l'absence
+   * du champ, qu'un serveur plus ancien produit.
+   */
+  banque?: unknown;
   exigences?: {
     dusMaintenant?: string[];
     dusEnRetard?: string[];

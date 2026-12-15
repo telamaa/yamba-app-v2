@@ -57,16 +57,5 @@
     "attenteAide": "Your money is held until delivery, then paid to the Traveler.",
     "histoireTitre": "What you have paid",
     "histoireAide": "A refund returns to the original payment method."
-  },
-  "banque": {
-    "title": "Your bank account",
-    "bankArrived": "Last payout reached your account",
-    "bankVerification": "Your new account is being verified — payouts resume afterwards, with nothing to do",
-    "bankRejected": "Your bank refused the last payout. The money came back to your Yamba balance: check your bank account",
-    "bankNoAccount": "Add a bank account to receive your payouts",
-    "bankRequirements": "Stripe is waiting for a document before resuming payouts",
-    "bankRestricted": "Your account is restricted — write to us, the money is not lost",
-    "bankUnknown": "No bank payout yet",
-    "last4": "Account ending in {last4}"
   }
 }

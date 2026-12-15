@@ -53431,3 +53431,92 @@ i18n **miroir parfait**.
 `DropdownMenuPopup` + `DropdownMenuGroup` permettraient de grouper nativement les mois **sous** leur
 année sur Android. **Non fait** : la liste reste plate, comme sur iOS, pour que les deux plateformes
 disent la même chose. *Une amélioration qui n'existe que d'un côté est une divergence.*
+
+# R43.1 / D333 — L'écran du compte de versement nomme enfin le compte (PR à venir)
+
+**Demande** : *« je devrais voir mon RIB, pouvoir modifier mes infos KYC de Stripe… mes finances et
+modifier le RIB devraient être dans Yamba, pas dans Stripe. »*
+
+Il y a **deux demandes dans une**, et une seule est un lot d'affichage.
+
+## ⚠️ La mesure écrite dans le backlog était fausse
+
+Elle disait : *« le champ est déjà dans la réponse que cette page appelle »*. **Non.** Cette page
+appelle `GET /carrier/onboarding/stripe/status` (**auth-service**), et les faits bancaires étaient
+servis par `GET /me/wallet` (**deal-service**) — donc par un autre service, pour un autre écran.
+
+> *Un fait servi quelque part n'est pas un fait servi ici.* La correction tenait quand même, mais
+> **pour une autre raison** — et **une mesure écrite reste une hypothèse tant qu'on ne l'a pas
+> rejouée.**
+
+## La vraie raison est meilleure que la fausse
+
+`checkStripeStatus` **lit déjà** `carrierPage`, et les quatre faits (`bankAccountLast4`,
+`payoutsBlockedReason`, `lastBankPayoutAt`, `bankAccountChangedAt`) sont des champs de ce document,
+écrits par les webhooks depuis R41.13 ③. Les servir coûte **zéro requête de plus et zéro appel Stripe
+de plus**.
+
+## La projection déménage, et cesse de croire la base
+
+`toBankLeg` vivait dans deal-service. Un second service en aurait fait une copie — *une source de
+vérité qu'on n'importe pas est un commentaire* (D110). Elle devient **`etapeBancaire`** dans
+`@packages/api-contracts`, et `toBankLeg` la délègue.
+
+**Deux transtypages en aveugle disparaissent au passage :**
+
+```ts
+// avant
+libelleDeLaBanque(
+  (page.payoutsBlockedReason ?? null) as Parameters<typeof libelleDeLaBanque>[0], …
+)
+```
+
+Un `payoutsBlockedReason` inconnu — renommé, ou écrit par un service plus ancien — **entrait dans le
+`switch` et en ressortait par son `default`, c'est-à-dire en se faisant passer pour « aucun
+blocage »**. Désormais, ce qui n'est pas dans la liste **fermée** vaut `null`, et `null` veut dire
+« rien ne bloque » parce que c'est le seul sens qu'on puisse lui donner sans inventer.
+
+## Deux faits de la même carte, deux conditions d'affichage
+
+| fait | condition | pourquoi |
+|---|---|---|
+| le **calendrier** de versement | `actif` seulement | un compte qui ne verse pas n'a pas de rythme à annoncer |
+| le **compte bancaire** | **aucune condition** | un compte **refusé** ou **en vérification** est justement celui qu'il faut nommer |
+
+## La lecture refuse de deviner
+
+`lireLeCompteBancaire` rend `null` sur tout ce qu'il ne reconnaît pas — y compris **l'absence du
+champ**, qu'un serveur plus ancien produit. Et **un état inconnu ne se replie pas sur
+`bankUnknown`** : celui-ci veut dire « aucun virement connu », et le confondre avec « je n'ai pas
+compris » est le piège Prisma transposé à l'écran (*« rien » et « on ne sait pas » ne sont pas le même
+« rien »*).
+
+La liste des sept états est **recopiée** dans le module (le programme de Metro ne déclare pas
+`@packages/api-contracts`, A223) et **confrontée au contrat réel par une fiche**, qui, elle, le
+déclare.
+
+## Les mots de la banque n'ont qu'un domicile
+
+Les neuf phrases vivaient dans `bilan.json`. Deux écrans les servent désormais : elles déménagent
+dans un domaine **`banque`** que les deux lisent. *Deux copies des mêmes phrases divergent.*
+
+> **Et le contrôle i18n a attrapé le déménagement à mi-chemin** : il balaye les clés *utilisées dans
+> les sources du mobile* et a nommé `bilan.banque.title` et `bilan.banque.last4` comme « absentes de
+> toutes les locales ». Un vérificateur qui lit le CODE, pas seulement les dictionnaires.
+
+## Ce que ce lot ne fait pas, et c'est écrit
+
+· **Le RIB modifiable dans Yamba reste un arbitrage de régime** (Connect Express → Custom), renvoyé à
+R41.12 : *ce n'est pas un choix d'écran.*
+· Le contrat `StripeStatusResponse` ne décrit toujours pas `statut`, `exigences`, `calendrier` ni
+`motifDeDesactivation`, que la route sert pourtant. Les décrire demanderait de déménager
+`STATUTS_DE_VERSEMENT` vers le paquet, et *un lot d'affichage ne déménage pas une énumération*.
+**Dette nommée, pas glissée.**
+
+## Chiffres
+
+`compte-bancaire-servi.spec.ts` (**28**, nouveau) · mobile **4 585 → 4 615 / 196 suites** (les deux
+fiches au-delà des 28 viennent de balayages qui **énumèrent** les fichiers de `src/`) · auth-service
+**976** et deal-service **1 037**, **inchangés en nombre** · **deux contre-essais joués** (la liste
+fermée retirée → rouge ; la banque conditionnée à `actif` → rouge) · typecheck **11/11** · i18n
+**miroir parfait** · les cinq `openapi.json` régénérés (**+14 / −2** chacun).

@@ -5100,7 +5100,7 @@ signaler · **migrations additives et réversibles uniquement**.
 > d'Expo Go**, pas un élément de Yamba. Elle disparaîtra d'un build. *Un objet qui apparaît sur
 > toutes les captures au même endroit n'appartient pas à l'écran qu'on regarde.*
 
-- **R43.1** ⬜ **COMPTE DE VERSEMENT — « je devrais voir mon RIB », et la page ne montre rien.**
+- **R43.1** 🟡 **COMPTE DE VERSEMENT — « je devrais voir mon RIB », et la page ne montre rien.**
 
 > **Demande, capture `07.25.09`** : *« je devrais voir mon RIB, pouvoir modifier mes infos KYC de
 > Stripe… mes finances et modifier le RIB devraient être dans Yamba, pas dans Stripe, quitte à
@@ -5136,9 +5136,25 @@ signaler · **migrations additives et réversibles uniquement**.
 > *à la bonne page* — c'est le maximum que l'Express autorise sans changer de régime ;
 > **c.** et **nommer la décision** (b → Custom) dans R41.12, avec son coût.
 
+> ### ⚠️ LA MESURE ÉCRITE CI-DESSUS ÉTAIT FAUSSE, ET C'EST LA LEÇON DU LOT (D333)
+>
+> *« Le champ est déjà dans la réponse que cette page appelle »* — **non.** Cette page appelle
+> `GET /carrier/onboarding/stripe/status` (**auth-service**) ; les faits bancaires étaient servis par
+> `GET /me/wallet` (**deal-service**), donc par un autre service, pour un autre écran. *Un fait servi
+> quelque part n'est pas un fait servi ici*, et **une mesure écrite reste une hypothèse tant qu'on ne
+> l'a pas rejouée** — y compris trois jours plus tard, dans le document qui fait autorité.
+>
+> **La vraie raison est meilleure** : `checkStripeStatus` **lit déjà** `carrierPage`, et les quatre
+> faits sont des champs de ce document. **Zéro requête de plus, zéro appel Stripe de plus.**
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ➖ **déjà servi** | — | — | **a** et **b** sont faisables tout de suite · **le RIB éditable dans Yamba est un ARBITRAGE** (Express → Custom), renvoyé à R41.12 |
+| 🔵 **a** | 🔵 **a** | ➖ *(le site n'a pas d'écran « compte de versement »)* | ✅ la route sert `banque` | *(PR à venir)* | **28** (`compte-bancaire-servi.spec.ts`) | **b** : le geste « tableau de bord » existe déjà et c'est le maximum qu'Express autorise · **le RIB éditable dans Yamba reste un ARBITRAGE DE RÉGIME** (Express → Custom), renvoyé à **R41.12** · dette : `StripeStatusResponse` décrit moins que ce que la route sert |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : Réglages → **Compte de versement**, avec un compte Connect actif → le
+> bloc **« Ton compte bancaire »** porte l'état **et** les quatre derniers chiffres · RIB changé
+> récemment → la phrase de vérification, qui explique l'attente · aucun compte → l'invitation à en
+> ajouter un · serveur plus ancien → **aucun bloc**, rien d'inventé.
 
 - **R43.2** 🟡 **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
 

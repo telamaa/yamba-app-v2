@@ -13,6 +13,7 @@ import type { SupportedLocale } from '@packages/api-contracts/locale';
 import authEn from '../../messages/en/auth.json';
 import adresseEn from '../../messages/en/adresse.json'; // D250
 import aideEn from '../../messages/en/aide.json'; // D179 lot 3b
+import banqueEn from '../../messages/en/banque.json'; // R43.1 / D333
 import bilanEn from '../../messages/en/bilan.json'; // D179 lot 3a
 import blocageEn from '../../messages/en/blocage.json'; // D245
 import bookingEn from '../../messages/en/booking.json';
@@ -41,6 +42,7 @@ import welcomeEn from '../../messages/en/welcome.json';
 import authFr from '../../messages/fr/auth.json';
 import adresseFr from '../../messages/fr/adresse.json'; // D250
 import aideFr from '../../messages/fr/aide.json'; // D179 lot 3b
+import banqueFr from '../../messages/fr/banque.json'; // R43.1 / D333
 import bilanFr from '../../messages/fr/bilan.json'; // D179 lot 3a
 import blocageFr from '../../messages/fr/blocage.json'; // D245
 import bookingFr from '../../messages/fr/booking.json';
@@ -71,6 +73,7 @@ export const MESSAGES = {
   fr: {
     auth: authFr,
     aide: aideFr,
+    banque: banqueFr,
     bilan: bilanFr,
     adresse: adresseFr,
     blocage: blocageFr,
@@ -101,6 +104,7 @@ export const MESSAGES = {
   en: {
     auth: authEn,
     aide: aideEn,
+    banque: banqueEn,
     bilan: bilanEn,
     adresse: adresseEn,
     blocage: blocageEn,
