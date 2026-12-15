@@ -52904,3 +52904,99 @@ ligne a été **retirée avec sa raison**, en commentaire, pas effacée.
 · `apps/user-ui/src/app/[locale]/share/page.tsx` — la redirection et sa justification ;
 · `apps/user-ui/src/lib/gouvernance/ebauches-de-page.ts` — la marque, et l'ébauche qui subsiste ;
 · `apps/user-ui/src/app/[locale]/become/carrier/page.tsx` — le précédent, ANO-WEB-11.
+
+# Chapitre — Les règles des hooks, et le détecteur qui ne voyait pas les génériques (R52.1)
+
+## 1. Pourquoi React refuse, en une phrase
+
+React associe chaque hook à sa **position d'appel**, pas à son nom. Si un rendu en appelle cinq et le
+suivant six, la sixième valeur n'a pas de case où aller.
+
+```tsx
+export default function Ecran() {
+  const [trip, setTrip] = useState(null);
+  if (!trip) {
+    return <Chargement />;        // ← rendu n° 1 : 1 hook
+  }
+  const ref = useRef(null);       // ← rendu n° 2 : 2 hooks → « Rendered more hooks »
+  …
+}
+```
+
+> **Concept.** Une sortie anticipée n'est pas interdite : *un hook APRÈS elle l'est*. La correction n'est
+> donc jamais « retirer le `if` », c'est **remonter le hook**.
+
+## 2. Ce qui remonte, et ce qui ne remonte pas
+
+```tsx
+const placeALOuverture = useRef<number | null>(null);   // ← remonte : c'est un HOOK
+…
+if (!trip) return <Chargement />;
+const remainingKg = trip.remainingKg;
+if (placeALOuverture.current === null) placeALOuverture.current = remainingKg;   // ← reste
+```
+
+L'affectation a besoin de `remainingKg`, qui n'existe qu'après le chargement — et **une affectation n'est
+pas un hook**. *Déplacer le hook, pas tout ce qui l'entoure* : remonter l'affectation aurait lu un
+`trip` encore nul.
+
+## 3. Le détecteur visait une orthographe
+
+```ts
+const HOOK = /^ {2}(?:(?:const|let)\s+[^=]+=\s*)?use[A-Z]\w*\s*\(/;
+```
+
+`(` **juste après** le nom. Mais TypeScript intercale volontiers un type :
+
+```ts
+useRef<number | null>(null)      // le motif ne voit RIEN
+useState<string>('')             // idem
+```
+
+**Mesure avant de conclure** : `grep -rnE "use[A-Z]\w*<" apps/mobile/src/app | wc -l` → **170**. Cent
+soixante-dix hooks invisibles au balayage qui existe pour les surveiller.
+
+```ts
+use[A-Z]\w*\s*(?:<[^;]*>)?\s*\(      // la correction
+```
+
+Le `[^;]` compte : sans lui, `const petit = useCompte < seuil;` deviendrait un faux positif — *et un faux
+positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+
+## 4. Le contre-essai doit éprouver le BALAYAGE, pas la brique
+
+```ts
+// insuffisant : prouve que le MOTIF reconnaît un générique
+expect(HOOK.test('  const r = useRef<number | null>(null);')).toBe(true);
+
+// décisif : prouve que le balayage ENTIER attrape la forme du plantage
+const fautifs = bloc.lignes.slice(premiereSortie(bloc.lignes) + 1).filter((l) => HOOK.test(l));
+expect(fautifs).toEqual(['  const placeALOuverture = useRef<number | null>(null);']);
+```
+
+> *Une fiche qui n'éprouve que sa brique la plus petite est verte pour la plus petite des raisons.*
+
+## 5. Vérifier dans le bundle — et les deux façons de rater cette vérification
+
+**Premier essai**, faux : la recherche a trouvé `useRef`, `failed` et `placeALOuverture`… **dans mon
+propre commentaire**, qui explique le défaut. *On dépouille les commentaires avant de chercher.*
+
+**Deuxième essai**, faux aussi : `useRef(` n'existe pas dans le code transpilé, qui écrit
+`(0, _react.useRef)(null)` — **la parenthèse s'intercale**. C'est *exactement* le défaut d'orthographe que
+ce lot corrige, commis dans l'outil qui le mesure.
+
+**Troisième essai**, juste :
+
+```
+ 876  AVANT  var placeALOuverture = (0, _react.useRef)(null);
+5040         if (failed) {
+```
+
+> **Et une limite à nommer** : le React Compiler est actif (220 cases de cache) et réécrit la plupart des
+> hooks. *Le bundle servi tranche les questions de résolution de Metro ; il ne tranche pas une question
+> d'ordre des hooks en général* — ici seulement parce que `useRef` a survécu tel quel.
+
+## Pour aller plus loin
+
+· `apps/mobile/src/app/booking/parcel.tsx` — le hook remonté, et l'affectation restée en place ;
+· `apps/mobile/src/lib/hooks-avant-sortie.spec.ts` — le motif corrigé et le contre-essai du balayage.

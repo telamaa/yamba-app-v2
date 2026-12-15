@@ -51,8 +51,26 @@ function ecrans(dir = APP): string[] {
  * d'indentation, puis (éventuellement) une affectation, puis `useXxx(`.
  * Les hooks imbriqués dans une fonction ou une JSX sont plus profonds, et ne
  * sont pas concernés par la règle d'ordre.
+ *
+ * ── ⚠️ R52.1 — LE MOTIF VISAIT UNE ORTHOGRAPHE, ET A LAISSÉ PASSER UN PLANTAGE
+ * Il exigeait `(` **juste après** le nom du hook. Or TypeScript permet un
+ * **argument de type générique** entre les deux, et c'est la forme la plus
+ * courante du dépôt :
+ *
+ *     const r = useRef(null);                     // ← vu
+ *     const r = useRef<number | null>(null);      // ← INVISIBLE
+ *     const [x, setX] = useState<string>('');     // ← INVISIBLE
+ *
+ * **Mesuré le 15/12 : `src/app` portait 170 hooks écrits avec un argument de
+ * type**, tous hors de portée de ce balayage — dont celui qui a fait planter le
+ * tunnel de réservation (`booking/parcel.tsx:323`), trois lignes sous un
+ * commentaire qui racontait ce défaut exact.
+ *
+ * *On vise un usage, jamais une orthographe.* Le `<[^;]*>` ci-dessous accepte un
+ * générique, et le `[^;]` lui interdit de franchir une fin d'instruction —
+ * sans quoi une comparaison (`a < b`) deviendrait un faux positif.
  */
-const HOOK = /^ {2}(?:(?:const|let)\s+[^=]+=\s*)?use[A-Z]\w*\s*\(/;
+const HOOK = /^ {2}(?:(?:const|let)\s+[^=]+=\s*)?use[A-Z]\w*\s*(?:<[^;]*>)?\s*\(/;
 
 /**
  * Le début de chaque COMPOSANT du fichier. Un fichier en contient souvent
@@ -135,6 +153,12 @@ describe('aucun hook ne vit après une sortie anticipée (React)', () => {
 
   it('…sans confondre avec un hook imbriqué, qui lui est licite', () => {
     expect(HOOK.test('      useEffect(() => {}, []);')).toBe(false);
+    // R52.1 — les trois formes génériques, celles qui échappaient au motif.
+    expect(HOOK.test('  const r = useRef<number | null>(null);')).toBe(true);
+    expect(HOOK.test("  const [x, setX] = useState<string>('');")).toBe(true);
+    expect(HOOK.test('  const v = useMemo<Record<string, number>>(() => ({}), []);')).toBe(true);
+    // …sans ramasser une COMPARAISON, qui n'est pas un appel de hook.
+    expect(HOOK.test('  const plusPetit = useCompte < seuil;')).toBe(false);
     expect(HOOK.test('  const valeur = useMemo(() => 1, []);')).toBe(true);
     expect(HOOK.test('  const [a, b] = useState(0);')).toBe(true);
     expect(HOOK.test('  useFocusEffect(')).toBe(true);
@@ -161,6 +185,36 @@ describe('aucun hook ne vit après une sortie anticipée (React)', () => {
     expect(blocs[1].debut).toBe(7);
     // Le second composant n'a aucune sortie anticipée : son hook est licite.
     expect(premiereSortie(blocs[1].lignes)).toBe(-1);
+  });
+
+  /**
+   * **Le contre-essai de R52.1, et c'est lui qui compte.** Les assertions sur
+   * `HOOK` prouvent que le MOTIF reconnaît un générique ; celle-ci prouve que le
+   * BALAYAGE ENTIER l'attrape — *une fiche qui n'éprouve que sa brique la plus
+   * petite est verte pour la plus petite des raisons.*
+   *
+   * La forme reproduite est celle qui a fait planter le tunnel de réservation
+   * le 15/12, à l'indentation près.
+   */
+  it('attrape un hook GÉNÉRIQUE posé après une sortie — la forme du plantage du 15/12', () => {
+    const commeParcel = [
+      'export default function BookingParcelScreen() {',
+      '  const [failed, setFailed] = useState(false);',
+      '  if (failed) {',
+      '    return null;',
+      '  }',
+      '  const remainingKg = 3;',
+      '  const placeALOuverture = useRef<number | null>(null);',
+      '  return null;',
+      '}',
+    ];
+    const bloc = composants(commeParcel)[0];
+    const sortie = premiereSortie(bloc.lignes);
+    expect(sortie).toBe(2);
+    const fautifs = bloc.lignes
+      .slice(sortie + 1)
+      .filter((ligne) => HOOK.test(ligne));
+    expect(fautifs).toEqual(['  const placeALOuverture = useRef<number | null>(null);']);
   });
 
   it('…ni avec un `if` de premier niveau qui ne RETOURNE pas', () => {
