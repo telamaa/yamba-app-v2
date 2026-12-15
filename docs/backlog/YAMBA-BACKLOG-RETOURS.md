@@ -5156,7 +5156,7 @@ signaler · **migrations additives et réversibles uniquement**.
 > récemment → la phrase de vérification, qui explique l'attente · aucun compte → l'invitation à en
 > ajouter un · serveur plus ancien → **aucun bloc**, rien d'inventé.
 
-- **R43.2** 🟡 **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
+- **R43.2** 🔵 **LES FILTRES DE PÉRIODE SONT LAIDS — et j'ai livré un défaut avec.**
 
 > **Demande, capture `06.52.16`** : *« les filtres ne sont pas bien faits. Le but c'est qu'un user
 > puisse voir les gains pour une période donnée ; s'il faut, ajouter un filtre comme sur la page
