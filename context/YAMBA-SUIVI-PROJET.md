@@ -2400,3 +2400,39 @@ projets **intouchés** · **deux contre-essais joués** · typecheck OK.
 **La recette, et elle est simple** : couper le Wi-Fi, lancer l'app, le rallumer → **l'app doit
 retrouver la session toute seule**, soit au retour au premier plan, soit dans les cinq secondes. Et le
 contre-cas : se déconnecter vraiment → l'écran de connexion **immédiatement**, sans attente.
+
+## 15/12/2026 (nuit) — R46.1 : la respiration ne se voyait pas
+
+*« La page remise du colis n'a toujours pas changé »* — après #723 **et** après un redémarrage de
+Metro cache vidé.
+
+### Les deux hypothèses faciles, écartées par la mesure
+
+· **Pas le cache** : le bundle réellement servi contient `respirationDeLaRemise`, `rowGap` et
+`hauteurDeLEtatCourant`.
+· **Pas le mauvais écran** : `deliver.json` porte `title: "Remise du colis"`.
+
+### Les deux vraies causes
+
+**①** `styles.page` déclarait `gap: 4` pendant que le point de montage posait `rowGap: 20` — **deux
+propriétés distinctes côté Yoga**, et l'ordre du tableau de styles ne décide pas laquelle l'emporte.
+*Deux déclarations du même espacement sur le même nœud, et c'est l'implémentation qui tranche.*
+
+**②** Même appliquée, la respiration plafonnait à **16** là où la marge mesurée vaut **115 à 263 pt**.
+Le plafond passe à **28**, ce qui porte l'écart à **32** — le rembourrage interne d'une section, donc
+une borne qui vient d'un nombre du dépôt et non d'un goût.
+
+### Ce que la session a appris
+
+- **On écarte les causes faciles avec une mesure, pas avec une conviction** : « c'est le cache » et
+  « ce n'est pas le bon écran » tombent en deux commandes, et ce qui reste est le vrai défaut.
+- **Une tranche dont la fin est un nombre lit la fin d'autre chose** : la fiche a rougi parce que son
+  `slice(debut, debut + 260)` débordait sur le style voisin, qui a légitimement sa propre gouttière.
+  **Troisième fois** (D98, D334, ici) — et chaque fois sur une fiche qui lit du code source.
+- **Un correctif livré et invisible vaut un correctif absent** : R43.4 ③ était juste, mesuré, gardé par
+  23 fiches… et ne se voyait pas.
+
+### Chiffres — MESURÉS, sans cache
+
+`respiration-de-la-remise.spec.ts` (**+3**) · mobile **4 653 → 4 656 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** · typecheck OK.

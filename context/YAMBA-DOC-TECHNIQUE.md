@@ -53829,3 +53829,58 @@ réintroduit dans la reprise → rouge) · typecheck OK.
 **Le jumeau du site porte la même asymétrie** (R18.4) : `SessionExpiredGate` conclut, et rien ne
 reprend. Non traité ici — *une correction qui n'existe que d'un côté est une divergence*, et celle-ci
 est **nommée** plutôt que créée en silence.
+
+# R46.1 — La respiration ne se voyait pas : deux gouttières sur un nœud (PR à venir)
+
+**Retour, 15/12** : *« la page remise du colis n'a toujours pas changé »* — après la livraison de
+R43.4 ③ (#723) **et** après un redémarrage de Metro cache vidé.
+
+## Ce qui a été écarté en premier, par la mesure
+
+· **Pas le cache** : le bundle réellement servi (15,3 Mo, téléchargé et inspecté) contient
+`respirationDeLaRemise` (4×), `rowGap` (8×), `hauteurDeLEtatCourant` (3×).
+· **Pas le mauvais écran** : `deliver.json` porte `title: "Remise du colis"`.
+
+> *On écarte les causes faciles avec une mesure, pas avec une conviction.* Les deux hypothèses les
+> plus probables tombent en deux commandes, et ce qui reste est le vrai défaut.
+
+## Cause ① — deux gouttières sur le même nœud
+
+| déclaration | valeur |
+|---|---|
+| `styles.page` | `gap: Spacing.one` → **4** |
+| la surcharge de R43.4 ③ | `rowGap: Spacing.one + respiration` → **20** |
+
+`gap` et `rowGap` sont **deux propriétés distinctes** côté Yoga. L'ordre du tableau de styles ne
+décide pas laquelle l'emporte : l'objet est **aplati**, puis ses clés appliquées au nœud dans un ordre
+que rien ne garantit.
+
+> *Deux déclarations du même espacement sur le même nœud, et c'est l'implémentation qui tranche.* La
+> feuille de styles n'en porte donc plus aucune, et `ESPACE_DE_BASE` rejoint le module — **un seul
+> domicile**, comme la respiration elle-même.
+
+## Cause ② — et même appliquée, elle était trop prudente pour se voir
+
+Mesuré sur un iPhone récent (852 pt, encoches déduites : **759**) : la marge disponible vaut **115 pt**
+dans l'état le plus chargé et **263** dans le plus léger. Le plafond de 16 n'en consommait que **64 au
+maximum**, soit un écart de 4 → 20 entre des sections qui portent déjà **32 pt** de rembourrage
+interne.
+
+**Le plafond passe à 28**, ce qui porte l'écart à **32** — exactement le rembourrage interne d'une
+section. *Au-delà, l'espace ENTRE deux blocs dépasserait l'espace DANS un bloc, et la page cesserait
+de se lire comme une suite.* **La borne vient d'un nombre du dépôt, pas d'un goût.**
+
+## ⚠️ Et la fiche a rougi pour la bonne raison, puis pour une mauvaise
+
+Le premier jet tranchait le bloc de style sur **un nombre de caractères** (`slice(debut, debut + 260)`)
+et débordait sur le style suivant — `ruban`, qui a légitimement sa propre gouttière. La tranche se
+borne désormais sur **l'accolade fermante**.
+
+> *Une tranche dont la fin est un nombre lit la fin d'autre chose.* C'est D98, puis D334 (l'ancre
+> `indexOf` non unique), payé une troisième fois — et chaque fois sur une fiche qui lit du code source.
+
+## Chiffres
+
+`respiration-de-la-remise.spec.ts` (**+3**) · mobile **4 653 → 4 656 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** (gouttière remise dans la feuille → rouge ;
+plafond ramené à 16 → rouge) · typecheck OK.

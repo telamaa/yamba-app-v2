@@ -5490,7 +5490,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R46 — La respiration de la page de remise ne se voyait pas
 
-- **R46.1** ⬜ **DEUX GOUTTIÈRES SUR LE MÊME CONTENEUR, ET RIEN NE DIT LAQUELLE GAGNE.**
+- **R46.1** 🔵 **DEUX GOUTTIÈRES SUR LE MÊME CONTENEUR, ET RIEN NE DIT LAQUELLE GAGNE.**
 
 > **Retour de l'utilisateur, 15/12/2026** : *« la page remise du colis n'a toujours pas changé »*,
 > après la livraison de R43.4 ③ (#723) et après un redémarrage de Metro **cache vidé**.
@@ -5525,7 +5525,11 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ | ➖ | — | — | ① **une seule** déclaration de gouttière · ② relever le plafond avec la mesure · ③ une fiche qui interdit la double déclaration |
+| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **+3** (`respiration-de-la-remise.spec.ts`, deux contre-essais joués) | ➖ **rien** · le jumeau `pickup.tsx` garde sa gouttière de 4 pt (dette de D334, toujours nommée) |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **Remise du colis** — les blocs doivent être **nettement** plus
+> espacés qu'avant (écart 4 → **32** sur un grand écran), et **inchangés** sur un petit écran dans
+> l'état verrouillé, où rien ne doit défiler.
 
 ## R45 — La barre d'onglets change d'aspect selon qu'on est connecté ou non
 
