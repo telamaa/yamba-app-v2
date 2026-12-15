@@ -58,9 +58,39 @@ describe("message-service — tout refus métier porte un `details.code`", () =>
     expect(jets().length).toBeGreaterThanOrEqual(10);
   });
 
+  /**
+   * ⚠️ D338 (R56.2) — CE DÉTECTEUR LISAIT UNE ORTHOGRAPHE, PAS UN USAGE.
+   *
+   * Il cherchait la chaîne `code:` et rougissait donc sur
+   * `new ForbiddenError("…", { code })` — **l'abréviation ES2015, qui est le
+   * MÊME usage**. Mesuré : six refus parfaitement conformes de
+   * `fil-direct.service.ts` déclarés « sans code ».
+   *
+   * *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+   * par le désactiver* (D110) — et ce dépôt a payé cinq fois en un mois le fait
+   * de viser une ORTHOGRAPHE plutôt qu'un USAGE, dont une fois à l'intérieur du
+   * détecteur lui-même (A224 lot 5).
+   *
+   * La propriété visée est donc : *le mot `code` est-il une CLÉ de l'objet de
+   * détails ?* — qu'il porte une valeur (`code: "X"`) ou qu'il l'abrège
+   * (`{ code }`, `{ code, hint }`). Le préfixe écarte `details.code` et
+   * `errorCode:`, qui ne sont pas des clés posées ici.
+   */
+  const PORTE_UN_CODE = /(^|[^A-Za-z0-9_$.])code\s*[:,}]/;
+
+  it("le détecteur reconnaît les DEUX écritures d'une même clé (garde du garde)", () => {
+    expect(PORTE_UN_CODE.test('"Nope.", { code: "X" }')).toBe(true);
+    expect(PORTE_UN_CODE.test('"Nope.", { code }')).toBe(true);
+    expect(PORTE_UN_CODE.test('"Nope.", { code, hint: 1 }')).toBe(true);
+    // …et ne se laisse pas abuser par ce qui n'est PAS une clé posée.
+    expect(PORTE_UN_CODE.test('"Nope."')).toBe(false);
+    expect(PORTE_UN_CODE.test('"Nope.", { errorCode: "X" }')).toBe(false);
+    expect(PORTE_UN_CODE.test('"Nope.", { reason: details.code }')).toBe(false);
+  });
+
   it("aucun refus métier ne part sans code", () => {
     const sansCode = jets()
-      .filter((j) => !/code:/.test(j.args))
+      .filter((j) => !PORTE_UN_CODE.test(j.args))
       .map((j) => `${j.fichier}:${j.ligne} → ${j.classe}`);
     expect(sansCode).toEqual([]);
   });

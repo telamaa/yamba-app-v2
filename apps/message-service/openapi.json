@@ -21,6 +21,10 @@
       "description": "Conversation, meetings and phone reveal (auth required, parties only)"
     },
     {
+      "name": "direct",
+      "description": "D338 — direct thread between two members, WITHOUT a deal. No meeting, no delivery code, no phone reveal: those are facts of the deal."
+    },
+    {
       "name": "admin",
       "description": "ADMIN session only (F-PR3, D61 7A): read a thread from a file (journaled), review reported messages"
     }
@@ -895,6 +899,425 @@
           },
           "409": {
             "description": "Already reported by this user (ConflictError)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/direct": {
+      "get": {
+        "tags": [
+          "direct"
+        ],
+        "summary": "My direct threads, most active first (D338)",
+        "description": "Unread count per thread, and whether writing is still open (a block keeps the thread readable and closes writing — BLO-01).",
+        "operationId": "listDirectThreads",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Direct threads",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectThreadListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (isAuthenticated middleware)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "direct"
+        ],
+        "summary": "Open — or find — the direct thread with a member (D338)",
+        "description": "IDEMPOTENT, and answers 200 rather than 201 on purpose: the caller must not have to distinguish the two cases. The pair is SORTED before writing (participantAId < participantBId) under a composite unique index, so there is exactly one thread per pair whatever the order of arrival. Three abuse locks (D338 1E): a block refuses in BOTH directions with the same NEUTRAL code (`BLOCKED`, never `YOU_ARE_BLOCKED`); one thread per pair; and a cap of NEW threads over a rolling 24h window (`messaging.directThreadsPerDay`, platform setting). Finding an existing thread never consumes the cap — a cap on opening that closes open threads would be a cap on reading.",
+        "operationId": "openDirectThread",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenDirectThreadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thread opened or found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectThreadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or missing member id (INVALID_TARGET), or the member is yourself (SELF_TARGET)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (isAuthenticated middleware)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "BLOCKED (neutral, both directions), DAILY_LIMIT_REACHED, or ACCOUNT_RESTRICTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TARGET_NOT_FOUND — the member does not exist, is erased, or is suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/direct/{id}": {
+      "get": {
+        "tags": [
+          "direct"
+        ],
+        "summary": "The direct thread, oldest to newest, paginated backwards",
+        "description": "`cursor` loads OLDER messages. 403 NOT_A_PARTY when the caller is not one of the two participants.",
+        "operationId": "getDirectThread",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Direct thread id"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Oldest message already loaded"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thread",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectThreadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (isAuthenticated middleware)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_A_PARTY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "DIRECT_THREAD_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/direct/{id}/messages": {
+      "post": {
+        "tags": [
+          "direct"
+        ],
+        "summary": "Post a direct message (D338)",
+        "description": "The only conditions are being a participant and not being blocked — there is no write window, no read-only state and no dispute here: those are states of the DEAL. Contact details are detected and flagged, never blocked (D61 5A, reused). The delivery-code guard does NOT apply: it compares against the DEAL's hash, and there is no deal. One transaction: message + thread timestamp. NO outbox event — see the service header (candidate D339): no relay drains a `direct_thread` aggregate today, and inventing one would decide the stranger-notification that D338 1F leaves open.",
+        "operationId": "postDirectMessage",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Direct thread id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostDirectMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "EMPTY_BODY or body too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (isAuthenticated middleware)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_A_PARTY, BLOCKED or ACCOUNT_RESTRICTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "DIRECT_THREAD_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/direct/{id}/read": {
+      "post": {
+        "tags": [
+          "direct"
+        ],
+        "summary": "Mark the direct thread as read",
+        "description": "One marker per participant, never a receipt per message (D181). The write only moves FORWARD, so replaying is a no-op.",
+        "operationId": "markDirectThreadRead",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Direct thread id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "at"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (isAuthenticated middleware)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_A_PARTY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "DIRECT_THREAD_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -12494,6 +12917,196 @@
         ],
         "description": "Tranche horaire de départ (heure locale) : earlyMorning 04-08h59 · morning 09-11h59 · afternoon 12-17h59 · evening 18h-03h59"
       },
+      "DirectMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "authorId": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "body": {
+            "type": "string"
+          },
+          "flaggedContact": {
+            "type": "boolean",
+            "description": "Coordonnées détectées : averti, jamais bloqué"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "body",
+          "flaggedContact",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectThreadSummary"
+            }
+          },
+          "totalUnread": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "totalUnread"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadRefusal": {
+        "type": "string",
+        "enum": [
+          "INVALID_TARGET",
+          "SELF_TARGET",
+          "TARGET_NOT_FOUND",
+          "BLOCKED",
+          "DAILY_LIMIT_REACHED",
+          "NOT_A_PARTY"
+        ]
+      },
+      "DirectThreadResponse": {
+        "type": "object",
+        "properties": {
+          "thread": {
+            "$ref": "#/components/schemas/DirectThreadSummary"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectMessage"
+            },
+            "description": "Du plus ancien au plus récent"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Messages plus ANCIENS à charger"
+          }
+        },
+        "required": [
+          "thread",
+          "messages",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "counterpart": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "firstName",
+              "avatarUrl"
+            ],
+            "additionalProperties": false
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "authorId": {
+                    "$ref": "#/components/schemas/ObjectId"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "body",
+                  "authorId",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "counterpartLastReadAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "counterpart",
+          "lastMessage",
+          "unreadCount",
+          "counterpartLastReadAt",
+          "canWrite",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
       "DisputeCategory": {
         "type": "string",
         "enum": [
@@ -15357,6 +15970,20 @@
         ],
         "additionalProperties": false
       },
+      "OpenDirectThreadRequest": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "description": "Le membre à qui l'on veut écrire",
+            "$ref": "#/components/schemas/ObjectId"
+          }
+        },
+        "required": [
+          "memberId"
+        ],
+        "additionalProperties": false,
+        "description": "Ouvre le fil, ou rend celui qui existe déjà (idempotent)"
+      },
       "OpsAlert": {
         "type": "object",
         "properties": {
@@ -16819,6 +17446,12 @@
             "maximum": 72,
             "description": "Numéro révélé avant le rendez-vous (hours) — D61 4A"
           },
+          "messaging.directThreadsPerDay": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Nouveaux fils directs par membre (count) — D338 1E ③ · R56.2"
+          },
           "messaging.retentionDays": {
             "type": "number",
             "minimum": 30,
@@ -17013,6 +17646,7 @@
           "reputation.shipper.topMaxLateCancellations",
           "messaging.writeDaysAfterEnd",
           "messaging.phoneRevealLeadHours",
+          "messaging.directThreadsPerDay",
           "messaging.retentionDays",
           "messaging.reminderDelayMinutes",
           "messaging.reminderMinIntervalMinutes",
@@ -17041,6 +17675,20 @@
           "retention.consumedEventsDays",
           "retention.outboxPublishedDays",
           "retention.memberAuthEventsDays"
+        ],
+        "additionalProperties": false
+      },
+      "PostDirectMessageRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "body"
         ],
         "additionalProperties": false
       },

@@ -19261,6 +19261,196 @@
         ],
         "description": "Tranche horaire de départ (heure locale) : earlyMorning 04-08h59 · morning 09-11h59 · afternoon 12-17h59 · evening 18h-03h59"
       },
+      "DirectMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "authorId": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "body": {
+            "type": "string"
+          },
+          "flaggedContact": {
+            "type": "boolean",
+            "description": "Coordonnées détectées : averti, jamais bloqué"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "body",
+          "flaggedContact",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectThreadSummary"
+            }
+          },
+          "totalUnread": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "totalUnread"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadRefusal": {
+        "type": "string",
+        "enum": [
+          "INVALID_TARGET",
+          "SELF_TARGET",
+          "TARGET_NOT_FOUND",
+          "BLOCKED",
+          "DAILY_LIMIT_REACHED",
+          "NOT_A_PARTY"
+        ]
+      },
+      "DirectThreadResponse": {
+        "type": "object",
+        "properties": {
+          "thread": {
+            "$ref": "#/components/schemas/DirectThreadSummary"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectMessage"
+            },
+            "description": "Du plus ancien au plus récent"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Messages plus ANCIENS à charger"
+          }
+        },
+        "required": [
+          "thread",
+          "messages",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "DirectThreadSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "counterpart": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "firstName",
+              "avatarUrl"
+            ],
+            "additionalProperties": false
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "authorId": {
+                    "$ref": "#/components/schemas/ObjectId"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "body",
+                  "authorId",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "counterpartLastReadAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "counterpart",
+          "lastMessage",
+          "unreadCount",
+          "counterpartLastReadAt",
+          "canWrite",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
       "DisputeCategory": {
         "type": "string",
         "enum": [
@@ -22124,6 +22314,20 @@
         ],
         "additionalProperties": false
       },
+      "OpenDirectThreadRequest": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "description": "Le membre à qui l'on veut écrire",
+            "$ref": "#/components/schemas/ObjectId"
+          }
+        },
+        "required": [
+          "memberId"
+        ],
+        "additionalProperties": false,
+        "description": "Ouvre le fil, ou rend celui qui existe déjà (idempotent)"
+      },
       "OpsAlert": {
         "type": "object",
         "properties": {
@@ -23586,6 +23790,12 @@
             "maximum": 72,
             "description": "Numéro révélé avant le rendez-vous (hours) — D61 4A"
           },
+          "messaging.directThreadsPerDay": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Nouveaux fils directs par membre (count) — D338 1E ③ · R56.2"
+          },
           "messaging.retentionDays": {
             "type": "number",
             "minimum": 30,
@@ -23780,6 +23990,7 @@
           "reputation.shipper.topMaxLateCancellations",
           "messaging.writeDaysAfterEnd",
           "messaging.phoneRevealLeadHours",
+          "messaging.directThreadsPerDay",
           "messaging.retentionDays",
           "messaging.reminderDelayMinutes",
           "messaging.reminderMinIntervalMinutes",
@@ -23808,6 +24019,20 @@
           "retention.consumedEventsDays",
           "retention.outboxPublishedDays",
           "retention.memberAuthEventsDays"
+        ],
+        "additionalProperties": false
+      },
+      "PostDirectMessageRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "body"
         ],
         "additionalProperties": false
       },

@@ -5560,6 +5560,96 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⚠️ **Et un paramètre mal nommé est conservé exprès** : `?conversation=` porte un **`bookingId`**
 > (mesuré dans `sections/Messages.tsx`). Le nom est gardé pour ne pas casser les liens existants, et le
 > piège est **écrit** plutôt que redécouvert.
+- **R56.2** ⬜ **LE FIL HORS RÉSERVATION — D338 EST GRAVÉE, SON CODE S'ÉCRIT ICI.**
+
+> **La demande d'origine, non servie par R56.1** : *« il doit être possible de discuter avec un user,
+> la seule condition c'est d'être connecté, valable sur le web et sur mobile »*. R56.1 a **arrêté le
+> mensonge** du bouton (« Bientôt disponible » sur une messagerie livrée depuis D61) et **nommé** ce
+> qui n'était pas décidé. Ce point-ci écrit ce qui a été décidé depuis.
+>
+> ### LA DÉCISION QUI GOUVERNE CE LOT — D338 (registre, ligne 418)
+>
+> *Un fil direct n'est pas une `Conversation` sans deal : c'est un autre objet.* **Ce qui a tranché
+> n'est PAS le piège Mongo** (un unique nullable collisionne sur `null`, P2002) mais ceci : une
+> `Conversation` porte **quatre gardes attachées à la transaction** — refus du code de livraison,
+> signalement des coordonnées, rendez-vous, téléphone révélé 2 h avant la remise — et les fusionner
+> obligerait **chaque garde à commencer par demander « y a-t-il un deal ? »**. *Une garde qui doit
+> demander si elle s'applique est une garde qu'on oubliera d'appliquer.*
+>
+> ### CE QUE CE LOT LIVRE — LE SERVEUR, DANS L'ORDRE DE D338
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | `DirectThread` + `DirectMessage` au schéma | **la paire est TRIÉE avant écriture** (`participantAId` < `participantBId`) sous un `@@unique` composite — *une unicité par paire qui dépend de l'ordre d'arrivée n'est pas une unicité*. Aucun index existant n'est touché : **risque de migration nul** |
+> | ② | les règles **pures** (`fil-direct.rules.ts`) | tri de la paire, lecture du plafond, verdict d'ouverture — frontière A223/A224 : *une règle qu'on veut tester sort de l'écran et du service* |
+> | ③ | le service : **ouvrir-ou-retrouver**, poster, lister, marquer lu | la collision `P2002` **se relit**, elle ne devient pas un 500 (A195, forme déjà écrite dans `conversation.service.ts`) |
+> | ④ | **les trois verrous d'abus de D338 1E** | voir la ligne suivante — *ils sont la règle du lot, pas une option* |
+>
+> ### ⛔️ LES TROIS VERROUS, PARCE QU'ÉCRIRE À UN INCONNU OUVRE LE DÉMARCHAGE
+>
+> | verrou | ce qu'il refuse | pourquoi cette forme |
+> |---|---|---|
+> | **le blocage fait foi dans les DEUX sens** | un bloqué n'**ouvre** ni n'**écrit** | `affaireBloquee` existe déjà (`@packages/libs/blocage`), bidirectionnelle, avec un refus **NEUTRE** — `BLOCKED`, jamais `YOU_ARE_BLOCKED` : *dire à quelqu'un qu'il est bloqué transforme une mise à distance en motif de représailles* (SIG-04) |
+> | **un seul fil par paire** | le harcèlement par **multiplication de fils** | structurel (`@@unique` + tri), pas gardé par une relecture |
+> | **un plafond de PREMIERS fils** | *celui qui en ouvre trente en une heure ne discute pas, il démarche* | **dans les paramètres de plateforme (D62), pas en dur**, et sur **24 h glissantes** — un plafond calendaire se joue à minuit |
+>
+> ### ⚠️ CE LOT VA AU-DELÀ DE LA LETTRE DE D338 SUR UN POINT, ET C'EST ÉCRIT
+>
+> D338 1A range le **signalement des coordonnées** parmi les gardes « attachées à la transaction ».
+> Ce lot l'applique quand même au fil direct, et le motif est nommé : **le fil direct est le vecteur
+> de désintermédiation le plus direct du produit** (« écris-moi sur WhatsApp, on s'arrange hors
+> Yamba »), `detectContactInfo` est **déjà** une règle pure et partagée de ce service, et le drapeau
+> **avertit sans bloquer**. *Réemployer une règle écrite n'est pas inventer une architecture.*
+>
+> En revanche le **refus du code de livraison** est **réellement sans objet** : il compare les groupes
+> de six chiffres au hash **du deal**, et il n'y a pas de deal. *D338 1A se vérifie en l'écrivant.*
+>
+> ### ⚠️ ET UNE DOCTRINE ÉCRITE DEVIENT FAUSSE LE JOUR OÙ CE LOT PASSE
+>
+> L'en-tête de `@packages/libs/blocage/index.ts` dit, depuis D244 : *« il n'existe aucune messagerie
+> libre ici — une `Conversation` naît d'un deal accepté et de rien d'autre […] bloquer, c'est refuser
+> toute nouvelle affaire, pas empêcher les messages : il n'y a aucun message à empêcher »*. **Ce lot
+> crée exactement la messagerie libre que ce paragraphe déclare inexistante.** Il est donc corrigé
+> dans le même lot — *un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.*
+>
+> ### CE QUE CE LOT NE LIVRE PAS, ET QUI EST NOMMÉ
+>
+> ⬜ **le quatrième état du bouton du site** (`fil-avec-un-membre.ts` en porte trois) et **l'écran des
+> messages qui réunit deux sources** : *une couture de front, pas une couture de règle* (D338 1D) —
+> lot suivant, fusionné après celui-ci plutôt qu'empilé dessus ;
+> ⛔ **la notification d'un premier message d'inconnu** — D338 1F : *un premier message d'inconnu n'a
+> pas le même poids qu'un message de deal*, non décidé ;
+> ⛔ **l'ouverture depuis le téléphone** — D338 1F : le site d'abord, parce que c'est lui qui porte le
+> bouton signalé.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **lot suivant** (bouton + écran) | 🔵 **LIVRÉ, JAMAIS VU** | **PR à venir** | **61** (`fil-direct.rules.spec.ts` 28 · `fil-direct.service.spec.ts` 32 · `refusal-codes.spec.ts` +1) · message-service **157 → 218 / 25 suites** | le front, puis la notification et le téléphone |
+
+> **🔵 et non ✅ : rien de ce lot n'a été vu à l'écran**, et il ne PEUT pas l'être — aucun front n'appelle
+> encore ces cinq routes. Où regarder le jour du lot suivant : la fiche publique d'un trajet, bouton
+> « Discuter avec X », **quatrième état**.
+>
+> ### ⛔️ CE LOT DÉROGE À UNE RÈGLE NON NÉGOCIABLE, ET LA DÉROGATION EST PROPOSÉE AU REGISTRE
+>
+> **Aucun événement outbox n'est écrit** là où D2 l'exige (« aucun changement d'état sans événement
+> outbox dans la MÊME transaction »). Trois mesures l'imposent : le relais de ce service ne draine que
+> `aggregateType: "conversation"` et le cron ne purge que le PUBLIÉ (*un événement que personne ne draine
+> n'est pas une trace, c'est une fuite*) ; ranger le fil direct sous l'agrégat existant exigerait de
+> **mentir dans l'enveloppe** (`bookingId`, `shipperId`, `carrierId` sont requis) ; et le consommateur
+> marque `FAILED` tout type inconnu, soit **une ligne d'échec par message envoyé**.
+>
+> Étendre relais + union + consommateur, **c'est décider la notification d'un premier message
+> d'inconnu** — ce que D338 1F laisse ouvert. ⚠️ **À ARBITRER** : accepter la dérogation (candidate
+> **D339**, gravée au registre), ou décider la notification maintenant.
+>
+> ### ⚠️ UN BALAYAGE EXISTANT A ROUGI, ET C'ÉTAIT UN FAUX POSITIF
+>
+> `refusal-codes.spec.ts` a déclaré **six refus conformes** « sans code » : son détecteur cherchait la
+> chaîne `code:` et ne voyait pas l'abréviation `{ code }` — *le même usage*. **Cinquième fois en un mois
+> que viser une orthographe plutôt qu'un usage se paie**, dont une fois dans un détecteur (A224 lot 5).
+> Le détecteur vise désormais la propriété, et **il est lui-même sous fiche**.
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**

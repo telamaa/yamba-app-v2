@@ -24,6 +24,9 @@ const response404 = jsonResponse("ErrorResponse", "Conversation, deal or meeting
 const response500 = jsonResponse("UnhandledError", "Unhandled server error");
 
 const conversationIdParam = { name: "id", in: "path", required: true, schema: ref("ObjectId"), description: "Conversation id" };
+// D338 — un paramètre à part, parce que ce n'est pas la même ressource : un fil
+// direct n'est pas une conversation de deal, et son identifiant ne s'y substitue pas.
+const directThreadIdParam = { name: "id", in: "path", required: true, schema: ref("ObjectId"), description: "Direct thread id" };
 
 export function buildOpenApiDocument() {
   const { schemas } = z.toJSONSchema(z.globalRegistry, {
@@ -52,6 +55,7 @@ export function buildOpenApiDocument() {
     ],
     tags: [
       { name: "messages", description: "Conversation, meetings and phone reveal (auth required, parties only)" },
+      { name: "direct", description: "D338 — direct thread between two members, WITHOUT a deal. No meeting, no delivery code, no phone reveal: those are facts of the deal." },
       { name: "admin", description: "ADMIN session only (F-PR3, D61 7A): read a thread from a file (journaled), review reported messages" },
     ],
     paths: {
@@ -175,6 +179,73 @@ export function buildOpenApiDocument() {
           parameters: [conversationIdParam, { name: "messageId", in: "path", required: true, schema: ref("ObjectId") }],
           requestBody: jsonBody("ReportMessageRequest"),
           responses: { "201": jsonResponse("ReportMessageResponse", "Report recorded"), "400": response400, "401": response401, "403": response403, "404": response404, "409": jsonResponse("ErrorResponse", "Already reported by this user (ConflictError)"), "500": response500 },
+        },
+      },
+      "/messages/direct": {
+        get: {
+          tags: ["direct"],
+          summary: "My direct threads, most active first (D338)",
+          description: "Unread count per thread, and whether writing is still open (a block keeps the thread readable and closes writing — BLO-01).",
+          operationId: "listDirectThreads",
+          security: authSecurity,
+          responses: { "200": jsonResponse("DirectThreadListResponse", "Direct threads"), "401": response401, "500": response500 },
+        },
+        post: {
+          tags: ["direct"],
+          summary: "Open — or find — the direct thread with a member (D338)",
+          description:
+            "IDEMPOTENT, and answers 200 rather than 201 on purpose: the caller must not have to distinguish the two cases. " +
+            "The pair is SORTED before writing (participantAId < participantBId) under a composite unique index, so there is exactly one thread per pair whatever the order of arrival. " +
+            "Three abuse locks (D338 1E): a block refuses in BOTH directions with the same NEUTRAL code (`BLOCKED`, never `YOU_ARE_BLOCKED`); one thread per pair; and a cap of NEW threads over a rolling 24h window (`messaging.directThreadsPerDay`, platform setting). " +
+            "Finding an existing thread never consumes the cap — a cap on opening that closes open threads would be a cap on reading.",
+          operationId: "openDirectThread",
+          security: authSecurity,
+          requestBody: jsonBody("OpenDirectThreadRequest"),
+          responses: {
+            "200": jsonResponse("DirectThreadResponse", "Thread opened or found"),
+            "400": jsonResponse("ErrorResponse", "Invalid or missing member id (INVALID_TARGET), or the member is yourself (SELF_TARGET)"),
+            "401": response401,
+            "403": jsonResponse("ErrorResponse", "BLOCKED (neutral, both directions), DAILY_LIMIT_REACHED, or ACCOUNT_RESTRICTED"),
+            "404": jsonResponse("ErrorResponse", "TARGET_NOT_FOUND — the member does not exist, is erased, or is suspended"),
+            "500": response500,
+          },
+        },
+      },
+      "/messages/direct/{id}": {
+        get: {
+          tags: ["direct"],
+          summary: "The direct thread, oldest to newest, paginated backwards",
+          description: "`cursor` loads OLDER messages. 403 NOT_A_PARTY when the caller is not one of the two participants.",
+          operationId: "getDirectThread",
+          security: authSecurity,
+          parameters: [directThreadIdParam, { name: "cursor", in: "query", required: false, schema: ref("ObjectId"), description: "Oldest message already loaded" }],
+          responses: { "200": jsonResponse("DirectThreadResponse", "Thread"), "401": response401, "403": jsonResponse("ErrorResponse", "NOT_A_PARTY"), "404": jsonResponse("ErrorResponse", "DIRECT_THREAD_NOT_FOUND"), "500": response500 },
+        },
+      },
+      "/messages/direct/{id}/messages": {
+        post: {
+          tags: ["direct"],
+          summary: "Post a direct message (D338)",
+          description:
+            "The only conditions are being a participant and not being blocked — there is no write window, no read-only state and no dispute here: those are states of the DEAL. " +
+            "Contact details are detected and flagged, never blocked (D61 5A, reused). The delivery-code guard does NOT apply: it compares against the DEAL's hash, and there is no deal. " +
+            "One transaction: message + thread timestamp. NO outbox event — see the service header (candidate D339): no relay drains a `direct_thread` aggregate today, and inventing one would decide the stranger-notification that D338 1F leaves open.",
+          operationId: "postDirectMessage",
+          security: authSecurity,
+          parameters: [directThreadIdParam],
+          requestBody: jsonBody("PostDirectMessageRequest"),
+          responses: { "201": jsonResponse("DirectMessage", "Posted"), "400": jsonResponse("ErrorResponse", "EMPTY_BODY or body too long"), "401": response401, "403": jsonResponse("ErrorResponse", "NOT_A_PARTY, BLOCKED or ACCOUNT_RESTRICTED"), "404": jsonResponse("ErrorResponse", "DIRECT_THREAD_NOT_FOUND"), "500": response500 },
+        },
+      },
+      "/messages/direct/{id}/read": {
+        post: {
+          tags: ["direct"],
+          summary: "Mark the direct thread as read",
+          description: "One marker per participant, never a receipt per message (D181). The write only moves FORWARD, so replaying is a no-op.",
+          operationId: "markDirectThreadRead",
+          security: authSecurity,
+          parameters: [directThreadIdParam],
+          responses: { "200": { description: "Read", content: { "application/json": { schema: { type: "object", properties: { at: { type: "string", format: "date-time" } }, required: ["at"] } } } }, "401": response401, "403": jsonResponse("ErrorResponse", "NOT_A_PARTY"), "404": jsonResponse("ErrorResponse", "DIRECT_THREAD_NOT_FOUND"), "500": response500 },
         },
       },
       "/admin/conversations/by-deal/{bookingId}": {

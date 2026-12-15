@@ -53064,3 +53064,182 @@ ce lot corrige, commis dans l'outil qui le mesure.
 
 · `apps/mobile/src/app/booking/parcel.tsx` — le hook remonté, et l'affectation restée en place ;
 · `apps/mobile/src/lib/hooks-avant-sortie.spec.ts` — le motif corrigé et le contre-essai du balayage.
+# R56.2 — Une unicité par PAIRE, et pourquoi le tri est la seule façon de l'obtenir
+
+> **Ce chapitre vaut au-delà de Yamba.** « Deux personnes n'ont qu'une conversation » est un besoin
+> banal, et sa mise en œuvre naïve est fausse dans **tous** les systèmes de données, pas seulement
+> Mongo. On voit ici pourquoi, et pourquoi la réponse est **structurelle** plutôt que gardée.
+
+## 1. Le problème : un index unique ne protège pas une PAIRE
+
+```prisma
+model DirectThread {
+  participantAId String @db.ObjectId
+  participantBId String @db.ObjectId
+  @@unique([participantAId, participantBId])
+}
+```
+
+Lu vite, cet index dit « une ligne par paire ». **Il dit en réalité « une ligne par COUPLE ORDONNÉ »** —
+et un couple ordonné n'est pas une paire :
+
+| ce qu'on écrit | ce que l'index voit | verdict |
+|---|---|---|
+| Alice ouvre avec Bob → `(alice, bob)` | clé `alice|bob` | accepté |
+| Bob ouvre avec Alice → `(bob, alice)` | clé `bob|alice` | **accepté aussi** |
+
+Deux lignes, deux fils, **zéro erreur**. L'index a parfaitement fait son travail ; c'est la question qui
+était mal posée.
+
+> *Un index unique garantit l'unicité de la CLÉ qu'on lui donne, jamais celle du concept qu'on avait en
+> tête.*
+
+## 2. Les trois réponses possibles, et pourquoi deux sont mauvaises
+
+**① Garder à la lecture** — « avant d'écrire, cherche dans les deux sens » :
+
+```ts
+const existe = await db.directThread.findFirst({
+  where: { OR: [{ participantAId: a, participantBId: b }, { participantAId: b, participantBId: a }] },
+});
+if (!existe) await db.directThread.create({ data: { participantAId: a, participantBId: b } });
+```
+
+C'est un **TOCTOU** (*time of check, time of use*). Alice et Bob cliquent à la même milliseconde : les
+deux requêtes lisent la même absence, les deux créent, et **l'index ne rejette rien** puisque les clés
+diffèrent. La garde est correcte et le bug passe quand même. *Une garde qui lit puis écrit sans contrainte
+entre les deux ne garde rien sous concurrence.*
+
+**② Deux lignes miroir** — écrire `(a,b)` ET `(b,a)` : l'unicité tient, mais toute lecture doit penser à
+dédupliquer, et toute écriture à mettre les deux à jour. On a échangé un invariant contre une discipline.
+
+**③ NORMALISER la clé avant de l'écrire** — c'est la réponse :
+
+```ts
+export function paireTriee(un: string, deux: string) {
+  return un < deux
+    ? { participantAId: un, participantBId: deux }
+    : { participantAId: deux, participantBId: un };
+}
+```
+
+Quatre lignes, et l'index devient exactement ce qu'on croyait qu'il était. **La contrainte est portée par
+la base, pas par la relecture** : même sous concurrence, la seconde écriture **échoue**, et c'est ce
+qu'on voulait.
+
+> *On ne garde pas un invariant par une condition, on le rend impossible à violer.*
+
+## 3. Deux pièges dans le tri lui-même
+
+**Premier : `localeCompare` est un piège.**
+
+```ts
+["Z", "a"].sort()                              // ['Z', 'a']  — par point de code
+["Z", "a"].sort((x, y) => x.localeCompare(y))  // ['a', 'Z']  — selon la LOCALE
+```
+
+`localeCompare` dépend de l'ICU de l'environnement, donc **deux instances du même service peuvent trier
+différemment** — et recréer le défaut qu'on vient de fermer, de façon intermittente, ce qui est pire.
+Pour une clé technique on veut un ordre **total et reproductible** : l'opérateur `<` sur des chaînes
+hexadécimales de même longueur l'est.
+
+**Second : `A` et `B` ne veulent rien dire.** C'est tentant d'y lire « celui qui a ouvert » ou « le
+premier arrivé ». Ce sont les deux côtés d'un **ordre lexicographique**, rien d'autre. L'information
+« qui a ouvert » a donc son propre champ — `openedById`. *Deux significations sous un même nom est la
+dette la plus chère de ce dépôt* (D185).
+
+## 4. Rattraper la collision plutôt que la prévenir
+
+L'index rejette la seconde écriture avec `P2002`. Un 500 serait une mauvaise réponse : **les deux membres
+voulaient le même fil, et il existe maintenant.**
+
+```ts
+try {
+  fil = await prisma.directThread.create({ data: { ...paire, openedById: userId } });
+} catch (e) {
+  if (!estCollisionUnique(e)) throw e;     // ← seule la collision est rattrapée
+  fil = await prisma.directThread.findUniqueOrThrow({ where: { participantAId_participantBId: paire } });
+}
+```
+
+Deux détails qui comptent :
+
+- **on ne rattrape QUE `P2002`** — un `catch` large avalerait un vrai défaut de base. Une fiche l'épingle
+  en jetant un `P2010` et en vérifiant qu'il remonte ;
+- **le geste doit être idempotent pour que ce rattrapage soit légitime.** Relire au lieu d'échouer n'est
+  acceptable que parce que « ouvrir » et « retrouver » rendent la même chose. Sur un geste qui compte
+  (un paiement), le même code serait un bug.
+
+## 5. L'ordre des conditions est une décision, pas une mise en forme
+
+Trois verrous protègent l'ouverture d'un fil. Chacun est juste ; **c'est leur ordre qui porte le sens.**
+
+```ts
+if (etat.bloque) return { ouvert: false, code: "BLOCKED" };          // ① avant tout
+if (etat.filExistant) return { ouvert: true };                       // ② avant le plafond
+if (!etat.cibleJoignable) return { ouvert: false, code: "TARGET_NOT_FOUND" };
+if (etat.ouvertsDansLaFenetre >= plafond) return { ouvert: false, code: "DAILY_LIMIT_REACHED" };
+```
+
+**Pourquoi ① avant la cible introuvable** — si un bloqué recevait `TARGET_NOT_FOUND` et un autre
+`BLOCKED`, la **différence entre les deux réponses** révélerait l'existence du blocage. C'est le même
+raisonnement que le 403-contre-404 : *ce n'est pas la réponse qui fuit, c'est l'écart entre deux
+réponses.*
+
+**Pourquoi ② avant le plafond** — sinon un plafond d'OUVERTURE deviendrait un plafond de LECTURE : deux
+membres qui discutent depuis des semaines perdraient l'accès à leur conversation parce que l'un a écrit à
+dix inconnus ce matin-là.
+
+Et le service va plus loin que l'ordre : **il n'interroge même pas le compteur** quand le fil existe.
+
+```ts
+const ouvertsDansLaFenetre = existant
+  ? 0
+  : await prisma.directThread.count({ where: { openedById: userId, createdAt: { gte: debutDeLaFenetre(now) } } });
+```
+
+Une requête économisée sur le chemin le plus fréquent, **et surtout une garantie** : le verrou ne peut
+pas se tromper de cible, quelle que soit la valeur du paramètre. La fiche l'épingle en vérifiant que
+`count` **n'est pas appelé**, plafond réglé à zéro — *une fiche qui prouve une ABSENCE d'appel prouve une
+propriété structurelle, pas une valeur.*
+
+## 6. Une fenêtre GLISSANTE, et un garde-fou qui refuse de se désarmer
+
+```ts
+export function debutDeLaFenetre(maintenant: Date, heures = DIRECT_THREAD_WINDOW_HOURS): Date {
+  const fenetre = Number.isFinite(heures) && heures > 0 ? heures : DIRECT_THREAD_WINDOW_HOURS;
+  return new Date(maintenant.getTime() - fenetre * 3_600_000);
+}
+```
+
+**Pourquoi glissante et non calendaire.** Un plafond « par jour » se joue à minuit : vingt fils en dix
+minutes, dix de chaque côté de 00 h 00, sans qu'aucun compteur ne dépasse. *Un plafond dont on connaît
+l'heure de remise à zéro est un rendez-vous.*
+
+**Pourquoi le repli sur une valeur abîmée.** Une fenêtre de zéro heure ne compterait **aucun** fil : le
+plafond serait franchi par tout le monde, **sans la moindre erreur**. Le pire défaut d'un garde-fou n'est
+pas de refuser à tort, c'est de **s'éteindre en silence**. La fiche éprouve les quatre formes d'abîmé —
+zéro, négatif, `NaN`, infini.
+
+## 7. Et la leçon qui ne concerne pas le code : une doctrine se périme
+
+L'en-tête de `@packages/libs/blocage/index.ts` disait : *« il n'existe aucune messagerie libre ici […] il
+n'y a aucun message à empêcher »*. Exact le jour de son écriture, **faux à la minute où ce lot passe**.
+
+Ce n'est pas un commentaire mal écrit : c'est un commentaire **devenu** faux, et c'est pire, parce qu'il
+est bien argumenté. Quelqu'un qui le lit de bonne foi conclura que le blocage n'a rien à faire du côté de
+la messagerie.
+
+> *Un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.* La règle pratique :
+> **quand un lot invalide une doctrine écrite, il la corrige lui-même** — « plus tard » n'arrive jamais.
+
+## Pour aller plus loin
+
+· `apps/message-service/src/lib/fil-direct.rules.ts` — les règles pures, et les commentaires qui disent
+  pourquoi chaque ordre est celui-là ;
+· `apps/message-service/src/lib/fil-direct.rules.spec.ts` — le contre-exemple du non-tri, et les quatre
+  formes de fenêtre abîmée ;
+· `apps/message-service/src/services/fil-direct.service.spec.ts` — la collision rejouée, et la fiche qui
+  prouve une absence d'appel ;
+· `prisma/schema.prisma`, modèle `DirectThread` — l'index, et le commentaire qui dit ce que `A` et `B` ne
+  signifient pas.

@@ -6,10 +6,26 @@
  * résout ce dossier, donc aucun `webpack.config.js` n'a été touché.
  *
  * Ce que le blocage EST, mesuré sur CE produit et non recopié d'un autre
- * (D244 0B) : il n'existe aucune messagerie libre ici — une `Conversation` naît
- * d'un deal accepté et de rien d'autre, et deux membres ne se lient qu'en UN
- * point (`POST /deals`). Bloquer, c'est donc **refuser toute nouvelle affaire**,
- * pas « empêcher les messages » : il n'y a aucun message à empêcher.
+ * (D244 0B) : bloquer, c'est **refuser toute nouvelle affaire**.
+ *
+ * ── CE PARAGRAPHE A ÉTÉ FAUX PENDANT UN LOT, ET C'EST LA LEÇON ──────────────
+ * Il disait, jusqu'à R56.2 : *« il n'existe aucune messagerie libre ici — une
+ * `Conversation` naît d'un deal accepté et de rien d'autre, et deux membres ne
+ * se lient qu'en UN point (`POST /deals`) […] il n'y a aucun message à
+ * empêcher »*. C'était **exact le jour où il a été écrit** (D244) et **faux le
+ * jour où D338 a livré le fil direct** : il existe désormais un second point de
+ * liaison (`POST /messages/direct`) et des messages à empêcher.
+ *
+ * *Un commentaire qui décrit un monde disparu ment avec l'autorité d'une
+ * règle* — et celui-ci aurait fait conclure, à qui l'aurait lu de bonne foi,
+ * que le blocage n'a rien à faire du côté de la messagerie. Il est donc corrigé
+ * **dans le lot même qui l'invalide**, et non « plus tard ».
+ *
+ * ── LES DEUX POINTS DE LIAISON, AUJOURD'HUI ─────────────────────────────────
+ *  · `POST /deals` — deal-service, `affaireBloquee` (D244) ;
+ *  · `POST /messages/direct` **et** l'écriture dans un fil direct —
+ *    message-service, `fil-direct.service.ts` (D338 1E ①). Le fil déjà ouvert
+ *    reste LISIBLE : un blocage vaut pour la suite (BLO-01), il ne reprend rien.
  *
  * Les cinq règles :
  *  - **BLO-01** un blocage ne touche JAMAIS un deal vivant (ni sa conversation,
