@@ -5380,6 +5380,39 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > colis »**. Contre-épreuves : un deal **refusé** rend une page **vide** ; un deal **en litige**
 > n'affiche **aucun** acte en cours.
 
+- **R43.5** ⬜ **DANS RÉGLAGES, LE NOM ET LE PRÉNOM SONT TROP GRANDS.**
+
+> **Demande de l'utilisateur, 15/12/2026, en cours de lot R43.3** : *« Dans Réglage, le nom et prénom
+> sont trop grands, baisse la police. »*
+>
+> ### LA MESURE, FAITE AVANT TOUTE CORRECTION
+>
+> `carte-de-compte.tsx` rend le nom complet au cran **`subtitle`** : **20 pt / interligne 28 / gras**,
+> sur **deux lignes** (`numberOfLines={2}`), au-dessus de l'adresse e-mail au cran `small` (**13 pt**).
+> Rapport **1,54**. La carte « Compte Apple » des Réglages d'iOS — celle que l'en-tête de ce fichier
+> dit suivre *« mot pour mot »* — tient son nom autour de **17 pt** pour une adresse à 13, soit **1,3**.
+>
+> ### ⚠️ ET LA DEMANDE TOUCHE LA CAUSE D'UNE DÉCISION PRÉCÉDENTE
+>
+> **D204 a mis le nom sur DEUX lignes** parce qu'à 20 pt *« vingt-neuf caractères ne tiennent pas sur
+> une ligne »* (capture du 05/12 : « Cirnat Princesse G… »). **Baisser la police attaque donc la CAUSE
+> de ce repli, pas son symptôme** — mais le repli reste un filet pour les noms très longs, et le
+> supprimer serait répondre à une demande par une régression.
+>
+> ### CE QU'IL FAUDRA TENIR
+>
+> · **`subtitle` sert ailleurs** : le baisser globalement changerait des écrans que personne n'a
+> demandé de changer. La correction est **locale à la carte**, ou passe par un **cran de plus** dans
+> l'échelle — et un cran de plus est une modification de charte, donc une décision ;
+> · l'échelle du dépôt porte un **plancher d'interligne** (`typography.spec.ts`, rapport ≥ 1,35) : un
+> cran à 17 pt exige un interligne ≥ 23 ;
+> · le nom doit rester **plus lourd que l'adresse** : à 13 pt gras il aurait la taille de l'e-mail, et
+> *une hiérarchie qui ne tient que par la couleur n'est pas une hiérarchie* (D91 5A, D99 5C).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ➖ *(à décider : le site a-t-il la même carte ?)* | ➖ | — | — | tout · décider **cran local ou cran d'échelle** · vérifier ce que devient le repli à deux lignes de D204 |
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
