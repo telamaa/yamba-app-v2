@@ -5557,7 +5557,15 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | *(PR à venir)* | *(à venir)* | les **onze** noms traduits · une **fiche** qui interdit un `aria-label` littéral hors exception nommée · ⚠️ dette nommée : le `isFr ? … : …` de `TripFormUi` · ➖ **le téléphone est propre** (150 noms, 0 littéral) |
+| ➖ | ➖ | 🔵 | ➖ | *(PR à venir)* | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ⚠️ **nulle part — c'est le point du backlog qui demande le plus un
+> lecteur d'écran**, avec R31. Avec **VoiceOver (ou TalkBack) activé**, sur le **site** : ① le
+> **calendrier** d'une recherche → « **Mois précédent** » / « **Mois suivant** » · ② un **message de
+> confirmation** → « **Fermer** » · ③ **retirer un billet** d'un trajet → « **Retirer** » · ④ la
+> création d'un **itinéraire enregistré**, **en anglais** → « **Swap origin and destination** » ·
+> ⑤ le **logo** → « **Yamba** », et c'est correct. **À l'œil, il n'y a rien à voir** : ces chaînes ne
+> s'affichent jamais, c'est exactement pour cela que personne ne les avait trouvées.
 
 ## R49 — Trente et un en-têtes de la doc technique disent « PR à venir » (15/12/2026, trouvé en rangeant)
 
