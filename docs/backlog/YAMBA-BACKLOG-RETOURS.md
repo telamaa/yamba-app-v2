@@ -5543,7 +5543,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R44 — « Pickup » en français : le site dit deux mots pour une seule chose
 
-- **R44.1** ⬜ **LE FRANÇAIS DU SITE DIT « PICKUP » SEIZE FOIS, ET « REMISE » À CÔTÉ.**
+- **R44.1** 🔵 **LE FRANÇAIS DU SITE DIT « PICKUP » SEIZE FOIS, ET « REMISE » À CÔTÉ.**
 
 > **Défaut trouvé le 15/12/2026** en mesurant le suivi de l'Expéditeur, pas demandé par
 > l'utilisateur. *Un défaut trouvé se note comme une demande, ou il se perd.*
@@ -5591,7 +5591,11 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone dit déjà « remise »)* | ➖ | ⬜ | ➖ | — | — | les **16** valeurs françaises · le harnais navigateur · une fiche qui **compte** (variables exclues) |
+| ➖ *(le téléphone dit déjà « remise »)* | ➖ | 🔵 | ➖ | *(PR à venir)* | **7** (`un-seul-mot-pour-la-remise.spec.ts`) | ➖ **rien** · ⚠️ **le harnais navigateur doit être REJOUÉ** une fois la pile debout : il n'est pas dans la CI |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : Tableau de bord → **Mes envois** (« remise {date} »), le **suivi de
+> l'envoi** (l'étape « Remise »), la **carte du Voyageur** (« va te contacter pour fixer la remise »),
+> **Mes trajets** (« Faire la remise ») et les **photos de la remise**.
 
 ## R19 — Audit et correction des e-mails transactionnels
 
