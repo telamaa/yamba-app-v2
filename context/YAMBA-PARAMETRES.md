@@ -8,7 +8,7 @@
 
 ## Trois classes (D62 2A)
 
-- **A — réglable en ligne** : 52 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
+- **A — réglable en ligne** : 53 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
 - **B — modifiable par déploiement seulement** : les invariants de sécurité (liste en fin de document).
 - **C — prévue, pas encore lue par le code** : nommée au §13 des règles métier, absente de la page tant qu'aucun consommateur n'existe.
 
@@ -100,12 +100,14 @@ Règles communes : motif ≥ 20 caractères, une ligne de journal par clé (avan
 |---|---|---|---|---|---|---|
 | `messaging.writeDaysAfterEnd` | Fil ouvert après la fin du deal | **14 j** | 0 j → 90 j | métier | D61 2A · RG-FCH-07 | message-service |
 | `messaging.phoneRevealLeadHours` | Numéro révélé avant le rendez-vous | **2 h** | 0 h → 72 h | métier | D61 4A | message-service |
+| `messaging.directThreadsPerDay` | Nouveaux fils directs par membre | **10** | 0 → 100 | métier | D338 1E ③ · R56.2 | message-service |
 | `messaging.retentionDays` | Conservation des conversations | **365 j** | 30 j → 1095 j | exploitation | D61 8A · RG-FCH-22 | message-service |
 | `messaging.reminderDelayMinutes` | Relance email après | **15 min** | 1 min → 1440 min | exploitation | D61 6A · RG-FCH-17 | message-service |
 | `messaging.reminderMinIntervalMinutes` | Au plus une relance toutes les | **60 min** | 5 min → 1440 min | exploitation | D61 6A · RG-FCH-17 | message-service |
 
 - **Fil ouvert après la fin du deal** (`messaging.writeDaysAfterEnd`) — Jours pendant lesquels on peut encore écrire dans la conversation après la fin du deal ; ensuite lecture seule.
 - **Numéro révélé avant le rendez-vous** (`messaging.phoneRevealLeadHours`) — Heures avant le rendez-vous de remise (à défaut le départ) à partir desquelles le numéro de l'autre partie peut être affiché. *Exemple : Remise à 14 h → numéro disponible dès 12 h.*
+- **Nouveaux fils directs par membre** (`messaging.directThreadsPerDay`) — Combien de PREMIERS fils directs un membre peut ouvrir sur 24 h glissantes. Répondre dans un fil existant n'est jamais plafonné. 0 ferme l'ouverture de tout nouveau fil. *Exemple : 10 → le onzième inconnu de la journée reçoit DAILY_LIMIT_REACHED ; la fenêtre glisse, elle ne se remet pas à zéro à minuit.*
 - **Conservation des conversations** (`messaging.retentionDays`) — Jours après la fin du deal (ou la dernière activité) au bout desquels la conversation est purgée ; les signalements survivent.
 - **Relance email après** (`messaging.reminderDelayMinutes`) — Minutes pendant lesquelles un message doit rester non lu avant l'email de relance (le cron passe toutes les 5 min).
 - **Au plus une relance toutes les** (`messaging.reminderMinIntervalMinutes`) — Intervalle minimal entre deux emails de relance pour une même conversation et un même destinataire. Doit rester ≥ le délai de relance.

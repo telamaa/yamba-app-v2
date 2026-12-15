@@ -1169,6 +1169,113 @@ model PhoneReveal {
   @@unique([conversationId, revealedToId])
 }
 
+/**
+ * DirectThread — le fil DIRECT, entre deux membres, sans deal (D338, point R56.2).
+ *
+ * ── POURQUOI UN AUTRE MODÈLE PLUTÔT QU'UN `bookingId` NULLABLE ──────────────
+ * Une `Conversation` porte quatre gardes ATTACHÉES À LA TRANSACTION : le refus
+ * du code de livraison, le signalement des coordonnées, le rendez-vous comme
+ * objet de première classe, et le numéro révélé au plus 2 h avant la remise.
+ * Les fusionner obligerait chaque garde à commencer par demander « y a-t-il un
+ * deal ? » — *une garde qui doit demander si elle s'applique est une garde
+ * qu'on oubliera d'appliquer* (D338 1B). Le piège Mongo est réel par ailleurs
+ * (un unique nullable collisionne sur `null`, P2002, §6.5), mais ce n'est PAS
+ * lui qui tranche.
+ *
+ * S'y ajoute que `shipperId` / `carrierId` sont des RÔLES dérivés du deal : ils
+ * n'ont aucun sens pour deux membres sans transaction, et ce dépôt s'interdit
+ * depuis D185 de loger deux significations sous un même nom.
+ *
+ * ── LA PAIRE EST TRIÉE AVANT ÉCRITURE, ET C'EST STRUCTUREL ──────────────────
+ * `participantAId` < `participantBId` (comparaison lexicographique des deux
+ * ObjectId, posée par `paireTriee` dans `fil-direct.rules.ts`), sous un
+ * `@@unique` composé. *Une unicité par paire qui dépend de l'ordre d'arrivée
+ * n'est pas une unicité* : sans le tri, (A,B) et (B,A) seraient deux documents
+ * parfaitement valides et deux fils pour les mêmes personnes.
+ *
+ * ── CE QU'IL NE FAUT PAS LIRE DANS « A » ET « B » ───────────────────────────
+ * Aucun rôle, aucune antériorité : ce ne sont que les deux côtés d'une paire
+ * ordonnée par leurs identifiants. Qui a OUVERT le fil est dit par
+ * `openedById`, et par rien d'autre.
+ *
+ * ── LES CHAMPS OPTIONNELS SONT POSÉS EXPLICITEMENT PAR LES WRITERS ──────────
+ * Piège §6.5, payé six fois : un champ dont la valeur est ABSENTE n'est matché
+ * par aucun filtre, `not` compris. Les quatre marqueurs sont donc écrits à
+ * `null` à la création, jamais omis.
+ *
+ * Collection NEUVE : la migration est additive, aucun index existant n'est
+ * touché, et rien n'est écrit sur `User` ni sur `Conversation`.
+ */
+model DirectThread {
+  id             String @id @default(auto()) @map("_id") @db.ObjectId
+  participantAId String @db.ObjectId
+  participantBId String @db.ObjectId
+
+  /// Qui a ouvert le fil. Sert le plafond de PREMIERS fils (D338 1E ③) et
+  /// l'interface ; il ne confère AUCUN droit supplémentaire sur le fil.
+  openedById String @db.ObjectId
+
+  lastMessageAt       DateTime?
+  lastMessageAuthorId String?   @db.ObjectId
+  /// Un marqueur de lecture PAR PARTICIPANT, jamais un accusé par message —
+  /// même forme que la `Conversation` (D181) : « marquer lu marque tous les
+  /// précédents » devient structurel, et un lot rejoué est inoffensif.
+  participantALastReadAt DateTime?
+  participantBLastReadAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages DirectMessage[]
+
+  /// D338 1E ② — UN SEUL fil par paire : pas de harcèlement par multiplication.
+  @@unique([participantAId, participantBId])
+  /// Les deux sens de la liste « mes fils », triés par activité.
+  @@index([participantAId, lastMessageAt])
+  @@index([participantBId, lastMessageAt])
+  /// D338 1E ③ — le plafond compte les fils ouverts PAR moi sur 24 h glissantes.
+  @@index([openedById, createdAt])
+}
+
+/**
+ * DirectMessage — auteur, corps, date. Le coût ASSUMÉ de D338 1D.
+ *
+ * Cette collection duplique une table TRIVIALE de `Message`. C'est le prix pour
+ * ne pas affaiblir les quatre gardes du fil de deal : *on duplique une table
+ * triviale plutôt qu'un invariant* (D338 1D).
+ *
+ * Ce qu'elle ne porte PAS, et le motif de chacun :
+ *  - pas de `kind` ni de `systemKey` : aucun message SYSTEM n'existe dans un fil
+ *    direct — il n'y a ni rendez-vous à annoncer, ni remise, ni litige ;
+ *  - pas de `authorRole` : il n'y a pas de rôle hors transaction (D338 1A) ;
+ *    l'auteur est un identifiant, et l'interface le compare au lecteur ;
+ *  - pas de `photoUrls` : rien ne les demande, et un champ sans consommateur
+ *    est une dette qui a l'air d'une fonctionnalité.
+ *
+ * `authorId` est REQUIS, là où `Message.authorId` est nullable pour les messages
+ * SYSTEM : un fil direct n'a pas d'auteur système.
+ */
+model DirectMessage {
+  id       String       @id @default(auto()) @map("_id") @db.ObjectId
+  threadId String       @db.ObjectId
+  thread   DirectThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  authorId String @db.ObjectId
+  body     String
+
+  /// D61 5A, réemployé — coordonnées détectées : on AVERTIT sans bloquer.
+  /// Appliqué au fil direct AU-DELÀ de la lettre de D338 1A, et le motif est
+  /// nommé : le fil direct est le vecteur de désintermédiation le plus direct
+  /// du produit, et `detectContactInfo` est déjà une règle pure de ce service.
+  /// Le refus du code de livraison, lui, est sans objet : il compare au hash
+  /// DU DEAL, et il n'y a pas de deal.
+  flaggedContact Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}
+
 enum MessageKind {
   TEXT
   SYSTEM

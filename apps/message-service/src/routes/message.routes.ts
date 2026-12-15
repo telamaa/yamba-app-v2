@@ -15,15 +15,36 @@
  *  POST   /messages/conversations/:id/phone             révéler le numéro (2 h avant)
  *  POST   /messages/conversations/:id/messages/:mid/report   signaler un message (F-PR3)
  *  GET    /messages/quick-replies                       réponses rapides dans la langue du lecteur
+ *
+ * D338 (R56.2) — LE FIL DIRECT, sans deal, sous son PROPRE préfixe :
+ *
+ *  GET    /messages/direct                              mes fils directs
+ *  POST   /messages/direct                              ouvrir — ou retrouver — le fil avec un membre
+ *  GET    /messages/direct/:id                           le fil paginé
+ *  POST   /messages/direct/:id/messages                 écrire
+ *  POST   /messages/direct/:id/read                     marquer lu
+ *
+ * ⚠️ **`/direct` n'est PAS sous `/conversations`**, et ce n'est pas une question
+ * de goût : un fil direct n'est pas une `Conversation` (D338). Le ranger sous le
+ * même préfixe inviterait à lui appliquer les gardes du deal — *une URL est la
+ * première documentation d'un modèle.*
  */
 import { Router } from "express";
 import isAuthenticated from "@packages/middleware/isAuthenticated";
+// D56 2A — un compte RESTREINT ou SUSPENDU n'OUVRE ni n'ÉCRIT dans un fil
+// direct. Il garde la LECTURE : lui retirer ses fils ouverts serait une
+// sanction que personne n'a décidée (BLO-01, même esprit).
+import requireActiveAccount from "@packages/middleware/requireActiveAccount";
 import { makeMessageController } from "../controllers/message.controller";
 import { makeConversationService } from "../services/conversation.service";
+import { makeFilDirectController } from "../controllers/fil-direct.controller";
+import { makeFilDirectService } from "../services/fil-direct.service";
 
 const router = Router();
 export const conversationService = makeConversationService();
 const controller = makeMessageController(conversationService);
+export const filDirectService = makeFilDirectService();
+const filDirect = makeFilDirectController(filDirectService);
 
 router.get("/quick-replies", isAuthenticated, controller.quickReplies);
 router.get("/conversations", isAuthenticated, controller.list);
@@ -41,5 +62,15 @@ router.post("/conversations/:id/meetups", isAuthenticated, controller.proposeMee
 router.post("/conversations/:id/meetups/:meetupId/accept", isAuthenticated, controller.acceptMeetup);
 router.post("/conversations/:id/phone", isAuthenticated, controller.revealPhone);
 router.post("/conversations/:id/messages/:messageId/report", isAuthenticated, controller.reportMessage);
+
+// D338 (R56.2) — le fil direct, sous son propre préfixe. Aucune route
+// `/messages/:quelquechose` n'existe, donc « direct » ne peut aujourd'hui être
+// pris pour un identifiant ; le jour où l'une arrive, elle se déclare APRÈS —
+// c'est ce que « by-deal » a appris plus haut.
+router.get("/direct", isAuthenticated, filDirect.list);
+router.post("/direct", isAuthenticated, requireActiveAccount, filDirect.open);
+router.get("/direct/:id", isAuthenticated, filDirect.thread);
+router.post("/direct/:id/messages", isAuthenticated, requireActiveAccount, filDirect.postMessage);
+router.post("/direct/:id/read", isAuthenticated, filDirect.markRead);
 
 export default router;
