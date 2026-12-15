@@ -15,6 +15,7 @@ import {
   Heart,
   type LucideIcon,
 } from "lucide-react";
+import { destinationServie } from "@/lib/layout/destinations-du-pied"; // R55.1
 
 export type MenuItem =
   | {
@@ -90,11 +91,19 @@ export const ACCOUNT_MENU_ITEMS: MenuItem[] = [
  * Items "Découvrir Yamba" — visibles dans le bottom sheet anonyme.
  * Les `labelKey` sont résolues via `useTranslations("common.discover")`.
  */
-export const DISCOVER_MENU_ITEMS: MenuItem[] = [
+export const DISCOVER_MENU_ITEMS: MenuItem[] = ([
   { type: "link", labelKey: "howItWorks", href: "/how-it-works", icon: Info },
   { type: "link", labelKey: "becomeYamber", href: "/carrier/onboarding", icon: Compass },
   { type: "link", labelKey: "helpFaq", href: "/help", icon: HelpCircle },
-];
+  /**
+   * **R55.1 — le même filtre QUE LE PIED DE PAGE, et c'est le point.** Masquer un
+   * lien mort d'un côté en le laissant vivant de l'autre serait pire que rien :
+   * *un visiteur qui le trouve quand même apprend que le produit se contredit.*
+   *
+   * ⚠️ Seul `/help` (la page PUBLIQUE) est masquée ici. `/dashboard/help`, le
+   * centre d'aide des membres, **existe et répond 200** — mesuré dans Chrome.
+   */
+] as MenuItem[]).filter((item) => item.type !== "link" || destinationServie(item.href));
 
 /**
  * Item "Centre d'aide" — section Support du bottom sheet authentifié.
