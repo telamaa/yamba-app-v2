@@ -5575,6 +5575,55 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⑤ le **logo** → « **Yamba** », et c'est correct. **À l'œil, il n'y a rien à voir** : ces chaînes ne
 > s'affichent jamais, c'est exactement pour cela que personne ne les avait trouvées.
 
+- **R50.2** ⬜ **LE CALENDRIER DIT « TODAY » À UN FRANCOPHONE — ET C'EST LE NAVIGATEUR QUI L'A TROUVÉ.**
+
+> **Vu à l'écran le 15/12/2026**, dans un vrai Chrome, en allant vérifier R50.1 au lieu d'en ajouter un
+> lot de plus. La cellule du jour, sur la page **française**, annonce :
+>
+> ```
+> Today, mardi 15 décembre 2026
+> ```
+>
+> ### CE QUE CE DÉFAUT APPREND SUR LE LOT PRÉCÉDENT
+>
+> **R50.1 ne pouvait pas le voir, et c'est structurel.** Son motif vise `aria-label="…"` — une chaîne
+> **littérale dans notre JSX**. Ici l'attribut est **produit par `react-day-picker`** : il n'existe
+> dans aucun fichier du dépôt. Aucun contrôle ne pouvait le dire — ni le motif, ni le miroir FR/EN
+> (aucune clé n'est en jeu), ni `tsc`, ni l'œil.
+>
+> *Un balayage de code ne voit que le code ; ce que la page REND se voit dans la page.* C'est la
+> démonstration de « un correctif livré et invisible vaut un correctif absent », prise par l'autre
+> bout : **un défaut qu'aucune fiche ne peut atteindre n'existe qu'à l'écran.**
+>
+> ### LA CAUSE, LUE DANS LA SOURCE DE LA BIBLIOTHÈQUE
+>
+> `node_modules/react-day-picker/dist/cjs/labels/labelDayButton.js` :
+>
+> ```js
+> if (modifiers.today)    label = `Today, ${label}`;
+> if (modifiers.selected) label = `${label}, selected`;
+> ```
+>
+> **`locale` ne gouverne que le FORMAT de la date**, jamais ces mots-là. Les trois instances de
+> `DayPicker` du dépôt passent `locale` et **aucune ne passe `labels`**.
+>
+> | fragment | où | état de la mesure |
+> |---|---|---|
+> | `Today, ` | `labelDayButton` **et** `labelGridcell` | **VU à l'écran**, page `/fr` |
+> | `, selected` | `labelDayButton` | **lu dans la source**, pas encore vu (le clic n'a pas sélectionné pendant la mesure) |
+> | `Week ${n}` | `labelWeekNumber` | **lu dans la source** ; ne s'affiche que si les numéros de semaine sont montrés |
+>
+> *Je distingue les deux : une mesure écrite reste une hypothèse tant qu'on ne l'a pas rejouée.*
+>
+> ### TROUVÉ EN PASSANT : `Calendar.tsx` EST DU CODE MORT
+>
+> Il monte un `DayPicker`, passe sa locale, et **aucun fichier ne l'importe**. À traiter séparément —
+> *un fichier mort est une quatrième instance qui n'attend qu'un appelant pour redevenir fausse.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | *(PR à venir)* | *(à venir)* | les **trois** étiquettes traduites sur les **trois** instances · une **fiche** qui exige `labels` partout où `DayPicker` est monté · ⚠️ dette nommée : `Calendar.tsx`, code mort |
+
 ## R49 — Trente et un en-têtes de la doc technique disent « PR à venir » (15/12/2026, trouvé en rangeant)
 
 - **R49.1** 🟡 **LE DÉFAUT DES MARQUEURS, UNE TROISIÈME FOIS — ET CETTE FOIS DANS LA DOC.**

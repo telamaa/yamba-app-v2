@@ -54272,7 +54272,7 @@ code.*
 `sections-datees.spec.ts` (**10**, nouveau) · `sections-datees.ts` (pur, zéro import) · user-ui
 **1 679 → 1 689 / 104 suites** · tous les autres projets **intouchés** · **quatre contre-essais joués**.
 
-# R49.3 — Les trente-sept sections datées sur preuve, et le détecteur corrigé (PR à venir)
+# R49.3 — Les trente-sept sections datées sur preuve, et le détecteur corrigé (#738)
 
 ## La méthode, parce que c'est elle le livrable
 
