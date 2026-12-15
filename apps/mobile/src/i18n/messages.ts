@@ -21,6 +21,7 @@ import myDealsEn from '../../messages/en/myDeals.json';
 import publicProfileEn from '../../messages/en/publicProfile.json'; // D141
 import messagingEn from '../../messages/en/messaging.json';
 import notificationsEn from '../../messages/en/notifications.json';
+import parcoursEn from '../../messages/en/parcours.json'; // R43.4 — le journal du colis
 import myShipmentsEn from '../../messages/en/myShipments.json';
 import deliverEn from '../../messages/en/deliver.json';
 import donneesEn from '../../messages/en/donnees.json'; // D279
@@ -48,6 +49,7 @@ import myDealsFr from '../../messages/fr/myDeals.json';
 import publicProfileFr from '../../messages/fr/publicProfile.json'; // D141
 import messagingFr from '../../messages/fr/messaging.json';
 import notificationsFr from '../../messages/fr/notifications.json';
+import parcoursFr from '../../messages/fr/parcours.json'; // R43.4 — le journal du colis
 import myShipmentsFr from '../../messages/fr/myShipments.json';
 import deliverFr from '../../messages/fr/deliver.json';
 import donneesFr from '../../messages/fr/donnees.json'; // D279
@@ -78,6 +80,7 @@ export const MESSAGES = {
     publicProfile: publicProfileFr,
     messaging: messagingFr,
     notifications: notificationsFr,
+    parcours: parcoursFr,
     myShipments: myShipmentsFr,
     deliver: deliverFr,
     interdits: interditsFr,
@@ -107,6 +110,7 @@ export const MESSAGES = {
     publicProfile: publicProfileEn,
     messaging: messagingEn,
     notifications: notificationsEn,
+    parcours: parcoursEn,
     myShipments: myShipmentsEn,
     deliver: deliverEn,
     interdits: interditsEn,

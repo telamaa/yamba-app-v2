@@ -144,6 +144,14 @@ export type DemandeDeLaListe = {
   verrouJusqua: string | null;
   /** Les jalons déjà confirmés, bruts — `lib/jalons.ts` les ordonne. */
   jalons: unknown;
+  /** R43.4 — les instants servis, pour le journal du colis. `null` si absent. */
+  demandeLe: string | null;
+  accepteLe: string | null;
+  debiteLe: string | null;
+  remisLe: string | null;
+  livreLe: string | null;
+  termineLe: string | null;
+  verseLe: string | null;
   /**
    * LE DESTINATAIRE, tel que le serveur le MINIMISE (ANO-API-15) : prénom à
    * l'acceptation, téléphone à partir de la prise en charge, jamais l'email.
@@ -242,6 +250,22 @@ export function demandeDeLApi(brut: unknown): DemandeDeLaListe | null {
     essaisRestants: nombreOuNull(demande.deliveryAttemptsLeft),
     verrouJusqua: texte(demande.deliveryLockedUntil) || null,
     jalons: demande.trackingEvents,
+    /**
+     * **R43.4 — les instants, que ce view-model JETAIT.** Le serveur sert tous
+     * ces jalons aux DEUX vues (`milestoneFields`) ; ce fichier n'en gardait
+     * aucun, et le journal du colis n'aurait eu aucune date. *Le serveur sert,
+     * le front jette* — c'est le défaut de D327, sur une autre vue.
+     *
+     * Lus tels quels, jamais recalculés : seul le serveur sait quand les choses
+     * se sont produites.
+     */
+    demandeLe: texte(demande.requestedAt) || null,
+    accepteLe: texte(demande.acceptedAt) || null,
+    debiteLe: texte(demande.capturedAt) || null,
+    remisLe: texte(demande.pickedUpAt) || null,
+    livreLe: texte(demande.deliveredAt) || null,
+    termineLe: texte(demande.completedAt) || null,
+    verseLe: texte(demande.payoutSentAt) || null,
     destinataire: destinataireDuServeur(objet(demande.recipient)),
     litige: litigeDuServeur(demande),
   };

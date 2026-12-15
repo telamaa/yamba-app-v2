@@ -43,9 +43,9 @@
     "completedRatedNoStars": "Livré le {date} par {firstName}"
   },
   "trackingSteps": {
-    "AT_AIRPORT": "arrivé à l'aéroport",
-    "FLIGHT_DEPARTED": "décollage confirmé",
-    "FLIGHT_ARRIVED": "atterrissage confirmé"
+    "AT_AIRPORT": "arrivé au point de départ",
+    "FLIGHT_DEPARTED": "départ confirmé",
+    "FLIGHT_ARRIVED": "arrivée confirmée"
   },
   "roles": {
     "yourCarrier": "Ton Voyageur",

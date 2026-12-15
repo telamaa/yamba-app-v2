@@ -43,9 +43,9 @@
     "completedRatedNoStars": "Delivered on {date} by {firstName}"
   },
   "trackingSteps": {
-    "AT_AIRPORT": "arrived at the airport",
-    "FLIGHT_DEPARTED": "takeoff confirmed",
-    "FLIGHT_ARRIVED": "landing confirmed"
+    "AT_AIRPORT": "arrived at the departure point",
+    "FLIGHT_DEPARTED": "departure confirmed",
+    "FLIGHT_ARRIVED": "arrival confirmed"
   },
   "roles": {
     "yourCarrier": "Your Traveler",

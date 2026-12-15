@@ -74,6 +74,12 @@ type Etat =
 function DemandeContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations('myDeals');
+  /**
+   * R43.4 — les mots du journal vivent dans leur propre espace, parce qu'ils
+   * servent les DEUX côtés (D329 1G). Les recopier ici en ferait une seconde
+   * version à garder en phase (D110).
+   */
+  const tp = useTranslations('parcours');
   const tMessagerie = useTranslations('messaging');
   const { conversations, rafraichir } = useActivite();
   const locale = useLocale() as SupportedLocale;
@@ -512,6 +518,20 @@ function DemandeContent() {
                   {t('detail.jalons.failed')}
                 </ThemedText>
               ) : null}
+
+              {/* **R43.4 — LA PORTE DU JOURNAL EST ICI, ET NULLE PART AILLEURS.**
+                  Le suivi de bout en bout (qui a fait quoi, qui doit faire quoi)
+                  vit sur sa propre page : l'écran de REMISE, lui, n'en reçoit
+                  aucun lien — *on ne met pas une porte dans un couloir qu'on
+                  demande de terminer* (D242, gardé par la contre-fiche de D258).
+                  Cette page-ci est le carrefour du deal : c'est sa place. */}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({ pathname: '/deal/[id]/suivi', params: { id: demande.id } })
+                }>
+                <ThemedText type="linkPrimary">{tp('titre')}</ThemedText>
+              </Pressable>
             </Section>
           )}
 

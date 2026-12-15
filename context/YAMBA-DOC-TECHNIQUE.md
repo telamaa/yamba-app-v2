@@ -53093,3 +53093,112 @@ serveur plus ancien aurait affiché « 0,00 € » au lieu de se taire. Même ca
 
 `bilan.spec.ts` 22 → **33** (contre-essai joué : le `?? 0` réintroduit fait rougir la garde) ·
 mobile **4 487 → 4 501 / 192 suites** · tous les autres projets **intouchés** · typecheck OK.
+
+# R43.4 / D329 — Le journal du colis : huit actes, chacun avec son acteur (PR à venir)
+
+**Demande de l'utilisateur, 15/12, sur un iPhone réel** : *« le suivi d'un voyage devrait être
+Réservation – Dépôt – Voyage – Arrivée – Livré, dans le genre »*, puis l'arbitrage qui change la
+nature du lot : *« ① la frise part dans une autre page pour montrer aussi tout le suivi de bout en
+bout, toutes les actions, avec qui doit le faire ou qui l'a fait. »*
+
+## Ce que la mesure a trouvé avant d'écrire une ligne
+
+**①** Le suivi disait **« 3 crans sur 3 »** au-dessus de l'écran dont tout l'objet est que le colis
+n'est **pas** encore remis — et `jalons.ts` écrivait lui-même la règle violée (*« ils sont
+FACULTATIFS […] l'écran ne doit donc jamais les présenter comme une étape à franchir »*).
+
+**②** L'écran de remise porte un **plafond chiffré** (`hauteur-de-la-remise.ts`, D242 : 627 pt, la
+hauteur utile d'un iPhone SE). Exécuté le 15/12 : **deux états sur quatre débordaient déjà** (644 et
+668) et une frise verticale à cinq étapes coûte **+170 pt**. La plainte « un tiers est vide » et le
+débordement sur SE sont **le même défaut** : un écran dimensionné pour un seul budget.
+
+**③** Ma première proposition — renommer la frise **« Le vol »** — était **fausse** :
+`TransportMode` vaut `PLANE | TRAIN | CAR`. *Une correction qui part d'un périmètre faux corrige
+dans le mauvais sens.*
+
+## La décision : une page, et ce n'est plus une frise
+
+L'écran de remise **garde sa contrainte** et ne reçoit **rien** ; l'entrée du journal est posée sur
+la **page du deal** — D258 avait déjà tranché le principe (*« on ne met pas une porte dans un
+couloir qu'on demande de terminer »*). Sur une page dédiée, la hauteur n'est plus un budget, donc
+les cinq étapes deviennent **le parcours entier, chaque acte portant son acteur** — y compris
+l'argent, que D329 (1F) avait écarté *pour une frise compacte sur un écran d'action*. **Une décision
+de cadrage ne survit pas au changement de cadre.**
+
+## `parcours-du-colis.ts` — un module pur de plus, zéro contrat touché
+
+Huit actes, quatre acteurs, trois états, **déduits** du statut et des instants que les deux vues
+servent **déjà** :
+
+```ts
+export const ACTES_DU_COLIS = ['DEMANDE','REPONSE','PAIEMENT','REMISE','VOYAGE','LIVRAISON','VERIFICATION','VERSEMENT'] as const;
+export const ACTEURS = ['EXPEDITEUR','VOYAGEUR','DESTINATAIRE','YAMBA'] as const;
+export const ETATS_D_ACTE = ['fait','courant','a-venir'] as const;
+```
+
+Trois refus engravés dans le module, parce qu'*un journal qui invente un acte est pire qu'un journal
+absent, puisqu'on le croit* :
+
+| situation | ce que le journal fait |
+|---|---|
+| `DECLINED` · `EXPIRED` · `CANCELLED` | **aucune ligne** — il n'y a pas eu de parcours |
+| `DISPUTED` | les actes faits restent, **aucun acte courant** : le parcours est gelé, pas avancé |
+| un instant que la vue ne porte pas | **pas de ligne**, jamais une ligne grise qui prétendrait savoir |
+
+`REMISE` et `VOYAGE` s'allument sur le **statut** (`PICKED_UP`, `DELIVERED`, `COMPLETED`) autant que
+sur les instants, jamais sur les trois crans seuls : facultatifs, ils feraient un colis « en voyage »
+dans aucun journal alors qu'il voyage (D329 1E). Et **livrer implique être arrivé** — sans quoi le
+journal d'un Voyageur qui ne coche aucun cran sauterait du voyage à la livraison.
+
+Le module est **dupliqué octet pour octet** entre `apps/mobile/src/lib/` et
+`apps/user-ui/src/lib/` (le quatrième de cette forme après `pricing-example.ts`, `search-facets.ts`,
+`parcel-weight.ts`), avec la fiche qui compare les deux fichiers caractère pour caractère : *un
+`import` à travers une frontière de projet est une dépendance de build* (D93).
+
+## Le trou mesuré : le serveur sert, le front jette
+
+`mes-demandes.ts` gardait `statut`, `actions`, `jalons`, `expireLe` — et **aucun** des
+`requestedAt`, `acceptedAt`, `capturedAt`, `pickedUpAt`, `deliveredAt`, `completedAt`,
+`payoutSentAt` que le serveur sert depuis toujours. C'est le défaut de **D241** et de **D327**, une
+troisième fois, sur une troisième vue. Les sept instants sont ajoutés au view-model.
+
+**Et la fiche qui l'a dit existait déjà** : le `toEqual` **exhaustif** de `mes-demandes.spec.ts` a
+rougi à l'apparition des sept champs — c'est son unique raison d'être, et elle avait déjà attrapé
+`declaredValueCents` de la même façon (*un `toEqual` partiel ne dit jamais qu'un champ est apparu*).
+
+## ① Les mots cessent d'être aéronautiques
+
+Quatre vocabulaires existaient pour trois crans, dont **trois en avion** — alors que la **bonne
+formulation était déjà là**, trois fichiers plus loin (`shipment.json`) :
+
+| surface | avant | après |
+|---|---|---|
+| `deliver.json` (remise, natif) | Aéroport · Décollage · Arrivée | **Point de départ · Parti · Arrivé** |
+| `myDeals.json` (natif) | « L'avion a décollé » | **« Le voyage a commencé »** |
+| `shipments.json` (site) | « atterrissage confirmé » | **« arrivée confirmée »** |
+| `shipment.json` (natif) | *déjà neutre* | inchangé |
+
+Les clés de contrat (`AT_AIRPORT`, `FLIGHT_*`) **ne bougent pas** : une clé technique n'est pas une
+phrase, et les renommer coûterait une migration pour zéro gain visible.
+
+La fiche ⑧ de `parcours-du-colis.spec.ts` tient le mot : elle extrait **uniquement** les trois
+valeurs servies à l'écran, sur les **huit** fichiers (quatre surfaces × deux langues), et y cherche
+une liste **fermée** de modes de transport. Elle porte son **contre-essai** (les formulations d'hier
+doivent la faire rougir) — *sans lui, une expression régulière cassée rendrait les huit surfaces
+vertes*.
+
+## La page
+
+`apps/mobile/src/app/deal/[id]/suivi.tsx` — lecture seule, aucun geste : **montrer n'est pas
+offrir**, poser un cran reste sur la page du deal (D219). Un rail vertical (pastille + trait), le
+libellé de l'acte, son acteur décliné *« a fait »* / *« doit faire »*, et l'instant quand la vue le
+porte. L'i18n vit dans un espace de noms **plat** (`parcours`) : le journal **est** le sujet de la
+page, donc un préfixe `parcoursDuColis.` dans les clés était une redondance — défaut attrapé par la
+fiche des clés calculées (l'angle mort de D83).
+
+## Chiffres
+
+`parcours-du-colis.spec.ts` **41 fiches** (dont 8 surfaces balayées) · `mes-demandes.spec.ts` mis à
+jour (7 champs) · mobile **4 501 → 4 546 / 193 suites** (mesuré sans cache) · user-ui **intouché en nombre** (le module
+y est couvert par transitivité, exception **nommée** au recensement) · typecheck OK · i18n miroir
+parfait.

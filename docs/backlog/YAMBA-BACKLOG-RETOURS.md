@@ -5201,7 +5201,7 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · **vérifier s'il existe déjà un flottant** avant d'en dessiner un |
 
-- **R43.4** ⬜ **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
+- **R43.4** 🟡 **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
 
 > **Demande, capture `06.58.00`**, puis **arbitrage de l'utilisateur le 15/12** : *« garder “voyage”,
 > car il n'y a pas que les voyages en vol : il y a aussi voiture et train »*, puis *« le suivi d'un
@@ -5257,7 +5257,81 @@ signaler · **migrations additives et réversibles uniquement**.
 > « Appeler Lukeni ». *Une page qui serre en haut et laisse un vide en bas n'a pas trop de contenu :
 > elle a un mauvais partage.* La frise passe en **vertical**, ce qui remplit sans rien inventer.
 >
-> ### CE QUE ÇA COÛTE : RIEN AU CONTRAT
+> ### ⚠️ ET LA MESURE TROUVE UNE TENSION QUE LA DEMANDE NE POUVAIT PAS VOIR
+
+L'écran de remise porte une **contrainte dure, chiffrée** : *« ça tient sans défiler »*
+(`hauteur-de-la-remise.ts`, D242), **plafond 627 pt** — la hauteur utile d'un **iPhone SE**, parce
+qu'*un budget calé sur le plus grand écran ne dit rien du plus petit* (D107).
+
+Mesuré le 15/12 en exécutant le module :
+
+| état de l'écran | hauteur | plafond 627 |
+|---|---|---|
+| libre, sans photo | 520 | ✅ |
+| libre, photo posée, appel possible | 618 | ✅ |
+| **essais montrés** | **644** | ❌ **déborde de 17** |
+| **verrouillé par le serveur** | **668** | ❌ **déborde de 41** |
+
+**Deux états sur quatre débordent DÉJÀ**, avant toute modification. Et la frise verticale à cinq
+étapes coûte **214 pt** contre **44** pour la rangée actuelle — **+170 pt**, qui feraient déborder
+les quatre.
+
+### LE VRAI DÉFAUT EST DERRIÈRE LES DEUX PLAINTES
+
+Sur l'iPhone de la recette (grand écran), **un tiers est vide**. Sur un **SE**, deux états
+**débordent**. *Le même écran est trop vide sur un appareil et trop plein sur un autre* — parce
+qu'il est dimensionné pour **un seul budget**, celui du pire écran, et que rien ne s'adapte.
+
+**C'est cela qu'il faut trancher, pas la frise.** Trois voies :
+**①** la frise part là où le parcours EST le sujet (suivi Expéditeur, page du deal) et cet écran
+garde une ligne — *l'écran de la remise a pour sujet le code, pas le voyage* ;
+**②** l'écran a le droit de défiler — mais cela renverse D219, D223 **et** D242, prises trois fois
+avec la même raison (*un acte irréversible ne valide pas ce qu'on ne voit pas*) ;
+**③** la mise en page s'adapte à la hauteur réelle — plus juste, et c'est un lot à soi.
+
+### ✅ ARBITRAGE DE L'UTILISATEUR (15/12) — ① RETENUE, ET ÉLARGIE
+
+*« ① la frise part dans une autre page pour montrer aussi tout le suivi de bout en bout, toutes les
+actions, avec qui doit le faire ou qui l'a fait. »*
+
+**L'écran de remise garde sa contrainte** (D242 : il tient sans défiler, plafond 627) et **ne reçoit
+qu'un lien**. La frise devient une **page de suivi à elle seule**, où la hauteur n'est plus un
+budget.
+
+### ET ELLE CHANGE DE NATURE : CE N'EST PLUS UNE FRISE, C'EST UN JOURNAL
+
+Cinq étapes anonymes deviennent **le parcours entier, chaque acte portant SON ACTEUR**. D329 (1F)
+disait « elle s'arrête à Livré » : c'était vrai **d'une frise compacte sur un écran d'action**. Sur
+une page dédiée, s'arrêter avant l'argent laisserait la question que le Voyageur se pose vraiment.
+*Une décision de cadrage ne survit pas au changement de cadre.*
+
+| # | acte | qui | d'où ça se lit |
+|---|---|---|---|
+| 1 | la demande est envoyée | **Expéditeur** | `requestedAt` |
+| 2 | le Voyageur répond | **Voyageur** | `acceptedAt` · refus · expiration |
+| 3 | le paiement est débité | **Yamba** | `capturedAt` |
+| 4 | le colis est remis | **Expéditeur → Voyageur** | `pickedUpAt` |
+| 5 | le voyage | **Voyageur** | les trois crans, **facultatifs** |
+| 6 | la livraison | **destinataire → Voyageur** | `deliveredAt` (le code) |
+| 7 | la vérification | **Expéditeur** | `payoutDueAt` → `completedAt` |
+| 8 | le versement | **Yamba**, puis **Stripe** | `payoutSentAt`, étape bancaire |
+
+### LE TROU MESURÉ : LE FRONT JETTE LES JALONS
+
+Le serveur sert **tous** ces instants (`milestoneFields`, les deux vues). Le view-model natif du
+Voyageur (`mes-demandes.ts`) garde `statut`, `actions`, `jalons`, `expireLe` — et **aucun** des
+`acceptedAt`, `pickedUpAt`, `deliveredAt`, `completedAt`. *Le serveur sert, le front jette* — c'est
+le défaut de D327, une semaine plus tard, sur une autre vue.
+
+### CE QUE LA PAGE NE FERA PAS
+
+· **elle n'agit pas** : poser un cran reste sur la page du deal (D219) — *montrer n'est pas offrir* ;
+· **elle n'invente aucun acte** : un instant que la vue ne porte pas ne produit **pas** de ligne,
+plutôt qu'une ligne grise qui prétendrait savoir ;
+· et elle vaut **des deux côtés** (D329 1G), le libellé de l'acteur changeant de point de vue —
+« tu » pour celui qui lit, son rôle pour l'autre.
+
+### CE QUE ÇA COÛTE : RIEN AU CONTRAT
 >
 > Les cinq étapes ne remplacent pas `TrackingStep` — elles s'en **déduisent**, avec le statut du deal
 > que les deux vues portent déjà. Un module pur de plus (le dépôt en a deux de cette forme :
@@ -5265,7 +5339,20 @@ signaler · **migrations additives et réversibles uniquement**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ➖ **rien au contrat** | — | — | ① les mots neutres sur les **trois** surfaces aéronautiques · ② la frise à **cinq étapes**, verticale, des deux côtés · ③ la respiration · **nommé non décidé** : la 6ᵉ étape « Versé » |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | *(PR à venir)* | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
+
+> **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
+> qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat
+> (`AT_AIRPORT`, `FLIGHT_*`) ne bougent pas : *une clé technique n'est pas une phrase*.
+>
+> **② LIVRÉ, ET DEVENU AUTRE CHOSE** — pas une frise à cinq étapes sur l'écran de remise, mais un
+> **journal à huit actes** sur sa propre page (`deal/[id]/suivi.tsx`), chacun avec **son acteur** et
+> sa déclinaison *« a fait » / « doit faire »*. L'écran de remise **ne reçoit aucun lien** ; la porte
+> est sur la **page du deal**, et une fiche garde les deux moitiés de cette règle.
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : un deal pris en charge → section des jalons → **« Le suivi du
+> colis »**. Contre-épreuves : un deal **refusé** rend une page **vide** ; un deal **en litige**
+> n'affiche **aucun** acte en cours.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

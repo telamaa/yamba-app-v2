@@ -21670,3 +21670,69 @@ risque se concentre.
 | 2 | **un envoyeur SMS** | l'échelon « contact confirmé » reste impossible |
 | 3 | **PayPal : activé au Dashboard ?** | à cocher en recette, en même temps que les clés |
 | 4 | **trois grilles express réelles** | aucun plafond PRC-10 ne peut être posé honnêtement |
+
+# R43.4 — « Où en est mon colis, et qui doit faire quoi ? »
+
+## Le besoin
+
+Sur son iPhone, l'utilisateur lit un suivi de **trois crans** (aéroport, décollage, atterrissage) qui
+annonce **« 3 sur 3 »** alors que le colis n'est pas remis, et dont les mots parlent d'**avion** —
+alors que Yamba transporte aussi par **train** et par **voiture**. Sa demande : *« le suivi d'un
+voyage devrait être Réservation – Dépôt – Voyage – Arrivée – Livré »*, puis *« la frise part dans
+une autre page pour montrer tout le suivi de bout en bout, toutes les actions, avec qui doit le
+faire ou qui l'a fait »*.
+
+Le besoin derrière la demande n'est pas une frise : c'est **une réponse à deux questions** — *où est
+mon colis ?* et *à qui le ballon ?*
+
+## Les règles
+
+**RG-R43.4-1 — Le parcours a huit actes, dans l'ordre du colis.** La demande · la réponse du
+Voyageur · le paiement · la remise · le voyage · la livraison · la vérification · le versement.
+
+**RG-R43.4-2 — Chaque acte nomme son acteur.** Expéditeur, Voyageur, destinataire ou Yamba. Le
+libellé se décline : *« a fait »* pour un acte passé, *« doit faire »* pour l'acte en cours. Un acte
+sans acteur ne se montre pas.
+
+**RG-R43.4-3 — Le journal n'invente rien.** Un instant que le serveur ne sert pas ne produit
+**aucune ligne** — jamais une ligne grise qui laisserait croire qu'on sait.
+
+**RG-R43.4-4 — Une demande refusée, expirée ou annulée n'a pas de parcours.** Le journal est
+**vide** : il n'y a rien eu à raconter.
+
+**RG-R43.4-5 — Un litige gèle le journal.** Les actes accomplis restent lisibles, **aucun acte n'est
+présenté comme en cours** : pendant une médiation, rien n'avance.
+
+**RG-R43.4-6 — « La remise » et « Le voyage » se lisent sur le statut du colis, pas sur les crans.** Les
+trois crans du Voyageur sont **facultatifs** : ils enrichissent l'étape, ils ne la déclenchent
+jamais. Un Voyageur qui n'en coche aucun voyage quand même.
+
+**RG-R43.4-7 — Le journal montre, il n'agit pas.** Aucun bouton : confirmer un cran, remettre ou
+livrer reste là où l'action se fait.
+
+**RG-R43.4-8 — Les étapes du voyage ne nomment aucun moyen de transport.** « Point de départ »,
+« parti », « arrivé » — jamais « avion », « décollage » ni « aéroport ». Le mode de transport
+appartient au trajet, pas au suivi.
+
+**RG-R43.4-9 — Le même parcours vaut des deux côtés.** Expéditeur et Voyageur lisent la même
+chronologie ; seul le point de vue de l'acteur change.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | demande envoyée, pas encore de réponse | « La demande est envoyée » **fait** (Expéditeur) · « Le Voyageur répond » **en cours** |
+| 2 | colis remis, aucun cran coché | l'acte « Le voyage » est **en cours**, sans détail de cran |
+| 3 | demande refusée | **aucune ligne** |
+| 4 | litige ouvert | les actes faits, **aucun acte en cours** |
+| 5 | colis livré | « Le voyage » **et** « La livraison » sont faits — on ne livre pas un colis qui n'est pas arrivé |
+| 6 | Voyageur en **train** | « Le voyage a commencé » — jamais « L'avion a décollé » |
+| 7 | versement parti | le dernier acte porte **Yamba**, puis l'étape bancaire |
+
+## Ce que ce lot ne fait pas
+
+· L'écran de **remise** ne change pas : il tient sans défiler, et son sujet est le **code**, pas le
+voyage. Il ne reçoit pas de lien (*on ne met pas une porte dans un couloir qu'on demande de
+terminer*).
+· La **respiration** de cet écran et sa mise en page adaptative restent un lot à part (R43.4 ③).
+· Le journal côté **Expéditeur** est nommé, non livré.

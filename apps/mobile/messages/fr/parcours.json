@@ -1,0 +1,41 @@
+{
+  "titre": "Le suivi du colis",
+  "retour": "Retour",
+  "resume": "{faits, plural, one {# acte sur {total}} other {# actes sur {total}}}",
+  "aucun": "Ce colis n'a pas voyagé : la demande s'est arrêtée avant la remise.",
+  "aide": "Qui a fait quoi, et ce qu'on attend ensuite. Les étapes se posent depuis la page du Deal.",
+  "actes": {
+    "DEMANDE": "La demande",
+    "REPONSE": "La réponse du Voyageur",
+    "PAIEMENT": "Le paiement",
+    "REMISE": "La remise du colis",
+    "VOYAGE": "Le voyage",
+    "LIVRAISON": "La livraison",
+    "VERIFICATION": "La vérification",
+    "VERSEMENT": "Le versement"
+  },
+  "acteurs": {
+    "EXPEDITEUR": {
+      "fait": "par l'Expéditeur",
+      "aFaire": "à l'Expéditeur"
+    },
+    "VOYAGEUR": {
+      "fait": "par le Voyageur",
+      "aFaire": "au Voyageur"
+    },
+    "DESTINATAIRE": {
+      "fait": "par le destinataire",
+      "aFaire": "au destinataire"
+    },
+    "YAMBA": {
+      "fait": "par Yamba",
+      "aFaire": "à Yamba"
+    }
+  },
+  "etats": {
+    "fait": "fait",
+    "courant": "en cours",
+    "a-venir": "à venir"
+  },
+  "gele": "Un litige est en cours : le parcours est suspendu le temps de l'examen."
+}
