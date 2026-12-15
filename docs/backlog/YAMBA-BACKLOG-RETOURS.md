@@ -5490,7 +5490,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R45 — La barre d'onglets change d'aspect selon qu'on est connecté ou non
 
-- **R45.1** ⬜ **LA BARRE N'A PAS LA MÊME COULEUR NI LE MÊME FOND SELON L'ÉTAT DE SESSION.**
+- **R45.1** 🔵 **LA BARRE N'A PAS LA MÊME COULEUR NI LE MÊME FOND SELON L'ÉTAT DE SESSION.**
 
 > **Demande de l'utilisateur, 15/12/2026** : *« je remarque que quand je suis connecté, la couleur et
 > le fond de la tab bar sont différents que quand je ne suis pas connecté. Conserver la couleur
@@ -5528,18 +5528,25 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ici**, pas effacée : ce lot échange un comportement natif contre une **constance** que l'utilisateur
 > a demandée. Si le flou lui manque un jour, c'est cette ligne qu'il faudra relire.
 >
-> ### CE QUI RESTE À VÉRIFIER AVANT DE CODER
+> ### ✅ LA MESURE MANQUANTE EST VENUE DE L'UTILISATEUR : **PLUS FONCÉE**
 >
-> **Quelle est la couleur « actuelle » déconnectée ?** Si c'est l'aplat du thème (`theme.background`),
-> la fixer est immédiat. Si c'est le matériau translucide **par-dessus** cet aplat, alors « conserver
-> le fond actuel » veut dire *garder le matériau* et **changer ce qu'il y a dessous** — deux
-> corrections opposées. ⚠️ **Ce Mac ne peut pas le voir** (macOS 13.7.8, simulateur iOS 17.2) : une
-> capture des deux états, ou la réponse à « la barre est-elle plus claire ou plus foncée une fois
-> connecté ? », tranche en une seconde.
+> *« La couleur est plus foncée quand l'user est connecté. »* Cela confirme le mécanisme : le matériau
+> échantillonne les **cartes** qui défilent dessous. Les deux états se lisent d'ailleurs dans le code —
+> `IdentityGate` est un `View` **statique** (rien ne passe sous la barre), tandis que `favorites`,
+> `messages` et `activity` montent un `Reanimated.ScrollView` ou un `FlatList`.
+>
+> **Donc le fond est fixé sur l'aplat de la page** (`fondDeLaBarre`), et le contraste **s'améliore** :
+> l'icône au repos passe de **6,53:1** (sur le gris de chrome d'iOS) à **8,06:1** (sur `#000000`), le
+> libellé actif à **9,81:1**. Deux fiches qui mesuraient contre le fond d'hier **lisent** désormais la
+> source — *une fiche verte contre un fond périmé est verte et fausse.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ➖ | ➖ | — | — | **la mesure manquante** (capture des deux états) · puis fixer l'aspect · **tension nommée** : on échange le matériau natif contre la constance |
+| 🔵 | 🔵 | ➖ | ➖ | *(PR à venir)* | **+4** (`barre-couleurs-du-theme.spec.ts` ④, deux contre-essais joués) | ➖ **rien** · ⚠️ **tension assumée et gravée (D335 1C)** : le **flou du système** est échangé contre la constance — si le flou manque, c'est cette entrée qu'il faut rouvrir |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : la barre du bas, **déconnecté puis connecté** — elle doit être
+> identique, en thème clair **comme** en sombre ; et elle ne doit plus se teinter quand une liste
+> défile dessous.
 
 ## R44 — « Pickup » en français : le site dit deux mots pour une seule chose
 

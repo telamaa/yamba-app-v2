@@ -30,6 +30,7 @@ import { useTabBadges } from '@/lib/activite-context';
 import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
+  fondDeLaBarre,
   icôneActive,
   icôneAuRepos,
   libelleActif,
@@ -87,6 +88,20 @@ export default function TabsLayout() {
         // à l'écran — la barre nommait quatre destinations et laissait un trou
         // à la place de la cinquième.
         labelStyle={{ selected: { color: libelleActif(sombre) } }}
+        /**
+         * **R45.1 / D335 — LE FOND EST FIXÉ, et la barre cesse de changer.**
+         *
+         * Vu sur l'iPhone réel : *« la couleur est plus foncée quand l'user est
+         * connecté »*. Aucun réglage d'ici n'y était pour rien — c'est le
+         * **matériau** qui échantillonne ce qui défile dessous : un aplat statique
+         * derrière la porte d'identité, des cartes et des listes une fois
+         * connecté.
+         *
+         * ⚠️ Un fond opaque **retire le flou du système**. L'en-tête ci-dessus dit
+         * « le reste suit le système (matériau, flou…) » : cette ligne est
+         * l'**exception nommée**, et elle est gravée (D335 1C).
+         */
+        backgroundColor={fondDeLaBarre(sombre)}
         rippleColor={COULEURS_DE_BARRE.ondulation}
         labelVisibilityMode={LIBELLES_PERMANENTS}
         // VU À L'ÉCRAN le 01/12 : la barre restait TRANSPARENTE au-dessus du contenu,

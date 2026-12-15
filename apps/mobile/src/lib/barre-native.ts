@@ -23,6 +23,7 @@
 import {
   avecOpacite,
   ENCRE_SUR_MANGUE,
+  FONDS,
   ICONE_BARRE_AU_REPOS,
   LIBELLE_BARRE_ACTIF,
   MANGUE,
@@ -190,6 +191,10 @@ export function routesDesOnglets(): string[] {
  *    `icôneAuRepos`, elle, Et elle portait un vrai défaut : `#60646C` donne **5,94:1**
  *    sur `#FFFFFF` mais **2,87:1** sur `#1C1C1E` — sous le seuil de 3:1 exigé
  *    même d'un élément non textuel. `#9BA1A8` rend **6,53:1**.
+ *    ⚠️ **Ces deux rapports sont HISTORIQUES** : ils ont été calculés contre le
+ *    gris de chrome translucide d'iOS, que la barre n'a plus depuis R45.1 / D335
+ *    (son fond est fixé sur l'aplat de la page). Contre le fond réel, `#9BA1A8`
+ *    rend **8,06:1**. *Un rapport porte le fond contre lequel il a été calculé.*
  *
  * *Une couleur posée sur une surface de marque suit la marque ; une couleur
  * posée sur le fond suit le thème.* C'est la question à se poser avant de
@@ -218,6 +223,29 @@ export const COULEURS_DE_BARRE = {
    */
   ondulation: avecOpacite(MANGUE, 0.2),
 } as const;
+
+/**
+ * **R45.1 / D335 — LE FOND DE LA BARRE, FIXÉ, PAR THÈME.**
+ *
+ * *« La couleur est plus foncée quand l'user est connecté »*, vu sur l'iPhone réel.
+ * Le réglage de la barre n'y était pour rien — elle ne lit **ni session, ni membre,
+ * ni jeton**. La cause est le **matériau** : la barre native est translucide et
+ * échantillonne ce qui défile dessous. Déconnecté, `IdentityGate` peint un aplat
+ * statique et **rien ne passe sous la barre** ; connecté, les listes y font passer
+ * leurs cartes.
+ *
+ * Le fond devient donc l'**aplat de la page** : la barre cesse d'échantillonner,
+ * donc elle cesse de changer.
+ *
+ * ⚠️ **CE QUE ÇA COÛTE, ET C'EST ASSUMÉ.** Un fond opaque **retire le matériau et
+ * le flou du système**, alors que l'en-tête de `(tabs)/_layout.tsx` revendique
+ * l'inverse et que D143 dit *« les composants natifs, pas des imitations »*. La
+ * demande prime — elle vient de l'écran réel —, et le coût est **écrit** plutôt
+ * qu'effacé (D335 1C).
+ */
+export function fondDeLaBarre(sombre: boolean): string {
+  return sombre ? FONDS.sombre.page : FONDS.clair.page;
+}
 
 /**
  * **L'ICÔNE DE L'ONGLET ACTIF — D249. Elle dépend de la PLATEFORME avant de

@@ -21918,3 +21918,36 @@ valide pas un acte irréversible sur ce qu'on ne voit pas.
 | 2 | iPhone récent, compte verrouillé après trois essais | les blocs espacés **aussi** |
 | 3 | iPhone SE, état le plus chargé | l'espacement d'aujourd'hui, et **rien ne défile** |
 | 4 | n'importe quel appareil | **aucun** bloc replié, tout est visible avant de valider |
+
+# R45.1 — Une barre d'onglets qui ne change pas d'aspect
+
+## Le besoin
+
+La barre du bas n'avait pas la même couleur selon qu'on était connecté ou non — plus foncée une fois
+connecté. Rien dans l'application ne le décidait : la barre est translucide, et elle prenait la teinte
+de ce qui défilait dessous.
+
+## Les règles
+
+**RG-R45.1-1 — La barre a la même couleur dans tous les cas.** Connecté ou non, quel que soit l'écran,
+quelle que soit la liste qui défile dessous.
+
+**RG-R45.1-2 — Sa couleur est celle du fond de la page.** Claire en thème clair, sombre en thème
+sombre : la barre prolonge la page, elle ne s'en détache pas.
+
+**RG-R45.1-3 — Les icônes et les libellés restent lisibles.** Le changement de surface ne doit jamais
+réduire le contraste ; il l'augmente.
+
+## Essais d'acceptation
+
+| # | situation | ce que la personne voit |
+|---|---|---|
+| 1 | déconnecté, puis connecté | **la même** barre, à l'identique |
+| 2 | une liste de trajets qui défile sous la barre | la barre ne se teinte pas |
+| 3 | thème sombre | barre sombre, icônes nettement lisibles |
+| 4 | thème clair | barre claire, icônes nettement lisibles |
+
+## Ce que ce lot échange
+
+Le **flou du système** disparaît : la barre devient opaque. C'est le prix de la constance demandée, et
+il est écrit — si le flou venait à manquer, c'est cette décision qu'il faudrait rouvrir.

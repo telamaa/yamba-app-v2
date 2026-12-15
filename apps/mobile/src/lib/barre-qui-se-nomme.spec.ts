@@ -36,6 +36,7 @@ import {
   MARGE_DU_FAB,
   ONGLETS_NATIFS,
   reserveBasse,
+  fondDeLaBarre,
 } from '@/lib/barre-native';
 
 const MOBILE = resolve(__dirname, '../..');
@@ -211,11 +212,13 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
    * sous le seuil de 3:1 de WCAG 1.4.11, pendant que la fiche affirmait la lisibilité de
    * la barre. *Une fiche qui mesure la mauvaise paire rassure sans rien tenir.*
    */
-  it.each([
-    [false, '#FFFFFF'],
-    [true, '#1C1C1E'],
-  ])('l’icône au repos atteint 3:1 sur le fond de barre (sombre=%p)', (sombre, fond) => {
-    expect(contraste(icôneAuRepos(sombre as boolean), fond as string)).toBeGreaterThanOrEqual(3);
+  /**
+   * **R45.1 / D335 — LE FOND EST LU, PLUS RECOPIÉ.** Il valait `#FFFFFF` /
+   * `#1C1C1E`, les gris de chrome d'iOS, exacts tant que la barre était
+   * translucide. Son fond est désormais **fixé** : on mesure contre celui-là.
+   */
+  it.each([false, true])('l’icône au repos atteint 3:1 sur le fond de barre (sombre=%p)', (sombre) => {
+    expect(contraste(icôneAuRepos(sombre), fondDeLaBarre(sombre))).toBeGreaterThanOrEqual(3);
   });
 
   /**
