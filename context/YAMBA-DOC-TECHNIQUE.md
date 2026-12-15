@@ -55137,7 +55137,7 @@ donc la structure des trois blocs de documentation du schéma. Le diff est pass�
 trois) et l'écran qui réunit deux sources — *une couture de front, pas une couture de règle* (D338 1D).
 Lot suivant, **fusionné après celui-ci plutôt qu'empilé dessus** (la leçon du train de fusions du 15/12).
 
-# R56.3 — Le fil direct à l'écran, et le jumeau que R56.1 n'avait pas compté (PR à venir)
+# R56.3 — Le fil direct à l'écran, et le jumeau que R56.1 n'avait pas compté (#755)
 
 Le serveur de **R56.2** (#753) répondait et **personne ne l'appelait**. Ce lot livre D338 ④ et ⑤ —
 le bouton et l'écran — et **les deux ne pouvaient pas se séparer** : un bouton seul ouvrirait un fil

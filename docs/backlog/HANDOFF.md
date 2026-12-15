@@ -6,11 +6,66 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 15/12/2026 (77)** — **TOUT EST FUSIONNÉ jusqu'à #755** (`5b71de15`,
+**Dernière mise à jour : 16/12/2026 (78) — FIN DE SESSION** — **TOUT EST FUSIONNÉ jusqu'à #756** (`25ccc0e0`,
 D248 → **D338**, plus la candidate **D339**). **Le dépôt n'a que `dev` et `main`**, toutes les branches
 supprimées après croisement des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche
-squashée n'est jamais ancêtre de `dev`*. **Un seul « PR à venir »** dans la doc technique : celui du
-lot en vol, le quota que R49.2 tolère.
+squashée n'est jamais ancêtre de `dev`*. **ZÉRO « PR à venir »** dans la doc technique — R56.2 et R56.3
+ont été datées (#753, #755) en clôturant la session.
+
+> ⚠️ **ET LE BACKLOG EN PORTE ENCORE CINQ, MESURÉS LE 16/12** — `R41.2`, `R41.4`, `R41.5`, `R41.11`,
+> `R41.15`, tous **en cellule de tableau**, tous des lots du 13/12 **déjà fusionnés**. Le HANDOFF de
+> #752 annonçait « zéro « PR à venir » périmé dans la doc technique **et** dans le backlog » : *c'était
+> vrai de la doc, et faux du backlog.* Ce n'est pas corrigé ici, et c'est délibéré — R49.1 a déjà
+> tranché le principe : *un numéro faux est pire qu'un numéro absent*, et retrouver lequel des quatre
+> PR citant `R41.13` a livré `R41.2` demande une passe à part. **Dette nommée, pas réparée.**
+>
+> *Une garde qui tolère un en-tête en vol reste verte sur un en-tête périmé* : la fiche
+> `sections-datees.spec.ts` ne voyait rien, parce que son quota de 1 était occupé par un marqueur
+> devenu faux. **On vérifie après la fusion, pas seulement avant.**
+
+> ## ⏸ LA SESSION S'EST ARRÊTÉE ICI — CE QU'IL FAUT SAVOIR AVANT DE REPRENDRE
+>
+> **Rien n'est en vol, rien n'est à moitié fait.** `dev` == `origin/dev` (`25ccc0e0`), **zéro PR
+> ouverte**, **zéro branche** autre que `dev` et `main`, arbre de travail propre — les seuls fichiers
+> non suivis sont ceux qu'on garde hors dépôt à dessein (`AGENTS.md` / `CLAUDE.md` par app,
+> `yamba-logo-kit/`, `YAMBA-PROCESSUS-ARGENT.pdf`).
+>
+> ### 🔌 LA PILE A ÉTÉ LAISSÉE DEBOUT, ET ELLE NE SURVIVRA PAS AU REDÉMARRAGE
+>
+> | quoi | où | relance |
+> |---|---|---|
+> | les **six** services | 8080 · 6001 · 6002 · 6003 · 6004 · 6005 | `npm run dev` |
+> | **Metro** (Expo Go) | `exp://192.168.1.155:8081` | `npx nx start @yamba-app/mobile` |
+> | le **site** | `localhost:3000` | `npx nx dev user-ui` |
+>
+> ⚠️ **`notification-service` tourne, donc `/api/status` répond `ok`** — contrairement aux sessions
+> précédentes où il était éteint et où le 503 était « normal par construction ». Il loguera des
+> erreurs Kafka sans Redpanda : **c'est attendu et sans effet sur l'app.**
+>
+> ⚠️ **`nx dev user-ui` réécrit `next-env.d.ts`** (`./.next/types/` au lieu de `./.next/dev/types/`).
+> Mordu cette session, restauré avant la PR. **Regarder `git status` après chaque passe de front** —
+> *le bruit dans `git status` est là où un vrai changement va se cacher.*
+>
+> ⚠️ **Et `nx serve` n'a PAS reconstruit** après une modification de `auth-service` : `dist/main.js`
+> est resté 14 minutes plus vieux que la source, et j'ai failli accuser le front d'un défaut qui
+> n'existait pas. **Réflexe à prendre** : `ls -l apps/<service>/dist/main.js` contre `ls -l` du fichier
+> modifié, AVANT d'accuser le code qu'on vient d'écrire.
+>
+> ### 🧪 DEUX FILS DIRECTS DE RECETTE DORMENT EN BASE — ce sont des DONNÉES DE TEST
+>
+> | fil | paire | messages |
+> |---|---|---|
+> | `6b21bdc79668cdff2ad6141e` | **Marc ↔ Aminata** | 3 (dont « 742891 » et un numéro signalé) |
+> | `6b21c08ab815758b869c8764` | **Enrique Marven ↔ João** | 1 |
+>
+> Ils sont **délibérément gardés** : ils donnent quelque chose à regarder sur
+> `/fr/dashboard/messages` sans avoir à tout rejouer. Les neuf fils VIDES créés par la recette du
+> plafond ont été supprimés. *Une donnée de test qu'on ne nomme pas devient une donnée dont personne
+> n'ose plus dire si elle est vraie.*
+>
+> ⚠️ **Le compteur de plafond d'Aminata est à 10 sur 24 h glissantes** (fenêtre ouverte le 15/12 au
+> soir) : jusqu'à son expiration, **toute nouvelle ouverture de fil par Aminata répondra
+> `DAILY_LIMIT_REACHED`**. Ce n'est pas un défaut — c'est le verrou qui fait son travail.
 
 > ## ▶︎ REPRENDRE ICI — IL N'Y A RIEN EN VOL
 >
@@ -25,6 +80,31 @@ lot en vol, le quota que R49.2 tolère.
 > | **②** | **la candidate D339**, qui attend un arbitrage | *un fil direct n'émet aucun événement outbox* — dérogation à D2. Trancher ouvre (ou ferme) la **notification d'un premier message d'inconnu** |
 > | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog** — regrepé ce soir. S'il part, il part en **R60 commité d'abord** |
 > | **④** | **la recette** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
+>
+> ### ▶︎ LE LOT ① EN DÉTAIL — CE QUE LE TÉLÉPHONE A DÉJÀ, ET CE QUI LUI MANQUE
+>
+> **Mesuré, pas supposé** (`grep`, 16/12) :
+>
+> | | état sur `apps/mobile` |
+> |---|---|
+> | `src/lib/api/messages.api.ts` | ✅ existe — **dix fonctions**, toutes sur `/messages/conversations/*`. Les cinq routes `/messages/direct/*` **n'y sont pas** |
+> | `src/app/(tabs)/messages.tsx` (341 l.) | ✅ existe — **une seule source**. C'est lui qui devra en réunir deux |
+> | `src/app/conversation/[id].tsx` | ✅ existe — le fil d'un **deal**. Le fil direct a besoin de son jumeau |
+> | un bouton « Discuter avec X » | ⛔ **IL N'Y EN A AUCUN**, nulle part. `grep` rend **zéro** occurrence |
+>
+> ⚠️ **Et c'est le vrai travail du lot** : sur le site, R56.1 avait un bouton à réparer. Sur le
+> téléphone, **il n'y a rien à réparer — il y a un endroit à CHOISIR** (fiche publique d'un trajet,
+> profil public, les deux ?). R56.1 avait d'ailleurs marqué ➖ sur ses colonnes iOS/Android pour cette
+> raison exacte. *Un lot qui croit porter un portage porte en fait une décision d'interface.*
+>
+> **Les trois modules purs écrits côté site sont candidats à la duplication À L'OCTET**, patron établi
+> du dépôt (`blocage-de-membre.ts` est la dixième paire, avec sa fiche de parité) :
+> `lib/messagerie/selection-de-fil.ts` · `refus-du-fil-direct.ts` · `groupes-par-jour.ts`. *Un `import`
+> à travers une frontière de projet est une dépendance de BUILD* (D93) — on duplique, et une fiche
+> compare.
+>
+> ⚠️ **`discussionProposable` est DÉJÀ sur le téléphone** (BLO-07 étendu par #755, les deux copies
+> restent identiques à l'octet) : la règle attend son écran, elle n'est pas à écrire.
 >
 > ### ⛔️ ET UNE DÉCISION ATTEND LE PROPRIÉTAIRE, NÉE DE #753
 >

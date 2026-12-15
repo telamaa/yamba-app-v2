@@ -5624,7 +5624,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ⬜ **lot suivant** (bouton + écran) | 🔵 **LIVRÉ, JAMAIS VU** | **PR à venir** | **61** (`fil-direct.rules.spec.ts` 28 · `fil-direct.service.spec.ts` 32 · `refusal-codes.spec.ts` +1) · message-service **157 → 218 / 25 suites** | le front, puis la notification et le téléphone |
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ✅ **#755** | ✅ **VU** — joué contre la base | **#753 FUSIONNÉE** (`fd4e136f`) | **61** (`fil-direct.rules.spec.ts` 28 · `fil-direct.service.spec.ts` 32 · `refusal-codes.spec.ts` +1) · message-service **157 → 218 / 25 suites** | le **téléphone**, puis la notification (D338 1F) |
 
 > **🔵 et non ✅ : rien de ce lot n'a été vu à l'écran**, et il ne PEUT pas l'être — aucun front n'appelle
 > encore ces cinq routes. Où regarder le jour du lot suivant : la fiche publique d'un trajet, bouton
@@ -5688,7 +5688,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ✅ **VU À L'ÉCRAN** | ✅ **#753** | **PR à venir** | **56** (`selection-de-fil` 22 · `refus-du-fil-direct` 18 · `groupes-par-jour` 11 · `fil-avec-un-membre` +3 · `blocage-de-membre` +2) · user-ui **1 768 → 1 824 / 113** | le téléphone, puis la notification |
+| ⛔ *(non décidé — D338 1F)* | ⛔ *(non décidé — D338 1F)* | ✅ **VU À L'ÉCRAN** | ✅ **#753** | **#755 FUSIONNÉE** (`5b71de15`) | **56** (`selection-de-fil` 22 · `refus-du-fil-direct` 18 · `groupes-par-jour` 11 · `fil-avec-un-membre` +3 · `blocage-de-membre` +2) · user-ui **1 768 → 1 824 / 113** | le téléphone, puis la notification |
 
 > ### ✅ VÉRIFIÉ À L'ÉCRAN, DANS UN VRAI CHROME, ET CONTRE LA BASE
 >
