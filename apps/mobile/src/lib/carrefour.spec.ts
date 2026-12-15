@@ -68,6 +68,15 @@ function demande(extra: Partial<DemandeDeLaListe> = {}): DemandeDeLaListe {
     verrouJusqua: null,
     jalons: [],
     destinataire: { prenom: '', telephone: null },
+    // R43.4 — les sept instants du journal. Comme la déclaration ci-dessus, ils
+    // sont ici pour que le type soit COMPLET : le carrefour n'en lit aucun.
+    demandeLe: null,
+    accepteLe: null,
+    debiteLe: null,
+    remisLe: null,
+    livreLe: null,
+    termineLe: null,
+    verseLe: null,
     ...extra,
   };
 }

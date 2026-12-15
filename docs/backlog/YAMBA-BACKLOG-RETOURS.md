@@ -5201,7 +5201,7 @@ signaler · **migrations additives et réversibles uniquement**.
 |---|---|---|---|---|---|---|
 | ⬜ | ⬜ | ➖ *(à décider : le site a-t-il le même défaut ?)* | ➖ | — | — | tout · **vérifier s'il existe déjà un flottant** avant d'en dessiner un |
 
-- **R43.4** ⬜ **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
+- **R43.4** 🟡 **LE SUIVI RACONTE LE VOL, PAS LE COLIS — cinq étapes, et les mots cessent d'être aéronautiques.**
 
 > **Demande, capture `06.58.00`**, puis **arbitrage de l'utilisateur le 15/12** : *« garder “voyage”,
 > car il n'y a pas que les voyages en vol : il y a aussi voiture et train »*, puis *« le suivi d'un
@@ -5339,7 +5339,20 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ➖ **rien au contrat** | — | — | ① les mots neutres sur les **trois** surfaces aéronautiques · ② la frise à **cinq étapes**, verticale, des deux côtés · ③ la respiration · **nommé non décidé** : la 6ᵉ étape « Versé » |
+| 🔵 | 🔵 | 🟡 **les mots seulement** | ➖ **rien au contrat** | *(PR à venir)* | **41** (`parcours-du-colis.spec.ts`) | ③ **la respiration** et la mise en page adaptative — deux états sur quatre **débordent toujours** sur un SE · la **page du journal côté site** (le module pur y est, copié octet pour octet, sans écran qui le monte) · le journal **côté Expéditeur** · **nommé non décidé** : l'étape **bancaire** du versement (Stripe → banque) |
+
+> **① LIVRÉ** — les mots neutres sur les **quatre** surfaces, en FR **et** en EN, gardés par une fiche
+> qui n'extrait que les trois valeurs servies et porte son **contre-essai**. Les clés de contrat
+> (`AT_AIRPORT`, `FLIGHT_*`) ne bougent pas : *une clé technique n'est pas une phrase*.
+>
+> **② LIVRÉ, ET DEVENU AUTRE CHOSE** — pas une frise à cinq étapes sur l'écran de remise, mais un
+> **journal à huit actes** sur sa propre page (`deal/[id]/suivi.tsx`), chacun avec **son acteur** et
+> sa déclinaison *« a fait » / « doit faire »*. L'écran de remise **ne reçoit aucun lien** ; la porte
+> est sur la **page du deal**, et une fiche garde les deux moitiés de cette règle.
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : un deal pris en charge → section des jalons → **« Le suivi du
+> colis »**. Contre-épreuves : un deal **refusé** rend une page **vide** ; un deal **en litige**
+> n'affiche **aucun** acte en cours.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

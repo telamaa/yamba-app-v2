@@ -58,8 +58,8 @@ describe('① le journal a huit actes, chacun avec son acteur', () => {
     for (const mot of ['Voyageur ', 'Expéditeur', 'remis', 'livré']) {
       expect(src).not.toContain(`'${mot}`);
     }
-    expect(src).toContain('parcoursDuColis.actes.');
-    expect(src).toContain('parcoursDuColis.acteurs.');
+    expect(src).toContain('`actes.${acte}`');
+    expect(src).toContain('`acteurs.${acteur}');
   });
 });
 
@@ -190,5 +190,177 @@ describe('⑤ les deux fronts partagent le MÊME module', () => {
   it('et il reste SANS AUCUN import', () => {
     const src = lire(MOBILE, 'src/lib/parcours-du-colis.ts').replace(/\/\*[\s\S]*?\*\//g, ' ');
     expect(src).not.toMatch(/^\s*import\s/m);
+  });
+});
+
+/* ══ ⑥ L'ÉCRAN, SES MOTS, ET LA PORTE QU'IL N'A PAS ════════════ */
+
+describe('⑥ la page du journal', () => {
+  const ECRAN = 'src/app/deal/[id]/suivi.tsx';
+  const sansCommentaires = (code: string) =>
+    code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+  it('elle lit la règle partagée, et ne la refait pas', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN));
+    expect(src).toContain('parcoursDuColis(');
+    // Aucun statut, aucun acte, aucun acteur en dur dans l'écran.
+    expect(src).not.toMatch(/'PICKED_UP'|'DELIVERED'|'EXPEDITEUR'|'VOYAGEUR'/);
+  });
+
+  /**
+   * **ELLE MONTRE, ELLE N'OFFRE PAS** (D219) : poser un cran reste sur la page
+   * du deal. *Un écran qui agit à deux endroits sur la même donnée finit par en
+   * avoir deux vérités.*
+   */
+  it('elle ne porte AUCUN geste sur le parcours', () => {
+    const src = sansCommentaires(lire(MOBILE, ECRAN));
+    for (const geste of ['marquerLeJalon', 'jalonSuivant', 'Action ']) {
+      expect(src).not.toContain(geste);
+    }
+  });
+
+  /**
+   * **LA CONTRE-FICHE DE D258 TIENT TOUJOURS, et elle m'a arrêté.** J'allais
+   * poser un lien vers ce journal sur l'écran de REMISE — *on ne met pas une
+   * porte dans un couloir qu'on demande de terminer* (D242). La porte est sur la
+   * page du deal, qui est le carrefour.
+   */
+  it('aucune porte vers le journal depuis l’écran de remise', () => {
+    const remise = sansCommentaires(lire(MOBILE, 'src/app/deal/[id]/deliver.tsx'));
+    expect(remise).not.toContain('suivi');
+  });
+
+  it('la porte est sur la page du deal', () => {
+    const deal = sansCommentaires(lire(MOBILE, 'src/app/deal/[id]/index.tsx'));
+    expect(deal).toContain("pathname: '/deal/[id]/suivi'");
+  });
+});
+
+describe('⑦ les clés CALCULÉES existent dans les DEUX dictionnaires', () => {
+  const dicos = [
+    ['fr', join(MOBILE, 'messages/fr/parcours.json')],
+    ['en', join(MOBILE, 'messages/en/parcours.json')],
+  ] as const;
+
+  type Dico = {
+    actes: Record<string, string>;
+    acteurs: Record<string, { fait?: string; aFaire?: string }>;
+    etats: Record<string, string>;
+  };
+
+  it.each(dicos)('%s nomme les huit actes', (_l, chemin) => {
+    const d = JSON.parse(readFileSync(chemin, 'utf8')) as Dico;
+    for (const acte of ACTES_DU_COLIS) {
+      expect((d.actes[acte] ?? '').length).toBeGreaterThan(3);
+    }
+    // Pas une clé de plus : un acte retiré du module laisserait sa phrase orpheline.
+    expect(Object.keys(d.actes).sort()).toEqual([...ACTES_DU_COLIS].sort());
+  });
+
+  /** *« Qui doit le faire OU qui l'a fait »* : les deux formes, pour les quatre acteurs. */
+  it.each(dicos)('%s décline les quatre acteurs dans les DEUX sens', (_l, chemin) => {
+    const d = JSON.parse(readFileSync(chemin, 'utf8')) as Dico;
+    for (const acteur of ACTEURS) {
+      expect((d.acteurs[acteur]?.fait ?? '').length).toBeGreaterThan(3);
+      expect((d.acteurs[acteur]?.aFaire ?? '').length).toBeGreaterThan(3);
+      // Les deux formes DIFFÈRENT : un seul libellé ferait lire « le Voyageur
+      // remet le colis » sur un colis déjà remis.
+      expect(d.acteurs[acteur]?.fait).not.toBe(d.acteurs[acteur]?.aFaire);
+    }
+  });
+
+  it.each(dicos)('%s nomme les trois états', (_l, chemin) => {
+    const d = JSON.parse(readFileSync(chemin, 'utf8')) as Dico;
+    expect(Object.keys(d.etats).sort()).toEqual([...ETATS_D_ACTE].sort());
+  });
+
+  /** Toute clé que le module peut RENDRE doit exister : c'est l'angle mort de D83. */
+  it.each(dicos)('%s porte toutes les clés calculées du module', (_l, chemin) => {
+    const d = JSON.parse(readFileSync(chemin, 'utf8')) as Record<string, unknown>;
+    const lu = (cle: string) =>
+      cle.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], d);
+    for (const a of parcoursDuColis({ statut: 'PICKED_UP' })) {
+      expect(typeof lu(a.cleDeLibelle)).toBe('string');
+      expect(typeof lu(a.cleDActeur)).toBe('string');
+    }
+    for (const a of parcoursDuColis({ statut: 'COMPLETED', livreLe: 'x', verseLe: 'y' })) {
+      expect(typeof lu(a.cleDActeur)).toBe('string');
+    }
+  });
+});
+
+/**
+ * ⑧ R43.4 ① — LES MOTS DU VOYAGE NE NOMMENT AUCUN MODE DE TRANSPORT.
+ *
+ * `TransportMode` vaut `PLANE | TRAIN | CAR` — l'arbitrage de l'utilisateur le
+ * 15/12 : *« garder “voyage”, car il n'y a pas que les voyages en vol : il y a
+ * aussi voiture et train »*. Les trois crans de `TrackingStep` portent pourtant
+ * un nom aéronautique (`AT_AIRPORT`, `FLIGHT_*`) : **c'est une clé technique, et
+ * une clé n'est pas une phrase.** Un Voyageur en train lisait « L'avion a
+ * décollé » sur trois surfaces sur quatre.
+ *
+ * Cette fiche vise un USAGE, jamais une orthographe : elle n'extrait QUE les
+ * trois valeurs servies à l'écran et y cherche un mode de transport. Le reste du
+ * fichier — titres, aides, clés — ne la concerne pas, parce qu'un balayage avec
+ * un faux positif finit désactivé (D110).
+ */
+describe('⑧ aucune des quatre surfaces ne nomme un mode de transport', () => {
+  /** Les quatre surfaces, avec le CHEMIN exact que leur écran interroge. */
+  const SURFACES = [
+    [MOBILE, 'messages/fr/deliver.json', 'parcours.steps'],
+    [MOBILE, 'messages/en/deliver.json', 'parcours.steps'],
+    [MOBILE, 'messages/fr/myDeals.json', 'detail.jalons.steps'],
+    [MOBILE, 'messages/en/myDeals.json', 'detail.jalons.steps'],
+    [MOBILE, 'messages/fr/shipment.json', 'journey'],
+    [MOBILE, 'messages/en/shipment.json', 'journey'],
+    [WEB, 'messages/fr/shipments.json', 'trackingSteps'],
+    [WEB, 'messages/en/shipments.json', 'trackingSteps'],
+  ] as const;
+
+  /** Les trois crans, par leur clé de contrat. */
+  const CRANS = ['AT_AIRPORT', 'FLIGHT_DEPARTED', 'FLIGHT_ARRIVED'] as const;
+
+  /**
+   * Un mode de transport, dans les deux langues. La liste est FERMÉE : on
+   * nomme ce qu'on refuse, on ne devine pas.
+   */
+  const MODES =
+    /avion|aéronef|\bvols?\b|décoll|atterri|aéroport|train|\bgares?\b|voiture|\bplanes?\b|flights?|take[- ]?off|taken off|land(ed|ing)|airport|stations?|\bcars?\b/i;
+
+  const valeurs = (racine: string, chemin: string, bloc: string): string[] => {
+    const dico = JSON.parse(lire(racine, chemin)) as Record<string, unknown>;
+    const noeud = bloc
+      .split('.')
+      .reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dico) as
+      | Record<string, string>
+      | undefined;
+    // Un bloc absent est un ÉCHEC, pas un succès : une fiche qui ne trouve
+    // rien à lire serait verte pour la pire des raisons.
+    expect(noeud).toBeTruthy();
+    return CRANS.map((cran) => {
+      expect(typeof noeud?.[cran]).toBe('string');
+      return noeud?.[cran] ?? '';
+    });
+  };
+
+  it.each(SURFACES)('%s · %s · %s', (racine, chemin, bloc) => {
+    const fautifs = valeurs(racine, chemin, bloc).filter((v) => MODES.test(v));
+    expect(fautifs).toEqual([]);
+  });
+
+  /** Le balayage se garde lui-même : huit fichiers, ou il ne balaye plus rien. */
+  it('balaye les deux fronts dans les deux langues', () => {
+    expect(SURFACES.length).toBe(8);
+    expect(new Set(SURFACES.map(([r]) => r)).size).toBe(2);
+  });
+
+  /**
+   * Et la fiche prouve qu'elle SAIT rougir : sans ce contre-essai, une
+   * expression régulière cassée rendrait les huit surfaces vertes.
+   */
+  it('reconnaît la formulation d’hier', () => {
+    for (const hier of ["L'avion a décollé", 'The plane has landed', 'arrivé à l’aéroport']) {
+      expect(MODES.test(hier)).toBe(true);
+    }
   });
 });

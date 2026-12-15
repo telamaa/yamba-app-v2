@@ -191,13 +191,13 @@ export function parcoursDuColis(jalons: JalonsServis): ActeAffiche[] {
       acte,
       acteur,
       etat,
-      cleDeLibelle: `parcoursDuColis.actes.${acte}`,
+      cleDeLibelle: `actes.${acte}`,
       /**
        * **L'acteur se décline selon l'état**, et c'est la demande elle-même :
        * *« qui doit le faire OU qui l'a fait »*. Un seul libellé pour les deux
        * ferait lire « le Voyageur remet le colis » sur un colis déjà remis.
        */
-      cleDActeur: `parcoursDuColis.acteurs.${acteur}.${etat === 'fait' ? 'fait' : 'aFaire'}`,
+      cleDActeur: `acteurs.${acteur}.${etat === 'fait' ? 'fait' : 'aFaire'}`,
       instant: fait ? instants[acte] : null,
     };
   });

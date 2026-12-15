@@ -1956,3 +1956,81 @@ dictionnaire.**
 (seul prérequis de l'échelon « contact confirmé ») · ③ **PayPal est-il activé au Dashboard ?** (à
 cocher en recette, avec les clés) · ④ **trois grilles express réelles** avant tout plafond PRC-10 —
 *on ne pose pas un plafond contre un tarif qu'on n'a pas mesuré.*
+
+## 15/12/2026 — R43.4 / D329 : la frise devient un journal, et les mots cessent d'être aéronautiques
+
+**Quatrième retour du premier iPhone réel.** L'utilisateur a tranché deux fois dans la même journée,
+et les deux arbitrages ont changé le lot :
+
+1. *« Garder “voyage”, car il n'y a pas que les voyages en vol : il y a aussi voiture et train »* —
+   **ma proposition de renommer la frise « Le vol » était fausse**. `TransportMode` vaut
+   `PLANE | TRAIN | CAR`, et trois surfaces sur quatre parlaient déjà d'avion. *Une correction qui
+   part d'un périmètre faux corrige dans le mauvais sens.*
+2. *« ① la frise part dans une autre page pour montrer aussi tout le suivi de bout en bout, toutes
+   les actions, avec qui doit le faire ou qui l'a fait »* — la frise compacte à cinq étapes devient
+   un **journal à huit actes**, chacun avec **son acteur**.
+
+### Ce que la mesure a dit avant le code
+
+| | |
+|---|---|
+| **l'écran de remise déborde DÉJÀ** | plafond D242 à **627 pt** (iPhone SE) : état « essais montrés » **644**, état « verrouillé » **668**. Une frise verticale coûte **+170 pt** et ferait déborder les quatre états |
+| **la plainte et le débordement sont le MÊME défaut** | « un tiers est vide » sur un grand écran, « ça déborde » sur un SE : l'écran est dimensionné pour **un seul budget** |
+| **le serveur sert, le front jette** | `mes-demandes.ts` gardait `statut`, `actions`, `jalons` et **aucun** des sept instants servis. Le défaut **D241**, puis **D327**, une **troisième** fois |
+
+### Le lot
+
+· `parcours-du-colis.ts` — pur, zéro import, **dupliqué octet pour octet** entre les deux fronts (le
+quatrième de cette forme), avec la fiche qui compare les copies caractère pour caractère.
+· `apps/mobile/src/app/deal/[id]/suivi.tsx` — page de lecture seule, **aucun geste** (*montrer n'est
+pas offrir*), entrée posée sur la **page du deal** et **pas** sur l'écran de remise (D258 : *on ne met
+pas une porte dans un couloir qu'on demande de terminer*).
+· **① les mots** : les trois surfaces aéronautiques s'alignent sur `shipment.json`, **déjà neutre
+depuis le début** — *la bonne formulation existait trois fichiers plus loin*, cinquième fois ce
+mois-ci. Les clés de contrat (`AT_AIRPORT`, `FLIGHT_*`) ne bougent pas : une clé n'est pas une phrase.
+
+### Ce que la session a appris
+
+- **Une décision de cadrage ne survit pas au changement de cadre.** D329 (1F) disait « la frise
+  s'arrête à Livré » : c'était vrai d'une frise compacte sur un écran d'action. Sur une page dédiée,
+  s'arrêter avant l'argent laissait la seule question que le Voyageur se pose.
+- **Un signal facultatif peut enrichir une étape, jamais la déclencher** — les trois crans deviennent
+  un détail À L'INTÉRIEUR de l'acte « Le voyage ». C'est D99 3C (« un paramètre qui enrichit ne doit
+  pas filtrer ») transposé au temps.
+- **La fiche d'hier a attrapé le champ d'aujourd'hui** : le `toEqual` **exhaustif** de
+  `mes-demandes.spec.ts` a rougi à l'apparition des sept instants. *Un `toEqual` partiel ne dit jamais
+  qu'un champ est apparu.*
+- **Une fiche qui interdit doit prouver qu'elle sait refuser** : la garde du vocabulaire porte son
+  contre-essai (les formulations d'hier doivent la faire rougir), parce qu'une expression régulière
+  cassée rendrait les huit surfaces vertes — onzième faux positif évité ce mois-ci.
+- **La batterie de tests était VERTE pendant que le programme des fiches était ROUGE.** Ajouter sept
+  champs **requis** à un type de view-model a cassé un jeu d'essai de `carrefour.spec.ts` que
+  `ts-jest` transpile sans vérifier le programme entier. C'est très exactement la raison d'être de
+  `TypeScript (fiches de test)` — *un défaut qui ne vit que dans un `.spec.ts` est invisible pour les
+  huit autres contrôles TypeScript*, qui excluent ces fichiers.
+- **Les clés i18n calculées restent l'angle mort** : le module émettait `parcoursDuColis.actes.X`
+  pendant que l'écran lisait l'espace de noms `parcours`. Ni `tsc`, ni le contrôle i18n (il compare FR
+  et EN **entre eux**), ni le harnais ne le voient. Seule la fiche qui **exécute** la projection l'a
+  dit.
+
+### Chiffres — MESURÉS, sans cache
+
+`parcours-du-colis.spec.ts` (**41**, nouveau) · mobile **4 501 → 4 546 / 193 suites** · tous les
+autres projets **intouchés** · typecheck OK · i18n **miroir parfait** (34 espaces de noms, 68
+fichiers).
+
+### Dettes NOMMÉES par ce lot
+
+| | |
+|---|---|
+| **R43.4 ③** | la mise en page adaptative de l'écran de remise — **deux états sur quatre débordent toujours** sur un iPhone SE |
+| **la 6ᵉ étape « Versé »** | le journal porte l'acte `VERSEMENT` ; l'**étape bancaire** (Stripe → banque) reste nommée, non livrée |
+| **le journal côté Expéditeur** | le module vaut des deux côtés (D329 1G) ; seule la page native du Voyageur existe |
+| **`bilan.tsx` : `icone="avion"`** | l'icône d'un compteur de voyages, repérée au passage — hors périmètre, non corrigée |
+
+### Ce qui attend un geste humain
+
+**Rien n'a été vu à l'écran.** La recette : ouvrir un deal pris en charge → la section des jalons
+porte une entrée vers **« Le suivi du colis »** → la page liste les huit actes, chacun avec son
+acteur, l'acte courant seul en évidence ; sur un deal **refusé**, la page est **vide** ; sur un deal
+**en litige**, aucun acte n'est présenté comme en cours.

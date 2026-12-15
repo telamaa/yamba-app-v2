@@ -4,9 +4,9 @@
   "parcours": {
     "title": "The journey",
     "steps": {
-      "AT_AIRPORT": "Airport",
-      "FLIGHT_DEPARTED": "Take-off",
-      "FLIGHT_ARRIVED": "Arrival"
+      "AT_AIRPORT": "Departure point",
+      "FLIGHT_DEPARTED": "Departed",
+      "FLIGHT_ARRIVED": "Arrived"
     },
     "summary": "{done, plural, one {# step of {total}} other {# steps of {total}}}",
     "update": "Update the tracking",

@@ -51543,3 +51543,161 @@ le prix**.
   arbitrages (assureur, envoyeur SMS, Dashboard, grilles express), pas quatre tickets.
 - **Nommer ce qu'on n'a pas pu vérifier** : qu'un moyen de paiement soit activé chez le fournisseur ne
   se lit pas dans le code. Un audit honnête dit où s'arrête sa portée.
+
+# Chapitre — Projeter un parcours sans inventer d'étape (R43.4 / D329)
+
+## Le problème, en une phrase
+
+Le serveur sait **quand** chaque chose est arrivée (une poignée de dates). L'utilisateur veut lire
+**une histoire** : huit actes, chacun avec son acteur et son état. Entre les deux il y a une
+**projection** — et tout le métier d'une projection est de **refuser de deviner**.
+
+## 1. Une projection, c'est une fonction pure
+
+```ts
+// apps/mobile/src/lib/parcours-du-colis.ts
+export function parcoursDuColis(jalons: JalonsServis): ActeAffiche[]
+```
+
+Elle prend ce que le serveur a servi, elle rend ce que l'écran affiche. **Aucun `new Date()`, aucun
+accès réseau, aucun état.** Pourquoi cela compte ici plus qu'ailleurs :
+
+1. **C'est testable sans écran.** Le harnais du mobile tourne en `testEnvironment: node` et ne rend
+   aucun composant (A223) — une règle qu'on veut éprouver **sort** de l'écran. Ce dépôt l'a fait
+   quatre fois (`tunnel.ts`, `search-facets.ts`, `parcel-weight.ts`, et ce module).
+2. **C'est duplicable sans dépendance.** Le site a besoin de la même règle. Un `import` à travers la
+   frontière de projet serait une **dépendance de build** (`test.dependsOn = ["^build"]` : tester le
+   mobile construirait le site). Le fichier est donc **copié octet pour octet**, et une fiche compare
+   les deux caractère pour caractère.
+
+```ts
+it('les deux fronts partagent le MÊME module', () => {
+  expect(lire(MOBILE, 'src/lib/parcours-du-colis.ts'))
+    .toBe(lire(WEB, 'src/lib/parcours-du-colis.ts'));
+});
+```
+
+> **Concept — duplication assumée.** Copier est normalement une faute. Ici c'est une **décision**,
+> parce que la faute inverse (coupler deux applications par un import) coûte plus cher. Ce qui rend
+> la décision tenable, ce n'est pas le commentaire : c'est **la fiche qui rougit** si les copies
+> divergent d'un espace.
+
+## 2. Les trois refus : le cœur du lot
+
+Un journal est **cru**. S'il affiche une étape, le lecteur conclut qu'elle a eu lieu. Donc le module
+code trois refus explicites :
+
+```ts
+const SANS_PARCOURS = ['DECLINED', 'EXPIRED', 'CANCELLED'] as const; // aucune ligne
+const GELE = ['DISPUTED'] as const;                                   // aucun acte « courant »
+```
+
+et, pour tout le reste, la règle *« pas d'instant, pas de ligne »*.
+
+> **Concept — `null` n'est pas « zéro », et « absent » n'est pas « faux ».** Ce dépôt a payé ce piège
+> six fois côté base (`field: null` qui rate les champs ABSENTS) et une fois la veille à l'écran (un
+> `?? 0` qui transformait « je ne dis rien » en « 0,00 € » sur la page de l'argent). Ici la même
+> discipline donne : *un instant absent ne produit pas de ligne grise, il ne produit **rien**.*
+
+## 3. Déduire une étape du STATUT, pas d'un signal facultatif
+
+Tentation naturelle : « le colis voyage » ⇔ « le cran `FLIGHT_DEPARTED` est coché ». **Faux.** Les
+crans sont facultatifs — `jalons.ts` l'écrit depuis des semaines — donc un Voyageur qui n'en coche
+aucun ferait un colis « en voyage » dans **aucun** journal, alors qu'il voyage.
+
+```ts
+// apps/mobile/src/lib/parcours-du-colis.ts
+const remis = instants.REMISE !== null || statut === 'PICKED_UP' || livre;
+const arrive = livre || crans.includes(CRAN_ARRIVEE);
+// ② le voyage s'allume sur le statut, pas sur les crans ; il est FINI quand on
+// est arrivé — *livrer implique être arrivé*.
+VOYAGE: arrive,
+```
+
+> **Leçon de méthode.** Avant de brancher une règle sur un signal, demande-toi : *ce signal est-il
+> obligatoire ?* Un signal facultatif peut **enrichir** une étape, jamais la **déclencher**. C'est
+> exactement le défaut D99 3C (« un paramètre qui enrichit ne doit pas filtrer ») transposé au temps.
+
+## 4. Les clés i18n CALCULÉES, l'angle mort que rien d'autre ne voit
+
+Le module ne rend pas des phrases, il rend des **clés** :
+
+```ts
+cleDeLibelle: `actes.${acte}`,
+cleDActeur: `acteurs.${acteur}.${etat === 'fait' ? 'fait' : 'aFaire'}`,
+```
+
+Une clé construite à l'exécution est invisible pour :
+
+- **`tsc`** — un gabarit de chaîne se type toujours ;
+- **le contrôle i18n de la CI** — il compare FR et EN **entre eux** : une clé absente **des deux**
+  est un miroir parfait ;
+- **le harnais** — il ne rend aucun composant.
+
+Donc la fiche **exécute la projection** et vérifie que chaque clé qu'elle peut rendre existe
+**réellement** dans les deux dictionnaires (le motif de D83, 58 fiches à l'époque) :
+
+```ts
+for (const a of parcoursDuColis({ statut: 'PICKED_UP' })) {
+  expect(typeof lu(a.cleDeLibelle)).toBe('string');
+  expect(typeof lu(a.cleDActeur)).toBe('string');
+}
+```
+
+**Et elle a servi le jour même** : le module émettait `parcoursDuColis.actes.X` pendant que l'écran
+lisait l'espace de noms `parcours`. Les deux moitiés étaient défendables ; leur **composition** ne
+l'était pas. Le remède n'a pas été d'ajouter le préfixe au dictionnaire mais de le **retirer du
+module** : la page a le journal pour unique sujet, donc le préfixe était une redondance.
+
+## 5. Viser un USAGE, jamais une orthographe — et se prouver capable de rougir
+
+Dernière pièce du lot : interdire le vocabulaire aéronautique sur les quatre surfaces. Le premier
+réflexe (`expect(fichier).not.toContain('avion')`) est un **piège connu de ce dépôt** : dix faux
+positifs ce mois-ci, dont plusieurs dans mes propres fiches (« Choisis un jour » attrapé par
+`un jour`, `"14 jours"` qui contient `"4 jours"`, un commentaire qui cite le mot qu'il explique).
+
+La fiche ⑧ fait donc trois choses :
+
+```ts
+const valeurs = (racine, chemin, bloc) => { /* n'extrait QUE les trois valeurs servies */ };
+expect(noeud).toBeTruthy();          // un bloc absent est un ÉCHEC, pas un succès
+expect(SURFACES.length).toBe(8);     // le balayage se garde lui-même
+it('reconnaît la formulation d’hier', () => {            // le CONTRE-ESSAI
+  expect(MODES.test("L'avion a décollé")).toBe(true);
+});
+```
+
+> **Le contre-essai est la partie qu'on oublie.** Une expression régulière cassée rend **toutes** les
+> surfaces vertes : la fiche aurait l'air de garder huit fichiers en ne gardant rien. *Une fiche qui
+> compte doit prouver qu'elle a compté ; une fiche qui interdit doit prouver qu'elle sait refuser.*
+
+## 6. Le défaut que la fiche d'hier a attrapé toute seule
+
+`mes-demandes.spec.ts` compare la projection **entière** avec `toEqual`. En ajoutant les sept
+instants au view-model, elle a rougi immédiatement :
+
+```
++   "accepteLe": null,
++   "debiteLe": null,
++   "demandeLe": null,  …
+```
+
+C'est **le comportement voulu**, écrit dans son propre commentaire : *un `toEqual` partiel ne dit
+jamais qu'un champ est apparu.* Un champ qui arrive dans une projection servie à un écran est une
+**décision**, et une décision se relit.
+
+## Pièges payés dans ce lot
+
+| piège | coût | remède |
+|---|---|---|
+| un préfixe dans la clé **et** dans l'espace de noms | clés introuvables à l'écran, typecheck vert | la fiche des clés calculées |
+| `EnTeteDePage` n'a **pas** de prop `onRetourAction` | typecheck rouge | lire le composant avant de lui prêter une API |
+| proposer de renommer la frise **« Le vol »** | la correction allait **aggraver** le défaut | mesurer l'énumération (`PLANE \| TRAIN \| CAR`) **avant** de nommer le défaut |
+
+## Pour aller plus loin
+
+- Le module est prêt pour un **neuvième acte** (l'étape bancaire détaillée) et pour le **point de vue
+  Expéditeur** : `cleDActeur` est déjà une fonction du rôle, il ne manque que le dictionnaire.
+- La vraie question ouverte reste **R43.4 ③** : une mise en page qui s'adapte à la hauteur réelle,
+  parce que deux états de l'écran de remise débordent **déjà** sur un iPhone SE. Un plafond chiffré
+  dit quand on déborde ; il ne dit pas comment partager.

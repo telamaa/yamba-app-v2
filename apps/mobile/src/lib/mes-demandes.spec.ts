@@ -114,6 +114,18 @@ describe('① la projection ne fait pas confiance à la base', () => {
       verrouJusqua: null,
       jalons: undefined,
       destinataire: { prenom: '', telephone: null },
+      // R43.4 — les SEPT instants du journal du colis. Le serveur les servait
+      // déjà (`requestedAt`, `acceptedAt`, `paidAt`…) et ce type les jetait
+      // tous : *le serveur sert, le front jette*, le défaut D241 et D102 une
+      // fois de plus. Cette comparaison EXHAUSTIVE a rougi dès qu'ils sont
+      // apparus — c'est son unique raison d'être.
+      demandeLe: null,
+      accepteLe: null,
+      debiteLe: null,
+      remisLe: null,
+      livreLe: null,
+      termineLe: null,
+      verseLe: null,
     });
   });
 
