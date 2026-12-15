@@ -52719,3 +52719,115 @@ machinerie d'exception sans exception est une invitation à en remettre une.
 · `apps/user-ui/src/lib/gouvernance/sections-datees.ts` — la règle, et les deux formulations écartées ;
 · `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — 14 fiches, dont le contre-essai qui
   reproduit l'ancien motif.
+
+# Chapitre — Ce que le navigateur voit et que le grep ne peut pas voir (R50.2)
+
+## 1. Le choix de méthode, avant la technique
+
+Après trois lots livrés dans la journée, tous marqués 🔵 — *livré, jamais vu* — la question n'était plus
+« quel lot ensuite ? » mais « **pourquoi est-ce que je continue à produire ce que personne ne regarde ?** ».
+
+Le dépôt a un harnais Playwright qui pilote le Chrome du poste. Vérifier coûtait le même temps qu'un lot
+de plus. **Et la vérification a trouvé un défaut que trois lots de balayage n'avaient pas pu voir.**
+
+> *Un balayage de code ne voit que le code ; ce que la page REND se voit dans la page.*
+
+## 2. Pourquoi aucun motif ne pouvait l'attraper
+
+```tsx
+<DayPicker locale={dfnsLocale} … />     // ← notre code
+```
+
+```
+Today, mardi 15 décembre 2026           // ← ce que le lecteur d'écran annonce
+```
+
+La chaîne n'existe **dans aucun fichier du dépôt** : elle est construite par la bibliothèque.
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| un motif sur `aria-label="…"` | la chaîne n'est pas dans le code |
+| le miroir FR/EN | **aucune clé** n'est en jeu |
+| `tsc` | rien à typer |
+| l'œil | un `aria-label` ne s'affiche jamais |
+
+> **Concept — la frontière d'un contrôle statique.** Un `grep` répond à « qu'est-ce qui est **écrit** ? ».
+> Il ne répond jamais à « qu'est-ce qui est **servi** ? ». La même frontière avait déjà été payée sur le
+> téléphone (« le contrôle qui tranche est le BUNDLE servi, pas le typecheck ») — ici, à l'autre bout de
+> la chaîne, c'est le **DOM rendu**.
+
+## 3. Lire la bibliothèque, pas sa documentation
+
+```sh
+grep -rn "Today," node_modules/react-day-picker/dist/cjs/labels/*.js
+# labelGridcell.js:19:  label = `Today, ${label}`;
+# labelDayButton.js:24: label = `Today, ${label}`;
+```
+
+Deux fonctions, pas une. Et `locale` ne gouverne que `format(date, "PPPP")`. *Quand un tiers vous
+surprend, la réponse est dans `node_modules`, pas dans son README.*
+
+## 4. Deux signatures qui ne se ressemblent pas
+
+```
+Type '(date, modifiers: Record<string, boolean>) => string' is not assignable to
+     '(date, modifiers?: Modifiers | undefined, …) => string'
+```
+
+`labelGridcell` reçoit un `modifiers` **optionnel**, `labelDayButton` non. Et `Modifiers` vaut
+`Record<string, boolean>` : un type plus étroit n'est **pas assignable**.
+
+> **Concept — la contravariance des paramètres.** Une fonction qui accepte *moins* de cas ne peut pas
+> remplacer une fonction qui doit en accepter *plus*. Si l'appelant peut passer `undefined`, votre
+> paramètre doit l'accepter — *le type d'un rappel se lit chez celui qui l'appelle.*
+
+**Et la batterie était verte pendant que le typecheck était rouge** : `ts-jest` transpile un `.spec.ts`
+sans vérifier le programme entier. Les 1 711 fiches ne disent rien de l'assignabilité d'une prop.
+
+## 5. La recopie qu'on assume, nommée et gardée
+
+Remplacer `labelDayButton` oblige à reproduire son format. Plutôt que de le cacher :
+
+```ts
+/** Recopié de la bibliothèque, et gardé par une fiche qui lit sa source installée. */
+export const FORMAT_DE_LA_BIBLIOTHEQUE = "PPPP";
+```
+
+```ts
+const jeton = /format\(date,\s*"([^"]+)"\)/.exec(lire(SOURCE));
+expect(jeton?.[1]).toBe(FORMAT_DE_LA_BIBLIOTHEQUE);
+```
+
+> *Une recopie nommée et gardée est une dette ; une recopie muette est un piège.*
+
+## 6. Une dispense qui sait devenir fausse
+
+`Calendar.tsx` monte un `DayPicker` et personne ne l'importe. Plutôt que de le supprimer — décision qui
+n'était pas la mienne — il est **dispensé**, et la fiche **vérifie la raison de la dispense** :
+
+```ts
+it("et l'exception est VRAIMENT morte — personne ne l'importe", () => { … });
+```
+
+Le jour où quelqu'un l'importe, la garde tombe. *Une dispense qui peut devenir fausse doit savoir
+rougir* — sinon c'est une porte laissée ouverte avec un panneau « ne pas entrer ».
+
+## 7. La contre-mesure du zéro, appliquée à sa propre vérification
+
+Après le correctif, le premier contrôle rendait une liste vide. **Une liste vide ne prouve rien** : elle
+dirait la même chose si le calendrier ne s'était pas rendu. D'où le contrôle positif :
+
+```
+[fr] cellules de jour trouvées : 32      ← la contre-mesure
+[fr] la cellule du JOUR : "Aujourd'hui, mardi 15 décembre 2026"
+[fr] mots de l'autre langue : []
+```
+
+> *Une absence conclue sans contre-mesure est une absence de mesure* — écrit la veille dans R50.1,
+> et appliqué ici à la vérification de son propre correctif.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/a11y/etiquettes-du-calendrier.ts` — la composition et la recopie nommée ;
+· `apps/user-ui/src/lib/a11y/etiquettes-du-calendrier.spec.ts` — 18 fiches, dont la confrontation à la
+  source installée et la dispense auto-vérifiée.

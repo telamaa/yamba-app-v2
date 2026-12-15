@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { enUS, fr } from "date-fns/locale";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
+import { etiquettesDuCalendrier } from "@/lib/a11y/etiquettes-du-calendrier"; // R50.2
 import type { DateMode, DateValue, FlexType } from "@/components/ui/SmartDatePicker";
 
 type Props = {
@@ -113,6 +114,19 @@ export default function MobileSmartDatePicker({
   const locale = useLocale();
   const localeTag = locale === "fr" ? "fr-FR" : "en-US";
   const dfnsLocale = locale === "fr" ? fr : enUS;
+  /**
+   * R50.2 — `react-day-picker` écrit « Today, » et « , selected » EN DUR, et
+   * `locale` ne gouverne que le FORMAT de la date. Les trois mots viennent donc
+   * du dictionnaire ; la composition vient du module partagé.
+   */
+  const etiquettes = etiquettesDuCalendrier(
+    {
+      aujourdhui: t("datePicker.today"),
+      selectionne: t("datePicker.selected"),
+      semaine: t("datePicker.week"),
+    },
+    dfnsLocale,
+  );
   const weekStartsOn: 0 | 1 = locale === "fr" ? 1 : 0;
 
   const [mode, setMode] = useState<DateMode>(value?.mode ?? defaultMode);
@@ -286,6 +300,7 @@ export default function MobileSmartDatePicker({
 
       <DayPicker
         locale={dfnsLocale}
+        labels={etiquettes}
         mode="single"
         selected={value?.mode === "exact" ? value.date : undefined}
         onSelect={handleDateSelect}
