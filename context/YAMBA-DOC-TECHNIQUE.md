@@ -54529,3 +54529,57 @@ La même session de navigateur a vérifié, **dans les deux langues** : les quat
 deux sélecteurs de date), le « Fermer » de la palette ⌘K, le « Retour » du champ plein écran, et le
 bouton d'inversion de la création d'un trajet. **Trois restent** : le « Fermer » d'un toast, et les deux
 « Retirer » du dépôt d'un billet — ⚠️ *ceux-là demandent d'abord une clé ImageKit, absente.*
+
+# R54.1 — `FORMATTING_ERROR` sur la page de recherche : ma régression de R50.2 (PR à venir)
+
+## Le défaut est à moi, et il est arrivé jusqu'à l'écran
+
+```
+FORMATTING_ERROR: The intl string context variable "n" was not provided to the string "Semaine {n}"
+  at SmartDatePicker (src/components/ui/SmartDatePicker.tsx:164:16)
+```
+
+R50.2 (#739) passait au module le **gabarit brut** `"Semaine {n}"`, à charge pour lui de faire le
+`.replace`. **Impossible** : `next-intl` **valide et formate à l'APPEL**, donc `t("datePicker.week")`
+jette avant même que le module existe.
+
+> *L'interpolation appartient à celui qui traduit, pas à celui qui compose.*
+
+Le type devient `semaine: (numero: number) => string`, et l'appelant passe
+`(n) => t("datePicker.week", { n })`.
+
+## Pourquoi aucun contrôle ne l'a dit — et c'est le plus instructif
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| `TypeScript (user-ui)` | le second argument de `t()` est **facultatif** |
+| `i18n messages (miroir FR/EN)` | il compare les dictionnaires **entre eux** — le message est présent des deux côtés, et correct |
+| **ma fiche de R50.2** | elle éprouvait la **composition** avec un objet de test : **elle n'a jamais appelé `t`** |
+
+**C'est la frontière A223 qui a coûté** : la fiche ne peut pas charger le composant, donc le **site
+d'appel** n'était éprouvé par rien. *Quand une frontière empêche d'éprouver un appel, on éprouve le
+TEXTE de l'appel.*
+
+## ⚠️ Le détecteur, et son premier jet à 3 371 faux positifs
+
+Il résout le **namespace réel** (`useTranslations("x")` → la variable qui le porte) avant d'apparier.
+Sans cette résolution, il rendait **3 371 « suspects »** : toute clé *finissant* par `.title` était
+appariée, donc `t("title")` touchait cinquante messages.
+
+*Un détecteur à faux positifs coûte autant qu'un trou, parce qu'on finit par le désactiver.* Avec la
+résolution exacte : **zéro** sur tout le site, et un **contre-essai qui reproduit le code livré par
+R50.2** prouve qu'il l'aurait vu.
+
+⚠️ **Et mon propre jeu d'essai mentait** : il plaçait « Fermer » (sans paramètre) dans la carte des
+messages **à** paramètre, et le contre-essai rougissait sur son cas licite. *Un jeu d'essai qui ment
+fait douter du détecteur innocent.*
+
+## ✅ Vérifié à l'écran
+
+`/fr/search` et `/en/search` se rendent, **zéro erreur de formatage** dans la console des deux langues.
+Les trois erreurs restantes sont des `401` sur `/me`, normales pour un visiteur anonyme.
+
+## Chiffres
+
+`parametres-fournis.spec.ts` (**7**, nouveau) · user-ui **1 721 → 1 728 / 107 suites** · tous les autres
+projets **intouchés** · typecheck OK · i18n miroir parfait.
