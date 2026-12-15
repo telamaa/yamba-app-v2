@@ -5544,6 +5544,77 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **✅ VÉRIFIÉ À L'ÉCRAN** : `/fr/search` et `/en/search` se rendent, **zéro erreur de formatage** dans la
 > console des deux langues. Les trois erreurs restantes sont des `401` sur `/me`, normales pour un
 > visiteur anonyme.
+## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
+
+- **R52.1** ⬜ **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« j'ai une erreur dans les tests dans le parcours de
+> réservation, Render Error »*. L'écran rouge d'Expo, donc le téléphone.
+>
+> ### LA CAUSE, LUE DANS LE JOURNAL DE METRO
+>
+> ```
+> ERROR [Error: Rendered more hooks than during the previous render.]
+>   exports.useRef (node_modules/react/cjs/react.development.js:1306:40)
+>   BookingParcelScreen (apps/mobile/src/app/booking/parcel.tsx:323:34)
+> ```
+>
+> `parcel.tsx:323` pose `useRef<number | null>(null)` **après deux sorties anticipées** (`if (failed)`
+> ligne 262, `if (!trip)` ligne 280). L'ordre des hooks change donc d'un rendu à l'autre : au premier
+> rendu le trajet n'est pas chargé, l'écran sort tôt et le `useRef` n'existe pas ; au rendu suivant il
+> apparaît. React refuse.
+>
+> ### ⚠️ ET LE COMMENTAIRE TROIS LIGNES AU-DESSUS RACONTE EXACTEMENT CE DÉFAUT
+>
+> > *« **PAS DE `useCallback` ICI, ET C'EST UNE CORRECTION.** Le premier jet en posait un — placé
+> > APRÈS la sortie anticipée de l'écran, ce qui viole les règles des hooks […] Le balayage
+> > `hooks-avant-sortie.spec.ts` (D83) l'a attrapé, et c'est exactement le défaut qu'il existe pour
+> > attraper — celui-là était "arrivé jusqu'au simulateur". »*
+>
+> **Le même défaut, au même endroit, sous le texte qui le dénonce.** *Une leçon écrite n'est pas une
+> leçon apprise ; ce qui empêche la répétition est la structure, pas la mémoire* (D105) — et ici la
+> structure existait et n'a pas mordu.
+>
+> ### POURQUOI LE BALAYAGE NE L'A PAS VU : IL VISAIT UNE ORTHOGRAPHE
+>
+> ```ts
+> const HOOK = /^ {2}(?:(?:const|let)\s+[^=]+=\s*)?use[A-Z]\w*\s*\(/;
+> ```
+>
+> Il exige **`(` juste après le nom du hook**. Or un **argument de type générique** s'intercale :
+>
+> | ligne | vue par le motif ? |
+> |---|---|
+> | `const r = useRef(null);` | **oui** |
+> | `const r = useRef<number \| null>(null);` | **NON** |
+> | `const [x, setX] = useState<string>('');` | **NON** |
+>
+> **Mesuré : `apps/mobile/src/app` porte 170 hooks écrits avec un argument de type** — tous invisibles
+> au balayage qui existe pour les surveiller. *On vise un usage, jamais une orthographe* : la règle de
+> la maison, payée pour la **septième** fois ce mois-ci, et cette fois dans le garde-fou lui-même.
+>
+> ### CE QUE LE TROU A COÛTÉ, MESURÉ PLUTÔT QUE SUPPOSÉ
+>
+> Le balayage rejoué avec le motif corrigé rend **UN seul** fautif : celui-ci. *Le trou n'a donc pas
+> laissé passer une vague, il a laissé passer un plantage* — et il fallait le compter pour le savoir.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🟡 | 🟡 | ➖ *(le site a sa propre structure d'écran)* | ➖ | *(PR à venir)* | `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196** | ⚠️ **l'écran reste à OUVRIR** : un écran qui plante ne se prouve pas par une batterie |
+
+> **✅ VÉRIFIÉ DANS LE BUNDLE SERVI** (commentaires dépouillés) : `var placeALOuverture = (0,
+> _react.useRef)(null);` à l'offset **876**, soit **AVANT** le `if (failed) {` de l'offset **5040**. Les
+> trois occurrences suivantes sont l'affectation et les lectures — correct, ce ne sont pas des hooks.
+>
+> ⚠️ **Mes deux premières mesures étaient fausses**, pour deux raisons déjà écrites dans ce dépôt : la
+> première lisait **mon propre commentaire** (il contient `useRef`, `failed`, `placeALOuverture`) ; la
+> seconde cherchait `useRef(` alors que la forme compilée est `(0, _react.useRef)(null)` — **le défaut
+> d'orthographe que ce lot corrige, commis dans l'outil qui le mesure.**
+>
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : **recharger l'app**, ouvrir une fiche de trajet, toucher « Réserver ».
+> L'étape **« Ton colis »** doit s'afficher. ⚠️ **Le React Compiler réécrit la plupart des hooks en cases
+> de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
+> parce que `useRef` a survécu tel quel.
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
