@@ -5616,6 +5616,117 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > de cache** : le bundle servi ne tranche pas une question d'ordre des hooks en général — ici il l'a fait
 > parce que `useRef` a survécu tel quel.
 
+## R55 — Cinq liens morts sur douze, dont les mentions légales (15/12/2026, vu à l'écran)
+
+- **R55.1** ⬜ **LE PIED DE PAGE PROMETTAIT CINQ PAGES QUI N'EXISTENT PAS.**
+
+> **Retour de l'utilisateur, 15/12/2026** : *« les pages chartes, CGU… n'existent toujours pas, pourtant
+> c'était dans le backlog »*.
+>
+> ### LA MESURE NUANCE LA PHRASE, ET TROUVE PIRE
+>
+> **Les CGU existent et s'affichent** — `/fr/legal/terms` rend « Conditions générales d'utilisation,
+> version 2026-04-26 », `/fr/legal/privacy` aussi. Mais j'ai balayé les **douze** liens internes de
+> l'accueil dans Chrome :
+>
+> | lien | état |
+> |---|---|
+> | `/fr/about` · `/fr/blog` · `/fr/contact` · `/fr/how-it-works` | ❌ **404** |
+> | **`/fr/legal/notice`** | ❌ **404** — *les mentions légales, obligatoires en France* |
+> | `/fr/help` | ⚠️ « Help (UI only) » |
+> | `/fr/legal/terms` · `/privacy` · `/carrier/onboarding` · `/login` · `/search` · `/fr` | ✅ |
+>
+> **Cinq morts sur douze**, plus un bouchon. *Une porte qui porte un nom doit mener quelque part ;
+> sinon, elle apprend au visiteur à ne plus faire confiance aux noms.*
+>
+> ### ⚠️ ET LA CHARTE / LES CGV / LE CONTRAT SONT UN AUTRE SUJET — R41.6, ⛔ DEPUIS LE 13/12
+>
+> Ils ne sont pas dans cette liste parce qu'ils ne sont **pas liés depuis l'accueil** : ils sont dans le
+> tunnel de réservation, et R41.6 les a mesurés 404 il y a deux jours. **Deux questions t'y attendent
+> sans réponse** : *les CGV et le contrat de transport existent-ils quelque part (juriste, PDF) ?* et
+> *sinon, que doit dire la case d'acceptation ?*
+>
+> ### CE QUE CE LOT FAIT, ET CE QU'IL REFUSE DE FAIRE
+>
+> | destination | décision | pourquoi |
+> |---|---|---|
+> | **`/contact`** | ✅ **pointe sur `mailto:support@yamba.app`** | l'adresse existe et son module la documente « **publique par nature** » : *le produit avait déjà décidé comment être contacté, seule la porte manquait* |
+> | `/about` · `/blog` · `/how-it-works` | **masquées** | aucun contenu n'existe. `/how-it-works` en a un **en section d'accueil**, mais sans ancre ni page : rallumer demande de choisir entre les deux |
+> | **`/legal/notice`** | **masquée** | ⚠️ elles demandent les **DONNÉES de la société** — raison sociale, siège, capital, RCS, directeur de publication, hébergeur. **Les inventer serait PIRE qu'un lien mort** : une mention légale fausse est une **exposition juridique** |
+> | `/help` | **masquée** | nommée en R51.1, toujours en attente d'arbitrage. *Masquée plutôt que servie en anglais* |
+>
+> **Masquer est réversible en une ligne ; mentir au visiteur ne l'est pas.** Retirer une entrée du
+> registre rallume le lien.
+>
+> ### LE PATRON EXISTAIT DÉJÀ DANS LE MÊME FICHIER
+>
+> Le pied de page portait **déjà** `SOCIAL_LINKS_ENABLED` — des liens déclarés et masqués tant qu'ils
+> n'existent pas. Ce lot **généralise** ce patron plutôt que d'en inventer un second (D110). Et il
+> remplace le booléen par un **registre avec raisons** : *un booléen dit « masqué », il ne dit pas ce
+> qu'il faudrait pour rallumer* — et c'est précisément ce qui manquait pendant des mois.
+>
+> ### ⚠️ UNE FICHE A IMPOSÉ UNE DISTINCTION QUE JE N'AVAIS PAS VUE
+>
+> Le premier jet appelait toute la liste `DESTINATIONS_SANS_PAGE`. La fiche, qui confronte le registre
+> au **disque**, a rougi : **`/help` A une page** — c'est son *contenu* qui est un bouchon. *Un registre
+> dont le nom ment sur la moitié de ses entrées ne peut pas être confronté à la réalité.* Les deux
+> causes (`absente`, `ebauche`) se vérifient désormais **différemment**, et dans les deux sens.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ⛔ **quatre contenus manquent** : « À propos », le blog, « Comment ça marche » (page ou ancre), et **les données société des mentions légales** · ⛔ R41.6 pour la charte / CGV / contrat |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
+> douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
+> Confidentialité**, et « Nous contacter » ouvre bien `mailto:support@yamba.app`.
+## R59 — Sortir du tunnel de réservation sans le rejouer à l'envers (15/12/2026, recette)
+
+- **R59.1** ⬜ **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.**
+
+> **Demande de l'utilisateur, 15/12/2026** : *« prévoir un bouton quitter ou abandonner dans le
+> processus de booking, car actuellement le retour refait tout le parcours pour sortir. »*
+>
+> ### LE CONSTAT
+>
+> `BookingStepFrame` — le cadre partagé des étapes — ne porte **qu'un `BackButton`**. Le tunnel compte
+> **sept écrans** (`parcel`, `places`, `content`, `recipient`, `protection`, `charter`, `payment/*`) :
+> pour abandonner, il faut les remonter un par un. *Une sortie qui coûte sept gestes n'est pas une
+> sortie, c'est un labyrinthe poli.*
+>
+> ### ET LE PRÉCÉDENT EXISTE, ENTIER — R25.4 L'A DÉJÀ RÉSOLU POUR LA PUBLICATION
+>
+> `publish-step-frame.tsx` porte **une croix**, avec ses trois décisions écrites et **un piège de
+> navigation payé en recette**. Ce lot ne réinvente rien : il **applique** la même forme au tunnel de
+> réservation.
+>
+> | décision du précédent | pourquoi elle vaut ici aussi |
+> |---|---|
+> | **elle CONFIRME** | on peut avoir tapé sept écrans ; *une croix qui ferme sans demander se touche par accident au bord de l'écran* |
+> | **elle ne DÉTRUIT rien** | le brouillon survit — *une sortie qui détruit se paie une fois, en silence, et sans deuxième chance* |
+> | **elle dit ce qui se passe** | « ta réservation ne sera pas créée », et l'empreinte de paiement n'est pas posée |
+> | **la sortie est DANS LE CADRE** | *une sortie ajoutée écran par écran en oublie un* — sept écrans partagent ce cadre |
+>
+> ### LE PIÈGE DE NAVIGATION, REPRIS DU PRÉCÉDENT PLUTÔT QUE REDÉCOUVERT
+>
+> R25.4 a mesuré, **sur l'appareil, dans les logs de Metro** : enchaîner `router.dismissAll()` puis un
+> retour donne `The action 'GO_BACK' was not handled by any navigator` — *deux gestes de navigation dans
+> la même frappe ne se lisent pas l'un l'autre*. Et `dismissAll()` seule ramène à la **première étape**
+> du tunnel, pas dehors.
+>
+> **Une seule navigation, vers une destination connue** : la **fiche du trajet**, celle d'où la
+> réservation est partie. Le brouillon porte déjà `tripId`, donc *la destination se déduit de ce qu'on a
+> déjà* plutôt que de se faire passer par sept écrans. `replace` et non `push` — *un repli ne laisse pas
+> d'entrée fantôme derrière lui* (D193).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 | 🔵 | ⬜ *(non regardé)* | ➖ | *(PR à venir)* | **16** (`sorties-des-tunnels.spec.ts`, 4 contre-essais) · mobile **4 655 → 4 671 / 197** | ➖ **rien côté natif** · ⚠️ **le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? |
+
+> **🔵 OÙ REGARDER, À L'ÉCRAN** : ouvrir une réservation, avancer de **deux ou trois étapes**, puis
+> toucher la **croix en haut à droite**. Elle doit **demander confirmation** (« Ta réservation ne sera
+> pas créée et **aucun montant ne sera bloqué** »), puis ramener **directement sur la fiche du trajet**
+> — sans rejouer les étapes. Et en rouvrant la réservation du même trajet, **ce qui avait été saisi est
+> toujours là**.
 ## R58 — Le RIB ne s'affiche nulle part, et R43.1 était marqué « livré » (15/12/2026, recette)
 
 - **R58.1** ⬜ **UN CHAMP DÉCLARÉ, LU TROIS FOIS, SERVI À DEUX ÉCRANS — ET ÉCRIT NULLE PART.**

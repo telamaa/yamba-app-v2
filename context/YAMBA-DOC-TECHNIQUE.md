@@ -54668,7 +54668,122 @@ corrige, commis dans l'outil qui le mesure.**
 `hooks-avant-sortie.spec.ts` **6 → 7** · mobile **4 654 → 4 655 / 196 suites** · tous les autres projets
 **intouchés** · typecheck mobile (les deux programmes) OK.
 
-# R58.1 — Le RIB existe enfin : un champ lu partout, écrit nulle part (PR à venir)
+# R55.1 — Un lien n'est montré que s'il mène quelque part (#746)
+
+## La mesure nuance la plainte, et trouve pire
+
+Le retour disait « les CGU n'existent pas ». **Elles existent** : `/fr/legal/terms` rend « Conditions
+générales d'utilisation, version 2026-04-26 ». Mais le balayage des **douze** liens internes de
+l'accueil, dans Chrome, en rend **cinq morts** :
+
+```
+❌ /fr/about   ❌ /fr/blog   ❌ /fr/contact   ❌ /fr/how-it-works
+❌ /fr/legal/notice     ← les mentions légales, obligatoires en France
+⚠️ /fr/help             ← « Help (UI only) »
+```
+
+> *Une porte qui porte un nom doit mener quelque part ; sinon, elle apprend au visiteur à ne plus faire
+> confiance aux noms.*
+
+## Ce que le lot fait, et ce qu'il refuse de faire
+
+| destination | décision | pourquoi |
+|---|---|---|
+| **`/contact`** | ✅ `mailto:support@yamba.app` | l'adresse existe et son module la documente « **publique par nature** » : *le produit avait déjà décidé comment être contacté, seule la porte manquait* |
+| `/about` · `/blog` · `/how-it-works` | **masquées** | aucun contenu. `/how-it-works` en a un en **section d'accueil**, sans ancre ni page |
+| **`/legal/notice`** | **masquée** | elles demandent les **DONNÉES de la société**. ⚠️ *Les inventer serait PIRE qu'un lien mort : une mention légale fausse est une exposition juridique* |
+| `/help` | **masquée** | nommée en R51.1, en attente d'arbitrage. *Masquée plutôt que servie en anglais* |
+
+**Masquer est réversible en une ligne ; mentir au visiteur ne l'est pas.**
+
+## Le patron existait déjà dans le même fichier
+
+`SOCIAL_LINKS_ENABLED` masquait **déjà** des liens pas encore réels. Ce lot le **généralise** plutôt que
+d'en inventer un second (D110) — et remplace le booléen par un **registre avec raisons** : *un booléen
+dit « masqué », il ne dit pas ce qu'il faudrait pour rallumer*, et c'est précisément ce qui a manqué
+pendant des mois.
+
+## ⚠️ Une fiche a imposé une distinction que je n'avais pas vue
+
+Le premier jet nommait toute la liste `DESTINATIONS_SANS_PAGE`. La fiche, qui confronte le registre au
+**disque**, a rougi : **`/help` A une page** — c'est son *contenu* qui est un bouchon.
+
+> *Un registre dont le nom ment sur la moitié de ses entrées ne peut pas être confronté à la réalité.*
+
+Les deux causes (`absente`, `ebauche`) se vérifient désormais **différemment, et dans les deux sens** :
+une « absente » devenue servie **rallume** le lien, une « ébauche » sans page a une **cause fausse**.
+C'est le sens qui se périme en silence : *sans cette garde, un lien resterait masqué pour toujours — il
+n'y a plus de 404 pour le signaler.*
+
+## Le même filtre des deux côtés
+
+Le menu de l'en-tête pointait aussi vers `/help`. *Masquer un lien mort d'un côté en le laissant vivant
+de l'autre serait pire que rien : un visiteur qui le trouve quand même apprend que le produit se
+contredit.* ⚠️ Seule la page **publique** est masquée — `/dashboard/help`, le centre d'aide des membres,
+**existe et répond 200** (mesuré).
+
+## ✅ Vérifié à l'écran
+
+Balayage rejoué : **zéro lien mort sur six** (contre cinq sur douze). Le pied de page n'offre plus que
+**Devenir Voyageur · Nous contacter · Conditions générales · Confidentialité**, et « Nous contacter »
+ouvre bien `mailto:support@yamba.app`.
+
+## Chiffres
+
+`destinations-du-pied.spec.ts` (**12**, nouveau) · user-ui **1 728 → 1 733 / 107 suites** · tous les
+autres projets **intouchés** · typecheck OK.
+
+> ⛔ **Quatre contenus manquent, et aucun n'est technique** : « À propos », le blog, « Comment ça
+> marche » (page ou ancre), et **les données société des mentions légales**. R41.6 reste bloqué à part
+> pour la charte, les CGV et le contrat de transport.
+# R59.1 — Quitter le tunnel de réservation, sans le rejouer à l'envers (#745)
+
+## Le constat, et le précédent qui existait déjà
+
+`BookingStepFrame` — le cadre partagé des **sept** étapes — ne portait **qu'un `BackButton`**. Pour
+abandonner, il fallait remonter les sept écrans un par un.
+
+> *Une sortie qui coûte sept gestes n'est pas une sortie, c'est un labyrinthe poli.*
+
+Et **R25.4 avait déjà tout résolu pour le tunnel de publication** : une croix dans le cadre, trois
+décisions écrites, et un piège de navigation mesuré sur l'appareil. Ce lot **applique**, il n'invente
+pas. *Deux tunnels, la même règle, et le second l'ignorait depuis deux mois.*
+
+## Les trois décisions, reprises telles quelles
+
+| # | décision | pourquoi elle vaut ici aussi |
+|---|---|---|
+| ① | **elle CONFIRME** | *une croix qui ferme sans demander se touche par accident au bord de l'écran* |
+| ② | **elle ne DÉTRUIT rien** | le brouillon survit et se reprend depuis le trajet. *Une sortie qui détruit se paie une fois, en silence, et sans deuxième chance* |
+| ③ | **elle dit ce qui se passe** | et surtout **qu'aucun montant ne sera bloqué** — *c'est la question de quelqu'un qui abandonne au milieu d'un tunnel de paiement*, et aucun autre écran ne la lui pose |
+
+## Le piège de navigation, repris plutôt que redécouvert
+
+R25.4 l'avait mesuré **dans les logs de Metro** : enchaîner `router.dismissAll()` puis un retour rend
+*« The action 'GO_BACK' was not handled by any navigator »* — **deux gestes de navigation dans la même
+frappe ne se lisent pas l'un l'autre** — et `dismissAll()` seule ramène à la **première étape** du
+tunnel, pas dehors.
+
+Donc **une seule navigation, vers une destination connue** : la fiche du trajet, celle d'où la
+réservation est partie. Le brouillon porte déjà `tripId`, donc *la destination se déduit de ce qu'on a
+déjà* plutôt que de se faire passer par sept écrans. `replace` et non `push` — *un repli ne laisse pas
+d'entrée fantôme derrière lui* (D193). Et si le trajet est inconnu, on sort vers l'accueil : *une sortie
+qui ne peut pas échouer vaut mieux qu'une sortie élégante.*
+
+## La fiche garde l'invariant des DEUX tunnels, pas d'un seul
+
+C'est tout l'objet : une leçon écrite dans un fichier **ne protège pas le fichier d'à côté**.
+`sorties-des-tunnels.spec.ts` exige des deux cadres une sortie nommée, une confirmation, l'absence de
+destruction, **et l'absence de `dismissAll`** — *une erreur mesurée une fois se garde, elle ne se
+raconte pas.*
+
+## Chiffres
+
+`sorties-des-tunnels.spec.ts` (**16**, nouveau) · mobile **4 655 → 4 671 / 197 suites** · tous les autres
+projets **intouchés** · typecheck (les deux programmes) OK · i18n miroir parfait.
+
+> ⚠️ **Le site n'a pas été regardé** : son assistant de réservation a-t-il une sortie ? Nommé, non fait.
+# R58.1 — Le RIB existe enfin : un champ lu partout, écrit nulle part (#744)
 
 ## Le constat se mesure champ par champ
 
