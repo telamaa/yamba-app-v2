@@ -5922,7 +5922,7 @@ d'affichage prise avant de savoir**.
 > mot**, six jours après sa livraison — et c'est exactement ce que le marqueur 🔵 annonçait : *livré,
 > jamais vu.*
 
-- R18.7 ⬜ **LA RÉ-ÉVALUATION NE VA QUE DANS UN SENS, ET C'EST ÇA LE DÉFAUT.** Mesuré dans
+- R18.7 🔵 **LA RÉ-ÉVALUATION NE VA QUE DANS UN SENS, ET C'EST ÇA LE DÉFAUT.** Mesuré dans
   `session-context.tsx` :
   **①** la restauration réessaie **deux fois** (300 ms, 900 ms) puis, reprises épuisées, conclut
   `anonymous` **sans toucher aux jetons** — un **arbitrage assumé** de D256/D257, écrit noir sur
@@ -5932,7 +5932,7 @@ d'affichage prise avant de savoir**.
   **③** Donc une coupure d'une seconde au démarrage coûte **toute la session d'utilisation** : l'app
   propose de se connecter jusqu'au prochain démarrage à froid, alors que les jetons sont valides.
   *Une porte qui ne s'ouvre que dans un sens n'est pas une porte.*
-- R18.8 ⬜ **Réessayer quand l'app revient au premier plan**, et seulement si des jetons existent
+- R18.8 🔵 **Réessayer quand l'app revient au premier plan**, et seulement si des jetons existent
   pendant que le statut dit « anonyme ». C'est la condition qui rend la reprise **sûre** : on ne
   retente jamais après un **refus** du serveur (les jetons ont alors été jetés), donc R18.6 tient.
 - R18.9 ➖ **Ce qui n'est PAS un défaut** : rester connecté après avoir tué l'app. C'est la promesse
@@ -5949,7 +5949,7 @@ d'affichage prise avant de savoir**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⛔️ | ⛔️ | 🔵 | ➖ | **#601** (D256, D257) · R18.7 *(PR à venir)* | ✅ 52 fiches | **ROUVERT le 15/12** : R18.1 a enfin été joué, **sur un iPhone réel**, et le défaut est là. **R18.2 → R18.5 restent faits** ; ce qui manque est **R18.7/R18.8** — la ré-évaluation ne va que de « connecté » vers « anonyme », jamais l'inverse |
+| 🔵 | 🔵 | ⛔️ **même asymétrie, non traitée** | ➖ | **#601** (D256, D257) · **R18.7/R18.8** *(PR à venir)* | ✅ 52 + **11** fiches | **ROUVERT le 15/12** : R18.1 a enfin été joué, **sur un iPhone réel**, et le défaut est là. **R18.2 → R18.5 restent faits** ; ce qui manque est **R18.7/R18.8** — la ré-évaluation ne va que de « connecté » vers « anonyme », jamais l'inverse |
 
 **Ce que R18 a trouvé, et c'était deux défauts** : ① la restauration avalait **toute** panne
 (`me().catch(() => null)`) et concluait « anonyme » ; ② le `catch` réseau de `doRefresh`

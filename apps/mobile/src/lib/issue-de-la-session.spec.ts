@@ -5,12 +5,17 @@
  * dit non » — et jamais une forme d'erreur particulière : c'est la règle qui
  * compte, pas le nom de la classe qui la porte.
  */
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
 import {
+  DELAI_DE_LA_REPRISE_TARDIVE_MS,
   DELAIS_DE_REPRISE_MS,
   REFUS_DU_SERVEUR,
   delaiAvantLaReprise,
   estUnRefusDuServeur,
   faudraOublierLesJetons,
+  faudraitReprendreLaSession,
   issueDeLaSession,
   peutReessayer,
 } from './issue-de-la-session';
@@ -125,5 +130,102 @@ describe('R18 ⑤ `estUnRefusDuServeur` ne se laisse pas abuser', () => {
 
   it('ni une valeur primitive', () => {
     for (const v of [null, undefined, 401, '401', true]) expect(estUnRefusDuServeur(v)).toBe(false);
+  });
+});
+
+/* ── R18.7 / D336 — LA REPRISE, ET SA GARDE STRUCTURELLE ──────────────────── */
+
+const MOBILE = resolve(__dirname, '../..');
+const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
+const sansCommentaires = (code: string) =>
+  code
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+/**
+ * *« En étant connecté il me propose la page de connexion »*, iPhone réel, six
+ * jours après la livraison de R18. **L'asymétrie était le défaut** : la
+ * restauration conclut `anonymous` sans toucher aux jetons (à raison), et rien
+ * ne faisait jamais le chemin inverse.
+ */
+describe('⑤ la session se REPREND, et seulement quand c’est sûr', () => {
+  it('on reprend quand le statut dit « anonyme » et qu’un jeton subsiste', () => {
+    expect(
+      faudraitReprendreLaSession({ statut: 'anonymous', aUnJetonDeRafraichissement: true })
+    ).toBe(true);
+  });
+
+  /**
+   * **R18.6 TIENT PAR CONSTRUCTION.** Un refus du serveur jette les jetons
+   * (`refreshSession`), donc une session réellement expirée n'a plus de jeton :
+   * elle n'est jamais retentée, et l'écran de connexion arrive sans attente.
+   * *On lit l'effet plutôt que d'ajouter un canal.*
+   */
+  it('on ne reprend JAMAIS sans jeton — c’est la trace d’un refus', () => {
+    expect(
+      faudraitReprendreLaSession({ statut: 'anonymous', aUnJetonDeRafraichissement: false })
+    ).toBe(false);
+  });
+
+  it.each(['loading', 'authenticated', '', 'anonyme'])(
+    'on ne reprend pas depuis le statut %p',
+    (statut) => {
+      expect(faudraitReprendreLaSession({ statut, aUnJetonDeRafraichissement: true })).toBe(false);
+    }
+  );
+
+  /**
+   * **UNE seule tentative tardive, et elle vient APRÈS les deux reprises.** Un
+   * délai plus court se confondrait avec elles ; un délai beaucoup plus long
+   * laisserait le temps de taper « Se connecter ».
+   */
+  it('la tentative tardive vient après les reprises, et reste unique', () => {
+    const total = DELAIS_DE_REPRISE_MS.reduce((n, d) => n + d, 0);
+    expect(DELAI_DE_LA_REPRISE_TARDIVE_MS).toBeGreaterThan(total);
+    expect(DELAI_DE_LA_REPRISE_TARDIVE_MS).toBeLessThanOrEqual(10_000);
+  });
+});
+
+describe('⑥ le contexte applique la reprise, et ne repasse pas par « loading »', () => {
+  const CONTEXTE = 'src/lib/session-context.tsx';
+
+  it('il écoute le retour au premier plan', () => {
+    const src = sansCommentaires(lire(CONTEXTE));
+    expect(src).toContain("AppState.addEventListener('change'");
+    expect(src).toContain("etat === 'active'");
+  });
+
+  it('il conditionne la reprise à la règle partagée, il ne la refait pas', () => {
+    expect(sansCommentaires(lire(CONTEXTE))).toContain('faudraitReprendreLaSession({');
+  });
+
+  /**
+   * **LA REPRISE NE VIDE PAS L'ÉCRAN.** Remettre `loading` ferait disparaître le
+   * contenu sous le doigt du membre : *un échec de reprise ne doit pas être pire
+   * que l'absence de reprise.*
+   */
+  it('la reprise ne remet jamais le statut à « loading »', () => {
+    const src = sansCommentaires(lire(CONTEXTE));
+    const debut = src.indexOf('const reprendre = useCallback');
+    const fin = src.indexOf('const adopterLesJetons');
+    // Les deux bornes se vérifient avant d'être comparées (la leçon de D334).
+    expect(debut).toBeGreaterThan(0);
+    expect(fin).toBeGreaterThan(debut);
+    const bloc = src.slice(debut, fin);
+    expect(bloc).toContain("setStatus('authenticated')");
+    expect(bloc).not.toContain("setStatus('loading')");
+    expect(bloc).not.toContain("setStatus('anonymous')");
+  });
+
+  /**
+   * **ET ELLE NE PARLE PAS AU SERVEUR POUR DÉCONNECTER.** Reprendre est une
+   * lecture : `logout` n'a rien à y faire.
+   */
+  it('la reprise ne déconnecte rien', () => {
+    const src = sansCommentaires(lire(CONTEXTE));
+    const debut = src.indexOf('const reprendre = useCallback');
+    const bloc = src.slice(debut, src.indexOf('const adopterLesJetons'));
+    expect(bloc).not.toContain('logout(');
+    expect(bloc).not.toContain('nettoyerLaSession');
   });
 });

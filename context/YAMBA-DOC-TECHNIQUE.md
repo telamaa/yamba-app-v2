@@ -53747,3 +53747,85 @@ le même réglage.*
 `barre-couleurs-du-theme.spec.ts` ④ (**+4**) · mobile **4 638 → 4 642 / 196 suites** · tous les autres
 projets **intouchés** · **deux contre-essais joués** (fond revenu au gris d'iOS → rouge ; `backgroundColor`
 retiré du layout → rouge) · typecheck OK.
+
+# R18.7 / D336 — La session se reprend, au lieu de rester anonyme (PR à venir)
+
+**Retour de l'utilisateur, iPhone physique, 15/12** : *« mon user est toujours connecté même quand je
+tue l'application, et de plus en étant connecté il me propose la page de connexion. »*
+
+C'est **R18 mot pour mot**, six jours après sa livraison — et c'est exactement ce que le marqueur 🔵
+annonçait : *livré, jamais vu*. **R18.1 (« reproduire ») vient d'être joué.**
+
+## Les deux moitiés du retour, et une seule est un défaut
+
+| ce que l'utilisateur décrit | verdict |
+|---|---|
+| rester connecté après avoir tué l'app | **voulu** — le jeton de rafraîchissement vit dans le trousseau ; une session qui mourrait à chaque fermeture rendrait l'app inutilisable |
+| se voir proposer la connexion **en étant connecté** | **le défaut** |
+
+*C'est leur coexistence qui est fautive* : les jetons sont là, et l'app propose quand même.
+
+## L'asymétrie, lue dans deux fichiers
+
+**①** La restauration réessaie **deux fois** (300 ms, 900 ms) puis conclut `anonymous` **sans toucher
+aux jetons**. C'est un **arbitrage assumé** de D256/D257, écrit noir sur blanc : *« le pire cas
+devient une connexion proposée en vain, au lieu d'une session détruite »*.
+
+**②** La seule ré-évaluation ensuite — `auxSessionsPerdues` (D142 1B) — va de **`authenticated` →
+`anonymous`**. **Rien ne fait le chemin inverse.**
+
+**③** Donc **1,2 seconde** d'indisponibilité au démarrage coûte **toute la session d'utilisation**.
+
+> *Un arbitrage juste devient faux quand il est **permanent**.* Le lot n'enlève pas la conclusion
+> « anonyme » — bloquer sur un écran d'amorce ferait d'une coupure un blocage total. Il enlève sa
+> permanence.
+
+## La garde est structurelle, pas un drapeau de plus
+
+```ts
+export function faudraitReprendreLaSession(entree: {
+  readonly statut: string;
+  readonly aUnJetonDeRafraichissement: boolean;
+}): boolean {
+  return entree.statut === 'anonymous' && entree.aUnJetonDeRafraichissement;
+}
+```
+
+`bootstrapSession` l'avait déjà établi : `refreshSession` ne jette les jetons **que sur un refus du
+serveur** (401, 403) ; sur un silence il les garde. Donc *« il reste un jeton »* veut dire *« le
+serveur n'a jamais dit non »*.
+
+> **R18.6 tient par construction** : une session réellement expirée n'a plus de jeton, donc n'est
+> jamais retentée, donc mène à l'écran de connexion sans attente perceptible. *On lit l'effet plutôt
+> que d'ajouter un canal.*
+
+## Deux déclencheurs, et pas un marteau
+
+| | |
+|---|---|
+| **le retour au premier plan** | `AppState`, le motif de `verrou-context.tsx` (D154) — le moment où un humain regarde et où le réseau est généralement revenu |
+| **une** tentative tardive (5 s) | pour le membre qui **n'arrière-plane jamais** et resterait sinon devant une page de connexion inutile jusqu'au démarrage suivant |
+
+*Marteler ne sert à rien ; attendre indéfiniment non plus.* Le disjoncteur de `client.ts` protège déjà
+le reste.
+
+## La reprise ne repasse jamais par `loading`
+
+Remettre le statut à « je ne sais pas » **viderait l'écran sous le doigt du membre**. Elle **promeut**
+`anonymous → authenticated` en cas de succès et **ne fait rien** sinon.
+
+> *Un échec de reprise ne doit pas être pire que l'absence de reprise.* Et le `catch` employé ici est
+> **l'inverse du défaut d'origine** : celui de R18 **concluait** (`.catch(() => null)` suivi d'un
+> `setStatus`) ; celui-ci laisse l'écran exactement comme il était.
+
+## Chiffres
+
+`issue-de-la-session.spec.ts` ⑤⑥ (**+11**) · mobile **4 642 → 4 653 / 196 suites** · tous les autres
+projets **intouchés** · **deux contre-essais joués** (garde du jeton retirée → rouge ; `loading`
+réintroduit dans la reprise → rouge) · typecheck OK.
+
+## Dette NOMMÉE
+
+**Le jumeau du site porte la même asymétrie** (R18.4) : `SessionExpiredGate` conclut, et rien ne
+reprend. Non traité ici — *une correction qui n'existe que d'un côté est une divergence*, et celle-ci
+est **nommée** plutôt que créée en silence.
