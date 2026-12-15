@@ -5488,6 +5488,62 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > discret, reste plus lourd que l'adresse, et un nom long tient toujours sur **deux** lignes sans être
 > tronqué.
 
+## R54 — `FORMATTING_ERROR` sur la page de recherche : une régression de R50.2 (15/12/2026, recette)
+
+- **R54.1** ⬜ **J'AI LIVRÉ CE DÉFAUT DEUX PR PLUS TÔT, ET IL CASSE LA PAGE DE RECHERCHE.**
+
+> **Retour de l'utilisateur, 15/12/2026** :
+>
+> ```
+> FORMATTING_ERROR: The intl string context variable "n" was not provided
+> to the string "Semaine {n}"
+>   at SmartDatePicker (src/components/ui/SmartDatePicker.tsx:164:16)
+>   at TripSearchBar → SearchResultsView → SearchPage
+> ```
+>
+> ### LA CAUSE EST UNE ERREUR DE CONCEPTION DE MA PART
+>
+> R50.2 (#739) faisait passer au module le **gabarit brut** `"Semaine {n}"`, à charge pour lui de faire
+> le `.replace("{n}", …)`. **Impossible** : `next-intl` **valide et formate à l'APPEL**, donc
+> `t("datePicker.week")` sans son paramètre jette avant même que le module existe.
+>
+> *L'interpolation appartient à celui qui traduit, pas à celui qui compose.* Le type devient
+> `semaine: (numero: number) => string`, et l'appelant passe `(n) => t("datePicker.week", { n })` —
+> l'ICU reste du côté d'ICU.
+>
+> ### POURQUOI AUCUN CONTRÔLE NE L'A DIT, ET C'EST LE PLUS INSTRUCTIF
+>
+> | contrôle | pourquoi il est aveugle |
+> |---|---|
+> | `TypeScript (user-ui)` | le second argument de `t()` est **facultatif** |
+> | `i18n messages (miroir FR/EN)` | il compare les deux dictionnaires **entre eux** — le message est présent des deux côtés, et correct |
+> | **ma propre fiche de R50.2** | elle éprouvait la **composition** avec un objet de test : **elle n'a jamais appelé `t`** |
+>
+> **C'est la frontière A223 qui a coûté** : la fiche ne peut pas charger le composant (il tire React),
+> donc le SITE D'APPEL n'était éprouvé par rien. *Quand une frontière empêche d'éprouver un appel, on
+> éprouve le TEXTE de l'appel* — d'où `parametres-fournis.spec.ts`.
+>
+> ### LE BALAYAGE, ET SON PREMIER JET QUI RENDAIT 3 371 FAUX POSITIFS
+>
+> Le détecteur résout le **namespace réel** (`useTranslations("x")` → la variable qui le porte) avant
+> d'apparier. **Sans cette résolution, il rendait 3 371 « suspects »** : il appariait toute clé
+> *finissant* par `.title`, donc `t("title")` touchait cinquante messages.
+>
+> *Un détecteur à faux positifs coûte autant qu'un trou, parce qu'on finit par le désactiver.* Avec la
+> résolution exacte : **zéro** sur tout le site, et **un contre-essai qui reproduit le code livré par
+> R50.2** prouve qu'il l'aurait vu.
+>
+> ⚠️ **Et mon propre jeu d'essai mentait aussi** : il plaçait « Fermer » (sans paramètre) dans la carte
+> des messages **à** paramètre, et le contre-essai rougissait sur son cas licite. *Un jeu d'essai qui
+> ment fait douter du détecteur innocent.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone a son propre calendrier)* | ➖ | ✅ **VU** | ➖ | *(PR à venir)* | **7** (`parametres-fournis.spec.ts`) · user-ui **1 721 → 1 728 / 107** | ➖ **rien** |
+
+> **✅ VÉRIFIÉ À L'ÉCRAN** : `/fr/search` et `/en/search` se rendent, **zéro erreur de formatage** dans la
+> console des deux langues. Les trois erreurs restantes sont des `401` sur `/me`, normales pour un
+> visiteur anonyme.
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 
 - **R52.1** ⬜ **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.**
