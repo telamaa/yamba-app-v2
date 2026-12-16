@@ -5989,7 +5989,41 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(aucun écran : c'est un e-mail)* | ➖ | ➖ | ⬜ | — | — | tout ce lot |
+| ➖ *(aucun écran : c'est un e-mail)* | ➖ | ➖ | 🔵 **livré, jamais vu** | **PR à venir** | **+13** (`unread-reminder.service.spec` +11 · `unread-reminder.rules.spec` +1 · le mock complété) · **message-service 245 → 258 / 26** | la **recette** : attendre 15 min sur un fil direct non lu, et regarder Mailpit |
+
+> ### ✅ LIVRÉ — ET LA RÈGLE A ÉTÉ ÉLARGIE, JAMAIS DUPLIQUÉE
+>
+> `unreadReminderDue` **cesse de connaître les rôles** : elle recevait `lastMessageAuthorRole` +
+> `recipientRole` et les comparait, ce qui n'a de sens que pour une `Conversation`. La comparaison
+> **sort chez l'appelant**, et la règle reçoit un booléen — *on élargit une règle, on n'en écrit pas
+> une seconde*, surtout sur le seul endroit du produit qui décide d'envoyer un e-mail non sollicité.
+>
+> ⚠️ **Et le cas `SYSTEM` est désormais tenu de l'autre côté** (une annonce du système ne vaut ni
+> `"SHIPPER"` ni `"CARRIER"`, donc l'égalité rend `false`). **Une fiche le DIT** : sans elle, la
+> disparition de `lastMessageAuthorRole` du fichier de règles se lirait comme une garde perdue, et
+> quelqu'un la remettrait — en double.
+>
+> ### ⚠️ QUATRE CONTRE-ESSAIS, QUATRE ROUGISSEMENTS
+>
+> l'auteur **inconnu** non refusé (**1**) · la préférence du membre ignorée (**3**) · `?conversation=`
+> au lieu de `?direct=` (**1**) · le garde de réclamation sans la forme `isSet: false` (**1**).
+>
+> Le premier mérite d'être nommé : sans le `!== null`, **`null !== destinataireId` est vrai des DEUX
+> côtés** — les deux participants recevraient un e-mail pour un message dont on ne sait pas qui l'a
+> écrit. *Un comparateur sur une valeur nullable répond toujours quelque chose.*
+>
+> ### ⚠️ ET DEUX DÉFAUTS ÉTAIENT DANS MES PROPRES FICHES
+>
+> ① le mock n'avait pas `directThread` — *un mock de base est une liste FERMÉE* ; ② **la fiche « ne
+> relance jamais l'auteur » rougissait sur du code JUSTE** : mon montage ne donnait d'adresse qu'à un
+> participant, donc l'autre était écarté **faute d'adresse** — *un montage qui crée un second refus
+> masque celui qu'on veut prouver.*
+>
+> ### 🔵 OÙ REGARDER, À L'ÉCRAN
+>
+> Deux comptes, un fil direct, **ne pas lire** pendant 15 minutes, puis **Mailpit** : une lettre qui
+> dit qui a écrit, mène à `?direct=…`, et ne parle **ni de trajet ni de code de livraison**. Couper
+> « Notifications e-mail » dans Réglages → plus rien, **ni discussion ni réservation**.
 
 ## R60 — Le `<script>` de `layout.tsx` : l'avertissement React 19 (15/12/2026, recette — traité le 16/12)
 

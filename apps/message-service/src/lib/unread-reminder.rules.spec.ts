@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { unreadReminderDue } from "./unread-reminder.rules";
 
 const now = new Date("2026-09-04T12:00:00.000Z");
@@ -5,8 +8,10 @@ const min = (n: number) => new Date(now.getTime() - n * 60_000);
 
 const base = {
   lastMessageAt: min(20),
-  lastMessageAuthorRole: "CARRIER",
-  recipientRole: "SHIPPER" as const,
+  // R61.2 — la règle ne connaît plus les rôles : elle reçoit la réponse à
+  // « le dernier message vient-il de l'autre ? ». Le CALCUL de cette réponse
+  // vit chez l'appelant, et la fiche du service le garde.
+  dernierMessageDeLaContrepartie: true,
   recipientLastReadAt: min(60),
   recipientRemindedAt: null,
 };
@@ -16,10 +21,25 @@ describe("unreadReminderDue (D61 6A)", () => {
     expect(unreadReminderDue(base, now)).toEqual({ due: true, reason: null });
   });
 
-  it("ne relance jamais l'auteur du dernier message, ni pour un message système", () => {
-    expect(unreadReminderDue({ ...base, lastMessageAuthorRole: "SHIPPER" }, now).reason).toBe("NOT_FROM_COUNTERPART");
-    expect(unreadReminderDue({ ...base, lastMessageAuthorRole: "SYSTEM" }, now).reason).toBe("NOT_FROM_COUNTERPART");
+  it("ne relance jamais quand le dernier message n'est pas de l'autre partie", () => {
+    expect(unreadReminderDue({ ...base, dernierMessageDeLaContrepartie: false }, now).reason).toBe("NOT_FROM_COUNTERPART");
     expect(unreadReminderDue({ ...base, lastMessageAt: null }, now).reason).toBe("NO_MESSAGE");
+  });
+
+  /**
+   * ⚠️ **ET LES DEUX CAS QUE LA RÈGLE TENAIT SONT MAINTENANT TENUS PAR L'APPELANT** — l'auteur
+   * qui ne se relance pas lui-même, et `SYSTEM` qui n'est le message de personne.
+   *
+   * *Une règle déplacée doit être tenue de l'autre côté, et une fiche doit le dire* : celle-ci
+   * nomme le déplacement pour qu'on sache OÙ chercher, et `unread-reminder.service.spec.ts`
+   * éprouve le calcul lui-même. Sans cette note, la disparition de `lastMessageAuthorRole`
+   * d'ici se lirait comme une garde perdue.
+   */
+  it("…et le cas SYSTEM a déménagé chez l'appelant, il n'a pas disparu", () => {
+    const service = readFileSync(resolve(__dirname, "../services/unread-reminder.service.ts"), "utf8");
+    expect(service).toContain("dernierMessageDeLaContrepartie:");
+    // L'égalité EST la garde : `SYSTEM` ne vaut ni "SHIPPER" ni "CARRIER".
+    expect(service).toMatch(/conversation\.lastMessageAuthorRole === \(role === "SHIPPER" \? "CARRIER" : "SHIPPER"\)/);
   });
 
   it("attend 15 minutes : un message de 10 minutes n'est pas encore relancé", () => {
