@@ -6,16 +6,55 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 16/12/2026 (81) — #762 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #762** (`ca87f8b5`, D248 → **D339, désormais ACCEPTÉE et non plus candidate**). **Trois lots
-dans la soirée**, chacun avec **21/21 contextes requis verts, confrontés par nom** (23 joués ; les
-deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`) :
+**Dernière mise à jour : 16/12/2026 (82) — #764 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #764** (`451cec28`, D248 → **D340**). **Quatre lots dans la soirée**, chacun avec **21/21
+contextes requis verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR`
+et `Tests unitaires (api-gateway)`) :
 
 | PR | lot | ce qu'il a trouvé |
 |---|---|---|
 | **#758** | le fil direct sur le **TÉLÉPHONE** | **D102 deux fois** · le site offrait « Discuter » à un bloqué · `discussionProposable` vrai sur son propre profil |
 | **#760** | **D339 arbitrée** — dérogation ACCEPTÉE | sur le site, un message direct ne produisait **aucun signal** : `Header.tsx` comptait une messagerie sur deux pour **cinq** surfaces |
 | **#762** | **R60** — le `<script>` de `layout.tsx` | ce n'était **pas un défaut** : avertissement de DÉVELOPPEMENT seul, non reproductible, et sans échappatoire correcte |
+| **#764** | **R61 / D340** — la notification du fil direct | **un contre-essai RESTÉ VERT** : la garde vérifiait qu'une chaîne FIGURAIT dans le code, et `if (false && …)` la laissait verte |
+
+> ### ✅ D338 1F EST TRANCHÉE — ET D339 EST PÉRIMÉE, COMME SON § 1G L'ANNONÇAIT
+>
+> Verdict (D340) : **notification in-app OUI** dès le premier message · **e-mail NON** · **aucun
+> seuil**. Deux mesures l'ont débloqué, et aucune n'était dans l'énoncé : `Notification.bookingId`
+> est **optionnel** (rien à mentir) et **aucune préférence de communication par TYPE n'existe**
+> (donc *un e-mail transactionnel ne se refuse pas*).
+>
+> ⚠️ **Le refus de l'e-mail porte son échéance** : il tient **tant qu'une préférence par type
+> n'existe pas**. *Un refus sans échéance devient une coutume.*
+>
+> **L'agrégat `direct_thread` est OUVERT avec ses cinq pièces** : contrat (enveloppe à lui),
+> événement dans la même transaction, relais élargi (il lit la liste **du contrat**), purge par
+> LISTE (pas un second cron — *un cron qui partage son nom n'est pas deux crons, c'est un cron qui
+> clignote*), branche de consommateur, et la présentation sur les deux fronts.
+>
+> ### ⚠️ LA LEÇON DE LA SOIRÉE, ET ELLE VAUT POUR TOUTE FICHE NEUVE
+>
+> **Un contre-essai sur quatre est resté VERT.** La garde vérifiait que la chaîne `p.authorId`
+> **figurait** dans le contrôleur ; `if (false && …)` la laissait verte. *Vérifier qu'un appel est
+> écrit ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+>
+> **Le remède n'est pas une meilleure expression régulière** : la règle est **sortie** du
+> contrôleur (`interlocuteur-de-la-notification.rules.ts`, pure, **17 fiches qui la JOUENT**).
+> **Hiérarchie des gardes, du plus faible au plus fort** : « la chaîne figure » → « la structure est
+> là » → **« la règle, jouée »**. Les deux premières ratent un bloc mort.
+>
+> ⚠️ **Et `TypeScript (fiches de test)` a attrapé un défaut de plus dans la fiche neuve** :
+> `toBe(MOI === AUTRE ? MOI : AUTRE)`, un ternaire entre deux littéraux sans recouvrement — **jest
+> était vert**, le résultat juste *par accident*. *Une fiche verte n'est pas une fiche correcte.*
+>
+> ### ⛔️ ET LA RECETTE DE #764 DEMANDE REDPANDA
+>
+> L'événement est écrit **dans la transaction**, donc vérifiable en base
+> (`db.OutboxEvent.find({ aggregateType: "direct_thread" })`). Mais **c'est Kafka qui le porte
+> jusqu'au consommateur** : sans broker, le relais ne publie pas, `notification-service` reste
+> `degraded`, et **aucune `Notification` n'apparaît**. *Ce n'est pas un défaut du lot, c'est la
+> chaîne qui n'est pas montée en local.*
 
 > ### ✅ R60 EST TRAITÉ, ET LA MESURE A RECLASSÉ LE RETOUR
 >
@@ -187,8 +226,8 @@ deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`) :
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **la RECETTE de #758, #760 et #762** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
-> | **②** | ➖ **D339 est TRANCHÉE** (#760, le 16/12) — reste **D338 1F** | l'arbitrage accepte la dérogation et refuse explicitement de décider le **poids** d'un premier message d'inconnu : in-app seulement ? e-mail ? à partir de quel seuil ? *C'est une question d'abus, pas d'architecture* |
+> | **①** | **la RECETTE de #758, #760, #762 et #764** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
+> | **②** | ➖ **D338 1F est TRANCHÉE aussi** (#764, D340) — reste **une préférence d'e-mail par TYPE** | c'est elle, et elle seule, qui rouvrirait le refus de l'e-mail. Aujourd'hui `emailSuppressedAt` coupe **tout ou rien** : un membre ne peut refuser **aucun** type en particulier |
 > | **③** | ➖ **R60 est traité** (#762, le 16/12) | le neuvième retour du 15/12 n'était **pas un défaut** : avertissement de développement seul, non reproductible. L'alarme est gardée par **13** fiches, et ce qui n'est pas gardé est nommé |
 > | **④** | **la recette des onze autres** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
@@ -241,6 +280,7 @@ deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`) :
 > | ⑫ | **sur le SITE** (#760) : un inconnu m'écrit | la **bulle de messages de l'en-tête** l'inclut — c'est la condition de D339, pas un détail |
 > | ⑬ | 2 non-lus en réservation + 3 hors réservation | la pastille dit **5**, sur les deux fronts |
 > | ⑭ | **#762** : `RECETTE-01-WEB.md` **§ 7 bis** (WEB-HYD-1 → 4) | accueil FR/EN, ce qui précède le script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation interne ne rejoue pas l'hydratation* |
+> | ⑮ | **#764**, ⚠️ **REDPANDA LANCÉ** : un inconnu m'écrit | la **cloche** porte « Nouveau message de \<prénom\> » + un extrait, sur les **deux** fronts. Sans broker : rien, et c'est attendu |
 >
 > ⚠️ **Aminata a un compteur de plafond à 10 sur 24 h glissantes** (voir plus bas) : toute nouvelle
 > ouverture de fil **par elle** répondra `DAILY_LIMIT_REACHED`. Pour éprouver ⑬ (« la onzième dit qu'il
