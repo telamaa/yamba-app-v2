@@ -30,6 +30,7 @@ import type {
 import { MANGO, NOTATION } from "@/lib/charte-de-couleurs";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
+import { inviteDAjoutVisible } from "@/lib/photos/tuile-dajout"; // R48.2 ②
 
 // ============================================================
 // COLOR TOKENS
@@ -812,7 +813,15 @@ export function PhotoSlot({
 
 type PhotoGridProps = {
   photos: ParcelPhoto[];
-  maxSlots: number;
+  /**
+   * **Le PLAFOND de l'écran, et non le nombre de cases à dessiner** (R48.2 ②).
+   *
+   * Il s'appelait `maxSlots` et l'appelant lui passait `Math.min(photos.length + 1, MAX_PHOTOS)` :
+   * la bonne règle, écrite **dans l'appelant**. Un second appelant l'aurait re-décidée — c'est
+   * exactement la forme que D110 corrige, et celle du `BackButton` sans prop `size` (D105) :
+   * *un composant partagé qui accepte le résultat accepte aussi le mauvais résultat.*
+   */
+  maximum: number;
   onAddAction: (files: File[]) => void;
   onRemoveAction: (photoId: string) => void;
   cols?: 3 | 5;
@@ -822,14 +831,16 @@ type PhotoGridProps = {
 
 export function PhotoGrid({
                             photos,
-                            maxSlots,
+                            maximum,
                             onAddAction,
                             onRemoveAction,
                             cols,
                             addLabel,
                             removeAriaLabel,
                           }: PhotoGridProps) {
-  const empties = Math.max(0, maxSlots - photos.length);
+  // R48.2 ② — une seule invitation, et elle s'efface au plafond. Le `Math.max(0, …)` qui vivait
+  // ici est parti avec le calcul : *un garde recopié dans l'appelant est un garde qui dérive.*
+  const invite = inviteDAjoutVisible(photos.length, maximum);
   const gridCols =
     cols === 3
       ? "grid-cols-3"
@@ -851,14 +862,14 @@ export function PhotoGrid({
           removeAriaLabel={removeAriaLabel}
         />
       ))}
-      {Array.from({ length: empties }).map((_, i) => (
+      {invite && (
         <PhotoSlot
-          key={`empty-${i}`}
+          key="ajout"
           onAddAction={onAddAction}
           addLabel={addLabel}
           removeAriaLabel={removeAriaLabel}
         />
-      ))}
+      )}
     </div>
   );
 }

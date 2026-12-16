@@ -7269,7 +7269,44 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) | **19** (`tuile-dajout.spec.ts`, **quatre** contre-essais joués) · user-ui **1 641 → 1 660 / 102** | ➖ **rien de livrable** · ⚠️ **une tuile ou N ?** — arbitrage de l'utilisateur, hors périmètre assumé · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) · **② : PR à venir** | **19** → **42** (`tuile-dajout.spec.ts`, **huit** contre-essais joués) · user-ui **1 834 → 1 860 / 114** | ✅ **② LIVRÉ** (une seule tuile) · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+
+> ### ✅ ② LIVRÉ (17/12/2026) — UNE SEULE TUILE, ET TROIS CHOSES TROUVÉES EN CHEMIN
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | ⚠️ **CE POINT NOMMAIT LA MAUVAISE SURFACE.** Il annonçait *« sur la remise à zéro photo, QUATRE tuiles »*. Mesuré : la **remise** en montrait **2**, la **prise en charge** **4**, et le **signalement** **5** — le record. *Un constat qui nomme la mauvaise surface fait chercher au mauvais endroit* (D280 ①, qui nommait le mauvais acteur) |
+> | ② | ⚠️ **ET MA PROPRE NOTE D'ARBITRAGE SUPPOSAIT UNE INFORMATION PERDUE QUI NE L'ÉTAIT PAS.** Elle exigeait d'écrire le nombre restant « en toutes lettres ». Mesuré : **trois des quatre** libellés d'aide disent déjà *« Jusqu'à {max} photos »*. Seule la **prise en charge** ne le disait pas — *on ne remplace pas une information qu'on n'a pas perdue* |
+> | ③ | ⛔ **UN DÉFAUT LATENT DANS DEUX BALAYAGES, ET IL RASSURAIT** — voir l'encadré |
+> | ④ | ⚠️ **ET LA QUATRIÈME SURFACE AVAIT RAISON DEPUIS LE 17/10.** `StepParcel.tsx` passait déjà `maxSlots={Math.min(photos.length + 1, MAX)}` : **une** invite. L'arbitrage demandé était donc **déjà tranché sur une surface sur quatre, et personne ne l'avait regardée** — trouvée en comptant les consommateurs du libellé d'aide, pas les grilles. *Quand on arbitre, la première question n'est pas « que décider » mais « où est-ce déjà décidé »* (D110 sur `AppContainer`, A224 lot 4 sur `getInitials`). **Mais sa règle vivait chez l'APPELANT** : `PhotoGrid`, le composant partagé, recevait le nombre de cases à dessiner — *un composant partagé qui accepte le RÉSULTAT accepte aussi le mauvais résultat* (forme de D105 et D110). Il prend désormais le **plafond** et décide ; le levier `maxSlots` n'existe plus |
+>
+> ### ⛔️ LE DÉFAUT QUI RASSURAIT, ET C'EST LA VRAIE TROUVAILLE DU LOT
+>
+> `sansCommentaires` visait `/*` **partout** — y compris dans la chaîne **`accept="image/*"`**. Tant
+> qu'aucun `*/` ne suivait dans le même fichier, le motif non gourmand ne trouvait rien et **le
+> défaut dormait**. Le premier commentaire JSX ajouté après cette ligne l'a réveillé : le
+> dépouilleur a mangé la moitié de `PickupPhotosGrid.tsx`.
+>
+> **Conséquence mesurée** : `plancher-de-lisibilite.spec.ts` a annoncé une **dette PAYÉE qui ne
+> l'était pas** — le fichier est passé de 1 à 0 parce que le balayage **voyait moins**, pas parce que
+> le texte avait grandi.
+>
+> > *Un balayage qui voit moins n'est pas un balayage qui a moins à voir* — et c'est le sens le plus
+> > dangereux d'un faux positif : **celui qui rassure.** *Un faux positif est inconfortable ; un faux
+> > négatif est pire, parce qu'il se tait.*
+>
+> Les **deux** balayages concernés sont corrigés (le motif vise désormais un **usage** : un
+> commentaire suit un blanc, un début de ligne ou une accolade) et **contre-essayés**.
+>
+> ⚠️ **DETTE NOMMÉE, CHIFFRÉE, NON CORRIGÉE : 40 fiches portent un dépouilleur de cette forme.**
+> 38 ne sont pas touchées **aujourd'hui** — elles ne lisent aucun des **3** fichiers contenant cette
+> chaîne. *Un dépouilleur par fiche est 40 dépouilleurs qui dérivent* : le remède est un module pur
+> partagé, et c'est un lot à part (40 fichiers, trois projets, chacun à garder vert).
+>
+> ### ⚠️ HUIT CONTRE-ESSAIS, HUIT ROUGISSEMENTS
+>
+> les quatre de #733, plus : le plancher de retour (**9 rouges**) · le compte abîmé non borné
+> (**5**) · le dépouilleur fautif remis (**2**) · le levier `maxSlots` rendu à l'appelant (**2**).
 
 > **🔵 OÙ REGARDER, À L'ÉCRAN** : **le site**, à quatre endroits — ① le **tunnel de réservation**
 > (étape des photos du colis) · ② **Mes trajets → une remise** et ③ **une prise en charge** · ④ un

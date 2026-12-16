@@ -55877,7 +55877,7 @@ composant pour les collecter soi-même.
 | ③ | dans le Dashboard Stripe : **l'image de marque**, les **pays d'inscription** et les **informations publiques** — trois réglages que seul le propriétaire peut faire |
 | ④ | la **règle de protection des versements** après un changement de RIB récent (délai ? vérification ?) — le schéma porte déjà `bankAccountChangedAt`, *il ne manque que la règle* |
 
-# R61.2 — La relance e-mail du fil direct, et D340 § 1D révisée parce qu'elle était fausse (PR à venir)
+# R61.2 — La relance e-mail du fil direct, et D340 § 1D révisée parce qu'elle était fausse (#768)
 
 Arbitrage du propriétaire : *« oui pour le mail »*, après que j'ai signalé mon erreur.
 
@@ -55961,3 +55961,147 @@ l'a écrit. *On ne relance pas sur une donnée qu'on ne sait pas lire.*
 mon premier jet écrivait « 257 / 28 » — *un total écrit avant d'être compté est faux une fois sur
 deux*, D282 ③) · typecheck **11/11** · schéma **additif** (deux champs optionnels, aucune migration) ·
 **aucune préférence nouvelle**.
+
+---
+
+# R48.2 ② — Une seule tuile d'ajout, et un dépouilleur qui rassurait (PR à venir)
+
+## Ce qui était demandé, et ce que le constat disait de travers
+
+Le point R48.2 ② demandait d'**arbitrer** : les zones de dépôt de photos affichent une **tuile vide
+par place restante**, et l'utilisateur voulait savoir s'il fallait en garder une seule. Il écrivait
+*« sur la remise à zéro photo, QUATRE tuiles »*.
+
+**Mesuré avant d'écrire une ligne** — en comptant `maximum - photos.length` dans chaque composant,
+à zéro photo :
+
+| écran | fichier | tuiles vides mesurées | ce que disait le constat |
+|---|---|---|---|
+| **Signalement** | `booking-tracker/views/report/ReportPhotosBlock.tsx` | **5** | ➖ non cité |
+| **Prise en charge** | `carrier/deal/views/pickup/PickupPhotosGrid.tsx` | **4** | attribué à la remise |
+| **Remise** | `carrier/deal/views/deliver/DeliverPhotosBlock.tsx` | **2** | « quatre » |
+| **Réservation** | `booking/steps/StepParcel.tsx` → `PhotoGrid` | **1** ✅ | ➖ non cité |
+
+> *Un constat qui nomme la mauvaise surface fait chercher au mauvais endroit* — D280 ① avait déjà
+> payé la version « nomme le mauvais acteur ». **Le « quatre » existait : sur l'écran d'à côté.**
+> Corriger la remise seule aurait laissé le record (cinq) intact sur le signalement.
+
+## ⚠️ Et la quatrième surface avait RAISON depuis deux mois
+
+`StepParcel.tsx` passait `maxSlots={Math.min(draft.photos.length + 1, MAX_PHOTOS)}` **depuis le
+17/10** : une photo posée, plus une invite. **L'arbitrage demandé le 16/12 était donc déjà tranché
+sur une surface sur quatre, et personne ne l'avait regardée** — moi compris, jusqu'à ce que je
+compte les consommateurs du libellé d'aide (`grep -rln "photos.hint"`, quatre fichiers) au lieu des
+grilles.
+
+> *Quand on arbitre, la première question n'est pas « que décider » mais « où est-ce déjà décidé ».*
+> Troisième fois dans ce dépôt : D110 sur `AppContainer`, A224 lot 4 sur `getInitials`.
+
+**Mais la règle était du mauvais côté de la frontière.** `PhotoGrid` — le composant PARTAGÉ —
+recevait `maxSlots`, c'est-à-dire **le nombre de cases à dessiner** : le calcul vivait chez
+l'appelant, et un second appelant l'aurait re-décidé.
+
+> *Un composant partagé qui accepte le RÉSULTAT accepte aussi le mauvais résultat.*
+
+C'est la forme de D105 (`BackButton` sans prop `size`) et de D110 (*une source de vérité qu'on
+n'importe pas est un commentaire*). `PhotoGrid` prend désormais `maximum` — **le plafond** — et
+appelle `inviteDAjoutVisible` lui-même ; le levier `maxSlots` n'existe plus, chez personne.
+
+## L'arbitrage, et où la règle vit
+
+**Une seule tuile**, et elle disparaît quand le maximum est atteint. C'est le motif d'Airbnb, de
+Google Photos et de l'iOS Photos picker : *la grille montre ce qu'on a, plus UNE porte*.
+
+La règle est **pure, sans aucun import**, dans `apps/user-ui/src/lib/photos/tuile-dajout.ts` :
+
+```ts
+export function casesDeLaGrille(nombreDePhotos: number, maximum: number): number {
+  const max = Number.isFinite(maximum) && maximum > 0 ? Math.floor(maximum) : 0;
+  const posees = Number.isFinite(nombreDePhotos) && nombreDePhotos > 0
+    ? Math.min(Math.floor(nombreDePhotos), max)
+    : 0;
+  return posees + (posees < max ? 1 : 0);
+}
+export function inviteDAjoutVisible(n: number, max: number): boolean { … }
+```
+
+Les trois composants l'**importent** au lieu de recalculer : c'est la forme de D110 (*une source de
+vérité qu'on n'importe pas est un commentaire*) et de D105 (le `BackButton` sans prop `size`) — le
+littéral `maximum - photos.length` n'existe plus nulle part.
+
+Deux détails portent le soin : la clé React passe de `"empty_" + i` à **`"ajout"`** (il n'y a plus
+d'indice à porter), et les planchers `Math.max(0, …)` disparaissent des composants parce que la
+règle les tient — *un garde recopié dans l'appelant est un garde qui dérive*.
+
+## ⚠️ Et ma propre note d'arbitrage supposait une information perdue qui ne l'était pas
+
+Elle exigeait d'écrire le nombre restant « en toutes lettres » puisque les tuiles ne le disent plus.
+**Mesuré : trois des quatre libellés d'aide le disaient déjà** (`Jusqu'à {max} photos.`). Seule la
+prise en charge ne le disait pas — une ligne de dictionnaire FR + EN, et rien d'autre.
+
+> *On ne remplace pas une information qu'on n'a pas perdue.*
+
+## ⛔️ Le vrai butin du lot : un dépouilleur de commentaires fautif, dans DEUX balayages
+
+`tuile-dajout.spec.ts` et `texte/plancher-de-lisibilite.spec.ts` dépouillaient les commentaires
+avant de chercher (le piège payé par A224 lot 5 dans son propre détecteur). Leur motif visait
+`/*` **partout** :
+
+```ts
+source.replace(/\/\*[\s\S]*?\*\//g, "")      // ⛔ attrape accept="image/*"
+```
+
+`PickupPhotosGrid.tsx` porte `accept="image/*"`. Tant qu'aucun `*/` ne suivait dans le même
+fichier, le motif non gourmand ne trouvait rien : **le défaut dormait.** Le premier commentaire JSX
+ajouté après cette ligne l'a réveillé — le dépouilleur a mangé **la moitié du composant**, et
+`plancher-de-lisibilite.spec.ts` a annoncé une **dette PAYÉE qui ne l'était pas** : le fichier est
+passé de 1 à 0 parce que le balayage **voyait moins**, pas parce que le texte avait grandi.
+
+> *Un balayage qui voit moins n'est pas un balayage qui a moins à voir.* Et c'est le sens le plus
+> dangereux d'un faux positif : **celui qui rassure.** *Un faux positif est inconfortable ; un faux
+> négatif est pire, parce qu'il se tait.*
+
+Le remède vise un **usage** et non une orthographe — un commentaire suit un blanc, un début de ligne
+ou une accolade :
+
+```ts
+function sansCommentaires(source: string): string {
+  return source
+    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
+    .replace(/^\s*\/\/.*$/gm, "");
+}
+```
+
+L'ordre compte aussi : mon premier remède dépouillait `/* */` **avant** `{/* */}` et laissait une
+accolade orpheline `{}` dans la source analysée.
+
+⚠️ **DETTE NOMMÉE, CHIFFRÉE, NON CORRIGÉE : 40 fiches portent un dépouilleur de cette forme.** 38 ne
+sont pas touchées *aujourd'hui* — elles ne lisent aucun des 3 fichiers contenant `image/*`. *Un
+dépouilleur par fiche est 40 dépouilleurs qui dérivent* : le remède est un module pur partagé, et
+c'est un lot à part (40 fichiers, trois projets, chacun à garder vert).
+
+## ⚠️ Quatre contre-essais, quatre rougissements
+
+| sabotage | verdict |
+|---|---|
+| le plancher de retour remis à **une case par place** (`max - posees`) | **9 rouges** |
+| le compte abîmé **non borné** (`NaN`, négatif, fractionnaire acceptés) | **5 rouges** |
+| le dépouilleur fautif **remis** (motif `/\/\*/` nu) | **2 rouges** |
+| le levier `maxSlots` **rendu à l'appelant** (la forme du 17/10, à l'identique) | **2 rouges** |
+
+## Chiffres
+
+`tuile-dajout.spec.ts` **19 → 42** · `plancher-de-lisibilite.spec.ts` **+3** (le contre-essai du
+dépouilleur) · **user-ui 1 834 → 1 860 fiches / 114 suites** (mesuré sur la branche, cache ignoré :
+`1 failed, 1854 passed` au premier jet — et c'était `sections-datees.spec.ts`, voir ci-dessous) ·
+typecheck vert · miroir i18n FR/EN parfait · **aucune dépendance, aucun champ, aucune migration**.
+
+## ⚠️ Et la garde de gouvernance a mordu ce lot-ci, pour la deuxième fois
+
+`sections-datees.spec.ts` ① a rougi en nommant **R61.2**, dont l'en-tête portait encore
+`(PR à venir)` alors que le lot avait fusionné en **#768** la veille. Le quota est d'**un** en-tête
+non daté — celui du lot en vol — et il y en avait deux.
+
+> *Une garde qui mord son auteur est une garde qui fonctionne.* R49.2 l'avait déjà vécu (§ R50.2) ;
+> la leçon est que **dater l'en-tête n'est pas la dernière étape du lot précédent, c'est la
+> PREMIÈRE du suivant** — et qu'aucune relecture ne l'aurait vu : il a fallu un balayage.

@@ -54302,3 +54302,208 @@ d'échouer ?* Ici il y en avait deux, et la fiche mesurait la mauvaise.
   et l'en-tête qui dit pourquoi elle les a perdus ;
 · `apps/message-service/src/services/unread-reminder.service.spec.ts` — les onze fiches qui *jouent*
   la relance directe, dont l'auteur inconnu et le verrou optimiste.
+
+---
+
+# R48.2 ② — Compter avant de croire, et le faux positif qui RASSURE
+
+> Ce chapitre est court en code et long en méthode, parce que le code tenait en soixante lignes et
+> que les trois trouvailles sont toutes venues d'un **comptage**, jamais d'une relecture.
+
+## 1. Le point de départ : un constat, et il nommait la mauvaise surface
+
+Le backlog disait *« sur la remise à zéro photo, QUATRE tuiles »*. Réflexe à prendre : **avant de
+corriger, mesurer la chose décrite.**
+
+```sh
+grep -rln "photos.hint" apps/user-ui/src    # → QUATRE fichiers, pas trois
+```
+
+| écran | tuiles vides à zéro photo |
+|---|---|
+| Signalement | **5** |
+| Prise en charge | **4** ← le « quatre » du constat |
+| Remise | **2** ← la surface que le constat nommait |
+| Réservation | **1** ← déjà juste |
+
+**Concept — un constat est une HYPOTHÈSE localisée.** Il dit vrai sur le symptôme (« trop de
+tuiles ») et peut se tromper sur l'endroit. Corriger l'endroit nommé aurait laissé le record intact
+sur l'écran d'à côté. *Un constat qui nomme la mauvaise surface fait chercher au mauvais endroit.*
+
+## 2. La règle pure, et pourquoi elle borne ses entrées
+
+`apps/user-ui/src/lib/photos/tuile-dajout.ts` :
+
+```ts
+export function casesDeLaGrille(nombreDePhotos: number, maximum: number): number {
+  const max = Number.isFinite(maximum) && maximum > 0 ? Math.floor(maximum) : 0;
+  const posees = Number.isFinite(nombreDePhotos) && nombreDePhotos > 0
+    ? Math.min(Math.floor(nombreDePhotos), max)
+    : 0;
+  return posees + (posees < max ? 1 : 0);
+}
+```
+
+Six lignes, et **quatre gardes**. Pourquoi tant, pour un compte de cases ?
+
+**Concept — une donnée fausse doit rendre un écran VIDE, jamais un écran IMPOSSIBLE.** Un compte
+négatif donnerait `-2` cases ; `Array.from({ length: -2 })` lève, et `Math.max(0, -2)` rend zéro
+case **et fait disparaître l'invite** : l'utilisateur ne peut plus rien ajouter, sans aucun message.
+C'est la version « grille » du défaut `formatExpiresIn` du 15/11 (*le dernier cas d'une cascade de
+`if` n'est pas un cas, c'est un fourre-tout*) : ici `NaN` traverse toute comparaison sans qu'aucune
+condition l'ait choisi.
+
+`Number.isFinite` plutôt que `!isNaN` : il refuse aussi `Infinity`, et il ne convertit pas son
+argument (`isNaN("")` vaut `false`).
+
+## 3. La règle ne vit QU'À un endroit, et les écrans l'importent
+
+Avant, chaque écran écrivait `Math.max(0, maximum - photos.length)`. Après :
+
+```ts
+import { casesDeLaGrille } from "@/lib/photos/tuile-dajout"; // R48.2 ②
+const visibleSlots = casesDeLaGrille(photos.length, MAX_PHOTOS);
+```
+
+**Concept — un garde recopié chez l'appelant est un garde qui dérive.** Les `Math.max(0, …)` ont
+disparu des composants *avec* le calcul : les laisser aurait signifié « je ne fais pas confiance à
+la règle », et deux protections pour une même question finissent par diverger (D110).
+
+La clé React passe aussi de `"empty_" + i` à `"ajout"` : **il n'y a plus d'indice à porter**, et une
+clé qui ment sur la cardinalité est une invitation au remontage.
+
+## 4. ⛔️ Le vrai butin : un dépouilleur de commentaires qui RASSURAIT
+
+Deux fiches dépouillaient les commentaires avant de chercher — le piège payé par A224 lot 5 dans son
+propre détecteur. Leur motif :
+
+```ts
+source.replace(/\/\*[\s\S]*?\*\//g, "")
+```
+
+Et `PickupPhotosGrid.tsx` porte :
+
+```tsx
+accept="image/*"
+```
+
+`image/*` contient `/*`. **Tant qu'aucun `*/` ne suivait dans le fichier, le motif non gourmand ne
+trouvait rien : le défaut dormait.** Le premier commentaire JSX ajouté après cette ligne l'a
+réveillé, et le dépouilleur a mangé **la moitié du composant**.
+
+Conséquence mesurée : `plancher-de-lisibilite.spec.ts` a annoncé une **dette payée qui ne l'était
+pas** — le fichier est passé de 1 à 0 parce que le balayage **voyait moins**, pas parce que le texte
+avait grandi.
+
+> *Un balayage qui voit moins n'est pas un balayage qui a moins à voir.*
+>
+> **Un faux positif est inconfortable ; un faux négatif est pire, parce qu'il se tait.**
+
+Le remède vise un **usage** — un commentaire suit un blanc, un début de ligne ou une accolade :
+
+```ts
+function sansCommentaires(source: string): string {
+  return source
+    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")   // le préfixe est CAPTURÉ puis rendu
+    .replace(/^\s*\/\/.*$/gm, "");
+}
+```
+
+**Deux détails qui comptent.**
+
+① Le préfixe est **rendu** (`"$1"`) et non supprimé : sans cela on recolle deux lexèmes voisins et
+la source analysée devient du charabia.
+
+② **L'ordre.** Mon premier remède dépouillait `/* */` **avant** `{/* */}`, ce qui laissait une
+accolade orpheline `{}` — un commentaire JSX est `{` + commentaire + `}`, donc il faut traiter la
+forme la plus LONGUE d'abord. C'est la règle générale de tout dépouillage lexical.
+
+③ Et il faut un **contre-essai**, sinon la correction n'est gardée par rien :
+
+```ts
+it("une chaîne `image/*` n'est pas un commentaire, même suivie d'un vrai commentaire", () => {
+  const piege = 'const a = "image/*";\nconst garde = 1;\n{/* un vrai commentaire */}\nconst b = 2;';
+  const net = sansCommentaires(piege);
+  expect(net).toContain("const garde = 1;");   // ⛔ mangé par le motif d'hier
+  expect(net).not.toContain("un vrai commentaire");
+});
+```
+
+⚠️ **Dette nommée : 40 fiches du dépôt portent un dépouilleur de cette forme.** 38 ne sont pas
+touchées *aujourd'hui* — elles ne lisent aucun des trois fichiers contenant `image/*`. *Un
+dépouilleur par fiche est 40 dépouilleurs qui dérivent* : le remède est un module pur partagé, et
+c'est un lot à part.
+
+## 5. ⚠️ La quatrième surface avait raison, et sa règle était du mauvais côté
+
+`StepParcel.tsx`, depuis le 17/10 :
+
+```tsx
+<PhotoGrid photos={draft.photos} maxSlots={Math.min(draft.photos.length + 1, MAX_PHOTOS)} />
+```
+
+C'est **exactement** la règle arbitrée deux mois plus tard. **Elle existait, sur une surface sur
+quatre, et personne ne l'avait regardée.**
+
+> *Quand on arbitre, la première question n'est pas « que décider » mais « où est-ce déjà décidé ».*
+
+**Concept — la bonne règle au mauvais endroit.** `PhotoGrid` est le composant PARTAGÉ, et il
+recevait `maxSlots` = *combien de cases dessiner*. Le calcul vivait donc chez l'appelant :
+
+```
+appelant → décide → composant partagé → obéit        ⛔ un second appelant re-décide
+appelant → plafond → composant partagé → décide      ✅
+```
+
+C'est la forme de **D105** (`BackButton` n'expose pas de prop `size` : *une charte ne se défait pas
+par malice, elle se défait par une prop de trop*) et de **D110** (*une source de vérité qu'on
+n'importe pas est un commentaire*). La prop devient `maximum`, et la garde interdit le retour du
+levier :
+
+```ts
+expect(sansCommentaires(lire(resolve(SRC, GRILLE)))).not.toContain("maxSlots");
+expect(sansCommentaires(lire(resolve(SRC, APPELANT)))).not.toContain("maxSlots");
+```
+
+**Et on retire la prop des DEUX côtés.** *Une prop retirée d'une signature mais laissée chez
+l'appelant est une prop qui revient* — TypeScript l'aurait vue ici, mais pas si elle était optionnelle.
+
+## 6. Quatre contre-essais, quatre rougissements
+
+```
+① le plancher de retour (une case par place)   →  9 failed, 65 passed   ⛔
+② le compte abîmé non borné                     →  5 failed, 69 passed   ⛔
+③ le dépouilleur fautif remis                   →  2 failed, 72 passed   ⛔
+④ le levier maxSlots rendu à l'appelant         →  2 failed, 40 passed   ⛔
+— restaurés, 42 passed —
+```
+
+**Concept — le sabotage est la seule preuve qu'une garde garde.** ③ et ④ sont les plus utiles :
+③ garde une correction *de la fiche elle-même*, ④ garde une **forme d'écriture** et non une valeur.
+Sans eux, une expression régulière mal écrite rendrait les quatre surfaces vertes.
+
+## 7. ⚠️ Et la garde de gouvernance a mordu ce lot-ci
+
+Premier jet du lot, après avoir écrit la section technique :
+
+```
+● ① au plus un en-tête non daté à la fois › et le message d'échec nomme les sections en trop
+Tests: 1 failed, 1854 passed
+```
+
+`sections-datees.spec.ts` nommait **R61.2**, dont l'en-tête portait encore `(PR à venir)` alors que
+le lot avait fusionné en **#768** la veille. Le quota est d'**un** en-tête non daté — le lot en vol —
+et il y en avait deux.
+
+> *Dater l'en-tête n'est pas la dernière étape du lot précédent, c'est la PREMIÈRE du suivant.*
+
+**Concept — une garde qui mord son auteur est une garde qui fonctionne.** Aucune relecture n'aurait
+vu ce décalage : il fallait un balayage, et il fallait qu'il soit JOUÉ par un contrôle requis.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/photos/tuile-dajout.ts` — la règle et son en-tête, dont la dette chiffrée ;
+· `apps/user-ui/src/lib/photos/tuile-dajout.spec.ts` § ⑦ — la quatrième surface et le levier retiré ;
+· `apps/user-ui/src/lib/texte/plancher-de-lisibilite.spec.ts` — le second dépouilleur corrigé, et
+  pourquoi sa dette « payée » ne l'était pas ;
+· `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — le quota d'en-têtes non datés.

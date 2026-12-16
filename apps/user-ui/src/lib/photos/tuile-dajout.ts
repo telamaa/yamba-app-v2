@@ -74,3 +74,63 @@ export const POINTILLES_QUI_NE_SONT_PAS_DES_TUILES: Record<string, string> = {
 export function tuileAssezGrande(cote: number): boolean {
   return Number.isFinite(cote) && cote >= CIBLE_DE_LA_MAISON_PX;
 }
+
+/* ══ R48.2 ② — UNE SEULE INVITE, ET NON UNE PAR PLACE LIBRE ═══════════════════════════════════ */
+
+/**
+ * **Combien de cases la grille affiche : les photos, plus UNE invite s'il reste de la place.**
+ *
+ * ── LE DÉFAUT QU'ELLE CORRIGE, ET SON COMPTE EXACT ──────────────────────────
+ * Trois surfaces rendaient **une tuile pointillée par place libre**
+ * (`Array.from({ length: visibleSlots })` avec un `slotCount` plancher). À zéro photo, mesuré :
+ *
+ *   · signaler un envoi  → **5** tuiles (3 en compact) ;
+ *   · prise en charge    → **4** tuiles (3 en compact) ;
+ *   · remise             → **2** tuiles.
+ *
+ * *Quatre invitations pour un seul geste ne sont pas quatre fois plus claires.* Le téléphone en
+ * rend **une** depuis toujours (`placesLibres > 0 ?`), et l'arbitrage du propriétaire (16/12) a
+ * tranché pour une.
+ *
+ * ⚠️ **Le backlog attribuait les « quatre tuiles » à la REMISE** ; mesuré, c'est la **prise en
+ * charge**, et la remise en montre deux. *Un constat qui nomme la mauvaise surface fait chercher
+ * au mauvais endroit* (D280 ①, qui nommait le mauvais acteur).
+ *
+ * ── CE QUE LA GRILLE PLEINE DISAIT, ET QUI N'EST PAS PERDU ──────────────────
+ * Elle annonçait implicitement **combien de photos sont attendues**. Mesuré : trois des quatre
+ * libellés d'aide le disent déjà en toutes lettres (*« Jusqu'à {max} photos »*). La quatrième —
+ * la prise en charge — ne le disait pas, et c'est la seule qui ait eu besoin d'un mot en plus.
+ * *On ne remplace pas une information qu'on n'a pas perdue.*
+ *
+ * ── LES REFUS ───────────────────────────────────────────────────────────────
+ * Un maximum atteint ne rend **aucune** invite — *un geste qui ne peut pas aboutir ne s'affiche
+ * pas* (A209). Et un compte abîmé (négatif, `NaN`, au-delà du maximum) ne produit jamais une
+ * grille négative : *une donnée fausse rend une grille vide, jamais une grille impossible.*
+ */
+export function casesDeLaGrille(nombreDePhotos: number, maximum: number): number {
+  const max = Number.isFinite(maximum) && maximum > 0 ? Math.floor(maximum) : 0;
+  const posees = Number.isFinite(nombreDePhotos) && nombreDePhotos > 0 ? Math.min(Math.floor(nombreDePhotos), max) : 0;
+  return posees + (posees < max ? 1 : 0);
+}
+
+/**
+ * ⚠️ **DETTE NOMMÉE, NON CORRIGÉE — 40 FICHES PORTENT UN DÉPOUILLEUR DE COMMENTAIRES FRAGILE.**
+ *
+ * R48.2 ② a révélé que `sansCommentaires` visait `/*` **partout**, y compris dans la chaîne
+ * `accept="image/*"`. Deux fiches ont été corrigées (celles qui lisent les trois fichiers
+ * concernés) ; **38 autres portent la même forme** et ne sont pas touchées **aujourd'hui**, parce
+ * qu'elles ne lisent aucun fichier contenant cette chaîne.
+ *
+ * *Un dépouilleur par fiche est 40 dépouilleurs qui dérivent* — le remède est un module pur
+ * partagé, et c'est un lot à part : il touche 40 fichiers de fiches dans trois projets, et chacun
+ * doit rester vert. **Ni fait ni oublié : écrit.**
+ *
+ * ⚠️ **Et le sens de l'échec compte** : ce défaut faisait voir MOINS à un balayage, donc il
+ * **rassurait**. *Un faux positif est inconfortable ; un faux négatif est pire, parce qu'il se tait.*
+ */
+export const DEPOUILLEURS_DE_COMMENTAIRES_A_PARTAGER = 40;
+
+/** Reste-t-il de la place ? La même question que `casesDeLaGrille`, posée par l'écran. */
+export function inviteDAjoutVisible(nombreDePhotos: number, maximum: number): boolean {
+  return casesDeLaGrille(nombreDePhotos, maximum) > (Number.isFinite(nombreDePhotos) && nombreDePhotos > 0 ? Math.floor(nombreDePhotos) : 0);
+}

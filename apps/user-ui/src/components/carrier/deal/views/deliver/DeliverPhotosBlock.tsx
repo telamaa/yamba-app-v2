@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { DELIVERY_PHOTOS_MAX, type DeliveryPhotoDraft } from "@/components/carrier/deal/deal.types";
 import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
+import { casesDeLaGrille } from "@/lib/photos/tuile-dajout"; // R48.2 ②
 
 type Props = {
   photos: DeliveryPhotoDraft[];
@@ -47,7 +48,13 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
     e.target.value = "";
   };
 
-  const slots = Math.min(Math.max(photos.length + 1, 2), DELIVERY_PHOTOS_MAX);
+  /**
+   * R48.2 ② — **UNE seule invite, et non une par place libre.** Elle en montrait **deux** à zéro
+   * photo (`max(photos.length + 1, 2)`). La règle vit dans `lib/photos/tuile-dajout.ts`, avec les
+   * comptes mesurés des trois surfaces — *une règle écrite dans le composant qui s'en sert ne
+   * protège qu'une page* (D93).
+   */
+  const slots = casesDeLaGrille(photos.length, DELIVERY_PHOTOS_MAX);
 
   return (
     <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
@@ -100,7 +107,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
           }
           return (
             <TuileDAjoutDePhoto
-              key={"empty_" + i}
+              key="ajout"
               onClickAction={openPicker}
               libelle={t("photos.add")}
               compact={compact}

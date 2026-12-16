@@ -10,6 +10,7 @@
 
 import { AlertCircle, Loader2, X } from "lucide-react";
 import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
+import { casesDeLaGrille } from "@/lib/photos/tuile-dajout"; // R48.2 ②
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import {
@@ -66,11 +67,12 @@ export default function ReportPhotosBlock({
     onRemoveAction(photo.id);
   };
 
-  const slotCount = compact ? 3 : 5;
-  const visibleSlots = Math.max(
-    slotCount,
-    Math.min(photos.length + 1, DISPUTE_MAX_PHOTOS)
-  );
+  /**
+   * R48.2 ② — **UNE seule invite.** Cette surface en montrait **cinq** à zéro photo (trois en
+   * compact) : le record des trois. *Quatre invitations pour un seul geste ne sont pas quatre fois
+   * plus claires* — et cinq non plus.
+   */
+  const visibleSlots = casesDeLaGrille(photos.length, DISPUTE_MAX_PHOTOS);
   const gridClass = "grid gap-2.5 " + (compact ? "grid-cols-3" : "grid-cols-5");
 
   return (
@@ -136,7 +138,7 @@ export default function ReportPhotosBlock({
           }
           return (
             <TuileDAjoutDePhoto
-              key={"empty_" + i}
+              key="ajout"
               onClickAction={openPicker}
               libelle={t("report.photos.add")}
               compact={compact}

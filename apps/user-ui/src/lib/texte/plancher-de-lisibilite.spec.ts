@@ -42,8 +42,26 @@ const SRC = resolve(__dirname, "../..");
  * lot 5 a trouvé dans son propre détecteur, et D110 dans le sien* (cinquième
  * fois).
  */
+/**
+ * ⚠️ **DÉFAUT LATENT CORRIGÉ LE 17/12 (R48.2 ②), ET IL AVAIT FAUSSÉ LA DETTE.**
+ *
+ * Il visait `/*` partout — or **`accept="image/*"` en contient un**, dans une chaîne. Tant
+ * qu'aucun `*\/` ne suivait dans le même fichier, le motif non gourmand ne trouvait rien et le
+ * défaut dormait. **Le premier commentaire JSX ajouté après cette ligne l'a réveillé** : le
+ * dépouilleur a mangé la moitié de `PickupPhotosGrid.tsx`, la dette de ce fichier est tombée de
+ * 1 à 0, et la fiche a annoncé une dette **payée qui ne l'était pas**.
+ *
+ * *Un balayage qui voit moins n'est pas un balayage qui a moins à voir* — et c'est le sens le
+ * plus dangereux d'un faux positif : celui qui rassure.
+ *
+ * *On vise un USAGE, jamais une orthographe* : un commentaire suit un blanc, un début de ligne ou
+ * une accolade ; un `/*` collé à `image` est une chaîne. Le préfixe est capturé et rendu, sinon on
+ * recollerait deux lexèmes voisins.
+ */
 function sansCommentaires(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  return source
+    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
+    .replace(/^\s*\/\/.*$/gm, "");
 }
 
 const lire = (relatif: string) => readFileSync(join(SRC, relatif), "utf-8");

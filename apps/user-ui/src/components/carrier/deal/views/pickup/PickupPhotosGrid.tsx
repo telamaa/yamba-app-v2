@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import type { PickupPhotoDraft } from "@/components/carrier/deal/deal.types";
 import { TuileDAjoutDePhoto } from "@/components/ui/TuileDAjoutDePhoto"; // R48.2
+import { casesDeLaGrille } from "@/lib/photos/tuile-dajout"; // R48.2 ②
 import PickupBlock from "./PickupBlock";
 
 const MAX_PHOTOS = 5;
@@ -75,8 +76,15 @@ export default function PickupPhotosGrid({
     onRemoveAction(photo.id);
   };
 
-  const slotCount = compact ? 3 : 4;
-  const visibleSlots = Math.max(slotCount, Math.min(photos.length + 1, MAX_PHOTOS));
+  /**
+   * R48.2 ② — **UNE seule invite.** C'est CETTE surface qui en montrait **quatre** à zéro photo
+   * (trois en compact) — le backlog les attribuait à la remise, qui n'en montrait que deux.
+   * *Un constat qui nomme la mauvaise surface fait chercher au mauvais endroit.*
+   *
+   * `compact` ne décide donc plus du nombre de cases : il ne décidait que du PLANCHER, et le
+   * plancher est ce qui multipliait les invites.
+   */
+  const visibleSlots = casesDeLaGrille(photos.length, MAX_PHOTOS);
 
   return (
     <PickupBlock
@@ -142,7 +150,7 @@ export default function PickupPhotosGrid({
           }
           return (
             <TuileDAjoutDePhoto
-              key={`empty_${i}`}
+              key="ajout"
               onClickAction={openPicker}
               libelle={t("photos.add")}
             />
@@ -151,7 +159,15 @@ export default function PickupPhotosGrid({
       </div>
       {!compact && (
         <p className="mt-2.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-          {t("photos.hint")}
+          {/**
+            * R48.2 ② — **LE MAXIMUM ENTRE DANS LE LIBELLÉ, PARCE QUE LA GRILLE NE LE DIT PLUS.**
+            *
+            * La grille pleine annonçait implicitement *combien de photos sont attendues*. Mesuré :
+            * trois des quatre libellés d'aide le disaient déjà (« Jusqu'à {max} photos ») — celui-ci
+            * était le seul à ne pas le dire. *Un compteur qui disparaît sans être remplacé est une
+            * information perdue ; les trois autres n'avaient rien à remplacer.*
+            */}
+          {t("photos.hint", { max: MAX_PHOTOS })}
         </p>
       )}
     </PickupBlock>
