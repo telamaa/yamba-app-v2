@@ -5938,6 +5938,60 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > invalide** : *un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.* Le contrat
 > régénéré ne bouge que d'**une** ligne.
 
+## R60 — Le `<script>` de `layout.tsx` : l'avertissement React 19 (15/12/2026, recette — traité le 16/12)
+
+- **R60.1** ⬜ **CE N'EST PAS UN DÉFAUT DU PRODUIT, ET LE MESURER LE PROUVE.**
+
+> **Neuvième retour de la recette du 15/12 au soir**, resté « ⬜ NON TRAITÉ » dans trois HANDOFF
+> successifs et **dans aucun R du backlog** — c'est-à-dire, selon la règle de tête de `CLAUDE.md`,
+> qu'il **n'existait pas**. Demande du propriétaire, 16/12 : *« traite le script de layout.tsx en R60 »*.
+>
+> ### ⛔️ TROIS MESURES, ET ELLES RECLASSENT LE RETOUR
+>
+> | # | ce qui a été mesuré le 16/12 |
+> |---|---|
+> | ① | **L'avertissement n'existe QUE dans le build de développement de React.** La chaîne vit dans `node_modules/react-dom/cjs/react-dom-client.development.js` (react-dom **19.3.0**) et nulle part ailleurs. **Il ne peut atteindre aucun membre.** Il figurait pourtant dans le tableau des neuf retours à côté de huit défauts réels — *un avertissement de développement rangé parmi des défauts de produit fait chercher un bug là où il n'y en a pas* |
+> | ② | **Il ne se reproduit pas.** Mesuré dans un vrai Chrome (harnais Playwright, `channel: "chrome"`) sur **huit** pages — `/fr`, `/en`, `/fr/login`, `/fr/trips/search`, `/fr/legal/cgu`, `/fr/dashboard/home`, `/fr/dashboard/messages`, `/fr/dashboard/profile` —, **anonyme ET connecté** (connexion réelle en deux étapes), plus un **rechargement dur**. Zéro occurrence de « script tag », zéro « hydration », zéro erreur de page |
+> | ③ | **React a une échappatoire officielle, et elle NE S'APPLIQUE PAS ICI.** `isScriptDataBlock(props)` tait l'avertissement quand le `type` du script n'est **pas** un type MIME de JavaScript exécutable (`application/json`, etc.). Notre script **doit s'exécuter** — c'est tout l'anti-flash. *Il n'existe donc aucune façon correcte de faire taire cet avertissement*, ce qui confirme que la conception actuelle est la seule disponible |
+>
+> ### ▶︎ ET LA CONCEPTION ACTUELLE EST DÉJÀ LA BONNE — SON EN-TÊTE LE DIT DEPUIS LE 18/09
+>
+> L'avertissement est émis dans `createInstance`, c'est-à-dire **au moment où React CRÉE l'élément
+> côté client**. Le script étant rendu par un composant **SERVEUR** (premier enfant du `<body>`), son
+> HTML est **adopté à l'hydratation** et React ne le crée jamais. Il ne réapparaît que si
+> **l'hydratation est abandonnée** — et là, dit l'en-tête de `layout.tsx` :
+>
+> > *l'avertissement redevient possible, mais comme **SYMPTÔME** d'un vrai bug (l'écart
+> > d'hydratation), qu'il faut corriger à sa source.*
+>
+> ⚠️ **Le faire taire reviendrait donc à retirer un détecteur**, pas à corriger un défaut. *Un
+> avertissement qui ne se déclenche que lorsqu'autre chose est cassé n'est pas du bruit : c'est une
+> alarme.*
+>
+> ### ✅ CE QUE CE LOT LIVRE — PARCE QU'UN DÉTECTEUR NON GARDÉ FINIT PAR DISPARAÎTRE
+>
+> | # | quoi | pourquoi |
+> |---|---|---|
+> | ① | **une garde de PLACEMENT** (`anti-flash-du-theme.spec.ts`), sur le patron de `directive-client.spec.ts` | *la règle à garder n'est pas une fonction, c'est une contrainte de fichier* : `app/layout.tsx` ne porte **pas** `"use client"`, c'est **lui** qui rend le script, il est le **premier enfant du `<body>`**, et **aucun autre fichier** n'appelle `themeInitScript`. C'est exactement ce que `next-themes` faisait mal — rendre le script **dans un composant client**, donc le recréer à chaque remontage |
+> | ② | **une fiche navigateur** (`web-hyd.spec.ts`) qui exige une console **propre** sur les pages clés | c'est le **seul** outil capable de voir le symptôme. ⚠️ **Sa limite est écrite dedans** : le harnais n'est **pas** un contrôle de CI, et ce dépôt a mesuré qu'une dérive y reste invisible **dix-sept jours** |
+>
+> ### ⛔️ CE QUE CE LOT NE FAIT PAS, ET POURQUOI
+>
+> ⬜ **Aucun balayage des causes d'écart d'hydratation** (`Date.now()`, `Math.random()`,
+> `typeof window`, `localStorage` en rendu). Essayé sur le papier, **écarté** : ces appels sont
+> parfaitement légitimes dans un `useEffect`, un gestionnaire d'événement ou un initialiseur d'état
+> client, et un balayage les ramasserait tous. *Un faux positif dans un balayage coûte autant qu'un
+> trou, parce qu'on finit par le désactiver* — onzième fois que ce dépôt le nomme. On garde ce qui se
+> garde sans faux positif, et on NOMME ce qu'on ne garde pas.
+>
+> ⬜ **`next build` n'entre pas dans ce lot** : le contrôle `Build des fronts (next)` existe et est
+> requis depuis le 28/11 (D122). Il ne voit pas les écarts d'hydratation, qui sont un fait
+> d'EXÉCUTION — et c'est précisément ce que ② assume.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(le téléphone n'a ni SSR ni hydratation)* | ➖ | ⬜ | ➖ *(aucune ligne serveur)* | — | — | tout ce lot |
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
