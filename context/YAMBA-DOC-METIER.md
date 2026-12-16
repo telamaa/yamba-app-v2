@@ -22556,3 +22556,39 @@ une fonctionnalité : c'est une fonctionnalité qui échoue en silence.*
 | # | la question | état |
 |---|---|---|
 | ① | **un premier message d'inconnu doit-il prévenir hors de l'app ?** (poussée, e-mail) | **non décidée** — D338 1F. C'est une question de poids et d'abus : notifier sur un contact non sollicité est un vecteur de démarchage |
+
+# R60.1 — L'avertissement du script de thème
+
+## Le besoin
+
+Un retour de recette signalait un `<script>` dans `layout.tsx` et l'avertissement React qui
+l'accompagne. **Mesuré, ce n'est pas un défaut du produit** : l'avertissement n'existe que dans le
+build de développement de React, il ne peut atteindre aucun membre, et il ne se reproduisait sur
+aucune des huit pages essayées.
+
+Ce que le script fait, lui, est bien visible : il règle le thème **avant le premier pixel**, pour
+que quelqu'un qui a choisi « sombre » ne reçoive pas un éclair de blanc.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-THM-7** | Le thème choisi est appliqué **avant** que le moindre contenu soit peint — jamais après. |
+| **RG-THM-8** | Un membre qui a choisi « sombre » ne voit **aucun éclair clair**, y compris sur un appareil neuf où le navigateur ne sait encore rien de lui. |
+| **RG-THM-9** | Basculer le thème ne provoque ni clignotement, ni rechargement, ni perte d'état de la page. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ai choisi « sombre », j'ouvre l'accueil | la page arrive **sombre**, sans éclair clair |
+| 2 | appareil neuf, compte réglé sur « sombre », première visite | **sombre** dès le premier octet |
+| 3 | je bascule le thème deux fois | aucun clignotement, la page garde son état |
+| 4 | j'ouvre `/fr` puis `/en` | même comportement dans les deux langues |
+| 5 | je recharge entièrement une page connectée | même comportement |
+
+## ⛔ Ce qui n'est pas corrigé, et pourquoi
+
+L'avertissement de développement **reste possible**, et c'est voulu : il ne se déclenche que si
+l'hydratation de la page échoue par ailleurs. *C'est une alarme, pas du bruit.* La faire taire
+reviendrait à retirer le seul signal qui dit qu'un écart existe.

@@ -53839,3 +53839,156 @@ nomme précisément celles qu'il laisse. Le faire déborder — « tant qu'à fa
 · `apps/user-ui/src/components/layout/Header.tsx` — six lignes, et le commentaire qui dit pourquoi
   elles tiennent une décision d'architecture ;
 · `apps/mobile/src/lib/messagerie/fil-direct-parite.spec.ts` § ⑥ — la garde de dérogation.
+
+# R60 — Un avertissement n'est pas un défaut : classer avant de corriger, et garder l'alarme
+
+Ce chapitre part d'un retour de recette d'une ligne — *« un `<script>` dans `layout.tsx` »* — et
+livre **zéro ligne de produit**. Il porte sur un réflexe qui fait gagner des journées : *avant de
+corriger un signal, le CLASSER.*
+
+## 1. Classer un signal : trois questions, dans cet ordre
+
+| # | la question | ce qu'on a mesuré |
+|---|---|---|
+| ① | **qui peut le voir ?** | la chaîne vit dans `react-dom-client.development.js` et **pas** dans `.production.js` → **aucun membre** |
+| ② | **se reproduit-il ?** | huit pages, anonyme et connecté, plus un rechargement dur → **non** |
+| ③ | **existe-t-il une façon correcte de le faire taire ?** | `isScriptDataBlock` ne vaut que pour un script non exécutable → **non** |
+
+```sh
+grep -rho "Encountered a script tag[^\"']\{0,220\}" node_modules/react-dom/cjs/react-dom-client.development.js
+grep -c  "Encountered a script tag"                  node_modules/react-dom/cjs/react-dom-client.production.js   # → 0
+```
+
+**Concept — lire la bibliothèque plutôt que son changelog.** Trois minutes dans `node_modules` ont
+donné ce qu'aucune recherche n'aurait tranché : la condition exacte d'émission (`createInstance`),
+l'échappatoire officielle, et le fait que la production n'en porte rien. *Le code de la dépendance
+est la seule documentation qui ne périme pas.*
+
+## 2. Reproduire d'abord, et savoir ce qu'on n'a pas reproduit
+
+```js
+page.on('console', (m) => { if (/script tag|hydrat/i.test(m.text())) vus.push(m.text()); });
+page.on('pageerror', (e) => vus.push(e.message));
+```
+
+Huit pages, deux langues, une connexion réelle en deux étapes, un rechargement dur : **silence**.
+
+**Concept — un non-reproduit n'est pas un « ça marche ».** Il faut écrire **ce qui a été essayé**,
+pour que le prochain ne recommence pas et sache où la couverture s'arrête. Ici : le tunnel de
+réservation n'a pas été parcouru (le sélecteur de carte n'a rien ramené), et c'est dit.
+
+## 3. Le cœur : un avertissement conditionnel est une ALARME
+
+L'avertissement est émis quand React **crée** l'élément côté client. Le script étant rendu par un
+composant **serveur**, son HTML est *adopté* à l'hydratation — React ne le crée jamais. Il ne
+réapparaît donc que si **l'hydratation est abandonnée**, c'est-à-dire quand autre chose est cassé.
+
+> *Un avertissement qui ne se déclenche que lorsqu'autre chose est cassé n'est pas du bruit : c'est
+> une alarme.*
+
+**Concept — la différence entre faire taire et corriger.** Trois issues se présentaient :
+supprimer le script (le clignotement revient), le déplacer dans un client (c'est ce que
+`next-themes` faisait mal, et la cause historique de l'avertissement), ou **garder la conception et
+garder l'alarme**. Seule la troisième ne perd rien.
+
+## 4. Garder une contrainte de FICHIER, pas une fonction
+
+Il n'y a pas de module à tester : la règle est *« le script reste là où il ne nuit pas »*. Patron
+établi du dépôt, `directive-client.spec.ts`.
+
+```ts
+it('`app/layout.tsx` ne porte PAS `"use client"`', () => {
+  expect(lire(LAYOUT)).not.toMatch(/^\s*["']use client["']/m);
+});
+it("…et il est bien `async`, donc serveur par construction", () => {
+  expect(sansCommentaires(lire(LAYOUT))).toMatch(/export default async function RootLayout/);
+});
+```
+
+**Concept — deux preuves indépendantes de la même propriété.** Un composant client ne peut pas être
+`async`. Les deux assertions disent « ce layout est serveur » par des chemins différents : si
+quelqu'un contourne la première (la directive dans un fichier importé), la seconde tient encore.
+*Deux preuves indépendantes valent mieux qu'une formulation à garder.*
+
+## 5. Un contre-essai par propriété, et il doit ROUGIR
+
+| contre-essai | rouges |
+|---|---|
+| `"use client"` ajouté | 1 |
+| script descendu sous le provider | 1 |
+| `type="text/javascript"` ajouté | 2 |
+| second rendu du script dans un client | 1 |
+
+```sh
+cp layout.tsx /tmp/bak              # on sauvegarde AVANT
+python3 -c "…casse une propriété…"  # on casse
+npx nx test user-ui --skip-nx-cache -- --testPathPatterns=anti-flash
+cp /tmp/bak layout.tsx              # on restaure, puis `git diff --quiet` le PROUVE
+```
+
+**Concept — `--skip-nx-cache` est obligatoire dans un contre-essai.** Nx met les résultats en cache
+par empreinte des entrées ; une fiche qui lit un fichier **hors des entrées déclarées du projet**
+serait resservie **verte depuis le cache**. Ce dépôt l'a payé, et a dû déclarer
+`fichiersLusParLesFiches` dans `nx.json` pour cela.
+
+## 6. Le défaut le plus instructif était dans ma fiche navigateur
+
+```ts
+// ⛔ rougit sur du code JUSTE
+expect(await premierEnfantDuCorps(page)).toBe("script");
+// → Received: "div"   ← <div hidden><!--$--><!--/$--></div>, émis par React
+```
+
+React insère son propre marqueur de frontière avant le script. Le corriger n'était **pas** de
+l'exclure par son nom, mais de **changer ce que la fiche demande** :
+
+```ts
+// ✅ ce qui compte n'est pas le RANG, c'est qu'aucun pixel ne soit peint avant
+const invisible = (e as HTMLElement).hidden || getComputedStyle(e).display === "none";
+const vide = (e.textContent ?? "").trim() === "" && e.getClientRects().length === 0;
+```
+
+**Concept — quand une fiche a tort, on change sa NATURE, pas sa liste d'exceptions.** Exclure le
+`div` par son nom aurait marché jusqu'au jour où React en insère un autre. Demander « qu'est-ce qui
+PEINT ? » survit à la bibliothèque.
+
+Deux autres défauts, dans la fiche de CI, tous deux classiques ici :
+· `sansCommentaires` retirait `/* */` **avant** `{/* */}`, laissant un `{}` orphelin — *l'ordre de
+  deux retraits est une règle, pas un goût* ;
+· « `themeInitScript` n'a qu'un appelant » ramassait **sa propre définition** — *on vise un usage,
+  jamais une orthographe*, et `(?<!function )` écarte la déclaration sans écarter le fichier.
+
+## 7. Et une fiche qui se saute elle-même est verte pour la pire des raisons
+
+```ts
+// ⛔ le jour où le nom accessible change, la fiche passe sans rien éprouver
+if ((await bascule.count()) > 0) { await bascule.click(); }
+// ✅
+await expect(bascule).toBeVisible();
+await bascule.click();
+```
+
+**Concept — un garde conditionnel n'est pas un garde.** `if (trouvé) alors vérifie` ne distingue pas
+« la propriété tient » de « je n'ai pas regardé ». C'est le même défaut que le plancher d'un
+balayage (`expect(liste.length).toBeGreaterThanOrEqual(n)`), vu depuis l'autre bout.
+
+## 8. Nommer ce qu'on ne garde PAS
+
+Un balayage des causes d'écart d'hydratation (`Date.now()`, `Math.random()`, `typeof window`,
+`localStorage` en rendu) a été envisagé et **écarté** : tous ces appels sont légitimes dans un
+`useEffect`, un gestionnaire d'événement, un initialiseur d'état client.
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+
+**Concept — la frontière d'une garde fait partie de la garde.** Écrire « je ne garde pas ceci, et
+voici pourquoi » vaut mieux qu'un balayage bruyant qu'on neutralisera dans six semaines — et mieux
+qu'un silence, qui laisse croire que tout est couvert.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/anti-flash-du-theme.spec.ts` — les quatre familles de garde, et ce qu'elles
+  refusent de garder ;
+· `apps/e2e/src/chapitres/web-hyd.spec.ts` — les quatre fiches navigateur, et **leur limite écrite
+  dedans** (ce harnais n'est pas un contrôle de CI) ;
+· `apps/user-ui/src/app/layout.tsx` — l'en-tête qui, depuis le 18/09, annonçait déjà que cet
+  avertissement serait un symptôme.

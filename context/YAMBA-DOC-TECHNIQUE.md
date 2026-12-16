@@ -55509,3 +55509,79 @@ une pastille serait le même mensonge que « Bientôt disponible ».*
 **garde de dérogation** plutôt qu'une garde d'affichage · mobile **4 754 → 4 758 / 200** · user-ui
 **1 828 / 113** (inchangé à la fiche : le compteur du site est gardé depuis le harnais du téléphone,
 qui lit les deux fronts) · typecheck **11/11** · build du site **OK**.
+
+# R60.1 — Le `<script>` de `layout.tsx` : un avertissement reclassé, et un détecteur gardé (PR à venir)
+
+Neuvième retour de la recette du 15/12, resté « ⬜ NON TRAITÉ » dans trois HANDOFF successifs et
+**dans aucun R du backlog** — c'est-à-dire, selon la règle de tête de `CLAUDE.md`, qu'il n'existait
+pas. Demande du propriétaire, 16/12 : *« traite le script de layout.tsx en R60 »*.
+
+## ⛔ Trois mesures, et elles reclassent le retour
+
+| # | mesuré le 16/12 |
+|---|---|
+| ① | **l'avertissement n'existe QUE dans le build de développement de React** (`react-dom-client.development.js`, react-dom 19.3.0). **Il ne peut atteindre aucun membre** — il figurait pourtant dans le tableau des neuf retours à côté de huit défauts réels |
+| ② | **il ne se reproduit pas** : huit pages dans un vrai Chrome (`/fr`, `/en`, `/fr/login`, `/fr/trips/search`, `/fr/legal/cgu`, `/fr/dashboard/home`, `/fr/dashboard/messages`, `/fr/dashboard/profile`), **anonyme et connecté** (connexion réelle en deux étapes), plus un **rechargement dur**. Zéro occurrence |
+| ③ | **React a une échappatoire officielle qui ne s'applique pas ici** : `isScriptDataBlock` tait l'avertissement quand le `type` du script n'est pas du JavaScript **exécutable**. Le nôtre doit s'exécuter — *il n'existe donc aucune façon correcte de le faire taire* |
+
+## ▶︎ Et la conception est déjà la bonne — son en-tête le dit depuis le 18/09
+
+L'avertissement est émis dans `createInstance`, donc **au moment où React CRÉE l'élément côté
+client**. Le script étant rendu par un composant **serveur** (dans le `<body>`), son HTML est
+**adopté à l'hydratation** et React ne le crée jamais. Il ne réapparaît que si **l'hydratation est
+abandonnée**.
+
+> *Un avertissement qui ne se déclenche que lorsqu'autre chose est cassé n'est pas du bruit : c'est
+> une alarme.* Le faire taire reviendrait à **retirer un détecteur**, pas à corriger un défaut.
+
+## Ce que le lot livre : garder l'alarme, à deux niveaux
+
+| # | quoi | niveau |
+|---|---|---|
+| ① | `apps/user-ui/src/lib/anti-flash-du-theme.spec.ts` — **9 fiches** | **joué par la CI** : le layout n'est pas `"use client"` et est `async` · `themeInitScript` n'a qu'UN appelant · un seul `<script>` dans tout le routeur · rien ne s'intercale entre `<body>` et lui · `dangerouslySetInnerHTML` et pas un enfant texte · l'avertissement est absent du build de production · l'échappatoire ne s'applique pas |
+| ② | `apps/e2e/src/chapitres/web-hyd.spec.ts` — **4 fiches** (WEB-HYD-1 → 4) | **navigateur** : le seul outil capable de voir un symptôme d'exécution. ⚠️ **Sa limite est écrite dedans** — ce harnais n'est pas un contrôle de CI, et une dérive y est restée invisible **dix-sept jours** |
+| ③ | `docs/recette/RECETTE-01-WEB.md` § 7 bis | le cahier, pour que l'en-tête du chapitre ne mente pas |
+
+**Sur le patron de `directive-client.spec.ts`** : *la règle à garder n'est pas une fonction, c'est
+une contrainte de fichier.*
+
+## ⚠️ Quatre contre-essais sur la garde de CI, et quatre rougissements
+
+| contre-essai | verdict |
+|---|---|
+| une directive `"use client"` sur le layout | **1 rouge** |
+| le script descendu sous le `ThemeProvider` | **1 rouge** |
+| un `type="text/javascript"` sur le script | **2 rouges** |
+| un SECOND rendu du script, dans un composant client | **1 rouge** |
+
+*Un contre-essai qui ne rougit pas ne dit pas que le code est juste, il dit que la fiche ne
+regardait pas là.* Le contre-essai de la fiche NAVIGATEUR a été joué aussi, contre la pile vivante :
+script descendu → **WEB-HYD-2 rouge**.
+
+## ⚠️ Et deux défauts étaient dans mes propres fiches — tous deux dans le détecteur
+
+| # | le défaut | la famille |
+|---|---|---|
+| ① | la garde « rien ne s'intercale » rougissait sur `"{}"` : mon `sansCommentaires` retirait les blocs `/* */` **avant** les commentaires JSX `{/* */}`, laissant l'accolade orpheline | **l'ordre de deux retraits est une règle, pas un goût** |
+| ② | « `themeInitScript` n'a qu'un appelant » ramassait `theme.ts` — **sa propre définition** | *on vise un usage, jamais une orthographe*, et c'est la énième fois, dont plusieurs **dans le détecteur** (D278 : un détecteur CQS rougissant sur le `>=` d'une comparaison juste) |
+
+**Et un troisième dans la fiche navigateur, le plus instructif** : WEB-HYD-2 demandait *« le script
+est le premier enfant du `<body>` »* et **rougissait sur du code juste** — React émet avant lui son
+propre marqueur de frontière (`<div hidden><!--$--><!--/$--></div>`), vide et masqué. *Ce qui compte
+n'est pas le RANG du script, c'est qu'aucun pixel ne soit peint avant lui.* La fiche vise désormais
+ce qui **peint**.
+
+## ⛔ Ce que le lot ne fait pas, et pourquoi
+
+⬜ **Aucun balayage des causes d'écart d'hydratation** (`Date.now()`, `Math.random()`,
+`typeof window`, `localStorage` en rendu) : ces appels sont légitimes dans un `useEffect`, un
+gestionnaire d'événement ou un initialiseur d'état client, et un balayage les ramasserait tous.
+*Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver* —
+onzième fois nommée ici. **On garde ce qui se garde sans faux positif, et on NOMME ce qu'on ne
+garde pas.**
+
+## Chiffres
+
+`anti-flash-du-theme.spec.ts` (**9**, nouveau) · `web-hyd.spec.ts` (**4**, nouveau, **joué pour de
+vrai** : 4/4 verts en 52 s dans un Chrome système contre la pile) · user-ui **1 828 → 1 837 / 114
+suites** · typecheck **11/11** (`e2e` compris) · **aucune ligne de produit modifiée**.

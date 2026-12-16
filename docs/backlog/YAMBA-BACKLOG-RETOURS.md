@@ -5990,7 +5990,36 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone n'a ni SSR ni hydratation)* | ➖ | ⬜ | ➖ *(aucune ligne serveur)* | — | — | tout ce lot |
+| ➖ *(le téléphone n'a ni SSR ni hydratation)* | ➖ | ✅ **MESURÉ** — quatre fiches navigateur **jouées pour de vrai** (4/4 verts, 52 s, Chrome système contre la pile) | ➖ *(aucune ligne de produit modifiée)* | **PR à venir** | **13** (`anti-flash-du-theme.spec.ts` **9** joué par la CI · `web-hyd.spec.ts` **4** au navigateur) · user-ui **1 828 → 1 837 / 114** | rien — mais la fiche navigateur n'est **pas** un contrôle de CI, donc elle ne protège que les jours où on la joue |
+
+> ### ✅ CE QUI A ÉTÉ MESURÉ, ET QUI RECLASSE LE RETOUR
+>
+> **Il n'y a pas de défaut à corriger.** L'avertissement est absent du build de production de React
+> (vérifié par la fiche, pas supposé), il ne se reproduit sur aucune des huit pages essayées, et
+> l'échappatoire officielle de React ne s'applique pas à un script qui doit s'exécuter. *Le faire
+> taire reviendrait à retirer un détecteur.*
+>
+> ### ⚠️ QUATRE CONTRE-ESSAIS, ET QUATRE ROUGISSEMENTS
+>
+> `"use client"` sur le layout (**1 rouge**) · le script descendu sous le `ThemeProvider`
+> (**1**) · un `type="text/javascript"` (**2**) · un **second** rendu du script dans un composant
+> client (**1**). Et le contre-essai de la fiche **navigateur**, joué contre la pile vivante :
+> script descendu → **WEB-HYD-2 rouge**. *Un contre-essai qui ne rougit pas ne dit pas que le code
+> est juste, il dit que la fiche ne regardait pas là.*
+>
+> ### ⚠️ ET TROIS DÉFAUTS ÉTAIENT DANS MES PROPRES FICHES
+>
+> | # | le défaut |
+> |---|---|
+> | ① | WEB-HYD-2 demandait *« le script est le PREMIER enfant du `<body>` »* et **rougissait sur du code juste** : React émet avant lui son marqueur de frontière (`<div hidden><!--$--><!--/$--></div>`), vide et masqué. *Ce qui compte n'est pas le RANG du script, c'est qu'aucun pixel ne soit peint avant lui* — la fiche a changé de NATURE, pas de liste d'exceptions |
+> | ② | `sansCommentaires` retirait les blocs `/* */` **avant** les commentaires JSX `{/* */}`, laissant un `{}` orphelin — *l'ordre de deux retraits est une règle, pas un goût* |
+> | ③ | « `themeInitScript` n'a qu'un appelant » ramassait **sa propre définition** — *on vise un usage, jamais une orthographe*, et pour la énième fois **dans le détecteur** |
+>
+> ### 🔵 OÙ REGARDER, À L'ÉCRAN
+>
+> `docs/recette/RECETTE-01-WEB.md` **§ 7 bis** (WEB-HYD-1 → 4) : l'accueil FR/EN, ce qui précède le
+> script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
+> interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
