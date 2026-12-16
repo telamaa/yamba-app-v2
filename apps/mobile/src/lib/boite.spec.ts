@@ -68,11 +68,14 @@ function brute(extra: Record<string, unknown> = {}) {
 }
 
 describe('① l’union FERMÉE est couverte EN ENTIER', () => {
-  it('le contrat porte bien vingt-cinq clés', () => {
+  it('le contrat porte bien vingt-six clés', () => {
     // Si ce nombre bouge, c'est que le produit a un événement de plus — et
     // les fiches suivantes diront lequel n'a pas de nom.
-    expect(TYPES.length).toBe(25);
-    expect(new Set(TYPES).size).toBe(25);
+    // D340 — 25 → 26 avec `direct_thread.message_posted`, et les fiches suivantes
+    // ont confirmé qu'il a son nom : *le recensement n'interdit pas d'ajouter un
+    // type, il interdit d'en ajouter un EN SILENCE.*
+    expect(TYPES.length).toBe(26);
+    expect(new Set(TYPES).size).toBe(26);
   });
 
   it('CHAQUE type a son libellé dans les DEUX langues du mobile', () => {

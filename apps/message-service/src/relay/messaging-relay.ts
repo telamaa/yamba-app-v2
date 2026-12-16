@@ -1,9 +1,13 @@
 /**
- * messaging-relay.ts — outbox → Kafka pour les conversations (chantier F, D61)
- * ============================================================================
+ * messaging-relay.ts — outbox → Kafka pour la messagerie (chantier F D61, puis D340)
+ * ==================================================================================
  * Même discipline que le relais du deal-service (A24), sur SON domaine :
- *  - lit uniquement `aggregateType: "conversation"` (le relais du deal-service, lui, ne lit
- *    que "booking" — sans ce partage, chaque relais empoisonnerait les événements de l'autre) ;
+ *  - lit **les deux agrégats de la messagerie** — `conversation` (D61) et `direct_thread`
+ *    (D340) —, et eux seuls : le relais du deal-service, lui, ne lit que "booking". Sans ce
+ *    partage, chaque relais empoisonnerait les événements de l'autre. ⚠️ **Jusqu'au 16/12 il ne
+ *    lisait que `"conversation"`**, et c'est précisément ce qui interdisait d'écrire un
+ *    événement pour le fil direct : *un événement que personne ne draine n'est pas une trace,
+ *    c'est une fuite.* La liste vient du CONTRAT, elle n'est pas recopiée ;
  *  - VALIDE au contrat avant publication : un payload invalide est un bug de writer ;
  *  - AT-LEAST-ONCE : `publishedAt` posé APRÈS l'accusé du broker, message par message ;
  *  - POISON : après MAX_RELAY_ATTEMPTS échecs, la ligne est PARQUÉE, jamais supprimée ;
@@ -13,7 +17,7 @@ import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
 import prisma from "@packages/libs/prisma";
-import { MessagingDomainEventSchema, OUTBOX_MAX_RELAY_ATTEMPTS } from "@packages/api-contracts";
+import { MESSAGING_AGGREGATE_TYPES, MessagingDomainEventSchema, OUTBOX_MAX_RELAY_ATTEMPTS } from "@packages/api-contracts";
 import { TOPICS, type EventPublisher } from "@packages/messaging";
 import { isBrokerUnavailable } from "../../../../packages/libs/messaging/src/broker-errors";
 
@@ -128,8 +132,16 @@ export class MessagingOutboxRelay {
   private async drainBatch(): Promise<void> {
     const rows = await prisma.outboxEvent.findMany({
       where: {
-        // Le domaine de CE relais, et lui seul.
-        aggregateType: "conversation",
+        /**
+         * Le domaine de CE relais, et lui seul — **mais il en a DEUX depuis D340.**
+         *
+         * Il ne drainait que `"conversation"`, et c'est précisément ce qui rendait impossible
+         * d'écrire un événement pour le fil direct : *un événement que personne ne draine n'est
+         * pas une trace, c'est une fuite* (D339 § 1B ①). La liste vient du contrat
+         * (`MESSAGING_AGGREGATE_TYPES`) et n'est pas recopiée ici : *une source de vérité que
+         * l'on n'importe pas est un commentaire* (D110).
+         */
+        aggregateType: { in: [...MESSAGING_AGGREGATE_TYPES] },
         // Pitfall Prisma+Mongo : `null` ne matche pas un champ ABSENT.
         OR: [{ publishedAt: null }, { publishedAt: { isSet: false } }],
         attempts: { lt: MAX_RELAY_ATTEMPTS },

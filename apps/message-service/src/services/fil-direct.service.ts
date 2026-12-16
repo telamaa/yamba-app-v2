@@ -65,6 +65,8 @@ import { affaireBloquee, type BlocageDb } from "@packages/libs/blocage/load"; //
 import { ForbiddenError, NotFoundError, ValidationError } from "@packages/error-handler";
 import {
   DIRECT_MESSAGES_PAGE_SIZE,
+  MESSAGING_PREVIEW_MAX,
+  MessagingDomainEventSchema,
   type DirectMessage as DirectMessageDto,
   type DirectThreadListResponse,
   type DirectThreadResponse,
@@ -333,6 +335,49 @@ export function makeFilDirectService(clock: () => Date = () => new Date(), setti
             select: { id: true, authorId: true, body: true, flaggedContact: true, createdAt: true },
           });
           await tx.directThread.update({ where: { id: fil.id }, data: { lastMessageAt: maintenant, lastMessageAuthorId: userId } });
+          /**
+           * **D340 — L'ÉVÉNEMENT, DANS LA MÊME TRANSACTION. LA DÉROGATION À D2 CESSE.**
+           *
+           * R56.2 n'en écrivait aucun, et c'était une dérogation assumée (D339, acceptée le 16/12
+           * *sous condition*) : le relais ne drainait que `conversation`, l'enveloppe du deal
+           * exigeait des champs qu'il aurait fallu inventer, et le consommateur marquait `FAILED`
+           * tout type inconnu. **Les trois pièces sont posées dans ce lot** — filtre de relais,
+           * branche de consommateur, purge —, donc l'événement peut exister.
+           *
+           * ⚠️ **Validé au contrat AVANT écriture**, comme le fil de deal : *un payload invalide
+           * est un bug de writer*, et il doit tomber ici plutôt que d'empoisonner le relais.
+           *
+           * L'aperçu est borné par le contrat (140) ; on le coupe ici parce que *dépasser la
+           * borne ferait échouer l'envoi du message entier pour un détail d'affichage.*
+           */
+          const evenement = MessagingDomainEventSchema.parse({
+            aggregateType: "direct_thread",
+            aggregateId: fil.id,
+            occurredAt: maintenant.toISOString(),
+            correlationId: null,
+            schemaVersion: 1,
+            eventType: "direct_thread.message_posted",
+            payload: {
+              threadId: fil.id,
+              authorId: userId,
+              // Le destinataire est l'AUTRE : l'auteur sait ce qu'il vient d'écrire.
+              recipientId: autreId,
+              messageId: message.id,
+              preview: corps.slice(0, MESSAGING_PREVIEW_MAX),
+            },
+          });
+          await tx.outboxEvent.create({
+            data: {
+              aggregateType: evenement.aggregateType,
+              aggregateId: evenement.aggregateId,
+              eventType: evenement.eventType,
+              payload: evenement as never,
+              correlationId: null,
+              occurredAt: maintenant,
+              publishedAt: null,
+              attempts: 0,
+            },
+          });
           return message;
         })
       );

@@ -24,6 +24,7 @@ import prisma from "@packages/libs/prisma";
 import { withWriteConflictRetry } from "@packages/libs/prisma/write-conflict-retry";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@packages/error-handler";
 import {
+  MESSAGING_PREVIEW_MAX,
   MessagingDomainEventSchema,
   type ConversationListResponse,
   type ConversationSummary,
@@ -752,7 +753,7 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
           ({
             ...envelopeFor(conversation.id, now),
             eventType: "conversation.message_posted",
-            payload: { ...eventBase(booking, conversation.id, role, userId), messageId, preview: body.slice(0, 140) },
+            payload: { ...eventBase(booking, conversation.id, role, userId), messageId, preview: body.slice(0, MESSAGING_PREVIEW_MAX) },
           }) as MessagingDomainEvent,
         now
       );

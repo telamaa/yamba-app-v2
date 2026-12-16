@@ -83,6 +83,12 @@ export const PRESENTATIONS: Readonly<Record<string, PresentationDeNotification>>
   'booking.code_regenerated': { icone: 'cle', ton: 'attention' },
   'booking.refund_issued': { icone: 'portefeuille', ton: 'fait' },
   'booking.payment_authorized': { icone: 'coche-cercle', ton: 'encours' },
+  // D340 — le message d'un fil DIRECT. **Même icône et même ton que le message
+  // d'un deal**, et ce n'est pas un oubli de différenciation : du point de vue
+  // du lecteur c'est la même chose — on lui a écrit. *Une pastille de plus est
+  // une chose de plus à apprendre* (R56.4), et ce qui distingue les deux est
+  // dans le TEXTE, pas dans une décoration.
+  'direct_thread.message_posted': { icone: 'message', ton: 'encours' },
 };
 
 /**

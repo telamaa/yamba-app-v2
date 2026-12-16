@@ -17,6 +17,7 @@ import {
 } from "@packages/error-handler";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
 import { ObjectIdSchema } from "@packages/api-contracts";
+import { autrePartie } from "../lib/interlocuteur-de-la-notification.rules"; // D340
 import { toNotificationView } from "../services/notification-view.mapper";
 import pino from "pino";
 
@@ -46,13 +47,29 @@ export async function getMyNotifications(
         },
       }),
     ]);
-    // A91 — le prénom de l'AUTRE partie (jointure explicite, une requête) :
-    // l'Expéditeur lit le Voyageur, le Voyageur lit l'Expéditeur.
+    /**
+     * A91 — le prénom de l'AUTRE partie (jointure explicite, une requête) :
+     * l'Expéditeur lit le Voyageur, le Voyageur lit l'Expéditeur.
+     *
+     * ── ⚠️ D340 — UN FIL DIRECT N'A NI EXPÉDITEUR NI VOYAGEUR ───────────────
+     * Son payload porte `authorId` / `recipientId`, **pas** `shipperId` / `carrierId` : un fil
+     * direct n'a pas de côtés nommés, il a deux personnes. Sans cette branche, la jointure
+     * n'aurait trouvé personne et la notification aurait annoncé « Nouveau message » **de
+     * quelqu'un d'inconnu** — *le défaut D102, servi par le serveur et jeté par sa propre
+     * projection.*
+     *
+     * La notification allant au DESTINATAIRE, l'autre est toujours l'AUTEUR.
+     *
+     * ⚠️ **La règle vit dans `lib/interlocuteur-de-la-notification.rules.ts`, et elle en est
+     * sortie parce qu'un contre-essai l'a exigé** : tant qu'elle était une fonction locale, sa
+     * seule garde était une fiche qui vérifiait que le texte `p.authorId` FIGURAIT dans ce
+     * fichier — et neutraliser la branche (`if (false && …)`) la laissait verte. *Vérifier qu'un
+     * appel est écrit ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+     */
     const counterpartIds = new Set<string>();
     for (const row of rows) {
-      const p = row.payload as { shipperId?: unknown; carrierId?: unknown };
-      const other = p.carrierId === userId ? p.shipperId : p.shipperId === userId ? p.carrierId : null;
-      if (typeof other === "string") counterpartIds.add(other);
+      const other = autrePartie(row.payload, userId);
+      if (other) counterpartIds.add(other);
     }
     const users = counterpartIds.size
       ? await prisma.user.findMany({ where: { id: { in: [...counterpartIds] } }, select: { id: true, firstName: true } })
@@ -64,10 +81,11 @@ export async function getMyNotifications(
     // qu'on ne sait pas rendre est donc ignorée et JOURNALISÉE — le membre garde ses autres
     // notifications, et l'exploitation voit ce qu'il faut ajouter au contrat.
     const notifications = rows.flatMap((row) => {
-      const p = row.payload as { shipperId?: unknown; carrierId?: unknown };
-      const other = p.carrierId === userId ? p.shipperId : p.shipperId === userId ? p.carrierId : null;
+      // Une SEULE définition de « l'autre partie », partagée avec la jointure ci-dessus :
+      // deux copies de cette question divergeraient, et la seconde servirait `null`.
+      const other = autrePartie(row.payload, userId);
       try {
-        return [toNotificationView(row, typeof other === "string" ? (firstNames.get(other) ?? null) : null)];
+        return [toNotificationView(row, other ? (firstNames.get(other) ?? null) : null)];
       } catch (e) {
         controllerLogger.warn(
           { notificationId: row.id, type: row.type, err: e },

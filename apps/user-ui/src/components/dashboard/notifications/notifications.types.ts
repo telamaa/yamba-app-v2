@@ -87,6 +87,21 @@ export function buildNotificationCopy(
   if (item.type === "booking.payout_sent" && p.reason === "LATE_CANCELLATION") {
     return { title: t(`copy.${key}.${role}.lateTitle`, values), line: t(`copy.${key}.${role}.line`, values) };
   }
+  /**
+   * ⚠️ **D340 — UN FIL DIRECT N'A PAS DE RÔLE, ET L'INTERFACE NE LUI EN INVENTE PAS.**
+   *
+   * Toutes les clés ci-dessus sont par RÔLE (`copy.<event>.<SHIPPER|CARRIER>.*`), parce qu'un
+   * deal a deux côtés nommés. Un fil direct a **deux personnes**. `readerRole` retomberait
+   * mécaniquement sur `"SHIPPER"` (son payload n'a pas de `carrierId`), et le texte s'afficherait
+   * — **ce qui est précisément le piège** : une entrée dupliquée sous deux rôles pour un objet
+   * qui n'en a aucun apprendrait au prochain lecteur qu'un fil direct EST un deal.
+   *
+   * *Deux significations sous un même nom, jamais* (D185) : les clés du fil direct vivent donc
+   * sans rôle, et c'est le GENRE de l'agrégat qui choisit la branche.
+   */
+  if (item.type.startsWith("direct_thread.")) {
+    return { title: t(`copy.${key}.title`, values), line: t(`copy.${key}.line`, values) };
+  }
   return { title: t(`copy.${key}.${role}.title`, values), line: t(`copy.${key}.${role}.line`, values) };
 }
 
@@ -136,6 +151,11 @@ const PRESENTATION: Record<string, Omit<NotificationPresentation, "i18nKey">> = 
   "booking.code_regenerated": { icon: KeyRound, tone: "amber" },
   "booking.refund_issued": { icon: Wallet, tone: "emerald" },
   "booking.payment_authorized": { icon: BadgeCheck, tone: "teal" },
+  // D340 — le message d'un fil DIRECT. **Même icône et même ton que le message d'un deal** : ce
+  // n'est pas un oubli de différenciation, c'est la même chose du point de vue du lecteur — on
+  // lui a écrit. *Une pastille de plus est une chose de plus à apprendre* (R56.4), et ce qui
+  // distingue les deux est dans le TEXTE, pas dans une décoration.
+  "direct_thread.message_posted": { icon: MessageSquare, tone: "teal" },
 };
 
 /** Fallback : un event key inconnu (18e événement futur) s'affiche

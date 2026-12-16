@@ -39,6 +39,7 @@
     "conversation_message_posted": "New message",
     "conversation_meetup_proposed": "Meeting suggested",
     "conversation_meetup_accepted": "Meeting confirmed",
-    "conversation_phone_revealed": "Phone number shown"
+    "conversation_phone_revealed": "Phone number shown",
+    "direct_thread_message_posted": "New message"
   }
 }
