@@ -6188,6 +6188,28 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > de protection des versements** après un changement de RIB — *le schéma porte déjà
 > `bankAccountChangedAt`, il ne manque que la règle.*
 
+> ### ✅ VALIDÉ PAR LE PROPRIÉTAIRE (17/12/2026) — « EN PRIORITÉ LE PARCOURS STRIPE », PUIS « R62 OK »
+>
+> C'est **la validation que le brief exigeait** : *« aucune modification de code ni de configuration
+> Stripe tant que je n'ai pas validé »*. Le code est donc engagé, **dans l'ordre A → B → C de la
+> recommandation**, et la décision est **gravée avant** : **D341** au registre.
+>
+> ⚠️ **ET LA VALIDATION EST LUE DANS SON PÉRIMÈTRE.** « R62 ok » autorise **le code**. Elle **ne vaut
+> pas** pour une modification du **Dashboard Stripe** (image de marque, pays, informations publiques),
+> qui n'appartient qu'au propriétaire, ni pour la **demande d'accès** à l'aperçu privé React Native.
+> *Une autorisation se lit dans son périmètre, pas dans son enthousiasme.*
+>
+> **Le découpage retenu** (§ 8 de l'audit), et **ce qui est en vol** :
+>
+> | PR | contenu | état |
+> |---|---|---|
+> | **1** | `POST /carrier/account-session` — une session de compte **par composant demandé** | ▶︎ **en cours** |
+> | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ⬜ |
+> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ |
+> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ |
+> | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
+> | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
+
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 
 - **R61.1** ⬜ **TRANCHÉ : NOTIFICATION IN-APP OUI, E-MAIL NON, AUCUN SEUIL — ET D339 MEURT.**
