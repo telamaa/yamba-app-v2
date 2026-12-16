@@ -6124,7 +6124,35 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | ➖ *(un audit ne livre pas de fiche)* | **l'audit**, puis l'arbitrage du propriétaire |
+| ⬜ | ⬜ | ⬜ | ⬜ | **PR à venir** (l'audit) | ➖ *(un audit ne livre pas de fiche)* | l'**arbitrage** du propriétaire, puis les six PR du § 8 |
+
+> ### ✅ L'AUDIT EST RENDU (16/12/2026) — ET SON VERDICT N'EST PAS CELUI QUE LE BRIEF SUPPOSAIT
+>
+> Rendu complet : `context/YAMBA-DOC-TECHNIQUE.md`, section **« R62 — Audit »**, neuf parties, chaque
+> affirmation Stripe **citée** et chaque affirmation sur le dépôt **portant son fichier et sa ligne**.
+>
+> | # | le constat qui change le plan |
+> |---|---|
+> | ① | **l'existant est très au-delà du brief** : le préremplissage est déjà large (prénom, nom, e-mail, téléphone, **date de naissance**, adresse, MCC, support), les **cinq statuts** sont calculés côté serveur depuis `requirements`, `currently_due` et `eventually_due` sont **déjà distingués**, `account.updated` est traité, et le RIB en **lecture** est livré (R58.1). Ce qui manque est **cinq points étroits**, pas un chantier |
+> | ② | ⚠️ **`external_account_collection` sur le composant Virements laisse le Voyageur CHANGER son RIB — et `ConnectPayouts` existe en React Native.** Donc **R62.2 est atteignable aujourd'hui, sur les trois plateformes, SANS migrer vers Custom et SANS déplacer la charge KYC.** C'est la réponse à la question qui bloquait depuis des jours |
+> | ③ | ⚠️ **le type de Dashboard est IMMUABLE** : *« pour modifier le Dashboard d'un compte connecté, vous devez créer un nouvel objet Account »*. Express → Custom ne se migre pas — il faudrait **recréer chaque compte et refaire l'onboarding de chaque Voyageur déjà activé**. Ce n'est pas une option de MVP |
+> | ④ | **le SDK est déjà installé** (`@stripe/stripe-react-native@0.81.0`, la version qu'Expo déclare) et expose **les quatre** composants Connect |
+> | ⑤ | ⚠️ **deux contraintes, de natures différentes** : Expo Go ne porte pas le module natif (**outillage** — un *development build*, décision déjà nommée dans `stripe-sheet.ts`), et l'activation intégrée React Native est en **aperçu privé** (**accès** — une demande à Stripe). *Une contrainte d'outillage se paie une fois ; une contrainte d'accès s'attend* — les confondre ferait renoncer pour rien |
+> | ⑥ | ⛔ **« tout dans Yamba » a une limite contractuelle** : le Contrat d'utilisation du service et la Politique de confidentialité de Stripe sont présentés tout au long de l'inscription intégrée, et doivent être acceptés au dernier écran. Seules les plateformes responsables de la collecte (donc Custom) peuvent le recueillir elles-mêmes |
+>
+> ### ▶︎ LA RECOMMANDATION, DANS L'ORDRE INVERSE DU BRIEF
+>
+> **A. le RIB d'abord** (seul lot **sans blocage** : disponible, compatible Express, aucune charge
+> déplacée, et la moitié lecture est déjà livrée) · **B. l'activation sur le WEB** (le composant y est
+> généralement disponible) · **C. le mobile ensuite** — *on ne fait pas dépendre un lot livrable de
+> deux autorisations.*
+>
+> ### ⛔️ CE QUI RESTE AU PROPRIÉTAIRE
+>
+> ① demander l'accès à l'aperçu privé RN, ou laisser le mobile sur l'hébergé · ② le *development
+> build* · ③ dans le Dashboard Stripe : image de marque, pays, informations publiques · ④ la **règle
+> de protection des versements** après un changement de RIB — *le schéma porte déjà
+> `bankAccountChangedAt`, il ne manque que la règle.*
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 
