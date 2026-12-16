@@ -1223,6 +1223,18 @@ model DirectThread {
   participantALastReadAt DateTime?
   participantBLastReadAt DateTime?
 
+  /// R61.2 — LA RELANCE E-MAIL, un marqueur par participant.
+  ///
+  /// Même forme que `shipperRemindedAt` / `carrierRemindedAt` sur `Conversation`, et pour la
+  /// même raison : le cron RÉCLAME la relance par un `updateMany` conditionnel sur l'ANCIENNE
+  /// valeur (verrou optimiste, sans Redis), donc deux instances ne relancent jamais deux fois.
+  ///
+  /// ⚠️ Optionnels, donc ABSENTS sur les documents existants : tout filtre doit écrire
+  /// `OR: [{ champ: null }, { champ: { isSet: false } }]` — piège Prisma+Mongo payé six fois
+  /// par ce dépôt, et le garde de réclamation le fait déjà pour la conversation.
+  participantARemindedAt DateTime?
+  participantBRemindedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

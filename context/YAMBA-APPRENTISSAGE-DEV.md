@@ -54174,3 +54174,131 @@ paragraphe. Maintenant c'est une fiche — *un commentaire ne rougit pas.*
 · `apps/message-service/src/lib/les-trois-pieces-d-un-agregat.spec.ts` — la garde de câblage ;
 · `apps/message-service/src/services/d2-une-transaction-par-geste.spec.ts` — le tableau `GESTES`, et
   son cinquième geste.
+
+# R61.2 — Corriger une décision qu'on a soi-même gravée, et élargir une règle sans la dupliquer
+
+Ce chapitre porte sur deux gestes qu'on apprend mal : **revenir sur une décision écrite la veille**,
+et **généraliser une règle qui ne connaît qu'un seul monde**.
+
+## 1. Le défaut de méthode, avant le défaut de code
+
+D340 a refusé l'e-mail sur deux motifs. Les deux étaient faux, et la raison est unique : **je n'ai
+pas mesuré le sous-système que ma décision concernait.**
+
+```sh
+grep -n "messagingReminderEmails" prisma/schema.prisma   # → ligne 128, Boolean @default(true)
+grep -rn "messagingReminderEmails" apps/*/src | grep -v spec   # → le cron l'HONORE
+sed -n '33,44p' apps/message-service/src/lib/unread-reminder.rules.ts  # → 4 bornes déjà posées
+```
+
+Trois commandes. **Elles auraient pris deux minutes avant la décision ; elles en ont coûté une de
+révision au registre après.**
+
+**Concept — la différence entre un chiffre périmé et un cadrage périmé.** `CLAUDE.md` le dit pour
+l'audit npm : *« un chiffre périmé se corrige ; un cadrage périmé DÉSARME »* — il conclut « l'audit
+est du bruit » et fait passer devant une RCE. Ici le cadrage disait « un e-mail ne se refuse pas »,
+ce qui faisait passer devant un réglage existant.
+
+**Et la décision portait son échéance** : *« il tient tant que le membre ne peut pas refuser un type
+d'e-mail »*. Elle était **déjà atteinte au moment de l'écriture**. *Une décision qui porte son
+échéance se corrige le jour où elle est atteinte, pas le jour où quelqu'un s'en souvient.*
+
+## 2. Réviser sans effacer, et nommer ce qu'on laisse debout
+
+Le registre gagne un **§ 1D bis daté**, pas un § 1D réécrit — et un **§ 1D ter** qui dit ce qui reste
+vrai : la notification in-app (§ 1C) et l'absence de seuil (§ 1E) ne bougent pas.
+
+**Concept — une révision qui ne dit pas ce qu'elle garde se lit comme une annulation.** C'est la
+forme de D275 (*« un renversement partiel qui ne dit pas ce qu'il garde se lit comme un abandon »*),
+appliquée à sa propre décision de la veille.
+
+## 3. Élargir une règle : sortir ce qui ne la regarde pas
+
+```ts
+// AVANT — la règle connaît les rôles d'un deal
+lastMessageAuthorRole: string | null;
+recipientRole: ReminderRole;
+// …
+const counterpart = input.recipientRole === "SHIPPER" ? "CARRIER" : "SHIPPER";
+if (input.lastMessageAuthorRole !== counterpart) return { due: false, reason: "NOT_FROM_COUNTERPART" };
+
+// APRÈS — elle pose la question, l'appelant y répond
+dernierMessageDeLaContrepartie: boolean;
+// …
+if (!input.dernierMessageDeLaContrepartie) return { due: false, reason: "NOT_FROM_COUNTERPART" };
+```
+
+**Concept — la généralisation par soustraction.** On n'ajoute pas un paramètre pour le second cas ; on
+**retire** ce qui n'appartenait qu'au premier. Le test : *la règle lit-elle encore quelque chose que
+le second monde n'a pas ?* Ici, « rôle » — donc il sort.
+
+Comparez avec la généralisation par **défaut de type** de la veille (`groupesParJour<T = MessageDuFil>`,
+D340) : là, aucun appelant n'avait à bouger. Ici, la forme de l'entrée change — **le coût est réel et
+il faut le dire**, parce que c'est ce qui distingue un élargissement d'une réécriture.
+
+## 4. ⚠️ Une règle déplacée doit être tenue de l'autre côté — et SIGNALÉE
+
+La comparaison de rôles tenait **deux** cas : l'auteur ne se relance pas lui-même, **et `SYSTEM` n'est
+le message de personne**. En la déplaçant, le second cas devient implicite :
+
+```ts
+dernierMessageDeLaContrepartie:
+  conversation.lastMessageAuthorRole === (role === "SHIPPER" ? "CARRIER" : "SHIPPER")
+// `SYSTEM` ne vaut ni l'un ni l'autre → false, sans qu'il faille l'écrire
+```
+
+**C'est juste, et c'est dangereux** : rien dans le fichier de règles ne dit plus que `SYSTEM` est
+couvert. Une fiche le dit donc explicitement, et vérifie que la comparaison existe chez l'appelant :
+
+```ts
+it("…et le cas SYSTEM a déménagé chez l'appelant, il n'a pas disparu", () => { … });
+```
+
+**Concept — la trace du déménagement.** Quand une garde quitte un fichier, la question du prochain
+lecteur n'est pas *« est-elle juste ? »* mais *« où est-elle passée ? »*. Sans réponse écrite, la
+disparition se lit comme une perte, et quelqu'un la « remet » — en double.
+
+## 5. Le refus qu'on n'aurait pas vu sans l'écrire
+
+```ts
+dernierMessageDeLaContrepartie:
+  fil.lastMessageAuthorId !== null && fil.lastMessageAuthorId !== destinataireId
+```
+
+Le `!== null` n'est pas de la défense : **sans lui, `null !== destinataireId` est vrai des DEUX
+côtés**, et les deux participants reçoivent un e-mail pour un message dont on ne sait pas qui l'a
+écrit. Contre-essai : **1 rouge**.
+
+**Concept — un comparateur sur une valeur nullable répond toujours quelque chose.** `null !== x` est
+`true`, ce qui veut dire « c'est quelqu'un d'autre » alors que cela veut dire « je ne sais pas ».
+C'est le piège du `null` que ce dépôt a payé six fois sur Prisma, transposé à une comparaison.
+
+## 6. ⚠️ Et deux défauts étaient dans mes fiches, dont un très instructif
+
+**Le mock n'avait pas la table.** Trois fiches existantes sont tombées sur `undefined.findMany`.
+*Un mock de base de données est une liste FERMÉE* : y ajouter une table fait partie du lot.
+
+**Et celui-ci vaut un paragraphe** :
+
+```ts
+// le montage ne donnait d'adresse qu'à UN participant
+where.id === "s1" ? destinataire : { firstName: "Marc" }   // ⛔ pas d'email
+```
+
+La fiche *« ne relance jamais l'auteur »* a rougi en annonçant **zéro envoi** — alors que le code
+était juste : il n'avait pas relancé l'auteur, et **l'autre était écarté faute d'adresse**.
+
+> *Un montage qui crée un second refus masque celui qu'on veut prouver.*
+
+**Concept — une fiche rouge ne dit pas toujours « le code est faux ».** Elle dit « l'attendu et
+l'obtenu diffèrent ». Avant de corriger le code, demandez : *mon montage laisse-t-il une seule raison
+d'échouer ?* Ici il y en avait deux, et la fiche mesurait la mauvaise.
+
+## Pour aller plus loin
+
+· `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, D340 § 1D bis — la révision datée, et le
+  § 1D ter qui nomme ce qui reste debout ;
+· `apps/message-service/src/lib/unread-reminder.rules.ts` — la règle qui ne connaît plus les rôles,
+  et l'en-tête qui dit pourquoi elle les a perdus ;
+· `apps/message-service/src/services/unread-reminder.service.spec.ts` — les onze fiches qui *jouent*
+  la relance directe, dont l'auteur inconnu et le verrou optimiste.

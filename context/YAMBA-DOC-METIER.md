@@ -22629,3 +22629,34 @@ ouverte par D338 était : *un premier message d'inconnu doit-il prévenir, et ju
 | # | la question | état |
 |---|---|---|
 | ① | **une préférence de communication par type d'e-mail** | non décidée. C'est elle qui rouvrirait RG-FD-27 : aujourd'hui `emailSuppressedAt` coupe **tout** ou rien, donc un e-mail transactionnel ne se refuse pas |
+
+# R61.2 — Être prévenu par e-mail qu'un inconnu vous a écrit
+
+## Le besoin
+
+D340 avait refusé l'e-mail. **Le refus reposait sur deux faits qui étaient faux** : le membre *peut*
+déjà refuser ce type d'e-mail (le réglage existe et il est honoré), et les relances *sont* déjà
+espacées. Le propriétaire a tranché : **oui pour l'e-mail.**
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-FD-31** | Un message de discussion resté **non lu 15 minutes** déclenche une relance par e-mail, comme un message de réservation. |
+| **RG-FD-32** | **Au plus une relance par heure** et par discussion, et **jamais deux fois pour le même message**. |
+| **RG-FD-33** | Rien ne part si le message a été **lu**, ni vers **l'auteur** du message, ni quand on ne sait pas **qui** l'a écrit. |
+| **RG-FD-34** | Le réglage « Notifications e-mail » coupe **les deux** espèces de relance — réservation et discussion. **Un seul réglage**, pas deux. |
+| **RG-FD-35** | L'e-mail **ne cite jamais le message**. Il dit qui a écrit et mène à la discussion. |
+| **RG-FD-36** | Il ne parle **ni de trajet ni de code de livraison** : une discussion n'en a pas. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | un inconnu m'écrit, je ne lis pas | un e-mail **15 minutes** plus tard |
+| 2 | je lis dans les 15 minutes | **aucun** e-mail |
+| 3 | il m'écrit trois fois en une heure | **un seul** e-mail |
+| 4 | je clique le bouton de l'e-mail | la **discussion** s'ouvre, pas une réservation |
+| 5 | je coupe « Notifications e-mail » dans Réglages | **plus aucune** relance, ni discussion ni réservation |
+| 6 | c'est moi qui ai écrit en dernier | **aucun** e-mail pour moi |
+| 7 | je lis l'e-mail | il ne contient **ni** le message, **ni** un trajet, **ni** le code de livraison |

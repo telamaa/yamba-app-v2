@@ -55876,3 +55876,88 @@ composant pour les collecter soi-même.
 | ② | **le development build** (`expo-dev-client` + EAS) : décision d'outillage déjà nommée dans le dépôt, jamais prise |
 | ③ | dans le Dashboard Stripe : **l'image de marque**, les **pays d'inscription** et les **informations publiques** — trois réglages que seul le propriétaire peut faire |
 | ④ | la **règle de protection des versements** après un changement de RIB récent (délai ? vérification ?) — le schéma porte déjà `bankAccountChangedAt`, *il ne manque que la règle* |
+
+# R61.2 — La relance e-mail du fil direct, et D340 § 1D révisée parce qu'elle était fausse (PR à venir)
+
+Arbitrage du propriétaire : *« oui pour le mail »*, après que j'ai signalé mon erreur.
+
+## ⛔ Ce que D340 § 1D affirmait, et ce que la mesure dit
+
+| affirmé, et gravé au registre | mesuré le 16/12 |
+|---|---|
+| *« il n'existe AUCUNE préférence de communication par TYPE »* | **`User.messagingReminderEmails Boolean @default(true)`** (`prisma/schema.prisma:128`), basculée par le membre (`SettingsSection.tsx`), **honorée** par le cron (`unread-reminder.service.ts` : `=== false → SKIPPED`) |
+| *« un e-mail par message non lu serait borné par rien »* | `unread-reminder.rules.ts` borne **déjà** : `TOO_RECENT` (15 min), `ALREADY_READ`, `ALREADY_REMINDED`, `RATE_LIMITED` (**une par heure** par fil et par destinataire) |
+
+**Les deux prémisses du refus étaient fausses**, parce que je n'avais pas mesuré le sous-système de
+relance avant de graver la décision. Seul le troisième motif survit, et il est trop faible seul.
+
+> *Une décision qui porte son échéance se corrige le jour où elle est atteinte, pas le jour où
+> quelqu'un s'en souvient* — § 1D disait *« tant que le membre ne peut pas refuser un type
+> d'e-mail »*, et il le pouvait déjà.
+
+## Ce que le lot livre, et la pièce qui méritait le plus d'attention
+
+| # | quoi |
+|---|---|
+| ① | **deux colonnes** `participantARemindedAt` / `participantBRemindedAt` — même forme que la conversation, verrou optimiste par `updateMany` conditionnel, **sans Redis** |
+| ② | la règle **élargie, pas dupliquée** |
+| ③ | une **seconde lettre** (FR + EN) |
+| ④ | la **seconde passe dans le MÊME battement** |
+| ⑤ | **15 fiches** qui *jouent* la relance |
+
+### ② La règle cesse de connaître les rôles — et c'est une sortie, pas une réécriture
+
+`unreadReminderDue` portait `lastMessageAuthorRole` + `recipientRole` et les comparait. C'est juste
+pour une `Conversation`, qui a deux côtés nommés, et **inapplicable à un fil direct**, qui a deux
+personnes (D338). Deux issues :
+
+- écrire une **seconde** règle de relance → *le défaut « compte les copies », et sur le seul endroit
+  du produit qui décide d'envoyer un e-mail non sollicité* ;
+- **sortir la comparaison** chez l'appelant, et la règle reçoit un booléen.
+
+C'est la seconde. ⚠️ **Et le cas `SYSTEM` est désormais tenu de l'autre côté** : une annonce du
+système ne vaut ni `"SHIPPER"` ni `"CARRIER"`, donc l'égalité rend `false` sans qu'il faille l'écrire.
+*Une règle déplacée doit être tenue de l'autre côté, et une fiche doit le dire* — sans quoi la
+disparition de `lastMessageAuthorRole` du fichier de règles se lirait comme **une garde perdue**.
+
+### ③ Pourquoi deux lettres et non une
+
+La première cite un **trajet** (`route`) et porte la note *« le code de livraison se donne en main
+propre »*. Un fil direct n'a **ni l'un ni l'autre** : la réemployer demanderait d'inventer une chaîne
+et d'afficher un avertissement sans objet. *Servir des champs toujours vides « pour l'uniformité »
+apprendrait au lecteur à les ignorer* (D338 1A) — **ici, dans une boîte mail, où un avertissement
+ignoré est un avertissement perdu.**
+
+### ④ Une passe de plus, jamais un cron de plus
+
+Un second battement partagerait le nom `unread-reminder`, donc **la même clé de battement**
+(`yamba:cron:<service>:<name>`) — *un cron qui partage son nom avec un autre n'est pas deux crons,
+c'est un cron qui clignote* (la leçon de la purge, D340, réappliquée le lendemain).
+
+## ⚠️ Quatre contre-essais, quatre rougissements
+
+| sabotage | verdict |
+|---|---|
+| l'auteur **inconnu** (`lastMessageAuthorId === null`) non refusé | **1 rouge** |
+| la préférence du membre ignorée | **3 rouges** |
+| `?conversation=` au lieu de `?direct=` | **1 rouge** |
+| le garde de réclamation **sans la forme ABSENTE** (`isSet: false`) | **1 rouge** |
+
+Le premier mérite d'être nommé : sans le refus, `null !== destinataireId` est **vrai des deux
+côtés**, et **les deux participants** recevraient un e-mail pour un message dont on ne sait pas qui
+l'a écrit. *On ne relance pas sur une donnée qu'on ne sait pas lire.*
+
+## ⚠️ Et deux défauts étaient dans mes propres fiches
+
+| # | le défaut | la leçon |
+|---|---|---|
+| ① | le mock n'avait pas `directThread` → trois fiches existantes tombaient sur `undefined.findMany` | un mock de base de données est une **liste fermée** : y ajouter une table est une étape du lot, pas un détail |
+| ② | **la fiche « ne relance jamais l'auteur » rougissait sur du code JUSTE** : mon montage ne donnait d'adresse qu'à un seul participant, donc l'autre était écarté **faute d'adresse** — un refus que la fiche ne cherchait pas à éprouver | *un montage qui crée un second refus masque celui qu'on veut prouver* |
+
+## Chiffres
+
+`unread-reminder.service.spec.ts` (**+11**, la passe directe jouée) · `unread-reminder.rules.spec.ts`
+(**+1**, la garde du déplacement) · **message-service 245 → 258 / 26 suites** (mesuré, pas prédit :
+mon premier jet écrivait « 257 / 28 » — *un total écrit avant d'être compté est faux une fois sur
+deux*, D282 ③) · typecheck **11/11** · schéma **additif** (deux champs optionnels, aucune migration) ·
+**aucune préférence nouvelle**.
