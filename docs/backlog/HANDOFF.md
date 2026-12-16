@@ -6,11 +6,46 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 16/12/2026 (78) — FIN DE SESSION** — **TOUT EST FUSIONNÉ jusqu'à #756** (`25ccc0e0`,
-D248 → **D338**, plus la candidate **D339**). **Le dépôt n'a que `dev` et `main`**, toutes les branches
-supprimées après croisement des quatre signaux ; `git branch -d` les **refuse** toutes — *une branche
-squashée n'est jamais ancêtre de `dev`*. **ZÉRO « PR à venir »** dans la doc technique — R56.2 et R56.3
-ont été datées (#753, #755) en clôturant la session.
+**Dernière mise à jour : 16/12/2026 (79) — #758 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ jusqu'à
+#758** (`86d66952`, D248 → **D338**, plus la candidate **D339**) : **le fil direct sur le TÉLÉPHONE**,
+c'est-à-dire la moitié manquante de la demande du 15/12. CI **21/21 contextes requis verts, confrontés
+par nom** (23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
+
+> ### ⏸ OÙ EN EST #758, EXACTEMENT
+>
+> | | état |
+> |---|---|
+> | le code | ✅ fusionné — **aucune ligne serveur** |
+> | les trois documents cumulatifs | ✅ complétés (**ajout seul**, 0 suppression mesurée au `numstat`), en-tête **daté #758** |
+> | le backlog | ✅ R56.4 inscrit **avant** le code (`2f5c59a1`), tableau de suivi à jour |
+> | la CI | ✅ **21/21 requis** |
+> | la **recette sur appareil** | ⬜ **JAMAIS JOUÉE** — iOS et Android sont en 🟡, **pas** en ✅ |
+>
+> ⚠️ **Le seul contrôle qui a été joué sur le code mobile est le BUNDLE SERVI** (15,4 Mo / 200, les
+> sept modules neufs présents et correctement liés — `_libFilDirect.filDirectDeLApi`). *Un lot dont on
+> a vérifié le bundle n'a pas été vu : il a été prouvé présent.* La recette, elle, reste à jouer, et
+> c'est pour cela que les deux colonnes de téléphone portent 🟡.
+>
+> ### 📏 LA LIGNE DE RÉFÉRENCE DES TESTS DE `CLAUDE.md` A DÉRIVÉ DE **1 119 FICHES EN TROIS JOURS**
+>
+> Elle dit **8 590 / 494** (mesuré le 13/12). **Mesuré le 16/12, sans cache, les huit projets un par
+> un : 9 709 fiches / 555 suites.**
+>
+> | projet | `CLAUDE.md` (13/12) | mesuré 16/12 |
+> |---|---|---|
+> | auth-service | 934 | **1 002** (89 suites) |
+> | trip-service | 657 | **657** (42) — inchangé à la fiche |
+> | deal-service | 819 | **1 037** (70) |
+> | notification-service | 137 | **137** (12) — inchangé |
+> | message-service | 157 | **218** (25) |
+> | api-gateway | 76 | **76** (4) — inchangé |
+> | user-ui | 1 439 | **1 828** (113) |
+> | mobile | 4 371 | **4 754** (200) |
+>
+> **Trois projets sur huit n'ont pas bougé d'une fiche**, et c'est la partie utile : *une référence dit
+> aussi où le travail est allé.* ⚠️ **Non corrigée dans `CLAUDE.md`** — c'est une passe à part, et
+> *un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) : celui-ci porte la
+> sienne, ce qui est exactement ce qui rend la dérive visible au lieu de silencieuse.
 
 > ⚠️ **ET LE BACKLOG EN PORTE ENCORE CINQ, MESURÉS LE 16/12** — `R41.2`, `R41.4`, `R41.5`, `R41.11`,
 > `R41.15`, tous **en cellule de tableau**, tous des lots du 13/12 **déjà fusionnés**. Le HANDOFF de
@@ -67,44 +102,77 @@ ont été datées (#753, #755) en clôturant la session.
 > soir) : jusqu'à son expiration, **toute nouvelle ouverture de fil par Aminata répondra
 > `DAILY_LIMIT_REACHED`**. Ce n'est pas un défaut — c'est le verrou qui fait son travail.
 
-> ## ▶︎ REPRENDRE ICI — IL N'Y A RIEN EN VOL
+> ## ▶︎ REPRENDRE ICI
 >
-> **R56 EST SERVI EN ENTIER SUR LE SITE** : #753 a livré le serveur du fil direct, **#755 son écran**,
-> et les deux ont été **VUS** — dans un vrai Chrome et contre la base. La demande d'origine du 15/12
-> (*« il doit être possible de discuter avec un user, la seule condition c'est d'être connecté »*) est
-> vraie sur le web. Il reste :
+> **R56 EST SERVI SUR LES DEUX FRONTS** : #753 le serveur, #755 l'écran du site (**vus**), **#758 le
+> téléphone** (en vol). La demande du 15/12 — *« valable sur le web et sur mobile »* — est servie en
+> entier **dès que #758 fusionne**. Il reste :
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **le fil direct sur le TÉLÉPHONE** | D338 1F l'a laissé ouvert, « le site d'abord ». Le site est fait, et la demande disait **« valable sur le web et sur mobile »** — c'est donc la moitié qui manque, pas une option |
-> | **②** | **la candidate D339**, qui attend un arbitrage | *un fil direct n'émet aucun événement outbox* — dérogation à D2. Trancher ouvre (ou ferme) la **notification d'un premier message d'inconnu** |
-> | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog** — regrepé ce soir. S'il part, il part en **R60 commité d'abord** |
-> | **④** | **la recette** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
+> | **①** | **la RECETTE de #758, sur l'appareil** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
+> | **②** | **la candidate D339**, qui attend un arbitrage | *un fil direct n'émet aucun événement outbox* — dérogation à D2. Trancher ouvre (ou ferme) la **notification d'un premier message d'inconnu**. ⚠️ **#758 ne la périme pas** : il ajoute des LECTEURS, la dérogation porte sur l'ÉMISSION |
+> | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog**. S'il part, il part en **R60 commité d'abord** |
+> | **④** | **la recette des onze autres** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
-> ### ▶︎ LE LOT ① EN DÉTAIL — CE QUE LE TÉLÉPHONE A DÉJÀ, ET CE QUI LUI MANQUE
+> ### ▶︎ #758 EN DÉTAIL — CE QU'IL A LIVRÉ, ET LES TROIS DÉFAUTS QU'IL A TROUVÉS
 >
-> **Mesuré, pas supposé** (`grep`, 16/12) :
+> **Livré** : les cinq routes `/messages/direct/*` dans la couche réseau du téléphone (fichier **à
+> part** de `messages.api.ts`, D338 jusqu'au réseau) · `lib/fil-direct.ts` · **un** composant
+> « Discuter avec X » monté par la fiche d'un trajet **et** le profil public (48 pt dans les quatre
+> états) · `app/direct/[id].tsx` et sa pile · l'onglet Messages réunissant **deux sources** ·
+> **trois** modules dupliqués à l'octet + `pour-la-liste.ts` · i18n `direct.*`.
 >
-> | | état sur `apps/mobile` |
+> | # | le défaut trouvé **en branchant**, non demandé |
 > |---|---|
-> | `src/lib/api/messages.api.ts` | ✅ existe — **dix fonctions**, toutes sur `/messages/conversations/*`. Les cinq routes `/messages/direct/*` **n'y sont pas** |
-> | `src/app/(tabs)/messages.tsx` (341 l.) | ✅ existe — **une seule source**. C'est lui qui devra en réunir deux |
-> | `src/app/conversation/[id].tsx` | ✅ existe — le fil d'un **deal**. Le fil direct a besoin de son jumeau |
-> | un bouton « Discuter avec X » | ⛔ **IL N'Y EN A AUCUN**, nulle part. `grep` rend **zéro** occurrence |
+> | ① | **D102, DEUX FOIS** — `counterpart.id` (servi depuis F-PR1) et `PublicUser.id` (depuis R56.3) étaient **jetés** par les deux projections du téléphone. Sans eux, rien n'apparie un membre : `POST /messages/direct` prend un `memberId`, jamais un slug. *Un champ qu'on ne lit pas n'est pas un champ inutile : c'est une question qu'on ne peut pas encore poser* |
+> | ② | **le SITE proposait « Discuter avec X » à quelqu'un qu'on avait bloqué** — `FollowSidebar` posait la garde BLO-07, `ItineraryCard` ne la posait pas. *Partager un composant ne partage pas la question de savoir s'il doit être là.* Troisième forme du défaut de R56.1 |
+> | ③ | **`discussionProposable` rendait VRAI sur son propre profil** — le site n'en réchappait que par une condition structurelle écrite dans un AUTRE fichier ; le téléphone affichait « Discuter avec \<moi\> » |
 >
-> ⚠️ **Et c'est le vrai travail du lot** : sur le site, R56.1 avait un bouton à réparer. Sur le
-> téléphone, **il n'y a rien à réparer — il y a un endroit à CHOISIR** (fiche publique d'un trajet,
-> profil public, les deux ?). R56.1 avait d'ailleurs marqué ➖ sur ses colonnes iOS/Android pour cette
-> raison exacte. *Un lot qui croit porter un portage porte en fait une décision d'interface.*
+> ⚠️ **La correction de ③ a fait rougir une fiche qui AVAIT RAISON** (le verrou « jamais l'un sans
+> l'autre », motivé par : *un produit où l'on ne peut plus réserver mais où l'on peut encore écrire a
+> une porte dérobée*). On a **aligné la doctrine** — `reservationProposable` refuse « soi-même » elle
+> aussi, **zéro changement de comportement** (ses deux appelants passent `estSonProfil: false` en dur,
+> donc la valeur était inatteignable, ce qui explique qu'elle ait dérivé sans bruit) — plutôt que de
+> desserrer le verrou. *Un verrou qu'on desserre pour faire passer une correction est un verrou qu'on
+> supprime.*
 >
-> **Les trois modules purs écrits côté site sont candidats à la duplication À L'OCTET**, patron établi
-> du dépôt (`blocage-de-membre.ts` est la dixième paire, avec sa fiche de parité) :
-> `lib/messagerie/selection-de-fil.ts` · `refus-du-fil-direct.ts` · `groupes-par-jour.ts`. *Un `import`
-> à travers une frontière de projet est une dépendance de BUILD* (D93) — on duplique, et une fiche
-> compare.
+> ### ⚠️ ET LE QUATRIÈME MODULE N'A PAS ÉTÉ DUPLIQUÉ — LE HANDOFF PRÉCÉDENT DISAIT « LES TROIS », LE BACKLOG « LES QUATRE »
 >
-> ⚠️ **`discussionProposable` est DÉJÀ sur le téléphone** (BLO-07 étendu par #755, les deux copies
-> restent identiques à l'octet) : la règle attend son écran, elle n'est pas à écrire.
+> Le téléphone avait **déjà** sa règle de groupement par jour (`lib/fil.ts`, D173), et mieux conçue :
+> clé stable `AAAA-MM-JJ`, mise en forme laissée à l'écran (D108). Dupliquer `groupes-par-jour.ts` à
+> l'octet y aurait créé une **seconde** règle — *le défaut « compte les copies » commis en appliquant la
+> règle qui l'interdit.* `groupesParJour` est devenue **générique** (elle ne lit que `creeA` ; paramètre
+> de type à valeur par défaut, **aucun appelant touché**) et une fiche compare les deux **règles** au
+> lieu de leurs octets. **Trois paires à l'octet, pas quatre.**
+>
+> ### ▶︎ CE QU'IL FAUT REGARDER SUR L'APPAREIL — LA RECETTE DE #758
+>
+> | # | geste | attendu |
+> |---|---|---|
+> | ① | fiche publique d'un trajet, **connecté**, Voyageur inconnu | **« Discuter avec X »** sous sa présentation, 48 pt |
+> | ② | j'appuie | le fil s'ouvre, je peux écrire |
+> | ③ | **profil public** du même membre (sous « Suivre ») | **le même** bouton, le même libellé |
+> | ④ | depuis les deux endroits | **la même** discussion, jamais deux |
+> | ⑤ | **mon** propre trajet / **mon** propre profil | **aucun** bouton |
+> | ⑥ | un membre que **j'ai bloqué** | **aucun** bouton sur son profil |
+> | ⑦ | un membre avec qui j'ai **déjà une réservation** | le bouton ouvre **le fil du deal**, pas un second fil |
+> | ⑧ | onglet **Messages** | **une** liste : « Discussion » et corridors mêlés, la plus récente en tête |
+> | ⑨ | une discussion non lue | la **pastille de l'onglet** la compte |
+> | ⑩ | un fil de plusieurs jours | chaque journée porte **sa date** au-dessus de ses messages |
+> | ⑪ | **visiteur déconnecté** | le bouton mène à la **connexion**, jamais un refus |
+>
+> ⚠️ **Aminata a un compteur de plafond à 10 sur 24 h glissantes** (voir plus bas) : toute nouvelle
+> ouverture de fil **par elle** répondra `DAILY_LIMIT_REACHED`. Pour éprouver ⑬ (« la onzième dit qu'il
+> faudra réessayer »), c'est **le bon compte** ; pour éprouver ② et ③, en prendre un autre.
+>
+> ### ➖ LE BLOC « LE LOT ① EN DÉTAIL » A ÉTÉ SERVI PAR #758
+>
+> Il mesurait ce qui manquait au téléphone (« zéro route `/messages/direct`, zéro bouton,
+> `discussionProposable` déjà là ») et annonçait que *« un lot qui croit porter un portage porte en
+> fait une décision d'interface »*. **C'était juste** : la décision a été prise le 16/12 (les deux
+> pages, un seul composant) et le lot est en vol. Le détail de ce qu'il a livré est deux blocs plus
+> haut ; celui-ci est **retiré plutôt qu'effacé**, pour qu'on ne le relise pas comme une tâche ouverte.
 >
 > ### ⛔️ ET UNE DÉCISION ATTEND LE PROPRIÉTAIRE, NÉE DE #753
 >
@@ -205,7 +273,7 @@ ont été datées (#753, #755) en clôturant la session.
 > fichier n'a jamais été formaté par la version courante) **et écrase les lignes vides à l'intérieur des
 > commentaires `/** */`**. Diff passé de **261/164** à **107/0**.
 >
-> ### ▶︎ CE QUI RESTE DE D338 — LE FRONT, ET RIEN D'AUTRE
+> ### ▶︎ CE QUI RESTE DE D338 — LA NOTIFICATION, ET RIEN D'AUTRE
 >
 > **La décision est prise** (registre, ligne 418) : *un fil direct n'est pas une `Conversation` sans
 > deal, c'est un autre objet.* Ce qui a tranché n'est **pas** le piège Mongo mais ceci : une
@@ -223,14 +291,16 @@ ont été datées (#753, #755) en clôturant la session.
 > | ③ | **les trois verrous d'abus** | ✅ **#753** — blocage bidirectionnel et NEUTRE · un seul fil par paire (structurel) · plafond `messaging.directThreadsPerDay`, **24 h glissantes**, dans les paramètres (D62) |
 > | ④ | **le bouton du site** | ✅ **#755** — quatre états, **un seul composant** pour les deux pages |
 > | ⑤ | **l'écran des messages** | ✅ **#755** — une seule liste entrelacée, sélection discriminée |
+> | ⑥ | **le téléphone** (hors des cinq étapes, D338 1F) | 🟡 **#758** — les cinq routes, un bouton sur les deux pages, sa propre pile, la liste unifiée. **Recette non jouée** |
 >
 > ✅ **Les cinq étapes de D338 sont faites, et VUES.** Contre la base : un seul fil pour la paire **dans
 > les deux sens** · six chiffres qui passent · numéro **signalé sans blocage** · tiers **403** ·
 > blocage **neutre des deux côtés**, fil **lisible** et écriture fermée (BLO-01) · **plafond mordant
 > exactement au onzième**, le fil *retrouvé* n'ayant rien consommé.
 >
-> **Non décidé** (D338 1F) : la notification d'un premier message d'inconnu, et l'ouverture depuis le
-> téléphone — ce dernier étant désormais **la moitié manquante de la demande d'origine**.
+> **Non décidé** (D338 1F) : **la notification d'un premier message d'inconnu**, et elle seule.
+> L'ouverture depuis le téléphone, qui était *la moitié manquante de la demande d'origine*, est livrée
+> par **#758** — en vol, recette non jouée.
 
 > ### ⚠️ TROIS PIÈGES PAYÉS AUJOURD'HUI, À NE PAS REPAYER
 >

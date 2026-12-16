@@ -55282,7 +55282,7 @@ fiche** (le module dupliqué reste identique à l'octet) · i18n **FR/EN miroir 
 ⛔ **Non livré, et nommé** : l'ouverture depuis le **téléphone** et la **notification** d'un premier
 message d'inconnu — D338 1F, et la candidate **D339** en dépend.
 
-# R56.4 — Le fil direct sur le téléphone, et trois défauts trouvés en le branchant (PR à venir)
+# R56.4 — Le fil direct sur le téléphone, et trois défauts trouvés en le branchant (#758)
 
 La demande du 15/12 disait *« valable sur le web et sur mobile »*. #748 a arrêté le mensonge du
 bouton, #753 a livré le serveur, #755 l'écran du **site**. Les trois ont laissé le téléphone ⛔ avec le
