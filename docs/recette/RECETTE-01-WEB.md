@@ -5729,6 +5729,94 @@ Ces points ont **déjà cassé**. Ils se rejouent à chaque session de recette, 
 
 ---
 
+## 7 bis. L'hydratation ne se casse pas en silence (R60)
+
+> **Pourquoi ce chapitre existe.** Le neuvième retour de la recette du 15/12 signalait un
+> `<script>` dans `layout.tsx`, avec l'avertissement React 19 « Encountered a script tag while
+> rendering React component ».
+>
+> **Mesuré le 16/12 (R60), et cela reclasse le retour** : cet avertissement n'existe que dans le
+> build de **développement** de React — il ne peut atteindre aucun membre — et il **ne se
+> reproduisait sur aucune** des huit pages essayées. Le script est rendu par un composant
+> **serveur** : son HTML est adopté à l'hydratation, React ne le crée jamais. **Il ne réapparaît
+> que si l'hydratation est ABANDONNÉE** — c'est donc une **alarme**, pas du bruit, et la faire
+> taire reviendrait à retirer un détecteur.
+>
+> Ces quatre scénarios gardent l'alarme. Le pendant joué par la CI est
+> `apps/user-ui/src/lib/anti-flash-du-theme.spec.ts`, qui garde la **place** du script.
+>
+> **Fiches automatisées** : `apps/e2e/src/chapitres/web-hyd.spec.ts` (WEB-HYD-1 → 4).
+
+### WEB-HYD-1 — L'accueil, FR et EN, n'avertit pas sur l'hydratation · gravité **majeur**
+
+**Préconditions** — Visiteur anonyme, navigateur neuf, console ouverte.
+
+**Étapes**
+1. Ouvre `/fr`, attends la fin du chargement.
+2. Ouvre `/en`, attends la fin du chargement.
+
+**Résultat attendu**
+- **Aucun** message de console contenant « script tag », « hydration », « did not match » ou
+  « server rendered HTML ».
+- Un 401 sur `/auth/me` chez un visiteur anonyme est **normal** et ne compte pas.
+
+**Verdict** ⬜   **Note** :
+
+---
+
+### WEB-HYD-2 — Rien n'est peint avant le script anti-flash · gravité **majeur**
+
+**Préconditions** — Visiteur anonyme.
+
+**Étapes**
+1. Ouvre `/fr`.
+2. Dans l'inspecteur, regarde les enfants directs du `<body>`.
+
+**Résultat attendu**
+- Le `<script>` du thème arrive **avant tout élément qui peint quelque chose**.
+- ⚠️ Un `<div hidden>` vide émis par React **peut** le précéder : il ne peint rien, et ce n'est
+  **pas** un défaut. *Ce qui compte n'est pas le rang du script, c'est qu'aucun pixel ne soit
+  peint avant lui.*
+
+**Verdict** ⬜   **Note** :
+
+---
+
+### WEB-HYD-3 — Basculer le thème n'avertit pas sur l'hydratation · gravité **majeur**
+
+**Préconditions** — Visiteur anonyme sur `/fr`, console ouverte.
+
+**Étapes**
+1. Clique la bascule de thème.
+2. Clique-la de nouveau pour revenir.
+
+**Résultat attendu**
+- Le thème change **sans clignotement** et sans message de la famille de l'hydratation.
+- C'est le geste le plus susceptible d'en produire un : il touche exactement ce que le script
+  règle (`documentElement.classList`).
+
+**Verdict** ⬜   **Note** :
+
+---
+
+### WEB-HYD-4 — Un rechargement dur, connecté, n'avertit pas sur l'hydratation · gravité **bloquant**
+
+**Préconditions** — Connecté (Aminata), sur `/fr/dashboard/messages`.
+
+**Étapes**
+1. Recharge la page **entièrement** (⌘R), pas par une navigation interne.
+2. Attends la fin du chargement.
+
+**Résultat attendu**
+- Aucun message de la famille de l'hydratation.
+- ⚠️ **Une navigation interne ne rejoue pas l'hydratation** : seul un chargement complet le fait.
+  C'est ici que le serveur peint un arbre qui dépend des cookies (thème, session, langue) et que
+  le client le reprend — donc ici que l'écart se voit.
+
+**Verdict** ⬜   **Note** :
+
+---
+
 ## 8. Consignation
 
 ### 8.1 Tableau récapitulatif
