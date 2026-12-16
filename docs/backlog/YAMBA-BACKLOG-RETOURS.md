@@ -6014,6 +6014,12 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > | ① | WEB-HYD-2 demandait *« le script est le PREMIER enfant du `<body>` »* et **rougissait sur du code juste** : React émet avant lui son marqueur de frontière (`<div hidden><!--$--><!--/$--></div>`), vide et masqué. *Ce qui compte n'est pas le RANG du script, c'est qu'aucun pixel ne soit peint avant lui* — la fiche a changé de NATURE, pas de liste d'exceptions |
 > | ② | `sansCommentaires` retirait les blocs `/* */` **avant** les commentaires JSX `{/* */}`, laissant un `{}` orphelin — *l'ordre de deux retraits est une règle, pas un goût* |
 > | ③ | « `themeInitScript` n'a qu'un appelant » ramassait **sa propre définition** — *on vise un usage, jamais une orthographe*, et pour la énième fois **dans le détecteur** |
+> | ④ | **trouvé APRÈS la PR ouverte, en relisant le HANDOFF** : la fiche lit `node_modules/react-dom`, et ce chemin n'était dans **aucune entrée déclarée** de la cible `test`. Elle aurait été resservie **verte depuis le cache** le jour où React bouge — *le seul jour où elle a quelque chose à dire*. `react-dom` ajouté aux `externalDependencies` |
+>
+> ⚠️ **Le ④ est mot pour mot le piège que le HANDOFF du 15/12 nomme** (*« toute nouvelle fiche qui
+> lit `context/`, `node_modules/` ou un autre projet doit y être déclarée »*). *Une leçon écrite
+> n'est pas une leçon apprise ; ce qui empêche la répétition est la structure* — et ici la structure
+> manquait : c'est une RELECTURE qui a tenu lieu de garde-fou, ce qui est trop fragile.
 >
 > ### 🔵 OÙ REGARDER, À L'ÉCRAN
 >

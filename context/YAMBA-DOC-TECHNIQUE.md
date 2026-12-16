@@ -55571,6 +55571,22 @@ propre marqueur de frontière (`<div hidden><!--$--><!--/$--></div>`), vide et m
 n'est pas le RANG du script, c'est qu'aucun pixel ne soit peint avant lui.* La fiche vise désormais
 ce qui **peint**.
 
+## ⚠️ Et un quatrième défaut, trouvé APRÈS la PR ouverte, en relisant le HANDOFF
+
+La fiche de CI lit `node_modules/react-dom/cjs/*.js`. **Ce chemin n'est dans aucune entrée
+déclarée de la cible `test`** : ni `fichiersLusParLesFiches`, ni les `externalDependencies`, qui
+listaient `jest`, `@nx/jest`, `ts-jest` et `react-day-picker`. Nx met les résultats en cache par
+empreinte des ENTRÉES — **la fiche aurait donc été resservie verte depuis le cache** le jour où
+`react-dom` bouge, c'est-à-dire le seul jour où elle a quelque chose à dire.
+
+C'est **mot pour mot** le piège que le HANDOFF du 15/12 nomme : *« toute nouvelle fiche qui lit
+`context/`, `node_modules/` ou un autre projet doit y être déclarée »*. `react-dom` est donc ajouté
+aux `externalDependencies`, et la fiche porte la raison dans son propre commentaire.
+
+> *Une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.*
+> Ici la structure manquait, et c'est la relecture du HANDOFF qui a tenu lieu de garde-fou — ce qui
+> est précisément trop fragile.
+
 ## ⛔ Ce que le lot ne fait pas, et pourquoi
 
 ⬜ **Aucun balayage des causes d'écart d'hydratation** (`Date.now()`, `Math.random()`,

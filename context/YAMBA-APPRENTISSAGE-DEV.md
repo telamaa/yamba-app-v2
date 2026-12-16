@@ -53931,6 +53931,26 @@ par empreinte des entrées ; une fiche qui lit un fichier **hors des entrées d�
 serait resservie **verte depuis le cache**. Ce dépôt l'a payé, et a dû déclarer
 `fichiersLusParLesFiches` dans `nx.json` pour cela.
 
+**Et je suis tombé dedans dans ce lot même, après avoir ouvert la PR.** La fiche lit
+`node_modules/react-dom/cjs/*.js` ; ce chemin n'était dans **aucune** entrée déclarée —
+`externalDependencies` listait `jest`, `@nx/jest`, `ts-jest`, `react-day-picker`, et pas
+`react-dom`. La fiche aurait donc été servie **verte depuis le cache** le jour où React bouge,
+c'est-à-dire **le seul jour où elle a quelque chose à dire**.
+
+```jsonc
+"externalDependencies": ["jest", "@nx/jest", "ts-jest", "react-day-picker", "react-dom"]
+```
+
+*La granularité est la bonne* : `externalDependencies` empreinte la VERSION, et le contenu de ces
+deux fichiers ne change qu'avec elle.
+
+> *Une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.*
+
+Ce qui m'a sauvé ici n'est pas la mémoire mais **la relecture du HANDOFF**, qui nommait le piège en
+toutes lettres. C'est trop fragile pour qu'on s'en contente : la question *« ma fiche lit-elle
+quelque chose hors du projet ? »* appartient à la liste de contrôle de toute fiche neuve, au même
+titre que *« ai-je fait un contre-essai ? »*.
+
 ## 6. Le défaut le plus instructif était dans ma fiche navigateur
 
 ```ts

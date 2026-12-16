@@ -120,7 +120,8 @@
             "jest",
             "@nx/jest",
             "ts-jest",
-            "react-day-picker"
+            "react-day-picker",
+            "react-dom"
           ]
         }
       ]

@@ -153,6 +153,19 @@ describe("③ le script est le PREMIER enfant du `<body>`", () => {
   });
 });
 
+/**
+ * ⚠️ **CE BLOC LIT `node_modules`, ET C'EST UNE ENTRÉE À DÉCLARER.**
+ *
+ * `nx.json` met les résultats de `test` en cache par empreinte de ses ENTRÉES. Une fiche qui lit
+ * un fichier hors de ces entrées serait resservie **verte depuis le cache** — défaut nommé dans le
+ * HANDOFF du 15/12 : *« toute nouvelle fiche qui lit `context/`, `node_modules/` ou un autre projet
+ * doit y être déclarée »*.
+ *
+ * `react-dom` a donc été ajouté aux `externalDependencies` de la cible `test` : une montée de
+ * version invalide le cache, et c'est exactement la granularité voulue — le contenu de ces deux
+ * fichiers ne change qu'avec la version. *Une fiche dont le cache ne voit pas l'entrée est une
+ * fiche qui se tait le jour où son sujet bouge.*
+ */
 describe("④ et l'avertissement de React reste un DÉTECTEUR, pas une nuisance", () => {
   const REACT_DOM = resolve(SITE, "../../node_modules/react-dom");
 
