@@ -5990,7 +5990,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(le téléphone n'a ni SSR ni hydratation)* | ➖ | ✅ **MESURÉ** — quatre fiches navigateur **jouées pour de vrai** (4/4 verts, 52 s, Chrome système contre la pile) | ➖ *(aucune ligne de produit modifiée)* | **PR à venir** | **13** (`anti-flash-du-theme.spec.ts` **9** joué par la CI · `web-hyd.spec.ts` **4** au navigateur) · user-ui **1 828 → 1 837 / 114** | rien — mais la fiche navigateur n'est **pas** un contrôle de CI, donc elle ne protège que les jours où on la joue |
+| ➖ *(le téléphone n'a ni SSR ni hydratation)* | ➖ | ✅ **MESURÉ** — quatre fiches navigateur **jouées pour de vrai** (4/4 verts, 52 s, Chrome système contre la pile) | ➖ *(aucune ligne de produit modifiée)* | **#762 FUSIONNÉE** (`ca87f8b5`) | **13** (`anti-flash-du-theme.spec.ts` **9** joué par la CI · `web-hyd.spec.ts` **4** au navigateur) · user-ui **1 828 → 1 837 / 114** | rien — mais la fiche navigateur n'est **pas** un contrôle de CI, donc elle ne protège que les jours où on la joue |
 
 > ### ✅ CE QUI A ÉTÉ MESURÉ, ET QUI RECLASSE LE RETOUR
 >

@@ -6,11 +6,51 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 16/12/2026 (80) — #760 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ jusqu'à
-#760** (`4beb1b4d`, D248 → **D339, désormais ACCEPTÉE et non plus candidate**). Deux lots dans la
-soirée : **#758** le fil direct sur le TÉLÉPHONE (la moitié manquante de la demande du 15/12) et
-**#760** l'arbitrage de **D339**. Les deux : CI **21/21 contextes requis verts, confrontés par nom**
-(23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
+**Dernière mise à jour : 16/12/2026 (81) — #762 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #762** (`ca87f8b5`, D248 → **D339, désormais ACCEPTÉE et non plus candidate**). **Trois lots
+dans la soirée**, chacun avec **21/21 contextes requis verts, confrontés par nom** (23 joués ; les
+deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`) :
+
+| PR | lot | ce qu'il a trouvé |
+|---|---|---|
+| **#758** | le fil direct sur le **TÉLÉPHONE** | **D102 deux fois** · le site offrait « Discuter » à un bloqué · `discussionProposable` vrai sur son propre profil |
+| **#760** | **D339 arbitrée** — dérogation ACCEPTÉE | sur le site, un message direct ne produisait **aucun signal** : `Header.tsx` comptait une messagerie sur deux pour **cinq** surfaces |
+| **#762** | **R60** — le `<script>` de `layout.tsx` | ce n'était **pas un défaut** : avertissement de DÉVELOPPEMENT seul, non reproductible, et sans échappatoire correcte |
+
+> ### ✅ R60 EST TRAITÉ, ET LA MESURE A RECLASSÉ LE RETOUR
+>
+> Le neuvième retour du 15/12 n'était **pas un défaut du produit** : l'avertissement n'existe que
+> dans `react-dom-client.development.js` (vérifié **par une fiche**, pas supposé), il ne se
+> reproduit sur **aucune** des huit pages essayées, et l'échappatoire officielle de React
+> (`isScriptDataBlock`) ne vaut que pour un script **non exécutable** — or le nôtre doit s'exécuter.
+>
+> **Il ne réapparaît que si l'hydratation est ABANDONNÉE** : *un avertissement qui ne se déclenche
+> que lorsqu'autre chose est cassé n'est pas du bruit, c'est une alarme*, et la faire taire
+> reviendrait à retirer un détecteur. Le lot garde donc l'alarme, **sans toucher une ligne de
+> produit** : **9** fiches jouées par la CI (`anti-flash-du-theme.spec.ts`) + **4** au navigateur
+> (`web-hyd.spec.ts`, § 7 bis du cahier 01-WEB, **jouées pour de vrai** : 4/4 en 52 s).
+>
+> ### ⚠️ QUATRE DÉFAUTS ÉTAIENT DANS MES PROPRES FICHES, ET LE QUATRIÈME EST LE PLUS INSTRUCTIF
+>
+> | # | le défaut |
+> |---|---|
+> | ① | WEB-HYD-2 exigeait *« le script est le PREMIER enfant du `<body>` »* et **rougissait sur du code juste** : React émet avant lui son marqueur de frontière, vide et masqué. *Ce qui compte n'est pas le RANG du script, c'est qu'aucun pixel ne soit peint avant lui* — la fiche a changé de NATURE, pas de liste d'exceptions |
+> | ② | `sansCommentaires` retirait `/* */` **avant** `{/* */}`, laissant un `{}` orphelin |
+> | ③ | « `themeInitScript` n'a qu'un appelant » ramassait **sa propre définition** |
+> | ④ | **la fiche lit `node_modules/react-dom`, et ce chemin n'était dans AUCUNE entrée déclarée** de la cible `test` — elle aurait été resservie **verte depuis le cache** le jour où React bouge, *c'est-à-dire le seul jour où elle a quelque chose à dire* |
+>
+> ⛔ **LE ④ EST MOT POUR MOT UN PIÈGE DÉJÀ NOMMÉ DANS CE FICHIER** (« toute nouvelle fiche qui lit
+> `context/`, `node_modules/` ou un autre projet doit y être déclarée »), et ce qui l'a rattrapé est
+> une **RELECTURE**, pas une structure. *Une leçon écrite n'est pas une leçon apprise.* **À ajouter à
+> la liste de contrôle de toute fiche neuve** : « ma fiche lit-elle quelque chose hors du projet ? »,
+> au même titre que « ai-je fait un contre-essai ? ».
+>
+> ### ⛔ ET CE QUE R60 NE GARDE PAS EST NOMMÉ
+>
+> **Aucun balayage des causes d'écart d'hydratation** (`Date.now()`, `Math.random()`,
+> `typeof window`, `localStorage` en rendu) : tous légitimes dans un `useEffect`, un gestionnaire ou
+> un initialiseur d'état client. *Un faux positif dans un balayage coûte autant qu'un trou, parce
+> qu'on finit par le désactiver.*
 
 > ### ✅ D339 EST TRANCHÉE — « LA DÉROGATION EST ACCEPTÉE », SOUS CONDITION
 >
@@ -147,9 +187,9 @@ soirée : **#758** le fil direct sur le TÉLÉPHONE (la moitié manquante de la 
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **la RECETTE de #758 et #760** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
+> | **①** | **la RECETTE de #758, #760 et #762** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
 > | **②** | ➖ **D339 est TRANCHÉE** (#760, le 16/12) — reste **D338 1F** | l'arbitrage accepte la dérogation et refuse explicitement de décider le **poids** d'un premier message d'inconnu : in-app seulement ? e-mail ? à partir de quel seuil ? *C'est une question d'abus, pas d'architecture* |
-> | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog**. S'il part, il part en **R60 commité d'abord** |
+> | **③** | ➖ **R60 est traité** (#762, le 16/12) | le neuvième retour du 15/12 n'était **pas un défaut** : avertissement de développement seul, non reproductible. L'alarme est gardée par **13** fiches, et ce qui n'est pas gardé est nommé |
 > | **④** | **la recette des onze autres** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
 > ### ▶︎ #758 EN DÉTAIL — CE QU'IL A LIVRÉ, ET LES TROIS DÉFAUTS QU'IL A TROUVÉS
@@ -200,6 +240,7 @@ soirée : **#758** le fil direct sur le TÉLÉPHONE (la moitié manquante de la 
 > | ⑪ | **visiteur déconnecté** | le bouton mène à la **connexion**, jamais un refus |
 > | ⑫ | **sur le SITE** (#760) : un inconnu m'écrit | la **bulle de messages de l'en-tête** l'inclut — c'est la condition de D339, pas un détail |
 > | ⑬ | 2 non-lus en réservation + 3 hors réservation | la pastille dit **5**, sur les deux fronts |
+> | ⑭ | **#762** : `RECETTE-01-WEB.md` **§ 7 bis** (WEB-HYD-1 → 4) | accueil FR/EN, ce qui précède le script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation interne ne rejoue pas l'hydratation* |
 >
 > ⚠️ **Aminata a un compteur de plafond à 10 sur 24 h glissantes** (voir plus bas) : toute nouvelle
 > ouverture de fil **par elle** répondra `DAILY_LIMIT_REACHED`. Pour éprouver ⑬ (« la onzième dit qu'il

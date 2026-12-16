@@ -55510,7 +55510,7 @@ une pastille serait le même mensonge que « Bientôt disponible ».*
 **1 828 / 113** (inchangé à la fiche : le compteur du site est gardé depuis le harnais du téléphone,
 qui lit les deux fronts) · typecheck **11/11** · build du site **OK**.
 
-# R60.1 — Le `<script>` de `layout.tsx` : un avertissement reclassé, et un détecteur gardé (PR à venir)
+# R60.1 — Le `<script>` de `layout.tsx` : un avertissement reclassé, et un détecteur gardé (#762)
 
 Neuvième retour de la recette du 15/12, resté « ⬜ NON TRAITÉ » dans trois HANDOFF successifs et
 **dans aucun R du backlog** — c'est-à-dire, selon la règle de tête de `CLAUDE.md`, qu'il n'existait
