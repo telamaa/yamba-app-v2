@@ -2,7 +2,7 @@
  * couverture.spec.ts — l'union fermée des notifications, couverte en entier (D119 bis).
  * =======================================================================================
  * Il n'y a pas de module ici : la règle à garder n'est pas une fonction,
- * c'est une COUVERTURE. `NotificationType` est une union FERMÉE de 25 clés,
+ * c'est une COUVERTURE. `NotificationType` est une union FERMÉE — **26 clés depuis D340** —
  * et le site en laissait QUATRE tomber dans un repli intitulé
  * « Notification ».
  *
@@ -43,7 +43,17 @@ function typesPresentes(): Set<string> {
     join(SITE, "src/components/dashboard/notifications/notifications.types.ts"),
     "utf8"
   );
-  return new Set([...source.matchAll(/"([a-z]+\.[a-z_]+)": \{ icon/g)].map((m) => m[1]));
+  /**
+   * ⚠️ **CE DÉTECTEUR A DÉCLARÉ « MANQUANT » UN TYPE PARFAITEMENT PRÉSENT.** Son motif était
+   * `/"([a-z]+\.[a-z_]+)": \{ icon/` — c'est-à-dire **pas de souligné AVANT le point**. Le premier
+   * agrégat à en porter un (`direct_thread.message_posted`, D340) était dans la table, et la
+   * fiche le disait absent.
+   *
+   * *On vise un usage, jamais une orthographe* — et c'est, une fois de plus, **dans le détecteur**
+   * que le défaut se trouvait (A224 lot 5, D278, R60.1…). Le motif accepte désormais le souligné
+   * des deux côtés du point.
+   */
+  return new Set([...source.matchAll(/"([a-z_]+\.[a-z_]+)": \{ icon/g)].map((m) => m[1]));
 }
 
 function dictionnaire(locale: string): {
@@ -54,9 +64,15 @@ function dictionnaire(locale: string): {
 }
 
 describe("l'union fermée est couverte EN ENTIER", () => {
-  it("le contrat porte vingt-cinq clés, toutes distinctes", () => {
-    expect(TYPES.length).toBe(25);
-    expect(new Set(TYPES).size).toBe(25);
+  /**
+   * ⚠️ **CE NOMBRE EST UN RECENSEMENT, PAS UNE CONTRAINTE.** Il n'interdit pas d'ajouter un type :
+   * il interdit d'en ajouter un **en silence**. D340 l'a fait passer de 25 à 26
+   * (`direct_thread.message_posted`), et c'est le bon sens de l'échec — la fiche a demandé qu'on
+   * la regarde, et les deux portes du texte ont été ouvertes dans le même lot.
+   */
+  it("le contrat porte vingt-six clés, toutes distinctes", () => {
+    expect(TYPES.length).toBe(26);
+    expect(new Set(TYPES).size).toBe(26);
   });
 
   it("CHAQUE type a sa ligne de présentation — sinon il tombe dans le repli", () => {
@@ -90,6 +106,24 @@ describe("l'union fermée est couverte EN ENTIER", () => {
             )
           );
         }
+        /**
+         * ⚠️ **UN FIL DIRECT N'A PAS DE RÔLE, ET SES PHRASES NON PLUS (D340).**
+         *
+         * La raison de la règle « par rôle » est écrite au-dessus : *« ta demande a été
+         * acceptée » (Expéditeur) est « tu as accepté » (Voyageur)*. Elle vaut pour un DEAL, qui
+         * a deux côtés nommés. Un fil direct a **deux personnes** : dupliquer la même phrase
+         * sous `SHIPPER` et `CARRIER` satisferait cette fiche **en encodant un mensonge** —
+         * elle apprendrait au prochain lecteur qu'un fil direct EST un deal.
+         *
+         * La fiche connaît donc cette FORME, exactement comme elle connaît celle de
+         * `booking.tracking_event` (par étape) : *une exception se contourne, une forme se
+         * vérifie*. Et elle vérifie la même chose au fond — que le texte EXISTE par le chemin
+         * que le code emprunte réellement (`buildNotificationCopy` branche sur le préfixe).
+         */
+        if (type.startsWith("direct_thread.")) {
+          const sansRole = entree as unknown as { title?: string; line?: string };
+          return typeof sansRole.title !== "string" || typeof sansRole.line !== "string";
+        }
         const parRole = entree as unknown as Record<string, { title?: string } | undefined>;
         return (
           typeof parRole.SHIPPER?.title !== "string" ||
@@ -108,7 +142,7 @@ describe("l'union fermée est couverte EN ENTIER", () => {
     }
   });
 
-  it("les deux fronts nomment les mêmes vingt-cinq clés", () => {
+  it("les deux fronts nomment les mêmes vingt-six clés", () => {
     // Lu avec `readFileSync` : jamais un import à travers une frontière de
     // projet (D93).
     const natif = JSON.parse(

@@ -22592,3 +22592,40 @@ que quelqu'un qui a choisi « sombre » ne reçoive pas un éclair de blanc.
 L'avertissement de développement **reste possible**, et c'est voulu : il ne se déclenche que si
 l'hydratation de la page échoue par ailleurs. *C'est une alarme, pas du bruit.* La faire taire
 reviendrait à retirer le seul signal qui dit qu'un écart existe.
+
+# R61.1 — Être prévenu qu'un inconnu vous a écrit
+
+## Le besoin
+
+Depuis R56, un membre peut écrire à n'importe qui. Jusqu'ici, le destinataire n'avait qu'une
+**pastille** — elle dit « il y a quelque chose », jamais « Marc t'a écrit ». La question laissée
+ouverte par D338 était : *un premier message d'inconnu doit-il prévenir, et jusqu'où ?*
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-FD-25** | Un message reçu dans une discussion hors réservation produit une **notification in-app**, dès le **premier** message, exactement comme un message de réservation. |
+| **RG-FD-26** | Cette notification nomme **qui** a écrit et montre un **extrait** du message — jamais le message entier. |
+| **RG-FD-27** | Elle **n'envoie aucun e-mail**, et ce n'est pas un oubli : tant qu'un membre ne peut pas refuser un type d'e-mail, donner à un inconnu le pouvoir d'en déclencher un serait lui donner un canal de démarchage. |
+| **RG-FD-28** | Il n'y a **aucun seuil** : on n'attend pas un deuxième ou un troisième message. Un seuil récompenserait l'insistance. |
+| **RG-FD-29** | La notification s'adresse au **destinataire** et à lui seul — l'auteur sait ce qu'il vient d'écrire. |
+| **RG-FD-30** | Elle s'éteint à la lecture, comme toutes les autres. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | un inconnu m'écrit hors réservation | **une notification** dans ma cloche, avec son prénom et un extrait |
+| 2 | j'ouvre la discussion | la notification est lue, la pastille retombe |
+| 3 | je regarde ma boîte e-mail | **rien** — c'est l'état décidé |
+| 4 | le même inconnu m'écrit trois fois | une notification **par message**, aucun seuil |
+| 5 | c'est MOI qui écris | **aucune** notification pour moi |
+| 6 | le message fait 500 caractères | l'extrait est **coupé**, le message entier n'est jamais dans la notification |
+| 7 | sur le téléphone comme sur le site | **même** icône, **même** ton, **même** titre |
+
+## ⛔ Ce qui reste décidé par le propriétaire
+
+| # | la question | état |
+|---|---|---|
+| ① | **une préférence de communication par type d'e-mail** | non décidée. C'est elle qui rouvrirait RG-FD-27 : aujourd'hui `emailSuppressedAt` coupe **tout** ou rien, donc un e-mail transactionnel ne se refuse pas |

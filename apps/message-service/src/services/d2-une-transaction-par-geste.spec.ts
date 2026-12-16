@@ -47,6 +47,8 @@ function retourParDefaut(nom: string, methode: string): unknown {
   if (methode === "count") return 0;
   if (methode.startsWith("update") || methode.startsWith("delete")) return { count: 1 };
   if (nom === "message" && methode === "create") return { id: MESSAGE, conversationId: CONV, kind: "TEXT", authorId: SHIPPER, authorRole: "SHIPPER", body: "bonjour", photoUrls: [], systemKey: null, systemData: null, flaggedContact: false, createdAt: T0 };
+  if (nom === "directMessage" && methode === "create") return { id: MESSAGE, authorId: SHIPPER, body: "bonjour", flaggedContact: false, createdAt: T0 };
+  if (nom === "directThread" && methode === "findUnique") return { id: FIL, participantAId: SHIPPER, participantBId: CARRIER, openedById: SHIPPER, lastMessageAt: null, lastMessageAuthorId: null, participantALastReadAt: null, participantBLastReadAt: null, createdAt: T0, updatedAt: T0 };
   return {};
 }
 
@@ -56,6 +58,7 @@ const BOOKING = "64b00000000000000000b001";
 const SHIPPER = "64b0000000000000000000a1";
 const CARRIER = "64b0000000000000000000b1";
 const MEETUP = "64b00000000000000000ee01";
+const FIL = "64b00000000000000000f001";
 const T0 = new Date("2026-09-17T08:00:00.000Z");
 const DEPART = new Date("2026-09-17T09:00:00.000Z");
 
@@ -68,6 +71,12 @@ const prismaMock: Record<string, unknown> = {
   phoneReveal: modele("phoneReveal"),
   outboxEvent: modele("outboxEvent"),
   report: modele("report"),
+  // D340 — le fil DIRECT entre sous D2. R56.2 ne lui écrivait aucun événement, en
+  // dérogation assumée (D339) ; la dérogation a cessé, donc son geste d'écriture
+  // doit être couvert par CETTE fiche comme les quatre autres.
+  directThread: modele("directThread"),
+  directMessage: modele("directMessage"),
+  userBlock: modele("userBlock"),
   // Le client de transaction est un client À PART : c'est tout l'intérêt de cette fiche.
   $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
     const precedente = transactionCourante;
@@ -82,12 +91,21 @@ const prismaMock: Record<string, unknown> = {
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
 
 import { makeConversationService } from "./conversation.service";
+import { makeFilDirectService } from "./fil-direct.service"; // D340
 
-const settings = { get: async () => ({ "messaging.writeDaysAfterEnd": 14, "messaging.phoneRevealLeadHours": 2 }) } as never;
+const settings = { get: async () => ({ "messaging.writeDaysAfterEnd": 14, "messaging.phoneRevealLeadHours": 2, "messaging.directThreadsPerDay": 10 }) } as never;
 const service = makeConversationService(() => T0, settings);
+const filDirect = makeFilDirectService(() => T0, settings);
 
-/** Les modèles dont une écriture EST un changement d'état du domaine « messagerie ». */
-const ETAT = new Set(["meetup", "phoneReveal", "message"]);
+/**
+ * Les modèles dont une écriture EST un changement d'état du domaine « messagerie ».
+ *
+ * ⚠️ `directMessage` et `directThread` y entrent avec D340 : *écrire dans un fil direct est un
+ * changement d'état*, et il l'était déjà quand aucun événement ne l'accompagnait — c'est
+ * exactement ce que la dérogation D339 disait, et ce que cette fiche n'avait pas le droit de
+ * vérifier tant que la dérogation tenait.
+ */
+const ETAT = new Set(["meetup", "phoneReveal", "message", "directMessage", "directThread"]);
 const ECRITURES = new Set(["create", "createMany", "update", "updateMany", "delete", "deleteMany"]);
 
 /** Les gestes qui émettent un événement de domaine, donc soumis à D2. */
@@ -100,6 +118,14 @@ const GESTES: Array<{ nom: string; jouer: () => Promise<unknown> }> = [
   },
   { nom: "accepter un rendez-vous", jouer: () => service.acceptMeetup(CARRIER, CONV, MEETUP) },
   { nom: "révéler le numéro", jouer: () => service.revealPhone(SHIPPER, CONV) },
+  /**
+   * **D340 — le cinquième geste, et le seul qui ait vécu sans événement.**
+   *
+   * Il est ici pour que la fin de la dérogation D339 soit **structurelle** et non déclarative :
+   * si quelqu'un retire un jour l'écriture de l'événement, ce n'est pas un commentaire qui
+   * rougira, c'est cette ligne.
+   */
+  { nom: "écrire dans un fil direct", jouer: () => filDirect.postMessage(SHIPPER, FIL, "bonjour") },
 ];
 
 beforeEach(() => {

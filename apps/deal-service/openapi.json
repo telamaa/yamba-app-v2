@@ -14883,6 +14883,77 @@
         ],
         "additionalProperties": false
       },
+      "DirectMessagePostedEvent": {
+        "type": "object",
+        "properties": {
+          "aggregateType": {
+            "type": "string",
+            "const": "direct_thread"
+          },
+          "aggregateId": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "correlationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "eventType": {
+            "type": "string",
+            "const": "direct_thread.message_posted"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "authorId": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "recipientId": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "messageId": {
+                "$ref": "#/components/schemas/ObjectId"
+              },
+              "preview": {
+                "type": "string",
+                "maxLength": 140,
+                "description": "Extrait, jamais la totalité — une base de notifications ne reconstitue pas un message"
+              }
+            },
+            "required": [
+              "threadId",
+              "authorId",
+              "recipientId",
+              "messageId",
+              "preview"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "aggregateType",
+          "aggregateId",
+          "occurredAt",
+          "correlationId",
+          "schemaVersion",
+          "eventType",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
       "DirectThreadListResponse": {
         "type": "object",
         "properties": {
@@ -17415,6 +17486,9 @@
           },
           {
             "$ref": "#/components/schemas/PhoneRevealedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/DirectMessagePostedEvent"
           }
         ]
       },
@@ -17424,7 +17498,8 @@
           "conversation.message_posted",
           "conversation.meetup_proposed",
           "conversation.meetup_accepted",
-          "conversation.phone_revealed"
+          "conversation.phone_revealed",
+          "direct_thread.message_posted"
         ]
       },
       "MoneyBalance": {

@@ -22,10 +22,14 @@ const prismaMock = {
   directMessage: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
   user: { findUnique: jest.fn() },
   userBlock: { findMany: jest.fn() },
+  // D340 — l'événement outbox, écrit dans la MÊME transaction que le message.
+  // R56.2 n'en écrivait aucun (dérogation D339) ; la dérogation a cessé.
+  outboxEvent: { create: jest.fn() },
   $transaction: jest.fn(),
 };
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
 
+import { MESSAGING_PREVIEW_MAX } from "@packages/api-contracts";
 import { makeFilDirectService } from "./fil-direct.service";
 import { paireTriee } from "../lib/fil-direct.rules";
 
@@ -274,6 +278,67 @@ describe("postMessage — une transaction, et les coordonnées signalées sans b
       expect.objectContaining({ data: expect.objectContaining({ threadId: FIL, authorId: MOI, body: "bonjour" }) })
     );
     expect(prismaMock.directThread.update).toHaveBeenCalledWith({ where: { id: FIL }, data: { lastMessageAt: T0, lastMessageAuthorId: MOI } });
+    // D340 — **et l'ÉVÉNEMENT, dans la même transaction.** C'est la fin de la
+    // dérogation D339 : *aucun changement d'état sans événement outbox dans la
+    // MÊME transaction* (D2) vaut désormais aussi pour le fil direct.
+    expect(prismaMock.outboxEvent.create).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * **D340 — L'ENVELOPPE DIT CE QU'ELLE EST, ET RIEN DE PLUS.**
+   *
+   * C'est la fiche qui tient la décision : un agrégat `direct_thread` à lui, et **surtout pas**
+   * `conversation` — le ranger là exigerait de remplir `bookingId`, `shipperId`, `carrierId` et
+   * `corridor`, c'est-à-dire *mentir dans l'enveloppe pour satisfaire un filtre de relais*
+   * (D339 § 1B ②).
+   */
+  it("écrit un événement de l'agrégat `direct_thread`, et jamais `conversation`", async () => {
+    filCharge();
+
+    await service().postMessage(MOI, FIL, "bonjour");
+
+    const ecrit = prismaMock.outboxEvent.create.mock.calls[0][0] as {
+      data: { aggregateType: string; aggregateId: string; eventType: string; payload: Record<string, unknown>; publishedAt: unknown };
+    };
+    expect(ecrit.data.aggregateType).toBe("direct_thread");
+    expect(ecrit.data.eventType).toBe("direct_thread.message_posted");
+    expect(ecrit.data.aggregateId).toBe(FIL);
+    // `publishedAt` EXPLICITEMENT null : sur Mongo, absent n'est pas null, et le
+    // relais filtre sur ce champ (piège §6.5, payé six fois par ce dépôt).
+    expect(ecrit.data.publishedAt).toBeNull();
+
+    const charge = (ecrit.data.payload as { payload: Record<string, unknown> }).payload;
+    // Le destinataire est l'AUTRE : l'auteur sait ce qu'il vient d'écrire.
+    expect(charge.authorId).toBe(MOI);
+    expect(charge.recipientId).toBe(AUTRE);
+    expect(charge.recipientId).not.toBe(MOI);
+    // Et rien du DEAL — le contrat l'interdit, la fiche le dit aussi, parce
+    // qu'un lecteur n'a pas à ouvrir le schéma pour le savoir.
+    for (const champ of ["bookingId", "shipperId", "carrierId", "corridor", "actorRole"]) {
+      expect(charge).not.toHaveProperty(champ);
+    }
+  });
+
+  /**
+   * ⚠️ **L'APERÇU EST BORNÉ, ET IL VAUT MIEUX COUPER QU'ÉCHOUER.**
+   *
+   * *Un aperçu n'est pas le fil* : une base de notifications ne doit jamais permettre de
+   * reconstituer un message. La borne vient du CONTRAT (`MESSAGING_PREVIEW_MAX`) et non d'un
+   * nombre recopié — elle vivait en DEUX exemplaires avant D340, dans le schéma et dans
+   * `conversation.service.ts`.
+   *
+   * Et on coupe plutôt que de laisser le contrat refuser : *dépasser la borne ferait échouer
+   * l'envoi du message entier pour un détail d'affichage.*
+   */
+  it("coupe l'aperçu à la borne du contrat, au lieu de faire échouer l'envoi", async () => {
+    filCharge();
+    const long = "a".repeat(MESSAGING_PREVIEW_MAX + 50);
+    prismaMock.directMessage.create.mockResolvedValue({ id: MSG, authorId: MOI, body: long, flaggedContact: false, createdAt: T0 });
+
+    await expect(service().postMessage(MOI, FIL, long)).resolves.toBeDefined();
+
+    const ecrit = prismaMock.outboxEvent.create.mock.calls[0][0] as { data: { payload: { payload: { preview: string } } } };
+    expect(ecrit.data.payload.payload.preview).toHaveLength(MESSAGING_PREVIEW_MAX);
   });
 
   /**

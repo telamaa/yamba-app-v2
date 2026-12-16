@@ -54012,3 +54012,165 @@ qu'un silence, qui laisse croire que tout est couvert.
   dedans** (ce harnais n'est pas un contrôle de CI) ;
 · `apps/user-ui/src/app/layout.tsx` — l'en-tête qui, depuis le 18/09, annonçait déjà que cet
   avertissement serait un symptôme.
+
+# R61 / D340 — Ouvrir un agrégat, et le jour où un contre-essai refuse de rougir
+
+Ce chapitre raconte deux choses : **comment on ferme une dérogation à une règle non négociable**, et
+**ce qu'on apprend quand un contre-essai reste vert**. La seconde est la plus utile.
+
+## 1. Trancher une question de produit : mesurer ce qui BLOQUE, pas ce qui est écrit
+
+D338 1F disait : *« un premier message d'inconnu n'a pas le même poids qu'un message de deal »*, sans
+dire lequel. Trois lots s'y sont heurtés. Deux `grep` ont débloqué la question :
+
+```sh
+grep -n "model Notification" -A 25 prisma/schema.prisma    # → bookingId String?  ← OPTIONNEL
+grep -n "analyticsOptIn\|emailSuppressedAt" prisma/schema.prisma  # → aucune préférence par TYPE
+```
+
+| mesure | ce qu'elle tranche |
+|---|---|
+| `bookingId` optionnel | la notification in-app **n'a rien à mentir** → elle devient possible |
+| aucune préférence par type | l'e-mail **ne se refuse pas** → il devient un canal de démarchage |
+
+**Concept — la mesure qui débloque n'est presque jamais dans l'énoncé.** La candidate raisonnait sur
+le pipeline (relais, enveloppe, consommateur) ; ce qui a décidé est un `?` dans un schéma Prisma et
+l'absence d'un champ dans `User`.
+
+## 2. Un agrégat ne s'ajoute pas : il s'OUVRE, avec trois pièces
+
+D339 avait refusé l'événement pour trois raisons mesurées, et chacune est devenue une pièce :
+
+| la mesure de D339 | la pièce de D340 |
+|---|---|
+| le relais ne draine que `conversation` | il lit `MESSAGING_AGGREGATE_TYPES` **du contrat** |
+| le cron purge par `aggregateType` | il accepte une **liste** |
+| le consommateur marque `FAILED` l'inconnu | une **branche** sur l'agrégat |
+
+```ts
+// ⛔ ce que D339 refusait d'écrire
+await tx.outboxEvent.create({ data: { aggregateType: "direct_thread", … } });
+// ✅ ce qui le rend légitime : les trois pièces, dans le MÊME lot
+aggregateType: { in: [...MESSAGING_AGGREGATE_TYPES] }     // relais
+startOutboxRetentionCron(MESSAGING_AGGREGATE_TYPES, …)    // purge
+event.aggregateType === "direct_thread" ? null : …        // consommateur
+```
+
+**Concept — pourquoi une LISTE et pas un second cron.** Deux instances partageraient le nom
+`outbox-retention`, donc la même clé de battement `yamba:cron:<service>:<name>` : l'une écraserait le
+battement de l'autre et la page d'état admin mentirait. *Un cron qui partage son nom avec un autre
+n'est pas deux crons, c'est un cron qui clignote.*
+
+## 3. Un contrat bien écrit pose la question à votre place
+
+```
+src/consumer/messaging-events.consumer.ts:71:32 - error TS2339:
+  Property 'bookingId' does not exist on type '… | …'
+```
+
+L'union discriminée a **refusé** `event.payload.bookingId` dès l'ajout de l'agrégat.
+
+**Concept — l'union discriminée comme garde de conception.** L'alternative était un `as never` et une
+notification rattachée à un deal inexistant. *Un contrat qui force la question au lieu de la laisser
+passer fait son travail* — et c'est pour cela que l'enveloppe du fil direct est **à lui** plutôt que
+`basePayload` avec des champs nuls.
+
+## 4. Une borne écrite deux fois est deux bornes
+
+```ts
+preview: z.string().max(140)        // le schéma
+preview: body.slice(0, 140)         // conversation.service.ts
+```
+
+Un second agrégat allait en écrire une troisième copie. La borne vit désormais dans le contrat
+(`MESSAGING_PREVIEW_MAX`), et les deux agrégats la traversent.
+
+**Concept — le moment où l'on extrait est le moment où l'on s'apprête à copier.** Pas avant (on
+extrait du vide), pas après (on fait converger deux copies).
+
+## 5. ⚠️ LE CŒUR DU CHAPITRE : un contre-essai qui reste VERT
+
+Quatre sabotages, trois rougissements, et un vert :
+
+```sh
+# ④ neutraliser la lecture de l'auteur
+-  if (typeof p.authorId === "string")
++  if (false && typeof p.authorId === "string")
+#    → Tests: 23 passed, 23 total     ⛔
+```
+
+Pourquoi ? Parce que la garde était :
+
+```ts
+expect(sansCommentaires(controleur)).toContain("p.authorId");
+```
+
+La chaîne est **toujours là**. La fiche était verte sur du code cassé.
+
+> *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+
+**Concept — la hiérarchie des gardes.** Du plus faible au plus fort :
+
+| niveau | ce qu'il prouve | ce qu'il rate |
+|---|---|---|
+| « la chaîne figure dans le fichier » | qu'on a écrit quelque chose | `if (false && …)`, un `return` au-dessus, un bloc mort |
+| « la structure est là » (bloc découpé, ordre vérifié) | que la forme tient | une condition qui ne s'évalue jamais |
+| **« la règle, JOUÉE »** | **le comportement** | rien de ce qui précède |
+
+Le remède n'est **pas** une meilleure expression régulière, c'est de **faire sortir la règle** pour
+qu'une fiche puisse la jouer :
+
+```ts
+export function autrePartie(charge: unknown, lecteurId: string | null | undefined): string | null
+```
+
+Pure, zéro import, **17 fiches**. Et la fiche de câblage ne garde plus que le branchement :
+
+```ts
+expect(controleur).toContain("autrePartie(");
+expect(controleur).not.toMatch(/const autrePartie\s*=/);   // pas de copie locale
+```
+
+Recontre-essayé : branche neutralisée → **2 rouges** ; délégation retirée → **1 rouge**.
+
+## 6. Et l'extraction révèle des cas que l'original ne traitait pas
+
+En écrivant les fiches de la règle sortie, un cas est apparu : **« Nouveau message de moi-même »**.
+Si un payload abîmé nommait l'auteur comme étant le lecteur, la version locale rendait `null` **par
+accident** (elle comparait, puis retombait). La nouvelle le fait **par décision**, et une fiche le
+dit.
+
+**Concept — extraire n'est pas déplacer.** Une règle sortie de son contexte doit répondre à des
+questions que son contexte lui posait implicitement : *qui m'appelle ? avec quoi ? et si c'était
+abîmé ?* C'est là que les cas limites se révèlent — *ce que l'extraction sauve n'est pas le code,
+c'est les questions qu'elle oblige à poser* (D277 ②, formulée autrement).
+
+## 7. La garde qui empêche la PROCHAINE fuite
+
+`les-trois-pieces-d-un-agregat.spec.ts` ne teste aucune fonction : c'est une **contrainte de
+câblage**, du même genre que `directive-client.spec.ts`.
+
+```ts
+it("chaque type d'événement porte le préfixe d'un agrégat déclaré", () => {
+  for (const type of MESSAGING_EVENT_TYPES) {
+    expect(MESSAGING_AGGREGATE_TYPES).toContain(type.split(".")[0]);
+  }
+});
+it("…et aucun agrégat n'est écrit en dur dans le filtre du relais", () => {
+  expect(net).not.toMatch(/aggregateType:\s*["']conversation["']/);
+});
+```
+
+**Concept — garder la FORME d'un lot, pas seulement son contenu.** D339 § 1G disait déjà *« on
+n'ajoute pas un événement, on ouvre un agrégat, avec ses trois pièces dans le même lot »*. C'était un
+paragraphe. Maintenant c'est une fiche — *un commentaire ne rougit pas.*
+
+## Pour aller plus loin
+
+· `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, D340 — les trois parties du verdict, et
+  l'échéance du refus de l'e-mail ;
+· `apps/notification-service/src/lib/interlocuteur-de-la-notification.rules.ts` — la règle sortie, et
+  l'en-tête qui raconte pourquoi elle est sortie ;
+· `apps/message-service/src/lib/les-trois-pieces-d-un-agregat.spec.ts` — la garde de câblage ;
+· `apps/message-service/src/services/d2-une-transaction-par-geste.spec.ts` — le tableau `GESTES`, et
+  son cinquième geste.

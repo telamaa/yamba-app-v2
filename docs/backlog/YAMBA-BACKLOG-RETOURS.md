@@ -6027,6 +6027,143 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
+## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
+
+- **R61.1** ⬜ **TRANCHÉ : NOTIFICATION IN-APP OUI, E-MAIL NON, AUCUN SEUIL — ET D339 MEURT.**
+
+> **Demande de l'utilisateur, 16/12/2026** : *« tranche aussi D338 1F »*, après que R56.5 a
+> explicitement refusé de le faire. ⚠️ **J'avais écrit que cette question lui appartenait** ; il la
+> réaffirme, donc elle est tranchée — et l'arbitrage dit ses motifs plutôt que de se contenter d'un
+> verdict.
+>
+> ### ⛔️ CE QUE LE PRODUIT FAIT AUJOURD'HUI — MESURÉ AVANT DE TRANCHER
+>
+> | surface | fil de DEAL | fil DIRECT |
+> |---|---|---|
+> | notification in-app (`Notification`) | ✅ une par message | ⛔ **aucune** |
+> | **e-mail de relance** (15 min non lu, 1/h max) | ✅ `unread-reminder.cron.ts` | ⛔ **aucune** — le cron lit `prisma.conversation`, pas `directThread` |
+> | pastille | ✅ | ✅ depuis #758 / #760 |
+>
+> **Et deux mesures ont débloqué la question :**
+>
+> | # | mesuré |
+> |---|---|
+> | ① | **`Notification.bookingId` est OPTIONNEL** (`String?`, `prisma/schema.prisma:1674`). Une notification de fil direct **n'a donc rien à mentir** dans son enveloppe — c'était l'objection implicite qui faisait paraître la chose coûteuse |
+> | ② | **il n'existe AUCUNE préférence de communication par TYPE.** Le modèle `User` porte `analyticsOptIn` et `emailSuppressedAt` — et `emailSuppressedAt` coupe **TOUT**. *Un e-mail transactionnel, dans ce produit, ne se refuse pas* |
+>
+> ### ✅ ① LA NOTIFICATION IN-APP : **OUI**, DÈS LE PREMIER MESSAGE
+>
+> | # | motif |
+> |---|---|
+> | ① | **la pastille ne porte pas le CONTEXTE.** Elle dit « il y a quelque chose », jamais « Marc t'a écrit ». R56.5 a rendu la dérogation D339 tenable ; elle ne l'a pas rendue suffisante |
+> | ② | **une notification in-app ne SORT PAS de l'app** : elle ne peut pas servir de canal de démarchage vers une boîte mail, et elle **s'éteint à la lecture** |
+> | ③ | **aucun mensonge d'enveloppe n'est nécessaire** (mesure ①) |
+>
+> ### ⛔ ② L'E-MAIL SUR UN PREMIER MESSAGE D'INCONNU : **NON** — ET C'EST LA MOITIÉ QUI S'ARGUMENTE
+>
+> | # | motif |
+> |---|---|
+> | ① | **il ne se refuse pas.** Aucune préférence par type n'existe (mesure ②) : donner à un inconnu le pouvoir de déposer un e-mail dans la boîte de quelqu'un qui ne peut pas le refuser, **c'est lui donner un canal de démarchage** |
+> | ② | **le plafond ne borne pas l'écriture.** `messaging.directThreadsPerDay` plafonne les **PREMIERS fils** ; *« répondre dans un fil existant n'est jamais plafonné »* (son propre libellé). Un e-mail par message non lu serait donc **borné par rien** |
+> | ③ | **le coût de l'absence est faible** : un fil direct n'a **rien à coordonner** — ni remise, ni rendez-vous, ni code. *La relance e-mail existe parce qu'un deal a une échéance ; une discussion n'en a pas* |
+>
+> ⚠️ **ET CE REFUS PORTE SON ÉCHÉANCE, comme D339** : il tient **tant que le membre ne peut pas
+> refuser un type d'e-mail**. Le jour où une préférence de communication par type existe — ce que
+> l'onglet « Communications » de D79 laissait entrevoir —, la question **se rouvre avec une réponse
+> disponible. *Un refus sans échéance devient une coutume.***
+>
+> ### ⛔ ③ LE SEUIL : **AUCUN**, ET C'EST UNE DÉCISION, PAS UN DÉFAUT DE DÉCISION
+>
+> Pas de « à partir du troisième message ». Un seuil obligerait un inconnu à **écrire plusieurs fois
+> pour être vu** — *c'est-à-dire que le produit récompenserait l'insistance*, ce qui est exactement
+> le comportement que les trois verrous de D338 1E cherchent à décourager.
+>
+> ### ⚠️ ET CET ARBITRAGE PÉRIME D339 — C'EST ÉCRIT DANS SON § 1G
+>
+> Notifier, **c'est un consommateur inter-services**. Donc on n'ajoute pas un événement : **on OUVRE
+> un agrégat** `direct_thread`, **avec son filtre de relais, sa branche de consommateur et sa purge,
+> dans le MÊME lot** — *un événement ajouté sans ces trois pièces recrée la fuite* (D339 § 1B ①).
+>
+> ### CE QUE CE LOT LIVRE
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | l'agrégat `direct_thread` au contrat | **une enveloppe à lui**, pas `basePayload` : ni `bookingId`, ni `shipperId`, ni `carrierId`, ni `corridor`. *Servir des champs toujours nuls « pour l'uniformité » apprendrait au client à les ignorer* (D338 1A) |
+> | ② | l'événement écrit dans la MÊME transaction que le message (D2) | la dérogation cesse, elle n'est pas contournée |
+> | ③ | le **filtre de relais** | il ne drainait que `aggregateType: "conversation"` ; il drainera **les deux**, et une fiche l'exige |
+> | ④ | la **branche de consommateur** | sans elle, le consommateur marque `FAILED` tout type inconnu — *une ligne d'échec par message envoyé* (D339 § 1B ③) |
+> | ⑤ | la **purge** | le cron ne purge que le PUBLIÉ, par `aggregateType` : un second agrégat demande un second battement, sinon *un événement que personne ne purge n'est pas une trace, c'est une fuite* |
+> | ⑥ | la **présentation sur les DEUX fronts** | icône + ton + libellés i18n. Sans cela la notification existe et ne s'affiche pas — *le défaut D102, une fois de plus* |
+> | ⑦ | l'aperçu **borné à 140 caractères**, comme le fil de deal | *un aperçu n'est pas le fil*, et il ne doit jamais reconstituer le message dans une base de notifications |
+>
+> ### ⛔ CE QUE CE LOT NE FAIT PAS
+>
+> ⬜ **aucune relance e-mail** pour le fil direct : c'est la décision ② ci-dessus, pas un reste ;
+> ⬜ **aucune préférence de communication par type** — c'est elle qui rouvrirait ②, et c'est un lot
+> à part entière, nommé plutôt que commencé.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **présentation livrée, jamais vue** | 🔵 *(idem)* | 🔵 **présentation livrée, jamais vue** | 🔵 **les cinq pièces de l'agrégat** | **PR à venir** | voir « Chiffres » plus bas | ⚠️ **la recette demande REDPANDA** — voir l'encadré |
+
+> ### ⛔️ CE LOT NE SE VOIT PAS SANS REDPANDA, ET C'EST ÉCRIT PLUTÔT QUE DÉCOUVERT
+>
+> L'événement est écrit **dans la transaction**, donc vérifiable en base
+> (`db.OutboxEvent.find({ aggregateType: "direct_thread" })`). Mais **c'est Kafka qui le porte
+> jusqu'au consommateur** : sans broker, le relais ne publie pas, `notification-service` reste
+> `degraded`, et **aucune `Notification` n'apparaît**. *Ce n'est pas un défaut du lot, c'est la
+> chaîne qui n'est pas montée en local* — et le dire ici évite de chercher une pastille qui ne
+> viendra pas.
+>
+> **Où regarder, le jour de la recette** : Redpanda lancé → un inconnu écrit → la **cloche** du
+> destinataire porte « Nouveau message de \<prénom\> » avec un extrait, sur les **deux** fronts.
+>
+> ### ▶︎ LES CINQ PIÈCES, ET POURQUOI AUCUNE N'EST OPTIONNELLE
+>
+> | pièce | ce qui a changé |
+> |---|---|
+> | le **contrat** | agrégat `direct_thread`, **enveloppe à lui** — ni `bookingId`, ni rôle, ni corridor |
+> | l'**événement** | écrit dans la **MÊME transaction** que le message (D2) |
+> | le **relais** | il drainait `"conversation"` seul ; il lit `MESSAGING_AGGREGATE_TYPES` **du contrat** |
+> | la **purge** | `startOutboxRetentionCron` accepte une **liste**. ⚠️ Pas un second cron : deux instances partageraient la clé de battement — *un cron qui partage son nom n'est pas deux crons, c'est un cron qui clignote* |
+> | le **consommateur** | une branche sur l'agrégat ; sans elle, `FAILED` sur **chaque message envoyé** |
+>
+> ### ⚠️ QUATRE CHOSES TROUVÉES EN CHEMIN, NON DEMANDÉES
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | **`tsc` a posé la question avant moi** : `event.payload.bookingId` refusé dès l'ajout de l'agrégat. *Un contrat qui force la question au lieu de la laisser passer fait son travail* — l'alternative était un `as never` et une notification rattachée à un deal inexistant |
+> | ② | **D102, quatrième fois de la soirée** : le contrôleur résolvait l'interlocuteur par `shipperId`/`carrierId`, que le fil direct n'a pas. La notification aurait dit « Nouveau message » **de quelqu'un d'inconnu** |
+> | ③ | **une borne en DEUX exemplaires** : `140` dans le schéma *et* dans `conversation.service.ts`. Un second agrégat allait en écrire un troisième — elle vit maintenant dans le contrat (`MESSAGING_PREVIEW_MAX`) |
+> | ④ | **deux copies du cron de purge** (message-service et deal-service), **identiques à l'octet** jusqu'à ce lot et divergentes depuis. *Dette NOMMÉE, non corrigée* : aligner serait un geste sans besoin, factoriser est un lot à part |
+>
+> ### ⚠️ LE MOMENT LE PLUS UTILE DU LOT : UN CONTRE-ESSAI QUI REFUSE DE ROUGIR
+>
+> | # | sabotage | verdict |
+> |---|---|---|
+> | ① | l'événement outbox retiré | **4 rouges** |
+> | ② | relais figé sur un seul agrégat | **1 rouge** |
+> | ③ | purge sur un seul agrégat | **1 rouge** |
+> | ④ | interlocuteur du fil direct non lu | ⛔ **VERT** |
+>
+> Le ④ était **une garde fausse** : elle vérifiait que la chaîne `p.authorId` FIGURAIT dans le
+> contrôleur, et `if (false && …)` la laissait verte. *Vérifier qu'un appel est écrit ne dit pas
+> qu'il commande quoi que ce soit* (D283 ⑤). **Le remède n'est pas une meilleure expression
+> régulière** : la règle est SORTIE du contrôleur
+> (`interlocuteur-de-la-notification.rules.ts`, pure, **17 fiches qui la JOUENT**), et la fiche de
+> câblage ne garde plus que le branchement. Recontre-essayé : **2 rouges** puis **1 rouge**.
+>
+> **Et l'extraction a révélé un cas que la version locale ne traitait pas** : « Nouveau message de
+> moi-même ». Elle rendait `null` par ACCIDENT ; la nouvelle le fait par DÉCISION.
+>
+> ### ⚠️ ET TROIS BALAYAGES EXISTANTS ONT ROUGI, DE TROIS NATURES DIFFÉRENTES
+>
+> | # | ce qui a rougi | nature |
+> |---|---|---|
+> | ① | « le contrat porte **25** clés » → 26, **sur les DEUX fronts** | un **recensement** qui fait son travail : il n'interdit pas d'ajouter un type, il interdit d'en ajouter un **en silence** |
+> | ② | « `direct_thread.message_posted` n'a pas de ligne de présentation » | ⛔ **FAUX POSITIF** — le motif était `[a-z]+\.[a-z_]+`, donc **pas de souligné avant le point**. L'entrée était là. *Une fois de plus dans le détecteur* |
+> | ③ | « pas de phrases par rôle » | une **vraie question de forme** : la raison de la règle (« ta demande a été acceptée » / « tu as accepté ») vaut pour un DEAL. Dupliquer la phrase sous `SHIPPER` et `CARRIER` aurait satisfait la fiche **en encodant un mensonge**. La fiche connaît désormais la FORME sans rôle — *une exception se contourne, une forme se vérifie*, son propre commentaire le prescrivait |
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**

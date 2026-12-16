@@ -34,6 +34,7 @@ import { makeUnreadReminderService } from "./services/unread-reminder.service";
 import { makeConversationRetentionService } from "./services/conversation-retention.service";
 import { startUnreadReminderCron } from "./cron/unread-reminder.cron";
 import { startConversationRetentionCron } from "./cron/conversation-retention.cron";
+import { MESSAGING_AGGREGATE_TYPES } from "@packages/api-contracts"; // D340
 import { startOutboxRetentionCron } from "./cron/outbox-retention.cron";
 import { MessagingOutboxRelay } from "./relay/messaging-relay";
 import { buildOpenApiDocument } from "./openapi/build-openapi";
@@ -85,8 +86,15 @@ const reminderCron = reminderEnabled ? startUnreadReminderCron(makeUnreadReminde
 if (!reminderEnabled) logger.info("Unread reminder cron disabled (MESSAGING_REMINDER_CRON_ENABLED=false)");
 
 // F-PR3 (D61 8A) — purge nocturne des conversations un an après la fin du deal.
-// C-PR8c (D64 6A) — purge des événements `conversation` publiés
-const outboxRetentionCron = process.env.OUTBOX_RETENTION_CRON_ENABLED !== "false" ? startOutboxRetentionCron("conversation", "message-service", logger.child({ module: "outbox-retention-cron" })) : null;
+/**
+ * C-PR8c (D64 6A) — purge des événements publiés de CE service.
+ *
+ * ⚠️ **Les DEUX agrégats depuis D340**, et la liste vient du contrat plutôt que d'être recopiée :
+ * un `direct_thread` oublié ici s'accumulerait pour toujours — *un événement que personne ne
+ * purge n'est pas une trace, c'est une fuite* (D339 § 1B ①, la moitié de l'argument qui avait
+ * justifié la dérogation).
+ */
+const outboxRetentionCron = process.env.OUTBOX_RETENTION_CRON_ENABLED !== "false" ? startOutboxRetentionCron(MESSAGING_AGGREGATE_TYPES, "message-service", logger.child({ module: "outbox-retention-cron" })) : null;
 
 const retentionEnabled = process.env.MESSAGING_RETENTION_CRON_ENABLED !== "false";
 const retentionCron = retentionEnabled ? startConversationRetentionCron(makeConversationRetentionService(), logger.child({ module: "conversation-retention-cron" })) : null;

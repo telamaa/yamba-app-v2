@@ -55601,3 +55601,133 @@ garde pas.**
 `anti-flash-du-theme.spec.ts` (**9**, nouveau) · `web-hyd.spec.ts` (**4**, nouveau, **joué pour de
 vrai** : 4/4 verts en 52 s dans un Chrome système contre la pile) · user-ui **1 828 → 1 837 / 114
 suites** · typecheck **11/11** (`e2e` compris) · **aucune ligne de produit modifiée**.
+
+# R61.1 — D338 1F tranchée : la notification in-app, aucun e-mail, aucun seuil (PR à venir)
+
+Demande du propriétaire : *« tranche aussi D338 1F »*, après que R56.5 a explicitement refusé de le
+faire. ⚠️ **J'avais écrit que cette question lui appartenait** ; il la réaffirme, donc elle est
+tranchée — et l'entrée dit ses motifs plutôt qu'un verdict.
+
+## ⛔ Deux mesures ont débloqué la question, et aucune n'était dans l'énoncé
+
+| # | mesuré le 16/12 |
+|---|---|
+| ① | **`Notification.bookingId` est OPTIONNEL** (`prisma/schema.prisma:1674`) : une notification de fil direct **n'a rien à mentir** dans son enveloppe — c'était l'objection implicite qui faisait paraître la chose coûteuse |
+| ② | **il n'existe AUCUNE préférence de communication par TYPE** : `User` porte `analyticsOptIn` et `emailSuppressedAt`, et ce dernier **coupe tout**. *Un e-mail transactionnel, dans ce produit, ne se refuse pas* |
+
+## ✅ Le verdict, en trois parties
+
+| | décision | motif principal |
+|---|---|---|
+| **notification in-app** | **OUI**, dès le premier message | *la pastille ne porte pas le CONTEXTE* : elle dit « il y a quelque chose », jamais « Marc t'a écrit ». Et elle **ne sort pas de l'app**, donc ne peut servir de canal de démarchage |
+| **e-mail** | **NON** | il **ne se refuse pas** (mesure ②) ; le plafond borne les PREMIERS fils, **pas l'écriture** ; et *la relance e-mail existe parce qu'un deal a une ÉCHÉANCE — une discussion n'en a pas* |
+| **seuil** | **AUCUN** | un seuil obligerait un inconnu à **écrire plusieurs fois pour être vu** : le produit récompenserait l'insistance |
+
+⚠️ **Le refus de l'e-mail porte son échéance** : il tient *tant que le membre ne peut pas refuser un
+type d'e-mail*. *Un refus sans échéance devient une coutume.*
+
+## ▶︎ Et cela périme D339 — comme son § 1G l'annonçait
+
+Notifier **est** un consommateur inter-services. On n'ajoute donc pas un événement : **on ouvre un
+agrégat**, avec ses trois pièces **dans le même lot**.
+
+| pièce | ce qui a changé |
+|---|---|
+| le **contrat** | agrégat `direct_thread`, **enveloppe à lui** — ni `bookingId`, ni `shipperId`, ni `carrierId`, ni `corridor` |
+| l'**événement** | écrit dans la **MÊME transaction** que le message (D2) ; la dérogation cesse, elle n'est pas contournée |
+| le **relais** | il drainait `"conversation"` seul ; il lit `MESSAGING_AGGREGATE_TYPES` **du contrat**, pas une liste recopiée |
+| la **purge** | `startOutboxRetentionCron` accepte une **liste**. ⚠️ Pas un second cron : deux instances partageraient le nom `outbox-retention`, donc **la même clé de battement** — *un cron qui partage son nom n'est pas deux crons, c'est un cron qui clignote* |
+| le **consommateur** | une branche sur l'agrégat ; sans elle, `FAILED` sur **chaque message envoyé** |
+| les **deux fronts** | icône, ton et libellés i18n ×4 — *la table de présentation est la porte du texte* (ANO-WEB-75) |
+
+## ⚠️ `tsc` a posé la question avant moi
+
+`bookingId: event.payload.bookingId` a été **refusé** dès l'ajout de l'agrégat : le payload d'un fil
+direct n'en a pas. *Un contrat qui force la question au lieu de la laisser passer fait son travail* —
+l'alternative était un `as never` et une notification rattachée à un deal inexistant.
+
+## ⚠️ D102, pour la quatrième fois de la soirée
+
+Le contrôleur résolvait l'interlocuteur par `shipperId`/`carrierId`, que le fil direct n'a pas. La
+notification aurait annoncé « Nouveau message » **de quelqu'un d'inconnu**.
+
+## ⚠️ Et une borne vivait en DEUX exemplaires
+
+`140` était écrit dans le schéma (`z.string().max(140)`) **et** dans `conversation.service.ts`
+(`body.slice(0, 140)`). Un second agrégat allait en écrire un troisième : la borne vit désormais dans
+le contrat (`MESSAGING_PREVIEW_MAX`) et les deux agrégats la traversent.
+
+## ⚠️ LE MOMENT LE PLUS UTILE DU LOT : UN CONTRE-ESSAI QUI REFUSE DE ROUGIR
+
+| # | sabotage | verdict |
+|---|---|---|
+| ① | l'événement outbox retiré | **4 rouges** |
+| ② | relais figé sur un seul agrégat | **1 rouge** |
+| ③ | purge sur un seul agrégat | **1 rouge** |
+| ④ | interlocuteur du fil direct non lu | ⛔ **VERT** |
+
+Le ④ était **une garde fausse** : elle vérifiait que la chaîne `p.authorId` *figurait* dans le
+contrôleur, et neutraliser la branche (`if (false && …)`) la laissait verte.
+
+> *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+
+**Le remède n'était pas une meilleure expression régulière** : la règle est **sortie** du contrôleur
+(`notification-service/src/lib/interlocuteur-de-la-notification.rules.ts`, pure, zéro import), et
+**17 fiches la JOUENT** au lieu de la lire. La fiche de câblage ne garde plus que le branchement, et
+interdit une copie locale. Recontre-essayé : branche neutralisée → **2 rouges**, délégation retirée →
+**1 rouge**.
+
+**Et l'extraction a révélé un cas que la version locale ne traitait pas** : « Nouveau message de
+moi-même ». La version locale rendait `null` **par accident** ; la nouvelle le fait **par décision**,
+et une fiche le dit — *une donnée abîmée ne doit pas produire une phrase absurde, elle doit produire
+une phrase générique.*
+
+## La garde qui empêche la prochaine fuite
+
+`les-trois-pieces-d-un-agregat.spec.ts` (**24 fiches**) : tout type d'événement porte le préfixe d'un
+agrégat déclaré · le relais **importe** la liste et n'écrit aucun agrégat en dur · la purge reçoit la
+liste et il n'y a qu'**un** cron · le consommateur distingue l'agrégat et **délègue** la résolution de
+l'interlocuteur · les **deux** fronts présentent **chaque** type, avec son titre dans les **quatre**
+dictionnaires.
+
+> *Un lot qui ajoute un événement sans son relais, sa purge et son consommateur recrée la fuite à
+> l'identique* — et la seule façon de l'empêcher est de le faire dire par une fiche, parce qu'un
+> commentaire ne rougit pas.
+
+## Chiffres
+
+`les-trois-pieces-d-un-agregat.spec.ts` (**24**, nouveau) · `interlocuteur-de-la-notification.rules.spec.ts`
+(**17**, nouveau) · `fil-direct.service.spec.ts` (**+2**) · `d2-une-transaction-par-geste.spec.ts`
+(**+1 geste**, le cinquième) · **message-service 218 → 245 / 28 suites** ·
+**notification-service 137 → 154 / 13** · **user-ui 1 837 / 114** (le balayage de couverture a été
+**corrigé**, pas grossi) · **mobile 4 754 → 4 759 / 200** · typecheck **11/11** · i18n **miroir
+parfait** · OpenAPI **régénéré** (les cinq contrats, le registre Zod étant global).
+
+## ⚠️ Et `TypeScript (fiches de test)` a attrapé un défaut de plus, dans MA fiche
+
+```
+interlocuteur-de-la-notification.rules.spec.ts:53:73 - error TS2367:
+  This comparison appears to be unintentional … have no overlap
+```
+
+L'attente était écrite `toBe(MOI === AUTRE ? MOI : AUTRE)` — un ternaire entre deux littéraux sans
+recouvrement, donc **toujours** `AUTRE`. **Jest était vert** : le résultat était juste *par
+accident*. Seul le neuvième contrôle de la CI voit les fichiers `.spec.ts`, et c'est exactement ce
+pour quoi il a été ajouté le 18/09.
+
+> *Une fiche verte n'est pas une fiche correcte* — et une attente écrite avec une condition qui ne
+> peut pas varier est une attente qu'on n'a pas réfléchie.
+
+## ⚠️ Deux recensements ont rougi, un par front, et c'est leur raison d'être
+
+`couverture.spec.ts` (site) et `boite.spec.ts` (téléphone) portent chacun le nombre de clés de
+l'union — 25 → **26**. Leur commentaire l'annonçait : *« si ce nombre bouge, c'est que le produit a
+un événement de plus — et les fiches suivantes diront lequel n'a pas de nom »*. Les fiches suivantes
+sont restées vertes : le nom était là, sur les quatre dictionnaires. *Un recensement n'interdit pas
+d'ajouter un type, il interdit d'en ajouter un en silence.*
+
+## ⛔ Ce que le lot ne fait pas
+
+⬜ **aucune relance e-mail** pour le fil direct — c'est la décision, pas un reste ;
+⬜ **aucune préférence de communication par type** — c'est elle qui rouvrirait la question, et c'est
+un lot à part entière, **nommé plutôt que commencé**.
