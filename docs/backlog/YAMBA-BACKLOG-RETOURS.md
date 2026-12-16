@@ -5797,7 +5797,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🟡 **livré, recette non jouée** | 🟡 **livré, recette non jouée** | ✅ **#755** + garde BLO-07 ajoutée ici | ✅ **#753** (aucune ligne serveur dans ce lot) | **PR à venir** | **68** (`fil-direct.spec.ts` 34 · `fil-direct-parite.spec.ts` 34) · mobile **4 686 → 4 754 / 200** · user-ui **1 828 / 113** (+3) | la **recette sur appareil**, puis la notification (D338 1F / D339) |
+| 🟡 **livré, recette non jouée** | 🟡 **livré, recette non jouée** | ✅ **#755** + garde BLO-07 ajoutée ici | ✅ **#753** (aucune ligne serveur dans ce lot) | **#758 FUSIONNÉE** (`86d66952`) | **68** (`fil-direct.spec.ts` 34 · `fil-direct-parite.spec.ts` 34) · mobile **4 686 → 4 754 / 200** · user-ui **1 828 / 113** (+3) | la **recette sur appareil**, puis la notification (D338 1F / D339) |
 
 > ### ▶︎ CE QUE CE LOT A TROUVÉ EN BRANCHANT LE BOUTON — TROIS DÉFAUTS NON DEMANDÉS
 >
