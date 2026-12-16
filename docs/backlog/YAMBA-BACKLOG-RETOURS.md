@@ -5913,7 +5913,30 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ✅ *(déjà juste depuis #758)* | ✅ *(idem)* | ⬜ | ➖ *(aucune ligne serveur)* | — | — | tout ce lot |
+| ✅ *(déjà juste depuis #758)* | ✅ *(idem)* | 🔵 **livré, jamais vu à l'écran** | ➖ *(aucune ligne de logique ; seuls deux commentaires périmés et la description OpenAPI ont bougé)* | **#760 FUSIONNÉE** (`4beb1b4d`) | **+4** (`fil-direct-parite.spec.ts` **34 → 38**, § ⑥ passe d'UN compteur à DEUX et devient une **garde de dérogation**) · mobile **4 754 → 4 758 / 200** | la **recette** : ouvrir un fil direct vers un compte, et vérifier que la pastille de l'en-tête du site l'inclut |
+
+> ### 🔵 OÙ REGARDER, À L'ÉCRAN
+>
+> **Site, connecté.** Faire écrire un inconnu dans un fil direct (ou ouvrir un fil depuis un second
+> compte), puis regarder **la bulle de messages de l'en-tête** : elle doit inclure ce non-lu. Les cinq
+> surfaces alimentées par le même compteur : la bulle, le menu déroulant, le menu du compte, la feuille
+> du bas, le lien Messages. Ouvrir la discussion → la pastille retombe.
+>
+> ⚠️ **Deux fils directs dorment en base** (voir le HANDOFF) : Marc ↔ Aminata (3 messages) et
+> Enrique Marven ↔ João (1). Ils donnent quelque chose à compter sans tout rejouer.
+>
+> ### ▶︎ CE QUE L'ARBITRAGE A GRAVÉ AU REGISTRE
+>
+> **D339 passe de « CANDIDATE, à arbitrer » à « ACCEPTÉE »**, et l'entrée gagne trois paragraphes :
+> **§ 1E** l'arbitrage et ses trois motifs · **§ 1F** *le prix de l'acceptation* — le § 1D se déclarait
+> tenable « parce que aucune projection inter-services ne lit le fil direct » **et ne disait rien du
+> destinataire** · **§ 1G** les deux déclencheurs de péremption, dont le neuf : *une pastille se CALCULE
+> à la lecture ; une notification s'ÉMET* · **§ 1H** ce qui n'est pas tranché.
+>
+> ⚠️ **Deux commentaires disaient encore « candidate D339 »** — l'en-tête de `fil-direct.service.ts` et
+> la description OpenAPI de `POST /messages/direct/:id/messages`. Corrigés **dans le lot qui les
+> invalide** : *un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.* Le contrat
+> régénéré ne bouge que d'**une** ligne.
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
