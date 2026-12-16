@@ -6104,7 +6104,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **présentation livrée, jamais vue** | 🔵 *(idem)* | 🔵 **présentation livrée, jamais vue** | 🔵 **les cinq pièces de l'agrégat** | **PR à venir** | voir « Chiffres » plus bas | ⚠️ **la recette demande REDPANDA** — voir l'encadré |
+| 🔵 **présentation livrée, jamais vue** | 🔵 *(idem)* | 🔵 **présentation livrée, jamais vue** | 🔵 **les cinq pièces de l'agrégat** | **#764 FUSIONNÉE** (`451cec28`) | **+44** (`les-trois-pieces-d-un-agregat` 24 · `interlocuteur-de-la-notification.rules` 17 · service +2 · un cinquième geste D2) · message **218 → 245 / 28** · notification **137 → 154 / 13** · mobile **4 754 → 4 759** | ⚠️ **la recette demande REDPANDA** — voir l'encadré |
 
 > ### ⛔️ CE LOT NE SE VOIT PAS SANS REDPANDA, ET C'EST ÉCRIT PLUTÔT QUE DÉCOUVERT
 >

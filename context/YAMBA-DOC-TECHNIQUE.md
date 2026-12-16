@@ -55602,7 +55602,7 @@ garde pas.**
 vrai** : 4/4 verts en 52 s dans un Chrome système contre la pile) · user-ui **1 828 → 1 837 / 114
 suites** · typecheck **11/11** (`e2e` compris) · **aucune ligne de produit modifiée**.
 
-# R61.1 — D338 1F tranchée : la notification in-app, aucun e-mail, aucun seuil (PR à venir)
+# R61.1 — D338 1F tranchée : la notification in-app, aucun e-mail, aucun seuil (#764)
 
 Demande du propriétaire : *« tranche aussi D338 1F »*, après que R56.5 a explicitement refusé de le
 faire. ⚠️ **J'avais écrit que cette question lui appartenait** ; il la réaffirme, donc elle est
