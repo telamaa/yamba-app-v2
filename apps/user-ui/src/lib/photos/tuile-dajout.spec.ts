@@ -15,11 +15,21 @@
  *      rougir, sans quoi une expression régulière cassée rendrait les cinq
  *      surfaces vertes. *Onzième faux positif évité ce mois-ci* : la leçon est
  *      celle de R43.4.
+ *
+ * ── R48.2 ② (17/12/2026) — UNE SEULE INVITE, ET TROIS GARDES DE PLUS ────────
+ *   ⑤ **la règle pure** — `casesDeLaGrille` borne un compte abîmé au lieu de
+ *      rendre une grille impossible ;
+ *   ⑥ **les trois surfaces** qui dessinaient une tuile par place libre la
+ *      traversent, et le PLANCHER de cases a disparu de chacune ;
+ *   ⑦ **la quatrième**, qui avait raison depuis le 17/10 — et dont la règle
+ *      vivait du mauvais côté de la frontière.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
+  casesDeLaGrille,
+  inviteDAjoutVisible,
   CLASSE_DU_RAYON,
   COTE_DE_LA_VIGNETTE_PX,
   POINTILLES_QUI_NE_SONT_PAS_DES_TUILES,
@@ -60,8 +70,23 @@ const LIBELLE_PEINT_PAR_L_ECRAN =
  * prose qui l'entoure* — défaut payé par A224 lot 5 dans son propre détecteur,
  * puis par D110.
  */
+/**
+ * ⚠️ **CE DÉPOUILLEUR AVAIT UN DÉFAUT LATENT, ET R48.2 ② L'A RÉVÉLÉ.**
+ *
+ * Il visait `/*` partout — or **`accept="image/*"` en contient un**, dans une chaîne de
+ * caractères. Tant qu'aucun `*\/` ne suivait dans le fichier, le motif non gourmand ne trouvait
+ * rien et le défaut dormait. **Le premier commentaire JSX ajouté après cette ligne l'a réveillé** :
+ * le dépouilleur a mangé la moitié du composant, et la garde « la tuile est bien atteinte » a
+ * rougi sur un fichier parfaitement juste.
+ *
+ * *On vise un USAGE, jamais une orthographe* — un commentaire suit un blanc, un début de ligne ou
+ * une accolade ouvrante ; un `/*` collé à `image` est une chaîne. Le préfixe est **capturé et
+ * rendu**, sinon on recollerait deux lexèmes voisins.
+ */
 function sansCommentaires(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  return source
+    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
+    .replace(/^\s*\/\/.*$/gm, "");
 }
 
 describe("① le balayage : aucune surface ne redessine sa tuile", () => {
@@ -196,6 +221,18 @@ describe("④ les contre-essais : la fiche sait rougir", () => {
     expect(sansCommentaires(commente)).not.toMatch(/\bCamera\b/);
   });
 
+  /**
+   * ⚠️ **LE CONTRE-ESSAI DU DÉPOUILLEUR, écrit le jour où il a eu tort.** Sans lui, la correction
+   * ci-dessus ne serait gardée par rien — et le défaut dort tant qu'aucun `*\/` ne suit.
+   */
+  it("une chaîne `image/*` n'est pas un commentaire, même suivie d'un vrai commentaire", () => {
+    const piege = 'const a = "image/*";\nconst garde = 1;\n{/* un vrai commentaire */}\nconst b = 2;';
+    const net = sansCommentaires(piege);
+    expect(net).toContain("const garde = 1;");
+    expect(net).toContain("const b = 2;");
+    expect(net).not.toContain("un vrai commentaire");
+  });
+
   it("un libellé peint par l'écran serait pris", () => {
     expect('<span>{t("photos.add")}</span>').toMatch(LIBELLE_PEINT_PAR_L_ECRAN);
     expect("<span className=\"mt-1\">{addLabel}</span>").toMatch(LIBELLE_PEINT_PAR_L_ECRAN);
@@ -216,5 +253,160 @@ describe("④ les contre-essais : la fiche sait rougir", () => {
   it("une tuile sans nom accessible serait prise", () => {
     const sansNom = `export function T({ onClickAction }: { onClickAction: () => void }) {}`;
     expect(sansNom).not.toMatch(/\blibelle: string;/);
+  });
+});
+
+/* ══ R48.2 ② — UNE SEULE INVITE (arbitrage du propriétaire, 16/12/2026) ═══════════════════════ */
+
+describe("⑤ la grille montre les photos, plus UNE invite", () => {
+  it("à zéro photo : une seule case, et c'est l'invite", () => {
+    // *Quatre invitations pour un seul geste ne sont pas quatre fois plus claires.*
+    expect(casesDeLaGrille(0, 4)).toBe(1);
+    expect(casesDeLaGrille(0, 5)).toBe(1);
+  });
+
+  it("à mi-chemin : les photos posées, plus une", () => {
+    expect(casesDeLaGrille(2, 4)).toBe(3);
+    expect(casesDeLaGrille(1, 5)).toBe(2);
+  });
+
+  /** *Un geste qui ne peut pas aboutir ne s'affiche pas* (A209). */
+  it("au maximum : AUCUNE invite", () => {
+    expect(casesDeLaGrille(4, 4)).toBe(4);
+    expect(inviteDAjoutVisible(4, 4)).toBe(false);
+    expect(inviteDAjoutVisible(3, 4)).toBe(true);
+  });
+
+  /**
+   * ⚠️ **UNE DONNÉE FAUSSE REND UNE GRILLE VIDE, JAMAIS UNE GRILLE IMPOSSIBLE.** Un compte
+   * négatif ou `NaN` arrivant d'un état abîmé ne doit pas produire `-2` cases : React rendrait
+   * alors zéro case **et** l'écran perdrait son invite sans rien dire.
+   */
+  it.each([
+    ["un compte négatif", -3, 4, 1],
+    ["un compte NaN", Number.NaN, 4, 1],
+    ["un maximum nul", 0, 0, 0],
+    ["un maximum négatif", 2, -1, 0],
+    ["un maximum NaN", 2, Number.NaN, 0],
+    ["plus de photos que le maximum", 9, 4, 4],
+  ])("%s ne casse pas la grille", (_cas, photos, max, attendu) => {
+    expect(casesDeLaGrille(photos as number, max as number)).toBe(attendu);
+  });
+});
+
+describe("⑥ les trois surfaces traversent la règle, et le PLANCHER a disparu", () => {
+  /**
+   * Les trois surfaces qui rendaient une tuile par place libre, **avec leur compte mesuré à zéro
+   * photo** — la mesure fait partie de la garde : sans elle, personne ne saurait ce que le lot a
+   * retiré.
+   *
+   * ⚠️ **Le backlog attribuait les « quatre tuiles » à la REMISE.** Mesuré : c'est la PRISE EN
+   * CHARGE, et la remise en montrait deux. *Un constat qui nomme la mauvaise surface fait chercher
+   * au mauvais endroit* (D280 ①).
+   */
+  const AVANT: ReadonlyArray<readonly [string, number]> = [
+    ["components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx", 5],
+    ["components/carrier/deal/views/pickup/PickupPhotosGrid.tsx", 4],
+    ["components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx", 2],
+  ];
+
+  it("les trois sont vues — un balayage qui ne balaie rien est vert pour la pire des raisons", () => {
+    expect(AVANT).toHaveLength(3);
+    for (const [chemin] of AVANT) expect(existsSync(resolve(SRC, chemin))).toBe(true);
+  });
+
+  it.each(AVANT)("%s traverse `casesDeLaGrille`", (chemin) => {
+    expect(sansCommentaires(lire(resolve(SRC, chemin)))).toContain("casesDeLaGrille(");
+  });
+
+  /**
+   * ⚠️ **LE PLANCHER EST CE QUI MULTIPLIAIT LES INVITES**, et il pouvait s'écrire de deux façons :
+   * un `slotCount` constant, ou un `Math.max` qui le fait respecter. On interdit **les deux**, et
+   * on vise le SENS (un plancher sur le nombre de cases), jamais une orthographe.
+   */
+  it.each(AVANT)("%s n'a plus de plancher de cases", (chemin) => {
+    const net = sansCommentaires(lire(resolve(SRC, chemin)));
+    expect(net).not.toContain("slotCount");
+    expect(net).not.toMatch(/Math\.max\([^)]*photos\.length/);
+    // Et plus de clé par index : une seule tuile n'a pas d'index.
+    expect(net).not.toContain("empty_");
+  });
+
+  /**
+   * **CE QUE LA GRILLE PLEINE DISAIT, ET QUI DEVAIT SURVIVRE.** Elle annonçait implicitement
+   * combien de photos sont attendues. Les quatre libellés d'aide doivent donc porter le maximum —
+   * et c'est la **prise en charge** qui ne le portait pas.
+   */
+  it("les libellés d'aide annoncent le maximum, sur les QUATRE surfaces", () => {
+    const dicos: ReadonlyArray<readonly [string, readonly string[]]> = [
+      ["booking.json", ["step1", "photos", "hint"]],
+      ["bookingTracker.json", ["report", "photos", "hint"]],
+      ["carrierDealPickup.json", ["photos", "hint"]],
+      ["carrierDealDeliver.json", ["photos", "hint"]],
+    ];
+    for (const locale of ["fr", "en"]) {
+      for (const [fichier, chemin] of dicos) {
+        const dico = JSON.parse(lire(resolve(SRC, "..", `messages/${locale}/${fichier}`))) as Record<string, unknown>;
+        const texte = chemin.reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dico);
+        expect(typeof texte).toBe("string");
+        expect(texte as string).toContain("{max}");
+      }
+    }
+  });
+});
+
+/* ══ ⑦ LA QUATRIÈME SURFACE — ET LE DÉPÔT AVAIT DÉJÀ LA RÉPONSE ════════════════════════════════
+ *
+ * ⚠️ **`StepParcel` RENDAIT UNE SEULE TUILE DEPUIS LE 17/10**, par
+ * `maxSlots={Math.min(draft.photos.length + 1, MAX_PHOTOS)}`. L'arbitrage demandé le 16/12 était
+ * donc **déjà tranché sur une surface sur quatre, et personne ne l'a regardée** — y compris moi,
+ * jusqu'à ce que je compte les consommateurs du libellé d'aide plutôt que les grilles.
+ *
+ * *Quand on arbitre, la première question n'est pas « que décider » mais « où est-ce déjà décidé »*
+ * — troisième fois que ce dépôt la paie (D110 l'a payée sur `AppContainer`, A224 lot 4 sur
+ * `getInitials`).
+ *
+ * ── ET LA RÈGLE ÉTAIT DU MAUVAIS CÔTÉ DE LA FRONTIÈRE ───────────────────────
+ * Elle vivait **dans l'appelant**, pas dans `PhotoGrid` : le composant partagé acceptait un
+ * `maxSlots` = « combien de cases dessiner ». *Un composant partagé qui accepte le RÉSULTAT accepte
+ * aussi le mauvais résultat* — exactement la forme de D105 (`BackButton` sans prop `size`) et de
+ * D110 (*une source de vérité qu'on n'importe pas est un commentaire*). Il prend désormais le
+ * PLAFOND et décide lui-même.
+ */
+describe("⑦ la grille partagée décide, elle n'obéit plus", () => {
+  const GRILLE = "components/booking/BookingFormUi.tsx";
+  const APPELANT = "components/booking/steps/StepParcel.tsx";
+
+  it("la grille partagée traverse la règle", () => {
+    expect(sansCommentaires(lire(resolve(SRC, GRILLE)))).toContain("inviteDAjoutVisible(");
+  });
+
+  it("le levier `maxSlots` n'existe plus sur AUCUNE grille de photos", () => {
+    // *Une prop retirée d'une signature mais laissée chez l'appelant est une prop qui revient.*
+    expect(sansCommentaires(lire(resolve(SRC, GRILLE)))).not.toContain("maxSlots");
+    expect(sansCommentaires(lire(resolve(SRC, APPELANT)))).not.toContain("maxSlots");
+  });
+
+  it("l'appelant ne passe plus qu'un PLAFOND", () => {
+    const net = sansCommentaires(lire(resolve(SRC, APPELANT)));
+    expect(net).toContain("maximum={MAX_PHOTOS}");
+    // Le calcul qui vivait chez lui, sous ses deux orthographes possibles.
+    expect(net).not.toMatch(/photos\.length \+ 1/);
+    expect(net).not.toMatch(/Math\.min\([^)]*MAX_PHOTOS/);
+  });
+
+  it("et la clé par index a disparu là aussi", () => {
+    expect(sansCommentaires(lire(resolve(SRC, GRILLE)))).not.toContain("empty-");
+  });
+
+  /**
+   * **LE CONTRE-ESSAI DU LEVIER.** Sans lui, la garde ci-dessus serait verte le jour où le motif
+   * `maxSlots` serait mal écrit — et le dépôt reviendrait à une règle chez l'appelant sans bruit.
+   */
+  it("la forme d'HIER serait prise", () => {
+    const hier = "        maxSlots={Math.min(draft.photos.length + 1, MAX_PHOTOS)}";
+    expect(sansCommentaires(hier)).toContain("maxSlots");
+    expect(sansCommentaires(hier)).toMatch(/photos\.length \+ 1/);
+    expect(sansCommentaires(hier)).toMatch(/Math\.min\([^)]*MAX_PHOTOS/);
   });
 });

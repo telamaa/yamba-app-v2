@@ -910,7 +910,7 @@ export default function StepParcel({
     >
       <PhotoGrid
         photos={draft.photos}
-        maxSlots={Math.min(draft.photos.length + 1, MAX_PHOTOS)}
+        maximum={MAX_PHOTOS}
         onAddAction={handleAddPhotos}
         onRemoveAction={handleRemovePhoto}
         addLabel={t("step1.photos.add")}

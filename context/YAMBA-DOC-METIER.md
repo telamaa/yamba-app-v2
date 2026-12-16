@@ -22660,3 +22660,37 @@ espacées. Le propriétaire a tranché : **oui pour l'e-mail.**
 | 5 | je coupe « Notifications e-mail » dans Réglages | **plus aucune** relance, ni discussion ni réservation |
 | 6 | c'est moi qui ai écrit en dernier | **aucun** e-mail pour moi |
 | 7 | je lis l'e-mail | il ne contient **ni** le message, **ni** un trajet, **ni** le code de livraison |
+
+---
+
+# R48.2 ② — Ajouter une photo : une porte, pas un damier
+
+## Le besoin
+
+Les trois écrans qui demandent des photos (prise en charge, remise, signalement) affichaient **une
+tuile vide par place restante**. À zéro photo, le Voyageur ouvrait son écran de prise en charge sur
+**quatre cadres gris vides**, et l'Expéditeur son signalement sur **cinq**.
+
+Un damier de cadres vides se lit comme une **obligation** (« dois-je en fournir cinq ? ») là où le
+produit n'en exige **aucune**. L'utilisateur a tranché : **une tuile.**
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-PH-10** | La grille montre **les photos déposées, plus UNE** invitation à en ajouter. |
+| **RG-PH-11** | L'invitation **disparaît** dès que le maximum est atteint — un bouton qui n'agit plus ne reste pas. |
+| **RG-PH-12** | Le nombre de photos acceptées est **écrit en toutes lettres** sous la zone (« Jusqu'à 5 photos »), puisque la grille ne le montre plus. |
+| **RG-PH-13** | Le maximum reste **celui de chaque écran** : la règle d'affichage est commune, le plafond ne l'est pas. |
+| **RG-PH-14** | Aucune photo n'est **requise** : la grille ne doit jamais suggérer le contraire. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ouvre la prise en charge sans photo | **une** tuile d'ajout, pas quatre |
+| 2 | j'ouvre le signalement sans photo | **une** tuile d'ajout, pas cinq |
+| 3 | j'ajoute deux photos sur cinq possibles | **deux vignettes + une** tuile d'ajout |
+| 4 | j'atteins le maximum | **plus aucune** tuile d'ajout |
+| 5 | je lis la ligne d'aide sous la zone | elle dit **combien** de photos sont acceptées, sur les **quatre** écrans |
+| 6 | je retire une photo après avoir atteint le maximum | la tuile d'ajout **revient** |

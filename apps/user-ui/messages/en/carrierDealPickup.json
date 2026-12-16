@@ -72,7 +72,7 @@
     "subShort": "Photos serve as evidence in case of dispute",
     "add": "Add",
     "remove": "Remove this photo",
-    "hint": "Recommended: 1 photo of the unpacked content and 1 photo of the packed parcel ready for transport.",
+    "hint": "Recommended: 1 photo of the unpacked content and 1 photo of the packed parcel ready for transport. Up to {max} photos.",
     "tagContent": "Content",
     "tagPackaged": "Packed",
     "tagOther": "Photo"

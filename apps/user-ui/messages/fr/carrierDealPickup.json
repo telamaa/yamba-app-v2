@@ -72,7 +72,7 @@
     "subShort": "Photos qui font foi en cas de litige",
     "add": "Ajouter",
     "remove": "Retirer cette photo",
-    "hint": "Recommandé : 1 photo du contenu déballé et 1 photo du colis emballé prêt au transport.",
+    "hint": "Recommandé : 1 photo du contenu déballé et 1 photo du colis emballé prêt au transport. Jusqu'à {max} photos.",
     "tagContent": "Contenu",
     "tagPackaged": "Emballé",
     "tagOther": "Photo"
