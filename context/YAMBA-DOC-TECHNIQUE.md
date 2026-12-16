@@ -55731,3 +55731,148 @@ d'ajouter un type, il interdit d'en ajouter un en silence.*
 ⬜ **aucune relance e-mail** pour le fil direct — c'est la décision, pas un reste ;
 ⬜ **aucune préférence de communication par type** — c'est elle qui rouvrirait la question, et c'est
 un lot à part entière, **nommé plutôt que commencé**.
+
+# R62 — Audit : activer Stripe et changer son RIB sans quitter Yamba (analyse, aucun code)
+
+**Demande du 16/12/2026**, trois objectifs : l'activation orchestrée dans Yamba, le RIB consultable
+et modifiable, et *« le minimum de champs »*. ⛔ **Analyse seule** : aucune ligne de code, aucune
+configuration Stripe touchée, comme la demande l'exige.
+
+> ⚠️ **Ce que cet audit vérifie et ce qu'il suppose est distingué partout.** Les affirmations sur
+> Stripe sont citées ; celles sur le dépôt portent leur fichier et leur ligne.
+
+## 1. L'existant — et il est très au-delà de ce que le brief suppose
+
+| ce que le brief demande | état mesuré | preuve |
+|---|---|---|
+| « préremplir Stripe avec ce que Yamba sait » | ✅ **déjà fait, et largement** : prénom, nom, e-mail, téléphone, **date de naissance**, adresse complète, MCC 4215, description produit, e-mail et téléphone de support | `carrier.controller.ts:252-305` |
+| « statuts à jour dans Yamba » | ✅ **cinq états nommés**, calculés **côté serveur** à partir de `requirements` | `statut-de-versement.rules.ts` · servis par `carrier.controller.ts:524` |
+| « non configuré / incomplet / vérification / actif / action requise » | ✅ **exactement ces cinq-là**, avec un **ordre de préséance** justifié par ce que le membre doit FAIRE | `STATUTS_DE_VERSEMENT` |
+| « distinguer `currently_due` de `eventually_due` » | ✅ fait, et `aVenir` est **soustrait** de ce qui est déjà réclamé | `carrier.controller.ts:536` |
+| « webhooks `account.updated` » | ✅ traité : drapeaux → `etatDuComptePaiement`, et **les versements bloqués repartent** | `stripe-webhook.controller.ts:229` |
+| « RIB : consultation » | ✅ **quatre faits sur six** déjà servis : `last4`, statut, date du dernier virement, **date de dernière modification** | `rib-de-stripe.rules.ts` (R58.1) · `etapeBancaire`, `etat-du-versement.ts:296` |
+| « Yamba ne stocke jamais l'IBAN complet » | ✅ **tenu** : seul `bankAccountLast4` existe au schéma | `prisma/schema.prisma:234` |
+
+**Ce qui manque réellement**, et c'est beaucoup plus étroit que le brief :
+
+| # | manque | mesure |
+|---|---|---|
+| ① | **le parcours quitte Yamba** : `accountLinks.create` + navigateur intégré | `carrier.controller.ts:330` |
+| ② | **aucune modification du RIB** : zéro route, zéro appel `external_accounts` en écriture | `carrier.router.ts` (5 routes) |
+| ③ | **titulaire et nom de la banque** ne sont pas servis | la règle ne lit que `last4` |
+| ④ | **aucun webhook `account.external_account.*`** | la liste du contrôleur s'arrête à `payout.*` |
+| ⑤ | **aucune garde de fraude** sur un changement de RIB | il n'y a rien à garder : le geste n'existe pas |
+
+## 2. Le compte connecté, tel qu'il est configuré
+
+```ts
+type: "express",  business_type: "individual",
+capabilities: { card_payments, transfers },
+tos_acceptance: { service_agreement: "full" }
+```
+
+⚠️ **`controller.stripe_dashboard.type` est IMMUABLE.** La doc est catégorique : *« Pour modifier le
+Dashboard d'un compte connecté, vous devez créer un nouvel objet `Account` »*
+([inscription intégrée](https://docs.stripe.com/connect/embedded-onboarding.md?accounts-namespace=v1)).
+
+**Conséquence que le brief ne mesurait pas** : passer d'Express à Custom ne se « migre » pas — il faut
+**recréer chaque compte connecté et refaire tout l'onboarding de chaque Voyageur déjà activé**, en plus
+de déplacer la charge KYC sur Yamba. *Ce n'est pas une option de phase MVP.*
+
+## 3. Les trois options, sur doc officielle
+
+| | ① hébergée (**l'actuelle**) | ② composants intégrés | ③ API intégrale |
+|---|---|---|---|
+| le Voyageur quitte Yamba | **oui** | **non** | non |
+| compatible **Express** | oui | ✅ **OUI** — l'exemple de la doc crée le compte avec `controller[stripe_dashboard][type]=express` | ⛔ **non** : `requirement_collection = application` est **incompatible** avec `stripe_dashboard.type = express` |
+| charge KYC | **Stripe** | **Stripe** | **Yamba** |
+| données sensibles sur nos serveurs | aucune | **aucune** | pièces d'identité, IBAN |
+| effort | livré | moyen | très élevé |
+| maintenance des exigences par pays | Stripe | **Stripe** | **Yamba, pays par pays** |
+
+**Sources** : [inscription intégrée](https://docs.stripe.com/connect/embedded-onboarding.md?accounts-namespace=v1) ·
+[composants pris en charge](https://docs.stripe.com/connect/supported-embedded-components.md) ·
+[migrer vers les propriétés de contrôleur](https://docs.stripe.com/connect/migrate-to-controller-properties).
+
+## 4. ⚠️ LE FAIT QUI DÉCIDE DE TOUT, ET QUI N'EST PAS DANS LE BRIEF
+
+Le **composant Virements** porte un drapeau de fonctionnalité :
+
+```sh
+-d "components[payouts][features][external_account_collection]=true"
+-d "components[payouts][features][edit_payout_schedule]=true"
+```
+
+**`external_account_collection` laisse le compte connecté AJOUTER ET REMPLACER son compte bancaire** —
+et ce composant **existe en React Native** (`ConnectPayouts`), documenté avec son exemple
+([composant Virements, React Native](https://docs.stripe.com/connect/supported-embedded-components/payouts.md?platform=react-native)).
+
+> **Donc R62.2 — « le RIB visible et modifiable dans Yamba » — est atteignable AUJOURD'HUI, sur les
+> trois plateformes, SANS migrer vers Custom et SANS déplacer la charge KYC.**
+
+C'est la réponse à la question que le propriétaire posait depuis des jours (*« le RIB modifiable
+déplace-t-il la charge réglementaire ? »*) : **non, pas par ce chemin-là.**
+
+**Et le SDK est déjà installé** : `@stripe/stripe-react-native@0.81.0` — la version exacte
+qu'Expo déclare dans `bundledNativeModules.json` — expose **les quatre** composants
+(`ConnectAccountOnboarding`, `ConnectPayments`, `ConnectPayouts`, `ConnectPaymentDetails`).
+
+## 5. ⚠️ Deux contraintes mesurées qui bornent la phase MVP
+
+| # | contrainte | preuve |
+|---|---|---|
+| ① | **`@stripe/stripe-react-native` n'est pas dans Expo Go** — *« son code n'est pas dans Expo Go ; l'importer en haut d'un écran suffirait à faire tomber l'app […] à la simple résolution du module »*. Le dépôt vit avec, derrière un import dynamique et une sonde | `stripe-sheet.ts:1-24` |
+| ② | l'**activation intégrée en React Native** est annoncée **en aperçu privé** par la doc (accès à demander), alors que le **SDK l'expose déjà** | [composant d'activation, RN](https://docs.stripe.com/connect/supported-embedded-components/account-onboarding?platform=react-native) |
+
+⚠️ **Ces deux contraintes sont de natures différentes, et les confondre ferait renoncer pour rien.**
+La ① est **d'outillage** (un *development build* `expo-dev-client` + EAS, décision déjà nommée dans
+`stripe-sheet.ts` « le jour où une carte réelle doit être testée ») ; la ② est **d'accès** (une demande
+à Stripe). *Une contrainte d'outillage se paie une fois ; une contrainte d'accès s'attend.*
+
+## 6. Recommandation
+
+**Phase MVP — l'hybride, mais dans l'ordre inverse de celui du brief.**
+
+| # | lot | pourquoi lui d'abord |
+|---|---|---|
+| **A** | **le RIB (R62.2) par `ConnectPayouts` + `external_account_collection`** | c'est le seul des deux qui soit **sans blocage** : disponible, compatible Express, aucune charge KYC déplacée, et il répond au retour de recette *« je ne vois pas mon RIB »* dont la moitié (la lecture) est déjà livrée |
+| **B** | **le web d'abord pour l'activation (R62.1)** | le composant `account-onboarding` est **généralement disponible** sur le web. Le site est aussi là où `FRONTEND_URL` porte déjà les URL de retour |
+| **C** | **le mobile ensuite** | il demande le *development build* **et** l'accès à l'aperçu privé. *On ne fait pas dépendre un lot livrable de deux autorisations* |
+
+⚠️ **Ce qui reste de Stripe, quoi qu'on fasse** : le **Contrat d'utilisation du service** et la
+**Politique de confidentialité** sont présentés *« tout au long de l'inscription intégrée »*, et les
+comptes qui ne l'ont pas accepté **doivent le faire au dernier écran**. Seules les plateformes
+responsables de la collecte (donc Custom) peuvent le recueillir elles-mêmes. **Le brief demandait
+« tout dans Yamba » : ce point-là ne peut pas l'être, et ce n'est pas un défaut d'intégration, c'est
+une obligation contractuelle.**
+
+## 7. Le minimum de champs — déjà réglable, et le réglage a un nom
+
+```ts
+collectionOptions={{ fields: 'currently_due', futureRequirements: 'omit' }}
+```
+
+La doc distingue l'inscription *en amont* (`eventually_due`) de l'inscription *progressive*
+(`currently_due` seulement). **Le brief demande la progressive**, et c'est un paramètre, pas un
+développement. `requirements.exclude` / `only` permettent en plus de retirer des exigences du
+composant pour les collecter soi-même.
+
+## 8. Découpage proposé, et ce que chaque PR éprouve
+
+| PR | contenu | fiches |
+|---|---|---|
+| **1** | `POST /carrier/account-session` (serveur) : une session de compte par composant demandé | chaque composant demandé, un compte sans `stripeAccountId`, un compte d'un autre membre (**403**) |
+| **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | le rendu, le thème, l'absence de session |
+| **3** | les **gardes de fraude** du changement de RIB | confirmation (biométrie/clé d'accès, sinon code e-mail), e-mail « ton RIB a été modifié » + lien de signalement, journal d'audit |
+| **4** | les **webhooks `account.external_account.created/updated/deleted`** | `bankAccountLast4` et `bankAccountChangedAt` mis à jour, un événement rejoué, un compte inconnu |
+| **5** | l'**activation sur le web** par `ConnectAccountOnboarding` | les cinq états, une exigence ajoutée en cours de route, un refus |
+| **6** | le **mobile** (après *dev build* + accès) | idem, plus la sortie du composant (`onExit`) |
+
+## 9. ⛔ Ce qui reste au propriétaire
+
+| # | la décision |
+|---|---|
+| ① | **demander l'accès** à l'aperçu privé React Native, ou accepter que le mobile reste sur le parcours hébergé en attendant |
+| ② | **le development build** (`expo-dev-client` + EAS) : décision d'outillage déjà nommée dans le dépôt, jamais prise |
+| ③ | dans le Dashboard Stripe : **l'image de marque**, les **pays d'inscription** et les **informations publiques** — trois réglages que seul le propriétaire peut faire |
+| ④ | la **règle de protection des versements** après un changement de RIB récent (délai ? vérification ?) — le schéma porte déjà `bankAccountChangedAt`, *il ne manque que la règle* |
