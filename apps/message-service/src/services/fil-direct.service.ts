@@ -29,9 +29,26 @@
  * Étendre le relais, l'union d'événements et le consommateur, **c'est décider la
  * notification d'un premier message d'inconnu** — ce que D338 1F laisse
  * explicitement ouvert. *On ne décide pas une architecture par le chemin le plus
- * court vers une règle de forme.* La dérogation est donc proposée au registre
- * (candidate D339) plutôt qu'écrite en silence, et rien ici ne dépend d'elle :
- * aucune projection inter-services ne lit le fil direct aujourd'hui.
+ * court vers une règle de forme.* La dérogation a donc été proposée au registre
+ * plutôt qu'écrite en silence, et rien ici ne dépend d'elle : aucune projection
+ * inter-services ne lit le fil direct aujourd'hui.
+ *
+ * ── ⚠️ D339 EST **ACCEPTÉE** DEPUIS LE 16/12/2026, ET SOUS CONDITION ─────────
+ * L'arbitrage (R56.5) retient la dérogation, mais il a trouvé ce que le § 1D ne
+ * voyait pas : l'entrée se déclarait tenable *« parce que aucune projection
+ * inter-services ne lit le fil direct »* — **et ne disait rien du
+ * DESTINATAIRE**. Or, sans événement, il n'y a **aucune notification** : sur le
+ * site, écrire à un inconnu ne produisait strictement **aucun signal**. *Un fil
+ * qu'on peut ouvrir vers n'importe qui, et dont le destinataire n'est averti par
+ * rien, n'est pas une dérogation tenable : c'est une fonctionnalité qui échoue
+ * en silence.*
+ *
+ * L'acceptation est donc **conditionnée à la pastille in-app**, payée par R56.5
+ * sur les deux fronts. Et la dérogation meurt à **deux** déclencheurs : au
+ * premier consommateur inter-services (on **ouvre un agrégat** `direct_thread`
+ * avec son filtre, sa branche et sa purge dans le même lot), **et** le jour où
+ * le signal doit sortir de l'app — une poussée, un e-mail. *Une pastille se
+ * CALCULE à la lecture ; une notification s'ÉMET.*
  *
  * ── CE QUI EST TENU ICI ─────────────────────────────────────────────────────
  *  · la paire est TRIÉE avant écriture, donc l'unicité est vraie (D338 1C) ;

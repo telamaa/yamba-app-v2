@@ -55440,3 +55440,72 @@ présents et correctement liés (`_libFilDirect.filDirectDeLApi`…).
 ⛔ **Non livré, et nommé** : la **notification** d'un premier message d'inconnu — D338 1F, et la
 candidate **D339** en dépend. ⚠️ **Ce lot ne la périme pas et ne l'aggrave pas** : il ajoute des
 LECTEURS du fil direct, et la dérogation porte sur l'absence d'ÉMISSION.
+
+# R56.5 — D339 est arbitrée, et son acceptation avait un prix que l'entrée ne voyait pas (PR à venir)
+
+Demande du propriétaire, 16/12/2026 : *« tranche la D339 »*. La candidate (registre, ligne 418) posait
+deux issues et une seule à choisir : **accepter la dérogation** (un fil direct n'émet aucun événement
+outbox, hors D2) ou **décider la notification maintenant**.
+
+## ⛔ On ne tranche pas une dérogation sur son énoncé : on mesure ce que le produit FAIT
+
+| surface | fil de DEAL | fil DIRECT |
+|---|---|---|
+| notification in-app (`Notification`) | ✅ une par message | ⛔ **aucune** — pas d'événement, pas de ligne |
+| e-mail | ⛔ (F-PR3, assumé) | ⛔ |
+| pastille, **téléphone** | ✅ | ✅ **depuis #758** |
+| pastille, **SITE** | ✅ | ⛔ **AUCUNE** |
+
+`Header.tsx:73` lisait `conversationsData?.totalUnread` — **une messagerie sur deux** — et ce
+`messageCount` alimente **cinq surfaces** (la bulle, le menu déroulant, le menu du compte, la feuille
+du bas, le lien Messages). **Sur le site, écrire à un inconnu ne produisait strictement aucun signal.**
+
+## ✅ Verdict : la dérogation est ACCEPTÉE
+
+| # | motif |
+|---|---|
+| ① | elle **décrit honnêtement le code de R56.2**, et ses trois mesures sont réelles (un agrégat que personne ne draine · une enveloppe qu'il faudrait remplir de faux · un consommateur qui marque `FAILED` l'inconnu). *Refuser reviendrait à appeler « défaut » une exception mesurée et bornée* |
+| ② | elle **n'est nuisible à rien aujourd'hui** : aucun événement écrit, donc aucune fuite, aucune ligne d'échec, et le code porte sa propre explication |
+| ③ | l'autre issue **ferait décider une question de PRODUIT par une règle de FORME** — notifier, et peut-être envoyer un e-mail, sur un **premier contact non sollicité** est un vecteur de démarchage. *On ne décide pas une architecture par le chemin le plus court vers une règle de forme*, et c'est le § 1C de la candidate elle-même |
+
+## ⚠️ Mais le § 1D était incomplet, et c'est le vrai apport de cet arbitrage
+
+Il déclarait la dérogation tenable *« parce que aucune projection inter-services ne lit le fil
+direct »* — **et ne disait rien du DESTINATAIRE**.
+
+> *Un fil qu'on peut ouvrir vers n'importe qui, et dont le destinataire n'est averti par RIEN, n'est
+> pas une dérogation tenable : c'est une fonctionnalité qui échoue en silence.*
+
+L'acceptation est donc **conditionnée au signal in-app**, et ce prix est payable **sans un seul
+événement** : la pastille du site compte désormais les deux messageries par la règle **partagée**
+(`fusionnerLesFils` + `totalNonLus`, le module dupliqué à l'octet), jamais par
+`a.totalUnread + b.totalUnread` — chacun est calculé par le serveur **sur sa seule liste**, et les
+additionner marcherait aujourd'hui pour se taire le jour où l'une des deux plafonnerait son compte.
+
+**Zéro route nouvelle, zéro événement, zéro ligne serveur.** Le second sondage suit la cadence du
+premier (20 s, jamais en arrière-plan) : *deux messageries qui sondent à deux rythmes différents sont
+deux messageries.*
+
+## ▶︎ Ce qui périme la dérogation — deux déclencheurs, dont un ajouté ici
+
+| # | le déclencheur |
+|---|---|
+| ① | **au premier consommateur inter-services** (notification, e-mail, analytique, dossier admin) : *on n'ajoute pas un événement, on OUVRE un agrégat* (`direct_thread`), avec son filtre de relais, sa branche de consommateur et sa purge **dans le même lot** |
+| ② | **NEUF** : le jour où le produit veut atteindre quelqu'un **hors de l'app** — une poussée, un e-mail |
+
+*Une pastille se **calcule** à la lecture ; une notification s'**émet**.* C'est cette frontière-là, et
+non la règle de forme, qui dit quand D2 reprend ses droits.
+
+## ⛔ Ce que cet arbitrage ne tranche pas, et le dit
+
+**D338 1F reste ouvert** : *un premier message d'inconnu n'a pas le même poids qu'un message de deal.*
+Le poids (in-app seulement ? e-mail ? à partir de quel seuil ?) et la protection contre le démarchage
+par notification restent une décision du propriétaire. *Prétendre l'avoir décidé parce qu'on a réparé
+une pastille serait le même mensonge que « Bientôt disponible ».*
+
+## Chiffres
+
+`fil-direct-parite.spec.ts` (**34 → 38**) — la garde passe de *un* compteur à *deux*, et devient une
+**garde de dérogation** plutôt qu'une garde d'affichage · mobile **4 754 → 4 758 / 200** · user-ui
+**1 828 / 113** (inchangé à la fiche : le compteur du site est gardé depuis le harnais du téléphone,
+qui lit les deux fronts) · typecheck **11/11** · build du site **OK**.

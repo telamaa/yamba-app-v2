@@ -1154,7 +1154,7 @@
           "direct"
         ],
         "summary": "Post a direct message (D338)",
-        "description": "The only conditions are being a participant and not being blocked — there is no write window, no read-only state and no dispute here: those are states of the DEAL. Contact details are detected and flagged, never blocked (D61 5A, reused). The delivery-code guard does NOT apply: it compares against the DEAL's hash, and there is no deal. One transaction: message + thread timestamp. NO outbox event — see the service header (candidate D339): no relay drains a `direct_thread` aggregate today, and inventing one would decide the stranger-notification that D338 1F leaves open.",
+        "description": "The only conditions are being a participant and not being blocked — there is no write window, no read-only state and no dispute here: those are states of the DEAL. Contact details are detected and flagged, never blocked (D61 5A, reused). The delivery-code guard does NOT apply: it compares against the DEAL's hash, and there is no deal. One transaction: message + thread timestamp. NO outbox event — see the service header (D339, ACCEPTED 2026-12-16): no relay drains a `direct_thread` aggregate today, and inventing one would decide the stranger-notification that D338 1F leaves open. The derogation is conditional on the in-app unread badge, and ends the day the signal must leave the app.",
         "operationId": "postDirectMessage",
         "security": [
           {

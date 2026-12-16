@@ -21,6 +21,8 @@ import HeaderSkeleton from "./HeaderSkeleton";
 import useHeaderUserState from "./header/useHeaderUserState";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useConversations } from "@/hooks/useMessaging";
+import { useDirectThreads } from "@/hooks/useFilDirect"; // R56.5 / D339 1F
+import { fusionnerLesFils, totalNonLus } from "@/lib/messagerie/selection-de-fil"; // R56.5
 import {
   HEADER_COMPACT_SCROLL_THRESHOLD,
   HEADER_Z_INDEX,
@@ -67,10 +69,43 @@ export default function Header() {
     enabled: userState.isAuthenticated,
   });
   const notificationCount = notificationsData?.unreadCount ?? 0;
-  // Chantier F (D61) — la bulle dit la vérité : conversations avec messages non lus,
-  // même cache que la messagerie du tableau de bord.
+  /**
+   * Chantier F (D61) — la bulle dit la vérité : messages non lus, **même cache**
+   * que la messagerie du tableau de bord.
+   *
+   * ── ⚠️ R56.5 / D339 — ELLE NE COMPTAIT QU'UNE MESSAGERIE SUR DEUX ──────────
+   * Elle lisait `conversationsData.totalUnread`, c'est-à-dire **les seuls fils
+   * de DEAL**. Depuis #753/#755 un membre peut ouvrir un fil **hors
+   * réservation** vers n'importe qui, et ce fil n'était compté **nulle part sur
+   * le site** — alors que ce `messageCount` alimente **cinq surfaces** (la
+   * bulle, le menu déroulant, le menu du compte, la feuille du bas, le lien
+   * Messages). Le téléphone, lui, l'a eu avec #758.
+   *
+   * **Et ce n'est pas un détail d'affichage : c'est ce qui rend D339 tenable.**
+   * La dérogation à D2 (un fil direct n'émet aucun événement outbox, donc aucune
+   * notification) a été ACCEPTÉE le 16/12 *à la condition que le destinataire
+   * soit averti dans l'app* — *un fil qu'on peut ouvrir vers n'importe qui, et
+   * dont le destinataire n'est averti par rien, n'est pas une dérogation
+   * tenable : c'est une fonctionnalité qui échoue en silence.*
+   *
+   * ── POURQUOI PAS `a.totalUnread + b.totalUnread` ────────────────────────────
+   * Chaque réponse porte un total **calculé par le serveur sur sa seule liste**.
+   * Les additionner marcherait aujourd'hui et se tairait le jour où l'une des
+   * deux plafonnerait son compte. *On recompte sur ce qu'on AFFICHE*, par la
+   * règle PARTAGÉE — le même `fusionnerLesFils` + `totalNonLus` que l'écran des
+   * messages et que le contexte d'activité du téléphone. **Zéro route nouvelle,
+   * zéro événement.**
+   *
+   * Le second sondage suit la même cadence que le premier (20 s, jamais en
+   * arrière-plan) : *deux messageries qui sondent à deux rythmes différents sont
+   * deux messageries.*
+   */
   const { data: conversationsData } = useConversations({ enabled: userState.isAuthenticated });
-  const messageCount = conversationsData?.totalUnread ?? 0;
+  const { data: directThreadsData } = useDirectThreads({ enabled: userState.isAuthenticated });
+  const messageCount = useMemo(
+    () => totalNonLus(fusionnerLesFils(conversationsData?.items, directThreadsData?.items)),
+    [conversationsData?.items, directThreadsData?.items],
+  );
 
   const commandActions: CommandAction[] = useMemo(() => {
     const base: CommandAction[] = [

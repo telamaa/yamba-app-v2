@@ -53705,3 +53705,137 @@ n'a pas d'entrée `index` ; *un 404 se lit, il ne se conclut pas.*
   le contrat dans les deux sens et les quatre montages du bouton ;
 · `apps/mobile/src/lib/fil.ts` — `groupesParJour` générique, `libelleDuJour` et `libelleDeLInstant`,
   les trois règles sorties de l'écran.
+
+# R56.5 — Arbitrer une dérogation : on ne lit pas son énoncé, on mesure ce que le produit fait
+
+Ce chapitre ne livre presque pas de code — **six lignes utiles** dans un en-tête. Il porte sur la
+chose la plus difficile à enseigner : *comment on tranche une décision d'architecture sans se laisser
+conduire par la règle qu'on est en train d'enfreindre.*
+
+## 1. Le point de départ : une règle non négociable, enfreinte sciemment
+
+D2 dit : *« aucun changement d'état sans événement outbox écrit dans la MÊME transaction »*. Le fil
+direct (R56.2) écrit un message **sans événement**. La candidate D339 décrivait cette dérogation, ses
+trois mesures, et finissait par : *« à arbitrer par le propriétaire : accepter telle quelle, ou décider
+la notification maintenant »*.
+
+**Concept — une dérogation n'est pas un bug, et n'est pas non plus une permission.** C'est une
+*constatation datée* qui doit porter trois choses : ce à quoi elle déroge, pourquoi la sortie évidente
+est fermée, et **ce qui la périmera**. Sans la troisième, une dérogation devient une coutume.
+
+## 2. Le réflexe qui a tout changé : mesurer l'EFFET, pas l'énoncé
+
+L'entrée argumentait sur le pipeline (relais, enveloppe, consommateur). Aucun de ces trois faits ne
+répond à la seule question qui compte pour un produit : **que reçoit la personne à qui on écrit ?**
+
+```sh
+grep -rn "totalUnread" apps/user-ui/src/components/layout/Header.tsx
+# → 73:  const messageCount = conversationsData?.totalUnread ?? 0;
+grep -rn "messageCount" apps/user-ui/src | wc -l      # → cinq surfaces alimentées
+```
+
+Résultat : sur le site, **rien**. Pas de notification (pas d'événement → pas de ligne `Notification`),
+pas d'e-mail, **pas même une pastille**. Le téléphone l'avait, lui, depuis #758.
+
+**Concept — l'argument décisif d'un arbitrage n'est presque jamais dans le document qui pose la
+question.** L'entrée raisonnait juste et regardait au mauvais endroit : elle se déclarait tenable
+*« parce que aucune projection inter-services ne lit le fil direct »* — **et ne disait rien du
+destinataire.**
+
+## 3. Pourquoi « accepter » et non « décider la notification maintenant »
+
+Les deux issues n'ont pas la même nature, et c'est ce qui tranche :
+
+| issue | ce qu'elle décide vraiment |
+|---|---|
+| accepter | **rien de neuf** — elle entérine un état mesuré et borné |
+| décider la notification | **un comportement produit** : notifier, peut-être par e-mail, sur un **contact non sollicité** |
+
+Notifier un inconnu à sa première approche est un **vecteur de démarchage**. C'est une décision de
+poids, de seuil et d'abus — pas un corollaire d'une règle de forme. La candidate l'écrivait
+elle-même : *on ne décide pas une architecture par le chemin le plus court vers une règle de forme.*
+
+**Concept — la direction de la contrainte.** Quand une règle d'architecture (D2) et une question de
+produit (faut-il prévenir ?) se croisent, demandez laquelle est *instrumentale*. D2 existe pour que les
+changements d'état laissent une trace **utilisable** ; elle n'existe pas pour décider qui reçoit quoi.
+Laisser la règle décider à la place du produit, c'est inverser le moyen et la fin.
+
+## 4. Accepter n'est honnête qu'à un prix — et il faut le payer dans le même lot
+
+```tsx
+const messageCount = useMemo(
+  () => totalNonLus(fusionnerLesFils(conversationsData?.items, directThreadsData?.items)),
+  [conversationsData?.items, directThreadsData?.items],
+);
+```
+
+Six lignes. Et **aucun événement** : la pastille se *calcule à la lecture*, elle ne s'*émet* pas.
+
+**Concept — distinguer un signal CALCULÉ d'un signal ÉMIS.** C'est la frontière que cet arbitrage
+ajoute au registre, et elle est plus utile que la règle de forme :
+
+| | calculé | émis |
+|---|---|---|
+| vit | dans la réponse qu'on lit déjà | dans une trace durable |
+| coûte | rien de neuf | un agrégat, un relais, un consommateur, une purge |
+| porte | *« pendant que tu regardes »* | *« même quand tu ne regardes pas »* |
+
+Tant que le signal reste **dans** l'app, une pastille suffit. **Dès qu'il doit en sortir** — une
+poussée, un e-mail — il faut une trace, donc l'agrégat, donc D2 reprend ses droits. C'est le second
+déclencheur de péremption, et il est opérationnel là où le premier était théorique.
+
+## 5. Ne jamais additionner deux totaux servis séparément
+
+```ts
+// ⛔ marche aujourd'hui, se tait demain
+const n = conversations.totalUnread + directs.totalUnread;
+// ✅ recompte sur ce qu'on AFFICHE
+const n = totalNonLus(fusionnerLesFils(conversations.items, directs.items));
+```
+
+Chaque `totalUnread` est calculé par le serveur **sur sa seule liste**. L'addition est correcte **par
+coïncidence** : elle le reste tant qu'aucune des deux ne plafonne, ne filtre, ne déduplique.
+
+**Concept — une coïncidence n'est pas une règle.** Ce dépôt l'a déjà payé (D99 3C : deux fronts
+affichant le même prix *par coïncidence*, parce que `weightKg ?? 2` et un repli codé en dur valaient
+tous deux 2). La fiche interdit donc **les deux formes** de l'addition, celle du résultat et celle des
+totaux bruts.
+
+## 6. Une garde d'affichage qui devient une garde de DÉROGATION
+
+La fiche existante vérifiait un compteur (celui du téléphone). Elle en vérifie deux, et son
+commentaire a changé de nature :
+
+```ts
+const COMPTEURS = [
+  join(MOBILE, 'src/lib/activite-context.tsx'),
+  join(WEB, 'src/components/layout/Header.tsx'),
+];
+it.each(COMPTEURS)('%s compte les DEUX sources par la règle partagée', …);
+it.each(COMPTEURS)('%s n’ADDITIONNE pas deux totaux du serveur', …);
+```
+
+**Concept — la fiche qui garde une décision, pas un pixel.** Tant que D339 est acceptée *sous
+condition*, cette pastille **est** la condition. Si quelqu'un la simplifie un jour en
+`conversationsData?.totalUnread`, il ne casse pas un affichage : il **rend une dérogation du registre
+intenable sans le savoir**. La fiche le dit dans son commentaire, parce qu'un `expect` ne porte pas
+son motif.
+
+## 7. Ce qu'un arbitrage doit refuser de trancher
+
+**D338 1F reste ouvert**, et c'est écrit dans l'entrée :
+
+> *Nommer ce que le produit n'a pas décidé est juste ; prétendre l'avoir décidé parce qu'on a réparé
+> une pastille serait le même mensonge que « Bientôt disponible ».*
+
+**Concept — la frontière entre arbitrer et déborder.** Un arbitrage répond **à la question posée**, et
+nomme précisément celles qu'il laisse. Le faire déborder — « tant qu'à faire, décidons aussi l'e-mail »
+— produit des décisions que personne n'a pesées, et qui seront découvertes en production.
+
+## Pour aller plus loin
+
+· `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, D339 — l'entrée complète, avec son § 1F (le prix
+  de l'acceptation) et son § 1G (les deux déclencheurs de péremption) ;
+· `apps/user-ui/src/components/layout/Header.tsx` — six lignes, et le commentaire qui dit pourquoi
+  elles tiennent une décision d'architecture ;
+· `apps/mobile/src/lib/messagerie/fil-direct-parite.spec.ts` § ⑥ — la garde de dérogation.
