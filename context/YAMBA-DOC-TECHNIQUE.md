@@ -55441,7 +55441,7 @@ présents et correctement liés (`_libFilDirect.filDirectDeLApi`…).
 candidate **D339** en dépend. ⚠️ **Ce lot ne la périme pas et ne l'aggrave pas** : il ajoute des
 LECTEURS du fil direct, et la dérogation porte sur l'absence d'ÉMISSION.
 
-# R56.5 — D339 est arbitrée, et son acceptation avait un prix que l'entrée ne voyait pas (PR à venir)
+# R56.5 — D339 est arbitrée, et son acceptation avait un prix que l'entrée ne voyait pas (#760)
 
 Demande du propriétaire, 16/12/2026 : *« tranche la D339 »*. La candidate (registre, ligne 418) posait
 deux issues et une seule à choisir : **accepter la dérogation** (un fil direct n'émet aucun événement

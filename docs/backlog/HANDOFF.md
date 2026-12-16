@@ -6,10 +6,47 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 16/12/2026 (79) — #758 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ jusqu'à
-#758** (`86d66952`, D248 → **D338**, plus la candidate **D339**) : **le fil direct sur le TÉLÉPHONE**,
-c'est-à-dire la moitié manquante de la demande du 15/12. CI **21/21 contextes requis verts, confrontés
-par nom** (23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
+**Dernière mise à jour : 16/12/2026 (80) — #760 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ jusqu'à
+#760** (`4beb1b4d`, D248 → **D339, désormais ACCEPTÉE et non plus candidate**). Deux lots dans la
+soirée : **#758** le fil direct sur le TÉLÉPHONE (la moitié manquante de la demande du 15/12) et
+**#760** l'arbitrage de **D339**. Les deux : CI **21/21 contextes requis verts, confrontés par nom**
+(23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
+
+> ### ✅ D339 EST TRANCHÉE — « LA DÉROGATION EST ACCEPTÉE », SOUS CONDITION
+>
+> Demande du propriétaire : *« tranche la D339 »*. La candidate posait deux issues ; **c'est la
+> première** — accepter que le fil direct n'émette aucun événement outbox, hors D2.
+>
+> | # | motif de l'acceptation |
+> |---|---|
+> | ① | elle **décrit honnêtement le code de #753**, et ses trois mesures sont réelles |
+> | ② | elle **n'est nuisible à rien** : aucun événement écrit, donc aucune fuite, aucune ligne d'échec |
+> | ③ | l'autre issue **ferait décider une question de PRODUIT par une règle de FORME** — notifier sur un **premier contact non sollicité** est un vecteur de démarchage |
+>
+> ⚠️ **ET L'ARBITRAGE A TROUVÉ CE QUE LE § 1D NE VOYAIT PAS.** L'entrée se déclarait tenable *« parce
+> que aucune projection inter-services ne lit le fil direct »* — **et ne disait rien du DESTINATAIRE**.
+> Mesuré avant de trancher : sur le **site**, écrire à un inconnu ne produisait **strictement aucun
+> signal** (`Header.tsx:73` ne comptait qu'une messagerie sur deux, pour **cinq** surfaces). *Un fil
+> qu'on peut ouvrir vers n'importe qui, et dont le destinataire n'est averti par rien, n'est pas une
+> dérogation tenable : c'est une fonctionnalité qui échoue en silence.*
+>
+> **L'acceptation est donc CONDITIONNÉE à la pastille in-app**, payée par #760 **sans un seul
+> événement**. ⚠️ **Si quelqu'un simplifie un jour cette pastille en `conversationsData?.totalUnread`,
+> il ne casse pas un affichage : il rend une dérogation du registre intenable sans le savoir.** La
+> fiche `fil-direct-parite.spec.ts` § ⑥ le garde, et son commentaire le DIT — *un `expect` ne porte pas
+> son motif.*
+>
+> ### ▶︎ CE QUI PÉRIME D339 — DEUX DÉCLENCHEURS, DONT UN AJOUTÉ PAR L'ARBITRAGE
+>
+> | # | le déclencheur |
+> |---|---|
+> | ① | **au premier consommateur inter-services** : on n'ajoute pas un événement, on **OUVRE un agrégat** `direct_thread` avec son filtre de relais, sa branche de consommateur et sa purge **dans le même lot** |
+> | ② | **NEUF** : le jour où le signal doit **sortir de l'app** — une poussée, un e-mail. *Une pastille se CALCULE à la lecture ; une notification s'ÉMET.* C'est cette frontière, et non la règle de forme, qui dit quand D2 reprend ses droits |
+>
+> ⛔ **CE QUI RESTE AU PROPRIÉTAIRE, et l'arbitrage refuse de le trancher** : **D338 1F**, le POIDS d'un
+> premier message d'inconnu — in-app seulement ? e-mail ? à partir de quel seuil ? — et la protection
+> contre le démarchage par notification. *Prétendre l'avoir décidé parce qu'on a réparé une pastille
+> serait le même mensonge que « Bientôt disponible ».*
 
 > ### ⏸ OÙ EN EST #758, EXACTEMENT
 >
@@ -110,8 +147,8 @@ par nom** (23 joués ; les deux non requis sont `Branches sans PR` et `Tests uni
 >
 > | | le lot suivant | pourquoi lui |
 > |---|---|---|
-> | **①** | **la RECETTE de #758, sur l'appareil** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
-> | **②** | **la candidate D339**, qui attend un arbitrage | *un fil direct n'émet aucun événement outbox* — dérogation à D2. Trancher ouvre (ou ferme) la **notification d'un premier message d'inconnu**. ⚠️ **#758 ne la périme pas** : il ajoute des LECTEURS, la dérogation porte sur l'ÉMISSION |
+> | **①** | **la RECETTE de #758 et #760** | iOS et Android portent 🟡 : *livré, recette non jouée*. Rien de ce lot n'a été vu à l'écran — seulement le **bundle servi** (15,4 Mo, modules liés). Où regarder : plus bas |
+> | **②** | ➖ **D339 est TRANCHÉE** (#760, le 16/12) — reste **D338 1F** | l'arbitrage accepte la dérogation et refuse explicitement de décider le **poids** d'un premier message d'inconnu : in-app seulement ? e-mail ? à partir de quel seuil ? *C'est une question d'abus, pas d'architecture* |
 > | **③** | **le `<script>` de `layout.tsx`** | le **neuvième retour** du 15/12, toujours non traité, et **toujours dans aucun R du backlog**. S'il part, il part en **R60 commité d'abord** |
 > | **④** | **la recette des onze autres** | **onze lots sont en 🔵 ou 🟡**, dont deux qui ne se voient qu'avec un lecteur d'écran |
 >
@@ -161,6 +198,8 @@ par nom** (23 joués ; les deux non requis sont `Branches sans PR` et `Tests uni
 > | ⑨ | une discussion non lue | la **pastille de l'onglet** la compte |
 > | ⑩ | un fil de plusieurs jours | chaque journée porte **sa date** au-dessus de ses messages |
 > | ⑪ | **visiteur déconnecté** | le bouton mène à la **connexion**, jamais un refus |
+> | ⑫ | **sur le SITE** (#760) : un inconnu m'écrit | la **bulle de messages de l'en-tête** l'inclut — c'est la condition de D339, pas un détail |
+> | ⑬ | 2 non-lus en réservation + 3 hors réservation | la pastille dit **5**, sur les deux fronts |
 >
 > ⚠️ **Aminata a un compteur de plafond à 10 sur 24 h glissantes** (voir plus bas) : toute nouvelle
 > ouverture de fil **par elle** répondra `DAILY_LIMIT_REACHED`. Pour éprouver ⑬ (« la onzième dit qu'il
