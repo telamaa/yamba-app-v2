@@ -5938,6 +5938,59 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > invalide** : *un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.* Le contrat
 > régénéré ne bouge que d'**une** ligne.
 
+- **R61.2** ⬜ **LA RELANCE E-MAIL DU FIL DIRECT — ET D340 § 1D EST RÉVISÉE, PARCE QU'ELLE ÉTAIT FAUSSE.**
+
+> **Arbitrage de l'utilisateur, 16/12/2026** : *« oui pour le mail »*, après que j'ai signalé mon
+> erreur.
+>
+> ### ⛔️ CE QUE J'AVAIS AFFIRMÉ, ET CE QUI EST VRAI
+>
+> D340 § 1D refuse l'e-mail sur deux motifs. **Les deux sont faux**, et je ne les avais pas mesurés
+> avant de graver la décision :
+>
+> | ce que D340 affirme | ce que la mesure dit (16/12) |
+> |---|---|
+> | *« il n'existe AUCUNE préférence de communication par TYPE »* | **`User.messagingReminderEmails Boolean @default(true)`** (`prisma/schema.prisma:128`), basculable par le membre dans Réglages (`SettingsSection.tsx`), et **honorée** par `unread-reminder.service.ts:70` (`=== false → SKIPPED`) |
+> | *« un e-mail par message non lu serait borné par rien »* | `unread-reminder.rules.ts` borne **déjà** : `TOO_RECENT` (15 min non lu avant tout envoi), `ALREADY_READ` (rien si lu), `ALREADY_REMINDED` + `RATE_LIMITED` (**une par heure** au plus, par fil et par destinataire) |
+>
+> ⚠️ **Seul le troisième motif survit** (*une discussion n'a pas d'échéance à coordonner*), et il est
+> faible à lui seul. *Un cadrage périmé désarme, là où un chiffre périmé se corrige* — le défaut que
+> `CLAUDE.md` nomme pour l'audit npm, commis ici sur une décision d'architecture.
+>
+> ### ▶︎ ET L'ÉCHÉANCE ÉCRITE DANS D340 ÉTAIT DÉJÀ ATTEINTE
+>
+> § 1D disait : *« il tient tant que le membre ne peut pas refuser un type d'e-mail »*. Il pouvait
+> déjà. **Une décision qui porte son échéance se corrige le jour où elle est atteinte — pas le jour où
+> quelqu'un s'en souvient.**
+>
+> ### ▶︎ CE QUE FONT LES AUTRES, PUISQUE LA CONSIGNE LE DEMANDAIT
+>
+> Airbnb range ses notifications **par catégorie** — dont **« Messages »** — et laisse choisir
+> **e-mail / SMS / push** pour chacune. *La protection contre l'abus n'est pas « ne pas envoyer »,
+> c'est « laisser refuser, et espacer ».*
+>
+> ### CE QUE CE LOT LIVRE
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | **deux colonnes sur `DirectThread`** | `participantARemindedAt` / `participantBRemindedAt` — le verrou optimiste du cron se pose **sur l'ancienne valeur** (`updateMany` conditionnel, sans Redis) : *deux instances ne relancent jamais deux fois* |
+> | ② | la **règle pure** réemployée, pas recopiée | `unreadReminderDue` raisonne en `SHIPPER`/`CARRIER`. Un fil direct a **deux personnes** : la règle doit s'élargir **sans réécriture** (paramètre de côté plutôt que de rôle), ou le service adapte la FORME — *on adapte une forme, on ne duplique pas une règle* (patron de `pour-la-liste.ts`) |
+> | ③ | **une seconde lettre**, pas la même | `unreadReminder` cite un **trajet** (`route`) et porte la note *« le code de livraison se donne en main propre »*. Un fil direct n'a ni trajet ni code : *un avertissement sans objet apprend à ignorer les avertissements* (D338 1A, appliqué à un e-mail) |
+> | ④ | `messagingReminderEmails` **honorée**, et `emailSuppressedAt` aussi | *tout résolveur de destinataire qui les oublie est un bug* (règle de `@packages/libs/email`) |
+> | ⑤ | la **révision de D340 § 1D** au registre | datée, avec la mesure qui la corrige. *Une décision fausse se corrige au registre, elle ne se tait pas* |
+>
+> ### ⛔ CE QUE CE LOT NE FAIT PAS
+>
+> ⬜ **aucune préférence NOUVELLE** : `messagingReminderEmails` existe et couvre les deux espèces de
+> fil. En créer une seconde pour le fil direct ferait **deux bascules pour une même famille**, que le
+> membre devrait comprendre — *une préférence de plus est une chose de plus à apprendre* ;
+> ⬜ **aucun push** : il n'est pas branché, et `pushNotifSub` le dit déjà en toutes lettres (*« une
+> bascule inerte serait un mensonge »*).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ *(aucun écran : c'est un e-mail)* | ➖ | ➖ | ⬜ | — | — | tout ce lot |
+
 ## R60 — Le `<script>` de `layout.tsx` : l'avertissement React 19 (15/12/2026, recette — traité le 16/12)
 
 - **R60.1** ⬜ **CE N'EST PAS UN DÉFAUT DU PRODUIT, ET LE MESURER LE PROUVE.**
@@ -6026,6 +6079,52 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > `docs/recette/RECETTE-01-WEB.md` **§ 7 bis** (WEB-HYD-1 → 4) : l'accueil FR/EN, ce qui précède le
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
+
+## R62 — Activation Stripe et RIB du voyageur sans quitter Yamba (16/12/2026)
+
+> **Demande de l'utilisateur, 16/12/2026** — trois objectifs : *l'activation orchestrée dans Yamba*
+> (Yamba envoie à Stripe, Stripe renvoie les statuts, Yamba fait passer d'une étape à l'autre), *le
+> RIB consultable et modifiable dans Yamba*, et *le minimum de champs* — « rien n'est demandé au cas
+> où ».
+>
+> ### ⚠️ DEUX CORRECTIONS À L'ÉNONCÉ, FAITES AVANT D'INSCRIRE
+>
+> | # | l'énoncé disait | ce que la mesure dit |
+> |---|---|---|
+> | ① | *« sous l'identifiant **R21** »* | **R21 est PRIS** depuis le 11/12 (« Quelles pages du site n'existent pas encore en natif »), avec un **R21.2** déjà attribué. *On ne réaffecte jamais un identifiant* — règle du journal de ce fichier, écrite pour le cas R18/R19. D'où **R62** |
+> | ② | *« il peut remplacer le parcours en navigateur intégré **prévu** dans R06.5 »* | **R06.5 est LIVRÉ**, pas prévu : PR #464, #465, #499, #501, #509, #512. Il porte 🟡 avec un reste nommé (*« URL de retour Stripe à configurer, Stripe refuse `localhost` »*). **Ce n'est donc pas un changement de plan, c'est un remplacement de parcours EN PRODUCTION** — ce qui déplace la question de la migration des voyageurs déjà activés |
+>
+> ### LE PÉRIMÈTRE, TEL QUE LA DEMANDE LE POSE
+>
+> - **R62.1 — l'activation** : préremplir le compte Stripe par l'API avec tout ce que Yamba sait
+>   déjà, ne demander que ce qui manque, statuts à jour par webhooks, une seule vérification
+>   d'identité, et nommer ce que le voyageur verra encore de Stripe (contrat de service, politique de
+>   confidentialité) ;
+> - **R62.2 — le RIB** : consultation (titulaire, banque, **IBAN masqué aux 4 derniers chiffres**,
+>   statut, date de dernière modification — *Yamba ne stocke jamais l'IBAN complet*) et modification
+>   (saisie minimale, validation en direct, envoi à Stripe, statut par webhook), **avec ses gardes de
+>   fraude** : confirmation biométrie/clé d'accès ou code e-mail, e-mail + notification « ton RIB a
+>   été modifié » avec un lien de signalement, journal d'audit, et une règle de protection des
+>   versements en cours à arbitrer.
+>
+> ### ⛔️ CE LOT EST UN AUDIT — AUCUNE LIGNE DE CODE, AUCUNE CONFIGURATION STRIPE
+>
+> La demande le dit : *« analyse et recommandations uniquement, aucune modification tant que je n'ai
+> pas validé »*. Le rendu comparera les **trois options de Stripe** (hébergée, composants intégrés,
+> API intégrale) sur l'expérience, le nombre de champs, l'effort, la maintenance, **la responsabilité
+> de Yamba** (pertes, soldes négatifs, conformité), les données sensibles qui transitent par nos
+> serveurs, et la prise en charge Expo / Next.
+>
+> ⚠️ **Le point qui n'est pas technique et qui décide du reste** : passer d'Express à Custom
+> **déplace la charge réglementaire (KYC) sur Yamba**. *Un développeur ne décide pas de qui porte une
+> obligation légale* — l'audit le chiffrera, l'arbitrage reste au propriétaire.
+>
+> ⚠️ **Et la doc Stripe évolue souvent** : chaque affirmation sera **citée**, et ce qui est supposé
+> sera distingué de ce qui est vérifié.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | ➖ *(un audit ne livre pas de fiche)* | **l'audit**, puis l'arbitrage du propriétaire |
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 
@@ -6470,7 +6569,21 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ✅ **VU** | ➖ | **#746 FUSIONNÉE** (`d9b72990`) | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ⛔ **quatre contenus manquent** : « À propos », le blog, « Comment ça marche » (page ou ancre), et **les données société des mentions légales** · ⛔ R41.6 pour la charte / CGV / contrat |
+| ➖ | ➖ | ✅ **VU** | ➖ | **#746 FUSIONNÉE** (`d9b72990`) | **12** (`destinations-du-pied.spec.ts`) · user-ui **1 728 → 1 733 / 107** | ✅ **ARBITRÉ 16/12 : une page SPÉCIFIQUE chacune** (« À propos », le blog, « Comment ça marche »), **contenu à proposer par moi** — la question « page ou ancre d'accueil » est donc tranchée pour la page · ⛔ restent **les données société** des mentions légales (R57.1) et **R41.6** (charte / CGV / contrat) |
+
+> ### ✅ ARBITRAGE DE L'UTILISATEUR (16/12/2026) — TROIS PAGES, ET J'EN PROPOSE LE TEXTE
+>
+> *« Une page spécifique chacune, créé en proposant le contenu. »* Les trois liens du pied de page
+> sont **masqués** faute de contenu (mesuré en #746) ; ils se rallumeront page par page.
+>
+> ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** (mesuré en #746 : *« sans ancre ni
+> page »*). La page ne doit donc pas la recopier : *deux textes pour une même explication divergent*
+> (D110). Le lot devra trancher ce que la section garde et ce que la page ajoute, **ou** faire de la
+> section un renvoi vers la page.
+>
+> ⚠️ **Et un contenu que j'écris reste une PROPOSITION** : ces pages engagent le produit (promesses,
+> chiffres, ton). *Je propose, le propriétaire valide* — comme pour les mentions légales, où inventer
+> serait pire qu'un lien mort.
 
 > **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
 > douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
@@ -7073,6 +7186,17 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⚠️ **Celle-là s'arbitre, elle ne se tranche pas seul** : la grille pleine dit aussi **combien de
 > photos sont attendues**, ce que la tuile unique tait. Les deux lectures se défendent — donc elle sort
 > du périmètre de ce lot et attend un arbitrage de l'utilisateur.
+>
+> ### ✅ ARBITRAGE DE L'UTILISATEUR (16/12/2026) — **UNE SEULE TUILE**
+>
+> *« Une tuile. »* Les **trois** surfaces du site qui en rendent une par place libre
+> (`key={"empty_" + i}`) s'alignent sur le téléphone, qui en rend **une** (`libres > 0 ?`).
+>
+> ⚠️ **Et ce que la tuile unique TAIT doit être dit autrement**, sinon l'arbitrage échange un défaut
+> contre un autre : la grille pleine annonçait *combien de photos sont attendues*. Le lot devra porter
+> ce nombre **en toutes lettres** (« 3 photos restantes ») plutôt que de le laisser deviner — *un
+> compteur qui disparaît sans être remplacé est une information perdue, pas une information
+> simplifiée.*
 >
 > ### DETTE NOMMÉE, NON CORRIGÉE
 >
