@@ -22518,3 +22518,41 @@ eux) ne pouvaient la voir devenir fausse. Elle est corrigée dans les deux langu
 | # | la question | état |
 |---|---|---|
 | ① | **un premier message d'inconnu prévient-il ?** | non décidée (D338 1F), et la candidate **D339** en dépend |
+
+# R56.5 — Savoir qu'un inconnu vous a écrit
+
+## Le besoin
+
+Depuis #753/#755, un membre peut ouvrir une discussion **hors réservation** vers n'importe qui. Mesuré
+le 16/12 : **sur le site, le destinataire n'en était averti par rien** — ni notification, ni e-mail, ni
+pastille. La pastille de l'en-tête ne comptait que les discussions liées à une réservation, et elle
+alimente **cinq** endroits de l'interface. Le téléphone, lui, comptait les deux depuis #758.
+
+*Un fil qu'on peut ouvrir vers n'importe qui, et dont le destinataire n'est averti par rien, n'est pas
+une fonctionnalité : c'est une fonctionnalité qui échoue en silence.*
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-FD-21** | La pastille de messages compte **les deux espèces** de discussions — avec réservation et hors réservation — partout où elle apparaît, et sur les deux fronts. |
+| **RG-FD-22** | Elle se recompte sur ce qui est **affiché**, jamais en additionnant deux totaux servis séparément : chacun est calculé par le serveur sur sa seule liste. |
+| **RG-FD-23** | Tant que le signal vit **dans** l'application, une pastille suffit. Le jour où il doit en sortir (poussée, e-mail), il faut une trace, et la décision d'architecture reprend ses droits. |
+| **RG-FD-24** | Un premier message d'inconnu **ne déclenche aujourd'hui aucune notification ni aucun e-mail**, et c'est une décision assumée — pas un oubli. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | un inconnu m'écrit hors réservation, je suis sur le site | la **pastille** de l'en-tête l'inclut |
+| 2 | j'ouvre la discussion | la pastille retombe |
+| 3 | j'ai 2 non-lus en réservation et 3 hors réservation | la pastille dit **5** |
+| 4 | la même chose, sur le téléphone | **même** compte sur l'onglet Messages |
+| 5 | je ferme l'application | **aucune** notification, **aucun** e-mail — c'est l'état décidé |
+| 6 | le réseau coupe | la pastille garde son dernier compte, elle ne tombe pas à zéro |
+
+## ⛔ Ce qui reste décidé par le propriétaire
+
+| # | la question | état |
+|---|---|---|
+| ① | **un premier message d'inconnu doit-il prévenir hors de l'app ?** (poussée, e-mail) | **non décidée** — D338 1F. C'est une question de poids et d'abus : notifier sur un contact non sollicité est un vecteur de démarchage |

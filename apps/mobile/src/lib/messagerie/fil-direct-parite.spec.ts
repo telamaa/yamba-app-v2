@@ -365,11 +365,45 @@ describe('⑥ une seule liste, un seul compteur', () => {
     expect(totalNonLus(rangees)).toBe(5);
   });
 
-  it('et le contexte d’activité emploie bien CE compteur, pas une somme écrite à la main', () => {
-    const net = sansCommentaires(lire(join(MOBILE, 'src/lib/activite-context.tsx')));
+  /**
+   * ⚠️ **R56.5 / D339 — LA PASTILLE EST CE QUI REND LA DÉROGATION TENABLE.**
+   *
+   * Un fil direct **n'émet aucun événement outbox** (D339, acceptée le 16/12),
+   * donc **aucune notification** n'existe pour lui. La pastille est alors le
+   * SEUL signal qu'un inconnu vous a écrit — et le site n'en avait aucun :
+   * `Header.tsx` ne lisait que `conversationsData.totalUnread`, une messagerie
+   * sur deux, pour **cinq** surfaces.
+   *
+   * *Un fil qu'on peut ouvrir vers n'importe qui, et dont le destinataire n'est
+   * averti par rien, n'est pas une dérogation tenable : c'est une
+   * fonctionnalité qui échoue en silence.* Cette fiche est donc une garde de
+   * DÉROGATION, pas une garde d'affichage — et elle vise les DEUX fronts.
+   */
+  const COMPTEURS = [
+    join(MOBILE, 'src/lib/activite-context.tsx'),
+    join(WEB, 'src/components/layout/Header.tsx'),
+  ];
+
+  it('les deux compteurs sont vus — un balayage qui ne balaie rien est vert pour la pire des raisons', () => {
+    expect(COMPTEURS).toHaveLength(2);
+  });
+
+  it.each(COMPTEURS)('%s compte les DEUX sources par la règle partagée', (chemin) => {
+    const net = sansCommentaires(lire(chemin));
     expect(net).toContain('totalNonLus(');
     expect(net).toContain('fusionnerLesFils(');
-    // Une addition des deux totaux serveur serait le défaut nommé ci-dessus.
+  });
+
+  it.each(COMPTEURS)('%s n’ADDITIONNE pas deux totaux du serveur', (chemin) => {
+    /**
+     * Chacun est calculé par le serveur **sur sa seule liste** : les additionner
+     * marcherait aujourd'hui et se tairait le jour où l'une des deux plafonnerait
+     * son compte. On vise les deux formes de l'addition — celle du résultat et
+     * celle des totaux bruts.
+     */
+    const net = sansCommentaires(lire(chemin));
+    expect(net).not.toMatch(/totalNonLus\s*\+/);
+    expect(net).not.toMatch(/totalUnread\s*\+/);
     expect(net).not.toMatch(/totalNonLus\s*\+/);
   });
 
