@@ -5848,6 +5848,73 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > public d'un membre** (sous « Suivre ») → **« Discuter avec X »**, 48 pt. Puis l'onglet **Messages** :
 > une seule liste, « Discussion » et corridors mêlés, la plus récente en tête.
 
+- **R56.5** ⬜ **D339 EST ARBITRÉE — ET SON ACCEPTATION A UN PRIX, MESURÉ.**
+
+> **Demande de l'utilisateur, 16/12/2026** : *« tranche la D339 »*.
+>
+> ### LA QUESTION TELLE QUE LA CANDIDATE LA POSE (registre, ligne 418, § 1E)
+>
+> Deux issues, et une seule à choisir : **accepter la dérogation telle quelle** (le fil direct reste
+> hors outbox tant que personne ne le lit), **ou décider la notification maintenant**, ce qui fait de
+> D338 1F un lot à part entière.
+>
+> ### ⛔️ CE QUE LA MESURE A DIT AVANT L'ARBITRAGE, ET QUI LE CHANGE
+>
+> *On ne tranche pas une dérogation sur son énoncé : on regarde ce que le produit FAIT.* Mesuré le
+> 16/12 — **ce que reçoit aujourd'hui quelqu'un à qui un inconnu écrit** :
+>
+> | surface | fil de DEAL | fil DIRECT |
+> |---|---|---|
+> | notification in-app (`Notification`) | ✅ une par message (`messaging-events.consumer.ts`) | ⛔ **aucune** — pas d'événement, donc pas de ligne |
+> | e-mail | ⛔ (F-PR3, assumé) | ⛔ |
+> | **pastille, sur le TÉLÉPHONE** | ✅ | ✅ **depuis #758** |
+> | **pastille, sur le SITE** | ✅ | ⛔ **AUCUNE** |
+>
+> **`Header.tsx:73` ne compte qu'une messagerie sur deux** — `conversationsData?.totalUnread`, les fils
+> de deal — et ce `messageCount` alimente **cinq surfaces** (la bulle de l'en-tête, le menu
+> déroulant, le menu du compte, la feuille du bas, le lien Messages). **Sur le site, écrire à un
+> inconnu ne produit donc STRICTEMENT AUCUN SIGNAL.** Le téléphone, lui, l'a eu avec #758 : *la même
+> asymétrie, et c'est le front qui a été fait en SECOND qui est juste.*
+>
+> ### ✅ ARBITRAGE : **LA DÉROGATION EST ACCEPTÉE** — ET C'EST LE § 1E, PREMIÈRE BRANCHE
+>
+> | # | pourquoi cette branche |
+> |---|---|
+> | ① | **La dérogation décrit honnêtement le code de R56.2**, et les trois mesures qui l'ont imposée sont réelles (un agrégat que personne ne draine · une enveloppe qu'il faudrait remplir de faux · un consommateur qui marque `FAILED` l'inconnu). *La refuser reviendrait à appeler « défaut » une exception mesurée et bornée.* |
+> | ② | **Elle n'est nuisible à rien aujourd'hui** : aucun événement écrit, donc aucune fuite ; aucune ligne d'échec ; et le code porte sa propre explication. Le seul dommage est le signal manquant — qui est un **trou de produit**, pas un défaut d'architecture. |
+> | ③ | **L'autre branche ferait décider une question de PRODUIT par une règle de FORME.** Notifier — et peut-être envoyer un e-mail — sur un premier contact non sollicité est un **vecteur de démarchage** : c'est une décision de poids, d'abus et de contenu. *On ne décide pas une architecture par le chemin le plus court vers une règle de forme* — la candidate l'écrit elle-même au § 1C. |
+>
+> ### ⚠️ MAIS ACCEPTER N'EST HONNÊTE QU'À UN PRIX, ET IL EST PAYABLE AUJOURD'HUI SANS UN SEUL ÉVÉNEMENT
+>
+> La dérogation tient *« parce que aucune projection inter-services ne lit le fil direct »* (§ 1D).
+> **Elle ne dit rien du destinataire**, et c'est là qu'elle était incomplète : un fil qu'on peut
+> ouvrir vers n'importe qui, et dont le destinataire n'est averti **par rien**, n'est pas une
+> dérogation tenable — c'est une fonctionnalité qui échoue en silence.
+>
+> ✅ **Ce lot paie ce prix** : la pastille du site compte **les deux** messageries, par la règle
+> PARTAGÉE (`fusionnerLesFils` + `totalNonLus`, le module dupliqué à l'octet), et non par une addition
+> des deux totaux du serveur — *chacun est calculé par le serveur sur sa seule liste.* Zéro route
+> nouvelle, zéro événement, zéro ligne serveur.
+>
+> ### ▶︎ CE QUI PÉRIME LA DÉROGATION — DEUX DÉCLENCHEURS, DONT UN NEUF
+>
+> | # | le déclencheur |
+> |---|---|
+> | ① | **au premier consommateur inter-services** (notification, e-mail, analytique, dossier admin) — écrit au § 1D : *on n'ajoute pas un événement, on OUVRE un agrégat* (`direct_thread`), **avec son filtre de relais, sa branche de consommateur et sa purge, dans le même lot** ; |
+> | ② | **AJOUTÉ PAR CET ARBITRAGE** : le jour où le produit veut atteindre quelqu'un **hors de l'app** — une poussée, un e-mail. Tant que le signal est *dans* l'app, une pastille suffit et ne coûte aucun événement. **Dès qu'il doit en sortir, il faut une trace, donc l'agrégat.** *Une pastille se calcule à la lecture ; une notification s'ÉMET.* |
+>
+> ### ⛔ CE QUE CET ARBITRAGE NE TRANCHE PAS, ET LE DIT
+>
+> **D338 1F reste ouvert** : *un premier message d'inconnu n'a pas le même poids qu'un message de
+> deal.* Le POIDS (in-app seulement ? e-mail ? à partir du combien ?) et la protection contre le
+> démarchage par notification restent une décision du propriétaire. ⚠️ *Nommer ce que le produit n'a
+> pas décidé est juste ; prétendre l'avoir décidé parce qu'on a réparé une pastille serait le même
+> mensonge que « Bientôt disponible ».*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ✅ *(déjà juste depuis #758)* | ✅ *(idem)* | ⬜ | ➖ *(aucune ligne serveur)* | — | — | tout ce lot |
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
