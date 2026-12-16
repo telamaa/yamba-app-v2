@@ -25,6 +25,7 @@
  * n'existait que pour la recherche. `conversationsDeLApi` lit les deux.
  */
 
+import { instantRelatif } from '@/lib/instant-relatif'; // D173, mis en phrase par `libelleDeLInstant`
 import { nomMisEnForme } from '@/lib/nom-affiche';
 import {
   fenetreDuNumero,
@@ -110,7 +111,19 @@ export type ConversationDeLaListe = {
   bookingId: string;
   /** Le rôle de CELUI QUI LIT — c'est lui qui dit quelle bulle est la sienne. */
   monRole: RoleDuFil;
-  interlocuteur: { prenom: string; avatarUrl: string | null };
+  /**
+   * ⚠️ **`id` A ÉTÉ AJOUTÉ EN R56.4, ET SON ABSENCE ÉTAIT UN DÉFAUT D102.**
+   *
+   * Le serveur sert `counterpart.id` depuis F-PR1 (`conversation.service.ts`),
+   * et cette projection le JETAIT : *un champ servi que la projection du client
+   * ne déclare pas meurt au `JSON.parse`.* Personne ne s'en plaignait, parce
+   * qu'aucun écran n'avait de question à lui poser — jusqu'au bouton « Discuter
+   * avec X », qui apparie précisément là-dessus (`filAvecUnMembre`).
+   *
+   * *Un champ qu'on ne lit pas n'est pas un champ inutile : c'est une question
+   * qu'on ne peut pas encore poser.*
+   */
+  interlocuteur: { id: string; prenom: string; avatarUrl: string | null };
   corridor: { depart: string; arrivee: string; departA: string | null };
   statutDuDeal: string;
   dernierMessage: { corps: string; roleAuteur: RoleAuteur; creeA: string } | null;
@@ -232,6 +245,7 @@ export function conversationDeLApi(brut: unknown): ConversationDeLaListe | null 
        * entre dans le modèle d'affichage de la messagerie — les quatre écrans
        * qui le montrent n'ont rien à savoir.
        */
+      id: texte(interlocuteur.id),
       prenom: nomMisEnForme(texte(interlocuteur.firstName)),
       avatarUrl: texteOuNull(interlocuteur.avatarUrl),
     },
@@ -428,7 +442,7 @@ export function jourDuMessage(iso: string): string | null {
   return `${instant.getFullYear()}-${mois}-${jour}`;
 }
 
-export type GroupeDeJour = { jour: string; messages: MessageDuFil[] };
+export type GroupeDeJour<T = MessageDuFil> = { jour: string; messages: T[] };
 
 /**
  * Les messages groupés par journée, dans l'ordre reçu.
@@ -437,9 +451,26 @@ export type GroupeDeJour = { jour: string; messages: MessageDuFil[] };
  * groupe courant. Perdre un message parce qu'on n'a pas su lire sa date
  * serait le pire des deux maux — et s'il ouvre la liste, il forme son
  * propre groupe sans en-tête (`jour` vide), que l'écran n'intitule pas.
+ *
+ * ── GÉNÉRIQUE DEPUIS R56.4, ET C'EST UN ÉLARGISSEMENT, PAS UNE RÉÉCRITURE ───
+ * Elle ne lit **que `creeA`** : rien dans cette règle n'appartient au fil d'un
+ * deal. Le fil DIRECT (D338) a des messages d'une autre forme et exactement la
+ * même règle de lecture — *une heure affichée sans son jour est une information
+ * FAUSSE dès que le fil dépasse minuit* (D173).
+ *
+ * Le site a extrait la sienne en R56.3, dans `lib/messagerie/groupes-par-jour.ts`.
+ * **On ne l'a pas dupliquée ici à l'octet**, comme on l'a fait pour les trois
+ * autres modules du lot : le téléphone avait déjà la règle, et une seconde copie
+ * aurait été le défaut « compte les copies » commis en appliquant la règle qui
+ * l'interdit. Une fiche compare les deux RÈGLES, pas leurs octets.
+ *
+ * Le paramètre de type a une valeur par DÉFAUT : les appelants existants et le
+ * type `GroupeDeJour` qu'ils nomment n'ont pas bougé d'un caractère.
  */
-export function groupesParJour(messages: readonly MessageDuFil[]): GroupeDeJour[] {
-  const groupes: GroupeDeJour[] = [];
+export function groupesParJour<T extends { creeA: string }>(
+  messages: readonly T[]
+): GroupeDeJour<T>[] {
+  const groupes: GroupeDeJour<T>[] = [];
   for (const message of messages) {
     const jour = jourDuMessage(message.creeA);
     const dernier = groupes[groupes.length - 1];
@@ -450,6 +481,89 @@ export function groupesParJour(messages: readonly MessageDuFil[]): GroupeDeJour[
     groupes.push({ jour: jour ?? '', messages: [message] });
   }
   return groupes;
+}
+
+/**
+ * L'ÉTIQUETTE d'un INSTANT, dans la langue du lecteur — **sortie de l'écran en
+ * R56.4, pour la même raison que sa voisine.**
+ *
+ * `instantRelatif` (D173) rend une DÉCISION, pas une phrase, et son en-tête dit
+ * pourquoi : *un nombre s'écrit dans la langue de celui qui le lit* (D108), et
+ * cette règle n'a qu'un domicile PAR FRONT. La cascade qui transforme la
+ * décision en phrase vivait donc dans la bulle de `conversation/[id].tsx` —
+ * **sept lignes de ternaires imbriqués**, correctes, et sur le point d'être
+ * recopiées dans la bulle du fil direct.
+ *
+ * *Une règle écrite DANS le composant qui s'en sert ne protège qu'une page*
+ * (D93). Elle vit ici, au domicile mobile de la mise en forme, et les deux
+ * bulles la traversent.
+ *
+ * ⚠️ **Le repli final n'est pas un repli** : les cinq formes sont couvertes, et
+ * `date` est la dernière parce qu'elle est la seule qui reste — *le dernier cas
+ * d'une cascade n'est pas un cas, c'est un fourre-tout*, défaut nommé par
+ * A224 lot 3 (`formatExpiresIn` et son « NaN mois »). Ici l'union est close par
+ * TypeScript, ce qui rend l'oubli d'une forme impossible à la compilation.
+ */
+export function libelleDeLInstant(
+  iso: string,
+  maintenantMs: number,
+  tag: string,
+  t: (cle: string, valeurs?: Record<string, string | number>) => string
+): string {
+  const relatif = instantRelatif(iso, maintenantMs);
+  if (relatif.forme === 'a-l-instant') return t('heure.a-l-instant');
+  if (relatif.forme === 'minutes' || relatif.forme === 'heures') {
+    return t(`heure.${relatif.forme}`, { valeur: relatif.valeur });
+  }
+  if (relatif.forme === 'hier') {
+    return t('heure.hier', {
+      heure: new Date(iso).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' }),
+    });
+  }
+  return t('heure.date', {
+    date: new Date(iso).toLocaleDateString(tag, { day: 'numeric', month: 'short' }),
+  });
+}
+
+/**
+ * L'ÉTIQUETTE d'une journée, dans la langue du lecteur — **sortie de l'écran en
+ * R56.4, et c'est la leçon de R56.3 repayée sur l'autre front.**
+ *
+ * ── CE QUE SON ANCIEN DOMICILE A COÛTÉ ──────────────────────────────────────
+ * Elle vivait dans `app/conversation/[id].tsx`, en fonction locale. Le site avait
+ * exactement le même défaut — la règle du jour dans un `useMemo` de
+ * `ConversationThread.tsx` — et **R56.3 l'a payé le jour même** : la vue du fil
+ * direct, écrite à côté, n'affichait que `23:23`, c'est-à-dire une heure qui MENT
+ * dès que le fil dépasse minuit.
+ *
+ * *Une règle écrite DANS le composant qui s'en sert ne protège qu'une page* (D93).
+ * Le fil direct du téléphone est le second écran à en avoir besoin : elle sort
+ * **avant** d'être recopiée, et non après.
+ *
+ * ── TROIS CHOSES ARRIVENT PAR ACCESSEUR, ET CHACUNE POUR SA RAISON ──────────
+ *  · `tag` — l'étiquette BCP 47, parce qu'un nombre et une date s'écrivent dans
+ *    la langue de celui qui les lit (D108) ;
+ *  · `t` — « aujourd'hui » et « hier » sont des PHRASES, pas des formats ;
+ *  · `maintenantMs` — *une fonction qui lit l'horloge n'est pas jouable.* Le
+ *    défaut n'est pas théorique : sans injection, la fiche de cette fonction
+ *    serait verte ou rouge selon l'heure à laquelle la CI tourne.
+ */
+export function libelleDuJour(
+  jour: string,
+  tag: string,
+  t: (cle: string) => string,
+  maintenantMs: number
+): string {
+  if (jour.length === 0) return '';
+  if (jour === jourDuMessage(new Date(maintenantMs).toISOString())) return t('thread.today');
+  const hier = new Date(maintenantMs - 86_400_000);
+  if (jour === jourDuMessage(hier.toISOString())) return t('thread.yesterday');
+  const [annee, mois, quantieme] = jour.split('-').map(Number);
+  return new Date(annee, (mois ?? 1) - 1, quantieme).toLocaleDateString(tag, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 }
 
 /**

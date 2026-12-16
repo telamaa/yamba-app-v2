@@ -28,6 +28,7 @@ import {
 import { roundToTenth, formatRating, intlTagFor } from "@/lib/number-format";
 import { countryName } from "@/lib/country-name";
 import BoutonDeDiscussion from "@/components/messagerie/BoutonDeDiscussion"; // R56.3
+import { discussionProposable, relationDeBlocage } from "@/lib/blocage-de-membre"; // R56.4 / BLO-07
 
 type Props = {
   trip: PublicTrip;
@@ -437,7 +438,21 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
         * MÊME bouton était resté `disabled` en dur. *« Grep ton jumeau »
         * contient un singulier tacite : il faut COMPTER les copies.*
         */}
-      {!isOwner && (
+      {/**
+        * **R56.4 — ET IL MANQUAIT LA GARDE DE BLOCAGE, SUR CETTE COPIE SEULEMENT.**
+        *
+        * `FollowSidebar` filtrait déjà ce bouton par `discussionProposable`
+        * (BLO-07) ; cette carte-ci, non. Le site proposait donc « Discuter avec
+        * X » sur le trajet de quelqu'un que J'AI bloqué, et le masquait sur son
+        * profil — *le geste n'est jamais proposé là où le serveur le refuserait*,
+        * et ici le serveur refuse (`BLOCKED`, neutre).
+        *
+        * C'est **la troisième forme du défaut de R56.1** : une copie gardée, une
+        * copie non. Le composant était partagé depuis #755 ; **sa CONDITION de
+        * montage ne l'était pas.** *Partager un composant ne partage pas la
+        * question de savoir s'il doit être là.*
+        */}
+      {!isOwner && discussionProposable(relationDeBlocage({ estSonProfil: false, bloqueParMoi: trip.blockedByMe ?? null })) && (
       <div className="mt-4">
         <BoutonDeDiscussion membreId={trip.tripper.id} prenom={trip.tripper.firstName} />
       </div>

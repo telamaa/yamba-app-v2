@@ -119,10 +119,26 @@ describe("BLO-07 — la page reste lisible, le geste disparaît", () => {
     }
   });
 
-  it("la réservation disparaît quand J'AI bloqué, et seulement là", () => {
+  /**
+   * ⚠️ **« SOI-MÊME » EST PASSÉ DE `true` À `false` EN R56.4, SANS QU'AUCUN
+   * COMPORTEMENT NE CHANGE.** Mesuré : les deux appelants de cette fonction lui
+   * passent `estSonProfil: false` EN DUR — la page publique d'un trajet n'est
+   * jamais servie à son propre Voyageur. La valeur était **inatteignable**, et
+   * c'est pour cela qu'elle avait dérivé sans que rien ne le dise.
+   *
+   * Sa jumelle, elle, était ATTEIGNABLE sur ce cas : la page publique d'un
+   * membre EST servie à ce membre, et `discussionProposable` y rendait `true` —
+   * le téléphone, écrit en lisant le nom de la fonction, affichait « Discuter
+   * avec <moi> » sur son propre profil. Le site n'en réchappait que par une
+   * condition STRUCTURELLE écrite dans un autre fichier.
+   *
+   * *Un garde dont la correction dépend d'une condition écrite ailleurs n'est
+   * pas un garde, c'est une coïncidence.*
+   */
+  it("la réservation disparaît quand J'AI bloqué — et sur son PROPRE profil", () => {
     expect(reservationProposable("bloque-par-moi")).toBe(false);
+    expect(reservationProposable("soi-meme")).toBe(false);
     expect(reservationProposable("inconnue")).toBe(true);
-    expect(reservationProposable("soi-meme")).toBe(true);
   });
 
   /**
@@ -131,10 +147,10 @@ describe("BLO-07 — la page reste lisible, le geste disparaît", () => {
    * deal, et le blocage refusait déjà le deal. **Le fil direct crée un second
    * geste vers quelqu'un**, donc un second endroit où le retrait doit se faire.
    */
-  it("la discussion disparaît quand J'AI bloqué, et seulement là", () => {
+  it("la discussion disparaît quand J'AI bloqué — et sur son PROPRE profil", () => {
     expect(discussionProposable("bloque-par-moi")).toBe(false);
+    expect(discussionProposable("soi-meme")).toBe(false);
     expect(discussionProposable("inconnue")).toBe(true);
-    expect(discussionProposable("soi-meme")).toBe(true);
   });
 
   /**
@@ -143,6 +159,14 @@ describe("BLO-07 — la page reste lisible, le geste disparaît", () => {
    * même corps aujourd'hui se corrigent séparément demain, et *un produit où
    * l'on ne peut plus réserver mais où l'on peut encore écrire a une porte
    * dérobée*, pas une incohérence de style.
+   */
+  /**
+   * ⚠️ **CETTE FICHE A ARBITRÉ R56.4, ET C'EST SON MEILLEUR MOMENT.** La
+   * correction de `discussionProposable` sur « soi-même » la faisait rougir —
+   * et la tentation était de desserrer le verrou pour la faire passer. *Un
+   * verrou qu'on desserre pour faire passer une correction est un verrou qu'on
+   * supprime.* On a donc aligné la DOCTRINE des deux gestes plutôt que de
+   * relâcher la garde qui les tient ensemble.
    */
   it("et jamais l'un sans l'autre", () => {
     for (const r of ["inconnue", "soi-meme", "bloque-par-moi"] as const) {

@@ -22,12 +22,16 @@ import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { apiFetch } from '@/lib/api/client';
+import { mesFilsDirects } from '@/lib/api/fil-direct.api';
 import { mesConversations } from '@/lib/api/messages.api';
 import { mesNotifications } from '@/lib/api/notifications.api';
 import { mesDemandes } from '@/lib/api/my-deals.api';
 import { mesEnvois } from '@/lib/api/shipment.api';
 import { boiteDeLApi, type NotificationDeLaBoite } from '@/lib/boite';
 import { conversationsDeLApi, type ConversationDeLaListe } from '@/lib/fil';
+import { filsDirectsDeLApi, type FilDirectDeLaListe } from '@/lib/fil-direct';
+import { dealPourLaListe, directPourLaListe } from '@/lib/messagerie/pour-la-liste';
+import { fusionnerLesFils, totalNonLus } from '@/lib/messagerie/selection-de-fil';
 import { demandeDeLApi, sectionDeLaDemande, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import { envoiDeLApi, sectionDeLEnvoi, type EnvoiDeLaListe } from '@/lib/mes-envois';
 import { useSession } from '@/lib/session-context';
@@ -79,6 +83,19 @@ type ActiviteState = {
    */
   conversationsEnEchec: boolean;
   /**
+   * **R56.4 — LES FILS DIRECTS, LUS ICI ET PAS DANS L'ÉCRAN** (D338, D114).
+   *
+   * C'est la sixième requête de ce contexte, et ce n'est pas un choix de
+   * commodité : la pastille de l'onglet Messages compte `unreadMessages`, et
+   * *une pastille ne peut pas annoncer autre chose que l'écran vers lequel elle
+   * mène.* Lire les fils directs dans l'écran seul aurait laissé la pastille
+   * SOUS-COMPTER — c'est-à-dire mentir en silence, dans le sens le plus
+   * fâcheux : « rien n'est arrivé » quand quelque chose est arrivé.
+   */
+  filsDirects: FilDirectDeLaListe[];
+  /** Même raison que `conversationsEnEchec` : une panne n'est pas une absence. */
+  filsDirectsEnEchec: boolean;
+  /**
    * D119 — la boîte aux lettres, lue ICI comme tout le reste.
    *
    * Cinquième requête de ce contexte, et c'est une décision : la cloche et
@@ -109,6 +126,8 @@ const VIDE: ActiviteState = {
   demandes: [],
   conversations: [],
   conversationsEnEchec: false,
+  filsDirects: [],
+  filsDirectsEnEchec: false,
   notifications: [],
   notificationsNonLues: 0,
   notificationsEnEchec: false,
@@ -133,17 +152,23 @@ export function ActiviteProvider({ children }: { children: ReactNode }) {
   const isCarrier = user?.roles.includes('CARRIER') ?? false;
 
   const relire = useCallback(async () => {
-    const [deals, trips, conversations, envoisBruts, boite] = await Promise.all([
+    const [deals, trips, conversations, envoisBruts, boite, directs] = await Promise.all([
       isCarrier ? mesDemandes() : Promise.resolve([]),
       apiFetch<MyTripsResponse>('/trips/my').catch(() => null),
       mesConversations().catch(() => ECHEC),
       mesEnvois(),
       mesNotifications().catch(() => ECHEC),
+      // R56.4 — la sixième lecture. En PARALLÈLE des cinq autres : deux
+      // messageries lues l'une après l'autre feraient attendre l'écran deux
+      // fois pour une seule arrivée.
+      mesFilsDirects().catch(() => ECHEC),
     ]);
 
     // La réponse ENTIÈRE, enfin lue (D117 0A).
     const enEchec = conversations === ECHEC;
     const fils = conversationsDeLApi(enEchec ? null : conversations);
+    const directsEnEchec = directs === ECHEC;
+    const filsDirects = directsEnEchec ? [] : filsDirectsDeLApi(directs);
     const boiteEnEchec = boite === ECHEC;
     const lettres = boiteDeLApi(boiteEnEchec ? null : boite, user?.id ?? null);
     const demandes = deals
@@ -164,10 +189,30 @@ export function ActiviteProvider({ children }: { children: ReactNode }) {
         draftTrips: tripsOf(trips ?? []).filter(
           (t) => t.status === 'DRAFT' || t.status === 'PAUSED'
         ).length,
-        // Une panne ne REMET PAS la pastille à zéro : elle garderait le
-        // dernier compte connu plutôt que d'annoncer « tout est lu », ce
-        // qui est la version silencieuse du même mensonge.
-        unreadMessages: enEchec ? precedent.badges.unreadMessages : fils.totalNonLus,
+        /**
+         * Une panne ne REMET PAS la pastille à zéro : elle garderait le
+         * dernier compte connu plutôt que d'annoncer « tout est lu », ce
+         * qui est la version silencieuse du même mensonge.
+         *
+         * ⚠️ **R56.4 — ET LE COMPTE EST CELUI DES DEUX SOURCES, RECOMPTÉ SUR
+         * LES RANGÉES.** Pas `fils.totalNonLus + directs.totalUnread` : chaque
+         * réponse porte un total calculé par le serveur **sur sa seule liste**,
+         * et les additionner marcherait aujourd'hui pour se taire le jour où
+         * l'une des deux plafonnerait son compte. *On recompte sur ce qu'on
+         * AFFICHE*, et c'est `totalNonLus` du module partagé qui le fait.
+         *
+         * **Si l'une des deux lectures échoue, on garde le dernier compte** :
+         * recompter sur une liste vide dirait « tout est lu ».
+         */
+        unreadMessages:
+          enEchec || directsEnEchec
+            ? precedent.badges.unreadMessages
+            : totalNonLus(
+                fusionnerLesFils(
+                  fils.items.map(dealPourLaListe),
+                  filsDirects.map(directPourLaListe)
+                )
+              ),
         shipmentsToHandle: envois.filter((e) => sectionDeLEnvoi(e) === 'aTraiter').length,
       },
       envois,
@@ -176,6 +221,10 @@ export function ActiviteProvider({ children }: { children: ReactNode }) {
       // pendant que le réseau hoquette est pire qu'un écran un peu vieux.
       conversations: enEchec ? precedent.conversations : fils.items,
       conversationsEnEchec: enEchec,
+      // Même traitement, pour la même raison : *un écran qui se vide pendant
+      // que le réseau hoquette est pire qu'un écran un peu vieux.*
+      filsDirects: directsEnEchec ? precedent.filsDirects : filsDirects,
+      filsDirectsEnEchec: directsEnEchec,
       // Même traitement que les conversations : une panne garde la dernière
       // liste connue et ne remet pas le compteur à zéro — « tout est lu »
       // est la version silencieuse du mensonge « rien n'est arrivé ».

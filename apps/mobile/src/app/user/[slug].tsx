@@ -38,10 +38,12 @@ import { debloquerLeMembre } from '@/lib/api/blocks.api';
 import { getProfilPublic, suivreLeVoyageur, type ProfilPublic } from '@/lib/api/public-user.api';
 import {
   DEBLOCAGE_DEMANDE_CONFIRMATION,
+  discussionProposable,
   gesteDeBlocage,
   relationDeBlocage,
   signalementProposable,
 } from '@/lib/blocage-de-membre';
+import { BoutonDeDiscussion } from '@/components/bouton-de-discussion'; // R56.4
 import { Icone } from '@/components/ui/icone';
 import { tonDuNiveau, type ReputationPublique } from '@/lib/reputation';
 import { formatRating, intlTagFor } from '@/lib/number-format';
@@ -157,6 +159,38 @@ export default function ProfilPublicEcran() {
                   {etat.profil.suiviParMoi ? t('following') : t('follow')}
                 </ThemedText>
               </Pressable>
+            ) : null}
+
+            {/**
+              * **R56.4 — LE SECOND EMPLACEMENT, ET LE MÊME COMPOSANT.**
+              *
+              * Il est ici, à côté de « Suivre » : les deux répondent à la même
+              * question — *qu'est-ce que je peux faire avec cette personne ?* —
+              * et pas dans la zone des recours en bas de page, qui répond à
+              * l'inverse. Le site les a au même endroit, dans sa colonne.
+              *
+              * ⚠️ **Et c'est ici que le site s'était trahi** : `FollowSidebar`
+              * posait bien la garde `discussionProposable` (BLO-07), et la carte
+              * d'un trajet ne la posait pas — *une copie gardée, une copie non*,
+              * troisième forme du défaut de R56.1. Les deux montages du téléphone
+              * la posent, et une fiche le vérifie sur les QUATRE (deux par front).
+              *
+              * `membreId` est l'identifiant du membre, **servi par le serveur
+              * depuis R56.3 et jeté par la projection du téléphone jusqu'à
+              * aujourd'hui** (D102) : `POST /messages/direct` prend un `memberId`,
+              * jamais un slug.
+              */}
+            {discussionProposable(
+              relationDeBlocage({
+                estSonProfil: etat.profil.cestMoi,
+                bloqueParMoi: etat.profil.bloqueParMoi,
+              })
+            ) ? (
+              <BoutonDeDiscussion
+                membreId={etat.profil.id}
+                prenom={etat.profil.prenom}
+                variante="pleine"
+              />
             ) : null}
 
             {etat.profil.voyageur ? (

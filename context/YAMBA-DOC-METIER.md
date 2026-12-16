@@ -22455,3 +22455,66 @@ qui dure plusieurs jours, est une information fausse et non incomplète.
 |---|---|---|
 | ① | **l'ouverture depuis le téléphone** | non décidée (D338 1F) — le site d'abord |
 | ② | **un premier message d'inconnu prévient-il ?** | non décidée (D338 1F), et la candidate **D339** en dépend |
+
+# R56.4 — Discuter avec un membre, depuis son téléphone
+
+## Le besoin
+
+La demande du 15/12 était en deux morceaux, et un seul avait été servi : *« il doit être possible de
+discuter avec un user, la seule condition c'est d'être connecté, **valable sur le web et sur
+mobile** »*. Le site est fait et vu (#748, #753, #755). **Le téléphone n'avait aucun bouton de
+discussion, nulle part** — mesuré, pas supposé.
+
+Et ce n'était pas un simple portage : sur le site, il y avait un bouton qui mentait, donc un endroit
+déjà choisi. Sur le téléphone, il y avait **un endroit à choisir**. Le propriétaire a tranché le
+16/12 : *la fiche publique d'un trajet **et** le profil public, servis par un seul bouton*.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-FD-11** | Sur le téléphone, « Discuter avec X » est proposé **aux deux endroits** où l'on rencontre un membre : la fiche publique de son trajet et son profil public. |
+| **RG-FD-12** | Le bouton n'est **jamais** proposé sur son propre trajet ni sur son propre profil — le serveur refuse (`SELF_TARGET`, `OWN_TRIP`), et un geste qui ne peut pas aboutir ne s'affiche pas. |
+| **RG-FD-13** | Le bouton n'est **jamais** proposé envers quelqu'un que j'ai bloqué (BLO-07). Il reste proposé quand c'est l'inverse : l'app ne le sait pas, et le serveur refusera **neutrement**. |
+| **RG-FD-14** | Un visiteur non connecté voit le bouton et arrive sur la connexion — jamais un refus : *la seule condition, c'est d'être connecté.* |
+| **RG-FD-15** | Tant que l'app ne sait pas encore quelles discussions existent, le bouton **attend** : il ne promet aucune destination. |
+| **RG-FD-16** | Les messages du téléphone forment **une seule boîte de réception** : discussions et réservations mêlées, la plus récente en haut. |
+| **RG-FD-17** | La pastille de l'onglet Messages compte **les deux espèces** de fils. Elle ne peut pas annoncer autre chose que l'écran vers lequel elle mène. |
+| **RG-FD-18** | Un fil de plusieurs jours porte **la date de chaque journée** au-dessus de ses messages : une heure seule est une information fausse, pas incomplète. |
+| **RG-FD-19** | Le refus d'un blocage ne nomme **personne**, ni à l'ouverture, ni à l'envoi : « cette discussion n'est pas disponible ». Dire à quelqu'un qu'il est bloqué transforme une mise à distance en motif de représailles. |
+| **RG-FD-20** | Une discussion directe n'affiche **ni rendez-vous, ni numéro de téléphone, ni code de livraison** : ce sont des faits d'une réservation, et il n'y en a pas. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | fiche d'un trajet, connecté, inconnu | **« Discuter avec X »**, 48 pt, sans badge « Bientôt » |
+| 2 | j'appuie | la discussion s'ouvre, et je peux écrire |
+| 3 | profil public du même membre | **le même** bouton, le même libellé |
+| 4 | j'appuie depuis les deux endroits | **la même** discussion, jamais deux |
+| 5 | mon propre trajet / mon propre profil | **aucun** bouton |
+| 6 | une personne que j'ai bloquée | **aucun** bouton sur son profil |
+| 7 | une personne qui m'a bloqué | le bouton est là ; le refus ne dit pas pourquoi |
+| 8 | j'ai déjà une réservation avec ce membre | le bouton ouvre **le fil de la réservation**, pas un second fil |
+| 9 | onglet Messages | une seule liste, « Discussion » et corridors mêlés, la plus récente en tête |
+| 10 | une discussion non lue | la pastille de l'onglet la compte |
+| 11 | un fil de plusieurs jours | chaque journée porte sa date |
+| 12 | réseau coupé | « les conversations ne se lisent pas », jamais « aucune conversation » |
+| 13 | j'ai ouvert dix discussions aujourd'hui | la onzième dit qu'il faudra réessayer plus tard |
+| 14 | visiteur non connecté | le bouton mène à la connexion |
+
+## ⚠️ Deux promesses du produit étaient fausses avant ce lot
+
+| # | où | ce qui était dit | ce qui était vrai |
+|---|---|---|---|
+| ① | fiche d'un trajet, **sur le site** | « Discuter avec X » proposé | la personne était **bloquée par moi** : le serveur refusait |
+| ② | onglet Messages vide, **sur le téléphone** | « un fil s'ouvre dès qu'une demande est acceptée » | ce n'est plus la seule façon : on peut écrire depuis un profil |
+
+La seconde est une **phrase** : ni le typage, ni le contrôle i18n de la CI (il compare FR et EN entre
+eux) ne pouvaient la voir devenir fausse. Elle est corrigée dans les deux langues.
+
+## ⛔ Ce qui reste décidé par le propriétaire
+
+| # | la question | état |
+|---|---|---|
+| ① | **un premier message d'inconnu prévient-il ?** | non décidée (D338 1F), et la candidate **D339** en dépend |

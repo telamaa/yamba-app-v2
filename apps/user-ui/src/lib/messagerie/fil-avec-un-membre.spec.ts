@@ -102,11 +102,38 @@ describe("les quatre états du bouton, exclusifs et exhaustifs", () => {
     expect(etatDuBoutonDeDiscussion(false, [fil("f1", "m1")], "m1")).toEqual({ quoi: "connexion" });
   });
 
-  it("connecté avec un fil de deal → on y va, par un LIEN", () => {
+  /**
+   * ⚠️ **R56.4 — L'ÉTAT PORTE L'IDENTIFIANT, PLUS LE LIEN.**
+   *
+   * Il rendait `lien: "/dashboard/messages?conversation=f1"`, une route **du
+   * site**. Le téléphone navigue par `expo-router` : il aurait dû redécouper le
+   * `bookingId` dans une chaîne que ce module venait de composer. *Un module pur
+   * décide, l'écran navigue* — et c'est cela qui rend le fichier partageable à
+   * l'octet, au lieu de partageable en apparence.
+   *
+   * La composition du lien reste éprouvée juste au-dessus (`lienVersLeFil`), et
+   * un balayage vérifie que le composant l'appelle : *on déplace une règle, on
+   * ne la perd pas.*
+   */
+  it("connecté avec un fil de deal → on y va, et l'état dit OÙ par son identifiant", () => {
     expect(etatDuBoutonDeDiscussion(true, [fil("f1", "m1")], "m1")).toEqual({
       quoi: "ouvrir",
-      lien: "/dashboard/messages?conversation=f1",
+      bookingId: "f1",
     });
+  });
+
+  it("…et aucun état ne porte d'adresse de SITE — sans quoi le téléphone ne peut pas le lire", () => {
+    // *Un module partagé à l'octet ne peut pas connaître les routes d'un seul
+    // des deux fronts.* La garde vise le SENS (une barre oblique de chemin),
+    // pas l'orthographe d'une route.
+    for (const etat of [
+      etatDuBoutonDeDiscussion(true, [fil("f1", "m1")], "m1"),
+      etatDuBoutonDeDiscussion(true, [], "m1"),
+      etatDuBoutonDeDiscussion(true, null, "m1"),
+      etatDuBoutonDeDiscussion(false, [], "m1"),
+    ]) {
+      expect(JSON.stringify(etat)).not.toContain("/");
+    }
   });
 
   /**
@@ -169,5 +196,46 @@ describe("les quatre états du bouton, exclusifs et exhaustifs", () => {
     const source = readFileSync(resolve(__dirname, "fil-avec-un-membre.ts"), "utf8");
     const corps = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(corps).not.toContain("conditionne");
+  });
+});
+
+/**
+ * ⚠️ **CE QUE R56.4 A TROUVÉ EN MONTANT LE MÊME BOUTON SUR LE TÉLÉPHONE.**
+ *
+ * Le composant était partagé depuis #755 ; **sa CONDITION de montage ne l'était
+ * pas.** `FollowSidebar` filtrait par `discussionProposable` (BLO-07), la carte
+ * d'un trajet ne filtrait rien — le site proposait donc « Discuter avec X » sur
+ * le trajet de quelqu'un que J'AI bloqué, et le masquait sur son profil.
+ *
+ * *Partager un composant ne partage pas la question de savoir s'il doit être là.*
+ * Troisième forme du défaut de R56.1 : une copie gardée, une copie non.
+ */
+describe("les DEUX montages du bouton, et ce qu'ils doivent tous les deux faire", () => {
+  const RACINE = resolve(__dirname, "../../..");
+  const lire = (chemin: string) => readFileSync(resolve(RACINE, chemin), "utf8");
+
+  const MONTAGES = [
+    "src/components/trips/detail/ItineraryCard.tsx",
+    "src/components/users/profile/FollowSidebar.tsx",
+  ];
+
+  it("les deux montages existent — un balayage qui ne balaie rien est vert pour la pire des raisons", () => {
+    expect(MONTAGES.length).toBeGreaterThanOrEqual(2);
+    for (const chemin of MONTAGES) expect(lire(chemin)).toContain("<BoutonDeDiscussion");
+  });
+
+  it("…et les DEUX filtrent par `discussionProposable` (BLO-07)", () => {
+    // On vise l'USAGE de la règle, jamais une tournure : c'est son NOM qu'on
+    // cherche, pas la forme de la condition qui l'emploie.
+    for (const chemin of MONTAGES) expect(lire(chemin)).toContain("discussionProposable");
+  });
+
+  it("le composant compose le lien lui-même, puisque l'état ne le porte plus", () => {
+    const source = lire("src/components/messagerie/BoutonDeDiscussion.tsx");
+    expect(source).toContain("lienVersLeFil(");
+    // Et jamais la route écrite à la main à côté de sa source de vérité :
+    // *une source de vérité que l'on n'importe pas est un commentaire* (D110).
+    const corps = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(corps).not.toContain("?conversation=");
   });
 });

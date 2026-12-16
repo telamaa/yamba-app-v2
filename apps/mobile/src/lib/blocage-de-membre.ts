@@ -224,9 +224,26 @@ export function pageDuMembreLisible(_relation: RelationDeBlocage): boolean {
  * Il ne disparaît pas quand on m'a bloqué : l'interface ne le sait pas, et le
  * serveur refusera à la fin, neutrement. C'est une conséquence assumée de
  * BLO-02 : *on accepte un refus tardif plutôt qu'une divulgation.*
+ *
+ * ── ET IL REFUSE « SOI-MÊME » DEPUIS R56.4 ──────────────────────────────────
+ * **Aucun comportement ne change** : ses deux appelants lui passent
+ * `estSonProfil: false` EN DUR (mesuré — la page publique d'un trajet n'est
+ * jamais servie à son propre Voyageur). La valeur sur « soi-même » était donc
+ * **inatteignable**, et c'est précisément pourquoi elle a dérivé sans que rien
+ * ne le dise.
+ *
+ * Elle est alignée parce que sa jumelle `discussionProposable`, elle, est
+ * ATTEIGNABLE sur « soi-même » — la page publique d'un membre est bel et bien
+ * servie à ce membre — et parce qu'une fiche verrouille les deux gestes
+ * ensemble, avec sa raison : *un produit où l'on ne peut plus réserver mais où
+ * l'on peut encore écrire a une porte dérobée.* **Desserrer le verrou pour faire
+ * passer une correction aurait été le pire des deux remèdes** ; on aligne donc
+ * la doctrine, qui est la même pour les deux : *un geste qui ne peut pas aboutir
+ * ne s'affiche pas* (D148 1C), et le serveur refuse déjà `OWN_TRIP` comme
+ * `SELF_TARGET`.
  */
 export function reservationProposable(relation: RelationDeBlocage): boolean {
-  return relation !== 'bloque-par-moi';
+  return relation !== 'bloque-par-moi' && relation !== 'soi-meme';
 }
 
 /**
@@ -241,9 +258,32 @@ export function reservationProposable(relation: RelationDeBlocage): boolean {
  * ne le sait pas, et le serveur refusera à la fin, **neutrement**. *On accepte
  * un refus tardif plutôt qu'une divulgation* (BLO-02), et c'est mot pour mot le
  * commentaire de `reservationProposable` au-dessus : deux gestes, une doctrine.
+ *
+ * ── ⚠️ ET IL REFUSE « SOI-MÊME » DEPUIS R56.4, CE QUI N'ÉTAIT PAS LE CAS ────
+ * Écrit en R56.3, il rendait **vrai** sur son propre profil. Le site n'en
+ * réchappait que par une condition STRUCTURELLE écrite ailleurs : dans
+ * `FollowSidebar.tsx`, le bouton vit dans la branche `else` d'un
+ * `user.isOwnProfile ? … : …`. **Rien dans ce module ne le disait**, et le
+ * téléphone, écrit en lisant le nom de la fonction, affichait « Discuter avec
+ * <moi> » sur mon propre profil.
+ *
+ * *Un garde dont la correction dépend d'une condition écrite dans un autre
+ * fichier n'est pas un garde, c'est une coïncidence.* La condition entre donc
+ * ici, où elle se joue — et elle rejoint ses deux voisines, `gesteDeBlocage` et
+ * `signalementProposable`, qui écartent « soi-même » depuis le premier jour :
+ * *on lit les lignes voisines ENSEMBLE, et toute différence est soit une
+ * décision, soit un bug* (A224 lot 4).
+ *
+ * ── POURQUOI `reservationProposable` N'EST PAS CHANGÉE, ET CE N'EST PAS UN OUBLI
+ * Mesuré : ses **deux** appelants lui passent `estSonProfil: false` EN DUR — la
+ * page publique d'un trajet n'est jamais servie à son propre Voyageur (le
+ * serveur sert un autre parcours). Son silence sur « soi-même » est donc
+ * **inatteignable**, là où celui-ci était atteignable : la page publique d'un
+ * membre, elle, est bel et bien servie à ce membre (`cestMoi` / `isOwnProfile`).
+ * *Une asymétrie mesurée et nommée est une décision ; la même, tue, est un piège.*
  */
 export function discussionProposable(relation: RelationDeBlocage): boolean {
-  return relation !== 'bloque-par-moi';
+  return relation !== 'bloque-par-moi' && relation !== 'soi-meme';
 }
 
 /**

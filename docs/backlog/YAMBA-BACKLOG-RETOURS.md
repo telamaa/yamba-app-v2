@@ -5725,6 +5725,129 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > main (remède : employer celui qui existe), un bouton sans hauteur déclarée (44 px sur les quatre
 > états), et une dette de petits textes **payée** dont le fichier devait sortir de la carte (72 → 71).
 
+- **R56.4** ⬜ **LE FIL DIRECT SUR LE TÉLÉPHONE — LA MOITIÉ QUI MANQUE, PAS UNE OPTION.**
+
+> **La demande d'origine du 15/12, relue mot à mot** : *« il doit être possible de discuter avec un
+> user, la seule condition c'est d'être connecté, **valable sur le web et sur mobile** »*. R56.1 a
+> arrêté le mensonge du bouton, R56.2 a livré le serveur, R56.3 l'écran du **site**. Les trois ont
+> laissé le téléphone ⛔ avec le même motif — D338 1F, *« le site d'abord, parce que c'est lui qui
+> portait le bouton signalé »*. **Le site est fait et vu. Ce qui reste n'est donc pas un reliquat :
+> c'est la seconde moitié de la phrase.**
+>
+> ### CE QUE LE TÉLÉPHONE A DÉJÀ, ET CE QU'IL N'A PAS — MESURÉ (`grep`, 16/12)
+>
+> | | état sur `apps/mobile` |
+> |---|---|
+> | `src/lib/api/messages.api.ts` | ✅ **dix fonctions**, toutes sur `/messages/conversations/*`. Les cinq routes `/messages/direct/*` **n'y sont pas** — `grep` rend **zéro** |
+> | `src/app/(tabs)/messages.tsx` (341 l.) | ✅ existe — **une seule source**. C'est lui qui devra en réunir deux |
+> | `src/app/conversation/[id].tsx` (1 173 l.) | ✅ le fil d'un **deal**. Le fil direct a besoin de son jumeau, pas de son héritage |
+> | un bouton « Discuter avec X » | ⛔ **AUCUN, nulle part** — `grep` rend **zéro** occurrence |
+> | `discussionProposable` | ✅ **DÉJÀ LÀ** (`lib/blocage-de-membre.ts:245`, BLO-07 étendu par #755) — la règle attend son écran, elle n'est pas à écrire |
+>
+> ### ⚠️ LE VRAI TRAVAIL DE CE LOT N'EST PAS UN PORTAGE
+>
+> Sur le site, R56.1 avait **un bouton à réparer** : l'endroit était déjà choisi, et le défaut était
+> qu'il mentait. Sur le téléphone **il n'y a rien à réparer — il y a un endroit à CHOISIR.** R56.1
+> avait d'ailleurs marqué ➖ sur ses colonnes iOS/Android pour cette raison exacte, et non ⛔.
+> *Un lot qui croit porter un portage porte en fait une décision d'interface.*
+>
+> ### ✅ ARBITRAGE DE L'UTILISATEUR (16/12) — **LES DEUX PAGES, UN SEUL COMPOSANT**
+>
+> Le bouton va sur **`app/trip/[id].tsx`** (la fiche publique d'un trajet, jumelle de l'écran où le
+> défaut a été signalé) **et** sur **`app/user/[slug].tsx`** (le profil public), **servis par UN seul
+> composant partagé**.
+>
+> ⚠️ **Ce choix est exactement ce que #755 a dû corriger après coup sur le site**, et c'est pourquoi
+> il est tranché ici AVANT le code : R56.1 n'avait réparé qu'un bouton sur deux, et
+> `users/profile/FollowSidebar.tsx` portait toujours `disabled` EN DUR douze jours plus tard.
+> *« Grep ton jumeau » contient un singulier tacite : il faut COMPTER les copies* — ou, mieux, ne pas
+> en créer deux.
+>
+> ### CE QUE CE LOT LIVRE
+>
+> | # | quoi | le point d'attention |
+> |---|---|---|
+> | ① | les **cinq** routes `/messages/direct/*` dans la couche API du téléphone | fichier **à part** de `messages.api.ts` : *un fil direct n'est pas une `Conversation` sans deal* (D338), et mélanger les couches inviterait à leur prêter les mêmes gestes |
+> | ② | les **quatre modules purs du site, dupliqués À L'OCTET** | `fil-avec-un-membre.ts` · `refus-du-fil-direct.ts` · `selection-de-fil.ts` · `groupes-par-jour.ts`. *Un `import` à travers une frontière de projet est une dépendance de BUILD* (D93) — le harnais du téléphone se mettrait à construire le site (53,6 s mesurées). **Une fiche compare les quatre paires**, comme pour les dix paires existantes |
+> | ③ | **un** composant « Discuter avec X », monté par les **deux** pages | quatre états, **44 px** sur les quatre (dette de #755 déjà payée une fois) ; l'état `ouvrirDirect` est une **ACTION**, pas un lien |
+> | ④ | l'écran des messages réunit **deux sources** | une seule liste triée par activité, sélection **discriminée** (`{genre}`) — la règle est déjà écrite et pure, elle n'est pas à réinventer |
+> | ⑤ | le fil direct a **sa propre vue** native | ni rendez-vous, ni téléphone, ni code : *servir des champs toujours nuls « pour l'uniformité » apprendrait au client à les ignorer* |
+> | ⑥ | les clés i18n **FR et EN** | clés **CALCULÉES** (`direct.refus.${…}`) : ni `tsc`, ni le contrôle i18n de la CI, ni aucun rendu ne verrait leur absence — seule une fiche qui lit les dictionnaires le peut (défaut D83) |
+>
+> ### ⚠️ TROIS PIÈGES ÉCRITS AVANT D'ÊTRE PAYÉS
+>
+> · **le refus `BLOCKED` doit rester NEUTRE À L'ÉCRAN** (SIG-04/BLO-02) : le serveur ne dit jamais qui
+> a bloqué qui ; une interface qui écrirait « cette personne vous a bloqué » **annulerait la mesure du
+> serveur depuis le front**. La table de refus est déjà close et une fiche vérifie qu'aucune phrase ne
+> nomme un tiers ;
+> · **le lien profond du site ne se transpose pas** : `lienVersLeFil` rend `/dashboard/messages?…`, une
+> route du SITE. Le téléphone navigue par `expo-router` — le module dupliqué à l'octet porte donc une
+> fonction que le téléphone **n'appelle pas**, et c'est assumé : *on duplique un module, pas un
+> usage* ;
+> · **Metro ne relit un alias de `tsconfig` qu'AU DÉMARRAGE**, et sa **cache de transform** sert
+> l'intermédiaire d'un fichier créé puis importé en deux passes (D102, vingt minutes payées) —
+> `npx expo start --go --clear`, et *le contrôle qui tranche est le BUNDLE SERVI*.
+>
+> ### CE QUE CE LOT NE LIVRE PAS
+>
+> ⛔ **la notification d'un premier message d'inconnu** — D338 1F, toujours non décidée, et la
+> candidate **D339** en dépend (*un fil direct n'émet aucun événement outbox*, dérogation à D2).
+> ⚠️ **Ce lot ne la périme pas et ne l'aggrave pas** : il ajoute des LECTEURS du fil direct, et la
+> dérogation porte sur l'absence d'ÉMISSION. Elle reste à arbitrer, inchangée.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🟡 **livré, recette non jouée** | 🟡 **livré, recette non jouée** | ✅ **#755** + garde BLO-07 ajoutée ici | ✅ **#753** (aucune ligne serveur dans ce lot) | **PR à venir** | **68** (`fil-direct.spec.ts` 34 · `fil-direct-parite.spec.ts` 34) · mobile **4 686 → 4 754 / 200** · user-ui **1 828 / 113** (+3) | la **recette sur appareil**, puis la notification (D338 1F / D339) |
+
+> ### ▶︎ CE QUE CE LOT A TROUVÉ EN BRANCHANT LE BOUTON — TROIS DÉFAUTS NON DEMANDÉS
+>
+> | # | le défaut | où |
+> |---|---|---|
+> | ① | **D102, deux fois** : `counterpart.id` (servi depuis F-PR1) et `PublicUser.id` (servi depuis R56.3) étaient **jetés** par les deux projections du téléphone. Sans eux, rien n'apparie un membre — `POST /messages/direct` prend un `memberId`, jamais un slug | `lib/fil.ts`, `lib/api/public-user.api.ts` |
+> | ② | **le site proposait « Discuter avec X » à quelqu'un que J'AI bloqué** : `FollowSidebar` posait la garde BLO-07, `ItineraryCard` ne la posait pas. *Partager un composant ne partage pas la question de savoir s'il doit être là* — troisième forme du défaut de R56.1 | `trips/detail/ItineraryCard.tsx` |
+> | ③ | **`discussionProposable` rendait VRAI sur son propre profil.** Le site n'en réchappait que par une condition structurelle écrite dans un AUTRE fichier ; le téléphone affichait « Discuter avec \<moi\> ». *Un garde dont la correction dépend d'un autre fichier n'est pas un garde, c'est une coïncidence* | `lib/blocage-de-membre.ts` (les deux copies) |
+>
+> ⚠️ **Et la correction de ③ a fait rougir une fiche qui avait raison** : `blocage-de-membre.spec.ts`
+> verrouille les deux gestes ensemble (« et jamais l'un sans l'autre ») avec sa raison écrite — *un
+> produit où l'on ne peut plus réserver mais où l'on peut encore écrire a une porte dérobée*. On a
+> **aligné la doctrine** (`reservationProposable` refuse « soi-même » elle aussi, **zéro changement de
+> comportement** : ses deux appelants passent `estSonProfil: false` en dur) plutôt que de desserrer le
+> verrou. *Un verrou qu'on desserre pour faire passer une correction est un verrou qu'on supprime.*
+>
+> ### ⚠️ ET LE QUATRIÈME MODULE N'A PAS ÉTÉ DUPLIQUÉ — L'ENTRÉE CI-DESSUS DISAIT « LES QUATRE »
+>
+> Le téléphone avait **déjà** sa règle de groupement par jour (`lib/fil.ts`, D173), et mieux conçue :
+> une clé stable `AAAA-MM-JJ` que l'écran met en forme dans la langue du lecteur (D108). Dupliquer
+> `groupes-par-jour.ts` à l'octet y aurait créé une **seconde** règle — *le défaut « compte les copies »
+> commis en appliquant la règle qui l'interdit*. `groupesParJour` est devenue **générique** (elle ne lit
+> que `creeA`, paramètre de type à valeur par défaut, aucun appelant touché) et une fiche compare les
+> deux **règles** au lieu de leurs octets. **Trois paires à l'octet, pas quatre** — l'énoncé est
+> rectifié ici plutôt qu'effacé.
+>
+> ### ▶︎ DEUX RÈGLES DE PLUS SORTIES DE L'ÉCRAN, AVANT D'ÊTRE RECOPIÉES
+>
+> `libelleDuJour` (fonction locale) et la cascade qui met `instantRelatif` en phrase (**sept lignes de
+> ternaires dans la bulle**) vivaient dans `app/conversation/[id].tsx`. Le site a payé l'inverse **le
+> jour même de R56.3**. Elles vivent dans `lib/fil.ts`, et `libelleDeLInstant` reçoit l'instant par
+> argument : *une fonction qui lit l'horloge elle-même est verte ou rouge selon l'heure de la CI.*
+>
+> ### ▶︎ QUATRE BALAYAGES EXISTANTS ONT ROUGI, ET LES QUATRE AVAIENT RAISON
+>
+> `routes-declarees` (la route `direct` manquait à la pile racine) · `en-tete-de-page` (un `BackButton`
+> à la main doit être nommé avec sa raison) · `fil-ecrans` et `instant-relatif` (elles visaient une
+> ORTHOGRAPHE et une ADRESSE que le lot a changées — *quand une règle déménage, on déplace sa garde*).
+> Les deux dernières sont désormais **plus fortes** : deux sources de non-lus, deux bulles.
+>
+> ⚠️ **Et trois défauts étaient dans MES PROPRES fiches** : une fixture en UTC là où la règle groupe en
+> LOCAL à dessein (verte ou rouge selon le fuseau de la machine, sur du code juste) · `expect(v, chemin)`
+> alors que jest ne prend qu'un argument · et viser `${filId}` quand le code écrit `${filId}${suffixe}`.
+>
+> ### 🔵 OÙ REGARDER, À L'ÉCRAN
+>
+> **Expo Go → fiche publique d'un trajet** (section du Voyageur, sous sa présentation) **ou profil
+> public d'un membre** (sous « Suivre ») → **« Discuter avec X »**, 48 pt. Puis l'onglet **Messages** :
+> une seule liste, « Discussion » et corridors mêlés, la plus récente en tête.
+
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
 - **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**

@@ -29,7 +29,7 @@ import { usePathname } from "@/i18n/navigation";
 import useUser from "@/hooks/useUser";
 import { useConversations } from "@/hooks/useMessaging";
 import { useOpenDirectThread } from "@/hooks/useFilDirect";
-import { etatDuBoutonDeDiscussion } from "@/lib/messagerie/fil-avec-un-membre";
+import { etatDuBoutonDeDiscussion, lienVersLeFil } from "@/lib/messagerie/fil-avec-un-membre";
 import { loginHrefFor } from "@/lib/auth/login-redirect";
 // R40.5 / D316 — la hauteur de cible vient de son UNIQUE domicile. Elle est
 // écrite ICI, dans chaque `className`, et non repliée dans `PILULE` / `BLOC` :
@@ -90,8 +90,11 @@ export default function BoutonDeDiscussion({ membreId, prenom, variante = "pilul
   }
 
   if (etat.quoi === "ouvrir") {
+    // R56.4 — l'état porte le `bookingId`, le lien se compose ICI. *Un module
+    // pur décide, l'écran navigue* : c'est ce qui permet au téléphone de
+    // partager le même fichier à l'octet, lui qui navigue par `expo-router`.
     return (
-      <Link href={etat.lien} className={`${forme} ${VIF} ${HAUTEUR_DE_CIBLE}`}>
+      <Link href={lienVersLeFil(etat.bookingId)} className={`${forme} ${VIF} ${HAUTEUR_DE_CIBLE}`}>
         <MessageCircle size={taille} />
         {libelle}
       </Link>
