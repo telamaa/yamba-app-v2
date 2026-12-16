@@ -68,6 +68,11 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
       'Même barre collante, et son texte est un interlocuteur plus un corridor — pas un titre de page.',
   },
   {
+    fichier: 'app/direct/[id].tsx',
+    raison:
+      "Même barre collante que le fil d'un deal, et son texte est un interlocuteur plus la nature du fil — pas un titre de page (R56.4).",
+  },
+  {
     fichier: 'app/deal/[id]/index.tsx',
     raison: 'Barre collante bordée, construite une fois et réutilisée par chaque phase de l’écran.',
   },

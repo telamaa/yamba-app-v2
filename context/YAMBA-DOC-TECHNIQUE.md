@@ -55281,3 +55281,162 @@ fiche** (le module dupliqué reste identique à l'octet) · i18n **FR/EN miroir 
 
 ⛔ **Non livré, et nommé** : l'ouverture depuis le **téléphone** et la **notification** d'un premier
 message d'inconnu — D338 1F, et la candidate **D339** en dépend.
+
+# R56.4 — Le fil direct sur le téléphone, et trois défauts trouvés en le branchant (PR à venir)
+
+La demande du 15/12 disait *« valable sur le web et sur mobile »*. #748 a arrêté le mensonge du
+bouton, #753 a livré le serveur, #755 l'écran du **site**. Les trois ont laissé le téléphone ⛔ avec le
+même motif — D338 1F, *« le site d'abord »*. **Ce motif est épuisé** : ce lot est la seconde moitié de
+la phrase, pas un reliquat.
+
+## Ce que `grep` disait du téléphone avant d'écrire une ligne
+
+| | état mesuré sur `apps/mobile` |
+|---|---|
+| les cinq routes `/messages/direct/*` | ⛔ **zéro** occurrence |
+| un bouton « Discuter avec X » | ⛔ **aucun**, nulle part |
+| `src/app/(tabs)/messages.tsx` | ✅ existe — **une seule source** |
+| `src/app/conversation/[id].tsx` | ✅ le fil d'un **deal** (1 173 lignes, quatre gardes du deal) |
+| `discussionProposable` | ✅ **déjà là** — la règle attendait son écran |
+
+⚠️ **Ce n'était donc pas un portage, c'était une décision d'interface** : sur le site R56.1 avait *un
+bouton à réparer*, le téléphone n'avait *rien à réparer et un endroit à choisir*. Arbitrage du
+propriétaire le 16/12 : **la fiche publique d'un trajet ET le profil public, un seul composant.**
+
+## ① Le défaut que personne ne cherchait : D102, deux fois dans le même lot
+
+`POST /messages/direct` prend un `memberId`, jamais un slug. Deux projections du téléphone **jetaient
+cet identifiant**, chacune depuis le jour de son écriture :
+
+| projection | le serveur sert | le téléphone déclarait |
+|---|---|---|
+| `fil.ts` → `ConversationDeLaListe.interlocuteur` | `counterpart.id` (`conversation.service.ts:438`, depuis F-PR1) | `{ prenom, avatarUrl }` |
+| `public-user.api.ts` → `ProfilPublic` | `PublicUser.id` (depuis R56.3) | ni `id`, ni équivalent |
+
+*Un champ servi que la projection du client ne déclare pas meurt au `JSON.parse`* — huitième fois que
+ce dépôt le nomme. **Et la leçon neuve est de l'autre côté** : personne ne s'en plaignait parce
+qu'aucun écran n'avait de question à poser à ce champ. *Un champ qu'on ne lit pas n'est pas un champ
+inutile : c'est une question qu'on ne peut pas encore poser.*
+
+## ② Le site offrait « Discuter avec X » à quelqu'un qu'on avait bloqué
+
+| fichier | garde BLO-07 |
+|---|---|
+| `users/profile/FollowSidebar.tsx` | ✅ `discussionProposable(relation)` |
+| `trips/detail/ItineraryCard.tsx` | ⛔ **rien** — `!isOwner` seulement |
+
+Le composant était partagé depuis #755 ; **sa CONDITION de montage ne l'était pas.** C'est la
+**troisième forme du défaut de R56.1** — une copie gardée, une copie non. Corrigé dans ce lot, et une
+fiche exige désormais la garde sur les **quatre** montages (deux par front).
+
+*Partager un composant ne partage pas la question de savoir s'il doit être là.*
+
+## ③ `discussionProposable` rendait VRAI sur son propre profil
+
+Écrit en R56.3, il ne refusait que `bloque-par-moi`. Le site n'en réchappait que par une condition
+**structurelle écrite dans un autre fichier** : dans `FollowSidebar.tsx`, le bouton vit dans la
+branche `else` d'un `user.isOwnProfile ? … : …`. Rien dans le module ne le disait, et le téléphone —
+écrit en lisant le nom de la fonction — affichait **« Discuter avec \<moi\> »** sur son propre profil.
+
+*Un garde dont la correction dépend d'une condition écrite dans un autre fichier n'est pas un garde,
+c'est une coïncidence.*
+
+⚠️ **Et la correction a fait rougir une fiche qui avait raison.** `blocage-de-membre.spec.ts`
+verrouille les deux gestes ensemble (« et jamais l'un sans l'autre ») avec sa raison écrite : *un
+produit où l'on ne peut plus réserver mais où l'on peut encore écrire a une porte dérobée.* La
+tentation était de desserrer le verrou pour faire passer la correction. **On a aligné la doctrine**
+— `reservationProposable` refuse « soi-même » elle aussi — ce qui ne change **aucun comportement**
+(mesuré : ses deux appelants lui passent `estSonProfil: false` en dur, donc la valeur était
+inatteignable, et c'est pour cela qu'elle avait dérivé sans bruit). *Un verrou qu'on desserre pour
+faire passer une correction est un verrou qu'on supprime.*
+
+## Les modules partagés : TROIS dupliqués à l'octet, et un quatrième qui ne l'est pas
+
+| module | sort |
+|---|---|
+| `fil-avec-un-membre.ts` | dupliqué à l'octet |
+| `refus-du-fil-direct.ts` | dupliqué à l'octet |
+| `selection-de-fil.ts` | dupliqué à l'octet |
+| `groupes-par-jour.ts` | ⛔ **NON dupliqué** |
+
+**Le téléphone avait déjà sa règle de groupement par jour** (`lib/fil.ts`, D173), et mieux conçue : une
+clé stable `AAAA-MM-JJ` que l'écran met en forme dans la langue du lecteur (D108), là où celle du site
+prend un accesseur et s'en sert comme clé de groupe. **Dupliquer aurait donné au téléphone une SECONDE
+règle de groupement — c'est-à-dire le défaut « compte les copies » commis en appliquant la règle qui
+l'interdit.** `groupesParJour` est donc devenue **générique** (elle ne lit que `creeA`, le paramètre de
+type a une valeur par défaut, aucun appelant existant n'a bougé d'un caractère), et une fiche compare
+les deux **règles** plutôt que leurs octets.
+
+⚠️ **`fil-avec-un-membre.ts` n'était partageable qu'en apparence** : son état `ouvrir` portait
+`lien: "/dashboard/messages?conversation=…"`, **une route du site**. Le téléphone aurait dû redécouper
+le `bookingId` dans une chaîne que le module venait de composer. L'état porte désormais le
+`bookingId`, et chaque front en fait son adresse — *un module pur décide, l'écran navigue.*
+
+## Deux règles de plus sorties de l'écran, AVANT d'être recopiées
+
+| règle | ancien domicile | pourquoi elle sort |
+|---|---|---|
+| `libelleDuJour` | fonction locale de `conversation/[id].tsx` | la vue du fil direct en a besoin |
+| `libelleDeLInstant` | **sept lignes de ternaires dans la bulle** | idem |
+
+*Une règle écrite DANS le composant qui s'en sert ne protège qu'une page* (D93). **Le site a payé
+l'inverse le jour même de R56.3** : sa vue du fil direct, écrite à côté de celle du deal, affichait
+`23:23` sans sa date — une information *fausse* dès que le fil dépasse minuit. Ici les deux règles
+sortent **avant** la duplication, et `libelleDeLInstant` reçoit l'instant par argument : *une fonction
+qui lit l'horloge elle-même est verte ou rouge selon l'heure à laquelle la CI tourne.*
+
+## La pastille de l'onglet comptait une messagerie sur deux
+
+Les fils directs sont lus **dans le contexte d'activité** (sixième requête, en parallèle des cinq
+autres), et non dans l'écran. Ce n'est pas de la commodité : *une pastille ne peut pas annoncer autre
+chose que l'écran vers lequel elle mène* (D114). Lire les fils directs dans l'écran seul aurait laissé
+`unreadMessages` **sous-compter** — mentir en silence, dans le sens le plus fâcheux.
+
+Et le compte **sort des rangées affichées**, pas d'une addition des deux `totalUnread` : chacun est
+calculé par le serveur sur sa seule liste, et les additionner marcherait aujourd'hui pour se taire le
+jour où l'une des deux plafonnerait son compte.
+
+## Ce qui a été livré
+
+| # | quoi |
+|---|---|
+| ① | `lib/api/fil-direct.api.ts` — les cinq routes, **à part** de `messages.api.ts` (D338 jusqu'à la couche réseau) |
+| ② | `lib/fil-direct.ts` — la projection défensive et les deux questions de l'écran |
+| ③ | `components/bouton-de-discussion.tsx` — **un** composant, quatre états, **48 pt dans les quatre** |
+| ④ | `app/direct/[id].tsx` + `_layout.tsx` — le fil direct, sa propre pile |
+| ⑤ | `app/(tabs)/messages.tsx` — **une** liste faite de deux sources, sélection discriminée |
+| ⑥ | `lib/messagerie/pour-la-liste.ts` — l'adaptation de FORME entre les projections françaises et le module partagé |
+| ⑦ | i18n `direct.*` dans les deux dictionnaires du téléphone |
+
+## ⚠️ Quatre balayages existants ont rougi, et les quatre avaient raison
+
+| balayage | ce qu'il exigeait |
+|---|---|
+| `routes-declarees.spec.ts` | la route `direct` manquait à la pile racine — *une route absente de cette liste n'hérite d'aucune option de pile* |
+| `en-tete-de-page.spec.ts` | un `BackButton` posé à la main doit être **nommé avec sa raison** |
+| `fil-ecrans.spec.ts` | visait `enEchec ? precedent.badges.unreadMessages` ; la condition a gagné un terme (`|| directsEnEchec`) — *on vise un usage, jamais une orthographe* |
+| `instant-relatif.spec.ts` | visait la cascade **dans l'écran** ; elle a déménagé — *quand une règle déménage, on déplace sa garde ; la supprimer ou la laisser rougir sont les deux mauvaises réponses* |
+
+Les deux dernières sont désormais **plus fortes qu'avant** : elles couvrent les deux sources de
+non-lus, et les **deux** bulles au lieu d'une.
+
+## ⚠️ Et trois défauts étaient dans MES PROPRES fiches
+
+| # | le défaut | la famille |
+|---|---|---|
+| ① | une fixture en `2026-12-15T23:00:00Z` = **le 16 à 00 h 00 à Paris** : la fiche passait du vert au rouge selon le fuseau, sur du code juste | *une fiche dont le verdict dépend du fuseau de la machine n'éprouve pas le code, elle éprouve l'agenda* |
+| ② | `expect(valeur, chemin)` — **jest ne prend qu'un argument** et lève | le message utile vit dans le titre de la fiche |
+| ③ | viser `'/messages/direct/${filId}`' alors que le code écrit `${filId}${suffixe}` (le curseur) | *on vise un usage, jamais une orthographe* — dans le détecteur, une fois de plus |
+
+## Chiffres
+
+`fil-direct.spec.ts` (**34**, nouveau) · `fil-direct-parite.spec.ts` (**34**, nouveau) ·
+`blocage-a-l-ecran.spec.ts` · `en-tete-de-page.spec.ts` · `fil-ecrans.spec.ts` ·
+`instant-relatif.spec.ts` (ajustées) · **mobile 4 686 → 4 754 / 200 suites** · user-ui **1 828 / 113**
+(`blocage-de-membre.spec.ts` et `fil-avec-un-membre.spec.ts` renforcées : **+3**) · typecheck
+**11/11** · i18n **miroir parfait** · **bundle Metro servi : 15,4 Mo, 200**, les sept modules neufs
+présents et correctement liés (`_libFilDirect.filDirectDeLApi`…).
+
+⛔ **Non livré, et nommé** : la **notification** d'un premier message d'inconnu — D338 1F, et la
+candidate **D339** en dépend. ⚠️ **Ce lot ne la périme pas et ne l'aggrave pas** : il ajoute des
+LECTEURS du fil direct, et la dérogation porte sur l'absence d'ÉMISSION.

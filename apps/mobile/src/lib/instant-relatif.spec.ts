@@ -417,12 +417,35 @@ describe('⑧ les deux fronts disent la MÊME chose, et le site utilise le NATIF
      * de départ. La tranche était vide, et une tranche vide passe tous les
      * `not.toContain`.
      */
-    const mob = code(MOBILE, 'src/app/conversation/[id].tsx');
-    expect(mob).toContain('instantRelatif(message.creeA, maintenant)');
+    /**
+     * ⚠️ **R56.4 — LA RÈGLE A DÉMÉNAGÉ, ET CETTE FICHE LA SUIT AU LIEU DE
+     * ROUGIR SUR SON ANCIENNE ADRESSE.**
+     *
+     * Elle cherchait `instantRelatif(message.creeA, maintenant)` **dans l'écran**
+     * et la cascade de ternaires avec. Les deux sont sorties dans
+     * `lib/fil.ts` (`libelleDeLInstant`), parce que la bulle du fil DIRECT
+     * allait les recopier — *une règle écrite dans le composant qui s'en sert ne
+     * protège qu'une page* (D93).
+     *
+     * La fiche est donc **plus forte qu'avant** : elle tient la cascade à son
+     * unique domicile, et exige que **les DEUX bulles** la traversent. *Quand une
+     * règle déménage, on déplace sa garde ; la supprimer ou la laisser rougir
+     * sont les deux mauvaises réponses.*
+     */
+    const regle = code(MOBILE, 'src/lib/fil.ts');
+    expect(regle).toContain('instantRelatif(iso, maintenantMs)');
     // L'heure absolue subsiste UNIQUEMENT comme ingrédient de « hier à HH:MM »
-    // et de l'heure exacte — jamais seule dans la bulle.
-    expect(mob.match(/toLocaleTimeString/g)?.length).toBeGreaterThanOrEqual(1);
-    expect(mob).toContain("t('heure.hier', { heure: heureDuMessage })");
+    // et de l'heure exacte — jamais seule dans une bulle.
+    expect(regle).toContain("t('heure.hier'");
+    expect(regle.match(/toLocaleTimeString/g)?.length).toBeGreaterThanOrEqual(1);
+
+    for (const bulle of ['src/app/conversation/[id].tsx', 'src/app/direct/[id].tsx']) {
+      const source = code(MOBILE, bulle);
+      expect(source).toContain('libelleDeLInstant(message.creeA, maintenant');
+      // Et aucune des deux ne recompose la décision elle-même : *une source de
+      // vérité que l'on n'importe pas est un commentaire* (D110).
+      expect(source).not.toContain('instantRelatif(');
+    }
   });
 
   it('le SITE utilise `<details>`, l’accordéon NATIF du navigateur', () => {

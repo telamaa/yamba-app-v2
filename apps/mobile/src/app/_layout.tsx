@@ -271,6 +271,15 @@ export default function RootLayout() {
                 par son enfant, `user/[slug]`, et `name="user"` le fait
                 avertir). */}
             <Stack.Screen name="conversation" />
+            {/* R56.4 — le fil DIRECT, sa propre pile (D338 : un fil direct n'est
+                pas une `Conversation` sans deal). Un dossier AVEC `_layout.tsx`,
+                donc nommé par son dossier, comme son voisin.
+
+                Elle est ici parce que `routes-declarees.spec.ts` l'a exigé à la
+                première exécution : *une route absente de cette liste n'hérite
+                d'aucune option de pile*, et expo-router l'aurait signalé par un
+                avertissement que personne ne lit. */}
+            <Stack.Screen name="direct" />
             <Stack.Screen name="user/[slug]" />
           </Stack>
           {/* R32.5 (D293) — LE BANDEAU DE MAINTENANCE, monté UNE fois.

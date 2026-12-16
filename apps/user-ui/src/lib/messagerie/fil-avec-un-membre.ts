@@ -110,7 +110,7 @@ export function lienVersLeFilDirect(threadId: string): string {
  *
  *   · `connexion`    — le visiteur n'est pas connecté : la porte d'identité ;
  *   · `chargement`   — **on ne sait pas encore** quels fils existent ;
- *   · `ouvrir`       — un fil de DEAL existe : on y va, par un lien ;
+ *   · `ouvrir`       — un fil de DEAL existe : on y va ;
  *   · `ouvrirDirect` — aucun fil de deal : on en **ouvre un direct**, et c'est
  *     une **ACTION, pas un lien** — elle poste sur `/messages/direct`.
  *
@@ -128,11 +128,23 @@ export function lienVersLeFilDirect(threadId: string): string {
  * un fil direct avec quelqu'un dont on a déjà le fil de deal : *« je ne sais pas
  * encore » n'est pas « il n'y en a pas »*, et ce module l'écrivait déjà pour
  * `filAvecUnMembre` sans en tirer d'état.
+ *
+ * ── ET `ouvrir` PORTE UN IDENTIFIANT, PLUS UN LIEN (R56.4) ──────────────────
+ * Jusqu'au 16/12 cet état rendait `lien: string`, c'est-à-dire
+ * `/dashboard/messages?conversation=…` — **une route du SITE**. Le téléphone
+ * navigue par `expo-router` : il aurait dû redécouper le `bookingId` dans une
+ * chaîne que ce module venait de composer, ou se passer de ces quatre états et
+ * en inventer un cinquième.
+ *
+ * *Un module pur décide ; l'écran navigue.* L'état porte donc le `bookingId`, et
+ * chaque front en fait son adresse — `lienVersLeFil` sur le site, un `push` sur
+ * le téléphone. C'est ce qui rend ce fichier **partageable à l'octet** au lieu
+ * d'être partageable en apparence.
  */
 export type EtatDuBoutonDeDiscussion =
   | { readonly quoi: "connexion" }
   | { readonly quoi: "chargement" }
-  | { readonly quoi: "ouvrir"; readonly lien: string }
+  | { readonly quoi: "ouvrir"; readonly bookingId: string }
   | { readonly quoi: "ouvrirDirect"; readonly membreId: string };
 
 export function etatDuBoutonDeDiscussion(
@@ -146,5 +158,5 @@ export function etatDuBoutonDeDiscussion(
   if (typeof membreId !== "string" || membreId.trim() === "") return { quoi: "chargement" };
   if (!Array.isArray(fils)) return { quoi: "chargement" };
   const fil = filAvecUnMembre(fils, membreId);
-  return fil === null ? { quoi: "ouvrirDirect", membreId } : { quoi: "ouvrir", lien: lienVersLeFil(fil) };
+  return fil === null ? { quoi: "ouvrirDirect", membreId } : { quoi: "ouvrir", bookingId: fil };
 }

@@ -179,10 +179,22 @@ describe('④ la page reste lisible, le geste disparaît (BLO-07)', () => {
     }
   });
 
-  it('la réservation disparaît quand J’AI bloqué, et seulement là', () => {
+  /**
+   * ⚠️ **« SOI-MÊME » EST PASSÉ À `false` EN R56.4, ET AUCUN COMPORTEMENT NE
+   * CHANGE.** Les deux appelants de cette fonction (tous deux sur le site)
+   * passent `estSonProfil: false` en dur : la valeur était inatteignable, donc
+   * jamais confrontée. Sa jumelle `discussionProposable`, elle, est atteignable
+   * — la page publique d'un membre EST servie à ce membre — et y rendait `true`,
+   * ce qui offrait au téléphone « Discuter avec <moi> » sur son propre profil.
+   *
+   * Les deux gestes partagent une doctrine (*un geste qui ne peut pas aboutir ne
+   * s'affiche pas*, D148 1C) et une fiche les verrouille ensemble : on a donc
+   * aligné la doctrine, pas desserré le verrou.
+   */
+  it('la réservation disparaît quand J’AI bloqué — et sur son PROPRE profil', () => {
     expect(reservationProposable('bloque-par-moi')).toBe(false);
+    expect(reservationProposable('soi-meme')).toBe(false);
     expect(reservationProposable('inconnue')).toBe(true);
-    expect(reservationProposable('soi-meme')).toBe(true);
   });
 
   it('et elle disparaît AVEC un motif, jamais en silence', () => {

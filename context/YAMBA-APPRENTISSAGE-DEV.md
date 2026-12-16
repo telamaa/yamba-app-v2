@@ -53431,3 +53431,277 @@ celle du front, étant une PHRASE, n'a aucun typage pour la protéger. Seule une
 · `apps/user-ui/src/lib/messagerie/groupes-par-jour.ts` — la règle de D173, sortie de son composant ;
 · `apps/user-ui/src/components/messagerie/BoutonDeDiscussion.tsx` — un bouton, deux pages, quatre
   états, et une `variante` fermée à deux valeurs.
+
+# R56.4 — Partager un module ne partage pas son usage, et un garde qui dépend d'un autre fichier n'est pas un garde
+
+Ce chapitre part d'un lot qui ressemblait à un portage — *« le site l'a, mets-le sur le téléphone »* —
+et qui a rendu **trois défauts** que personne ne cherchait. C'est le motif à retenir : *un portage
+n'est jamais un portage ; c'est le moment où l'on branche un contrat une seconde fois, et où ce qui
+était faux la première fois devient visible.*
+
+## 1. Mesurer avant d'écrire, et compter plutôt que lire
+
+Avant la première ligne de code, cinq `grep` :
+
+```sh
+grep -rn "messages/direct" apps/mobile/src        # → zéro
+grep -rln "BoutonDeDiscussion\|Discuter avec" apps/mobile/src  # → un seul fichier, et c'est une RÈGLE
+ls -1 apps/user-ui/src/lib/messagerie/            # → quatre modules, pas trois
+find apps/mobile/src/app -name '*.tsx' | sort     # → trip/[id] ET user/[slug] existent tous les deux
+```
+
+Le quatrième a corrigé le plan : le HANDOFF annonçait **trois** modules purs côté site, il y en a
+**quatre** (`fil-avec-un-membre.ts` datait de R56.1). *Un document de suivi se vérifie comme un
+chiffre : il porte sa date, et il périme.*
+
+**Concept — le recensement contre la relecture.** Lire un dossier donne une impression ; compter
+donne un fait. Le dépôt a payé onze fois la différence.
+
+## 2. Un module n'est partageable que si rien en lui ne connaît UN seul des deux fronts
+
+`fil-avec-un-membre.ts` se présentait comme pur et partageable. Son état `ouvrir` portait ceci :
+
+```ts
+| { readonly quoi: "ouvrir"; readonly lien: string }   // "/dashboard/messages?conversation=…"
+```
+
+C'est une **route du site**. Le téléphone navigue par `expo-router` : pour s'en servir, il aurait dû
+redécouper le `bookingId` dans une chaîne que le module venait de composer — ou renoncer aux quatre
+états et en inventer un cinquième à l'écran, ce que le module existe précisément pour empêcher.
+
+```ts
+| { readonly quoi: "ouvrir"; readonly bookingId: string }   // après
+```
+
+```tsx
+// site
+<Link href={lienVersLeFil(etat.bookingId)}>
+// téléphone
+router.push({ pathname: '/conversation/[id]', params: { id: etat.bookingId } });
+```
+
+**Concept — pureté syntaxique ≠ portabilité.** « Zéro import » ne dit rien de la portabilité : un
+module sans import peut parfaitement contenir la grammaire d'URL d'un seul client. La bonne question
+n'est pas *« importe-t-il quelque chose ? »* mais *« son résultat est-il lisible par les deux ? »*.
+Une fiche l'exige désormais, en visant le SENS et non une route :
+
+```ts
+expect(JSON.stringify(etat)).not.toContain("/");
+```
+
+## 3. Dupliquer à l'octet est un patron — et il a une exception, qui est la règle elle-même
+
+Ce dépôt duplique des modules purs à l'octet, avec une fiche qui compare, parce qu'*un `import` à
+travers une frontière de projet est une dépendance de BUILD* (D93 : `test.dependsOn = ["^build"]`
+ferait construire le site avant de jouer les fiches du téléphone).
+
+Trois des quatre modules ont été dupliqués. **Le quatrième ne devait pas l'être** : le téléphone avait
+déjà sa règle de groupement par jour, depuis D173, et mieux conçue —
+
+```ts
+// téléphone : une clé STABLE, mise en forme par l'écran (D108)
+jourDuMessage(iso) → "2026-12-16"
+// site : l'étiquette formatée SERT de clé de groupe
+grouperParJour(items, dateDe, etiquetteDuJour)
+```
+
+Dupliquer aurait donné au téléphone **deux** règles de groupement. *C'est-à-dire le défaut « compte les
+copies » commis en appliquant la règle qui l'interdit.* La fonction existante est devenue générique :
+
+```ts
+export function groupesParJour<T extends { creeA: string }>(messages: readonly T[]): GroupeDeJour<T>[]
+export type GroupeDeJour<T = MessageDuFil> = { jour: string; messages: T[] };
+```
+
+**Concept — le paramètre de type à valeur par défaut.** `<T = MessageDuFil>` fait que *tous* les
+appelants existants, et le type qu'ils nomment, compilent sans changer d'un caractère. C'est ce qui
+distingue un **élargissement** d'une **réécriture** : la première ne demande rien à personne.
+
+**Et la fiche a changé de nature** : au lieu de comparer des octets, elle compare les deux **propriétés
+communes** —
+
+```ts
+for (const source of [ici, la]) {
+  expect(source).toMatch(/groupes\[groupes\.length - 1\]/); // séquentiel
+  expect(source).not.toMatch(/\.sort\(/);                   // jamais un tri
+}
+```
+
+## 4. Le défaut D102, et sa moitié qu'on n'avait jamais écrite
+
+`POST /messages/direct` prend un `memberId`. Deux projections du téléphone jetaient cet identifiant :
+
+```ts
+// fil.ts, avant
+interlocuteur: { prenom: string; avatarUrl: string | null };   // le serveur sert counterpart.id
+```
+
+*Un champ servi que la projection du client ne déclare pas meurt au `JSON.parse`* — huitième fois ici.
+Mais la leçon neuve est ailleurs : **personne ne s'en plaignait**, parce qu'aucun écran n'avait de
+question à poser à ce champ.
+
+**Concept — un champ non lu n'est pas un champ mort.** *C'est une question qu'on ne peut pas encore
+poser.* Le jour où une fonctionnalité la pose, le trou apparaît d'un coup, sous la forme la plus
+trompeuse : un écran qui « ne marche pas » alors que le serveur est irréprochable.
+
+La fiche demande donc le contrat **dans les deux sens** — ce que le client peut ÉMETTRE (D101) et ce
+qu'il peut LIRE (D102) —, et elle confronte chaque côté au fichier de l'autre par `readFileSync`,
+jamais par un `import`.
+
+## 5. Un garde dont la correction vit dans un autre fichier n'est pas un garde
+
+```ts
+export function discussionProposable(relation: RelationDeBlocage): boolean {
+  return relation !== 'bloque-par-moi';        // avant : VRAI sur son propre profil
+}
+```
+
+Le site n'en réchappait que par ceci, écrit à trois fichiers de distance :
+
+```tsx
+{user.isOwnProfile ? <BoutonModifierProfil/> : (<>…<BoutonDeDiscussion …/></>)}
+```
+
+Le téléphone, écrit en lisant le **nom** de la fonction, affichait « Discuter avec \<moi\> » sur son
+propre profil. Et ses deux voisines immédiates, dans le même fichier, écartaient « soi-même » depuis
+le premier jour :
+
+```ts
+export function gesteDeBlocage(i)        { if (i.relation === 'soi-meme') return null; … }
+export function signalementProposable(i) { return i.connecte && i.relation !== 'soi-meme'; }
+```
+
+**Concept — lire les lignes voisines ENSEMBLE.** *Toute différence entre deux lignes adjacentes est
+soit une décision, soit un bug* (A224 lot 4). Ici c'était un bug pour l'une et une valeur
+inatteignable pour l'autre, et il a fallu **mesurer les appelants** pour le savoir :
+
+```sh
+grep -rn "reservationProposable" apps/mobile/src apps/user-ui/src | grep -v spec
+# → deux appelants, tous deux avec estSonProfil: false EN DUR
+```
+
+## 6. Quand une fiche rouge a raison, on change la doctrine — jamais le verrou
+
+La correction a fait rougir ceci :
+
+```ts
+it("et jamais l'un sans l'autre", () => {
+  for (const r of ["inconnue", "soi-meme", "bloque-par-moi"] as const)
+    expect(discussionProposable(r)).toBe(reservationProposable(r));
+});
+```
+
+Sa raison est écrite au-dessus : *un produit où l'on ne peut plus réserver mais où l'on peut encore
+écrire a une porte dérobée.* La tentation évidente — retirer `"soi-meme"` de la boucle — aurait
+supprimé le verrou pour faire passer une correction.
+
+**Ce qui a été fait** : aligner `reservationProposable` sur « soi-même » elle aussi. **Zéro changement
+de comportement** (sa valeur sur ce cas était inatteignable, cf. § 5), le verrou intact, une seule
+doctrine : *un geste qui ne peut pas aboutir ne s'affiche pas.*
+
+**Concept — la hiérarchie entre une fiche et un code.** Quand les deux se contredisent, trois issues
+existent et une seule est bonne : corriger le code, corriger la fiche *quand elle vise une orthographe
+et non un usage*, ou **remonter à l'intention écrite de la fiche** et y conformer les deux. La
+troisième est la seule qui ne perde rien.
+
+## 7. Une règle sort de l'écran AVANT d'être dupliquée, pas après
+
+Deux règles vivaient dans `conversation/[id].tsx` : `libelleDuJour` (fonction locale) et la cascade
+qui met `instantRelatif` en phrase (**sept lignes de ternaires dans la bulle**). La vue du fil direct
+allait les recopier — exactement ce que le site a payé *le jour même de R56.3*, en affichant `23:23`
+sans sa date dans une vue écrite à côté de celle qui avait déjà corrigé le défaut.
+
+```ts
+export function libelleDeLInstant(iso, maintenantMs, tag, t): string
+```
+
+**Concept — l'injection de l'horloge.** `maintenantMs` est un argument, pas un `Date.now()` interne,
+et c'est ce qui rend la fonction jouable :
+
+```ts
+it('le même jour civil n’est « aujourd’hui » que relativement à l’instant donné', () => {
+  expect(libelleDuJour(jour, 'fr-FR', t, MIDI)).toBe('thread.today');
+  expect(libelleDuJour(jour, 'fr-FR', t, MIDI + 2 * 86_400_000)).not.toBe('thread.today');
+});
+```
+
+*Une fonction qui lit l'horloge elle-même est verte ou rouge selon l'heure à laquelle la CI tourne.*
+
+## 8. Une pastille qui compte une source sur deux ment en silence
+
+Les fils directs sont lus **dans le contexte d'activité**, sixième requête en parallèle des cinq
+autres — et non dans l'écran. La raison tient en une ligne déjà écrite dans ce dépôt : *une pastille ne
+peut pas annoncer autre chose que l'écran vers lequel elle mène* (D114).
+
+Et le compte ne s'additionne pas :
+
+```ts
+unreadMessages: enEchec || directsEnEchec
+  ? precedent.badges.unreadMessages
+  : totalNonLus(fusionnerLesFils(fils.items.map(dealPourLaListe), filsDirects.map(directPourLaListe)))
+```
+
+**Concept — recompter sur ce qu'on affiche.** Chaque réponse porte un `totalUnread` calculé par le
+serveur *sur sa seule liste*. `a.totalUnread + b.totalUnread` marcherait aujourd'hui et se tairait le
+jour où l'une des deux plafonnerait son compte. On recompte donc sur les **rangées**, c'est-à-dire sur
+ce que l'utilisateur a sous les yeux.
+
+## 9. L'union discriminée traverse l'écran jusqu'à la navigation
+
+```ts
+export type FilSelectionne =
+  | { readonly genre: "deal"; readonly bookingId: string }
+  | { readonly genre: "direct"; readonly threadId: string };
+```
+
+```tsx
+const selection = rangee.selection;   // extrait dans une const : TypeScript ne rétrécit pas
+if (selection.genre === 'deal') { … } // une union lue à travers une propriété d'objet
+```
+
+**Concept — le rétrécissement ne traverse pas une propriété.** `rangee.selection.genre === 'deal'` ne
+rétrécit pas `rangee.selection` dans la branche : il faut capturer la valeur. C'est ce rétrécissement
+qui rend l'oubli du genre **impossible à la compilation**, et c'est toute la valeur de l'union
+discriminée par rapport à un identifiant nu (D185).
+
+## 10. Trois défauts étaient dans mes propres fiches
+
+| # | le défaut | ce qu'il enseigne |
+|---|---|---|
+| ① | une fixture `2026-12-15T23:00:00Z` = **le 16 à 00 h 00 à Paris** | *une fiche dont le verdict dépend du fuseau n'éprouve pas le code, elle éprouve l'agenda* — et le code avait raison d'être local (D173) |
+| ② | `expect(valeur, chemin)` : **jest ne prend qu'un argument** et lève | le message utile vit dans le TITRE de la fiche |
+| ③ | viser `'/messages/direct/${filId}`' quand le code écrit `${filId}${suffixe}` | *on vise un usage, jamais une orthographe*, une fois de plus **dans le détecteur** |
+
+Le premier est le plus instructif : la correction n'est pas de rendre le code UTC, c'est de construire
+les fixtures **en local**, puisque la règle groupe en local **à dessein** — *un message de 23 h 30 à
+Paris appartient à la journée que le lecteur a vécue.*
+
+```ts
+const localISO = (a: number, m: number, j: number, h: number) => new Date(a, m - 1, j, h).toISOString();
+```
+
+## 11. Le contrôle qui tranche est le BUNDLE SERVI
+
+Typecheck vert, 4 754 fiches vertes : rien de tout cela ne prouve que Metro sert le code. D102 l'a payé
+vingt minutes (un fichier créé en une passe, importé en une autre → transform cache périmée, écran
+blanc, `ReferenceError` avec un typecheck vert).
+
+```sh
+curl "http://192.168.1.155:8081/.expo/.virtual-metro-entry.bundle?platform=ios&dev=true" -o bundle.js
+grep -o "_[A-Za-z0-9]*\.filDirectDeLApi" bundle.js   # → _libFilDirect.filDirectDeLApi
+```
+
+**Concept — grep le PRÉFIXE, jamais le suffixe.** `grep 'X('` matche aussi le `_m.X(` correctement
+lié : il ne distingue rien. C'est le préfixe de module (`_libFilDirect.`) qui prouve la liaison. Et la
+première URL essayée (`/index.bundle`) rend un 404 **avec un corps JSON explicite** — expo-router
+n'a pas d'entrée `index` ; *un 404 se lit, il ne se conclut pas.*
+
+## Pour aller plus loin
+
+· `apps/mobile/src/lib/fil-direct.ts` — la projection défensive, et pourquoi « ma bulle » se déduit de
+  l'interlocuteur plutôt que de mon propre identifiant ;
+· `apps/mobile/src/lib/messagerie/pour-la-liste.ts` — adapter une FORME sans dupliquer une RÈGLE ;
+· `apps/mobile/src/lib/messagerie/fil-direct-parite.spec.ts` — les six familles de garde du lot, dont
+  le contrat dans les deux sens et les quatre montages du bouton ;
+· `apps/mobile/src/lib/fil.ts` — `groupesParJour` générique, `libelleDuJour` et `libelleDeLInstant`,
+  les trois règles sorties de l'écran.

@@ -52,6 +52,8 @@ import { MANGO } from '@/lib/charte-de-couleurs';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
 import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { estMonPropreTrajet } from '@/lib/mon-propre-trajet'; // D148 1C
+import { BoutonDeDiscussion } from '@/components/bouton-de-discussion'; // R56.4
+import { discussionProposable, relationDeBlocage } from '@/lib/blocage-de-membre'; // R56.4 / BLO-07
 import {
   getMonTrajet,
   getPublicTrip,
@@ -606,6 +608,13 @@ function Tripper({ trip }: { trip: PublicTrip }) {
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
+  const { user } = useSession();
+  const monTrajet = estMonPropreTrajet({ lecteur: user?.id, proprietaire: trip.tripper?.id });
+  // R56.4 / BLO-07 — `blockedByMe` appartient au SERVEUR : le front ne décide
+  // d'aucune limite, il reflète (D245).
+  const peutDiscuter = discussionProposable(
+    relationDeBlocage({ estSonProfil: monTrajet, bloqueParMoi: trip.blockedByMe ?? null })
+  );
   const carrier = trip.tripper.carrier;
   // Pitfall 19/09 : le narrowing ne traverse pas une constante booléenne —
   // on capture la VALEUR (le carrier noté), pas le verdict.
@@ -690,6 +699,38 @@ function Tripper({ trip }: { trip: PublicTrip }) {
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
           {carrier.bio}
         </ThemedText>
+      ) : null}
+
+      {/**
+        * **R56.4 — « DISCUTER AVEC X », LE PREMIER DU TÉLÉPHONE.**
+        *
+        * Il n'en existait AUCUN : `grep` rendait zéro occurrence sur tout
+        * `apps/mobile`. Ce n'était donc pas un bouton à réparer comme sur le
+        * site (R56.1), c'était **un endroit à choisir** — et le propriétaire a
+        * tranché le 16/12 : ici ET sur le profil public, **un seul composant**.
+        *
+        * Il est posé DANS la section du Voyageur, sous sa présentation : le
+        * geste s'adresse à une personne, pas à un trajet. La réservation, elle,
+        * vit dans la barre du bas — *deux gestes de poids différents ne se
+        * mettent pas côte à côte.*
+        *
+        * ── LES DEUX CONDITIONS, ET LA SECONDE MANQUAIT SUR LE SITE ──────────
+        * `monTrajet` — on ne discute pas avec soi-même (le serveur refuse
+        * `SELF_TARGET`, et *un contrôle qui ne peut pas aboutir ne s'affiche
+        * pas*, D148 1C) ;
+        * `discussionProposable` — BLO-07 : quand J'AI bloqué, le geste
+        * disparaît. **Le site ne posait cette garde que sur une de ses deux
+        * copies** : la carte d'un trajet proposait « Discuter avec X » pour
+        * quelqu'un qu'on avait bloqué, et le profil public le masquait. Corrigé
+        * dans le même lot — *partager un composant ne partage pas la question de
+        * savoir s'il doit être là.*
+        */}
+      {!monTrajet && peutDiscuter ? (
+        <BoutonDeDiscussion
+          membreId={trip.tripper.id}
+          prenom={trip.tripper.firstName}
+          variante="pleine"
+        />
       ) : null}
 
       {co2 !== null && (

@@ -47,7 +47,6 @@ import { useLocale, useTranslations } from 'use-intl';
 import { Accordeon } from '@/components/ui/accordeon'; // D173
 import { cleDuResume, etatDeLAccordeon } from '@/lib/accordeon-du-rendez-vous'; // D173
 import { useHorloge } from '@/hooks/use-horloge'; // D173
-import { instantRelatif } from '@/lib/instant-relatif'; // D173
 
 import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
@@ -81,7 +80,8 @@ import {
   estDeMoi,
   filDeLApi,
   groupesParJour,
-  jourDuMessage,
+  libelleDeLInstant,
+  libelleDuJour,
   manquesDuMessage,
   preavisDeFermeture,
   type FilComplet,
@@ -315,7 +315,11 @@ function FilContent() {
   const conversation = fil.conversation;
   const groupes: GroupeAffiche[] = groupesParJour(fil.messages).map((groupe) => ({
     ...groupe,
-    libelle: libelleDuJour(groupe.jour, tag, t),
+    // R56.4 — la règle du jour vit dans `lib/fil.ts` : le fil DIRECT en a besoin
+    // aussi, et *une règle écrite dans le composant qui s'en sert ne protège
+    // qu'une page* (D93). L'instant arrive par argument, sinon la fiche n'est
+    // pas jouable.
+    libelle: libelleDuJour(groupe.jour, tag, t, Date.now()),
   }));
   const preavis = preavisDeFermeture(acces.fermetureA, Date.now());
   const restants = MESSAGE_MAX - corps.length;
@@ -734,24 +738,6 @@ type GroupeAffiche = { jour: string; libelle: string; messages: MessageDuFil[] }
  * « Aujourd'hui » et « Hier » valent mieux qu'une date : ce sont les deux
  * seuls jours où l'on compte en jours plutôt qu'en dates.
  */
-function libelleDuJour(
-  jour: string,
-  tag: string,
-  t: (cle: string) => string
-): string {
-  if (jour.length === 0) return '';
-  const maintenant = new Date();
-  if (jour === jourDuMessage(maintenant.toISOString())) return t('thread.today');
-  const hier = new Date(maintenant.getTime() - 86_400_000);
-  if (jour === jourDuMessage(hier.toISOString())) return t('thread.yesterday');
-  const [annee, mois, quantieme] = jour.split('-').map(Number);
-  return new Date(annee, (mois ?? 1) - 1, quantieme).toLocaleDateString(tag, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
 function Bulle({
   message,
   monRole,
@@ -798,23 +784,24 @@ function Bulle({
    * Cinquante bulles avec leur propre `setInterval` se réveilleraient à
    * cinquante instants différents, chacune provoquant son rendu.
    */
-  const relatif = instantRelatif(message.creeA, maintenant);
   const heureDuMessage = new Date(message.creeA).toLocaleTimeString(tag, {
     hour: '2-digit',
     minute: '2-digit',
   });
+  /** La date LONGUE, pour l'appui long seulement — l'affichage, lui, est relatif. */
   const dateDuMessage = new Date(message.creeA).toLocaleDateString(tag, {
+    weekday: 'long',
     day: 'numeric',
-    month: 'short',
+    month: 'long',
   });
-  const heure =
-    relatif.forme === 'a-l-instant'
-      ? t('heure.a-l-instant')
-      : relatif.forme === 'minutes' || relatif.forme === 'heures'
-        ? t(`heure.${relatif.forme}`, { valeur: relatif.valeur })
-        : relatif.forme === 'hier'
-          ? t('heure.hier', { heure: heureDuMessage })
-          : t('heure.date', { date: dateDuMessage });
+  /**
+   * R56.4 — **la cascade est sortie dans `lib/fil.ts`.** Elle faisait sept lignes
+   * de ternaires imbriqués ICI, et la bulle du fil DIRECT allait les recopier :
+   * *une règle écrite dans le composant qui s'en sert ne protège qu'une page*
+   * (D93). `instantRelatif` rend une décision, `libelleDeLInstant` la met en
+   * phrase, et les deux bulles la traversent.
+   */
+  const heure = libelleDeLInstant(message.creeA, maintenant, tag, t);
 
   /**
    * L'heure EXACTE, sur appui long. **Pas un second affichage permanent** : le

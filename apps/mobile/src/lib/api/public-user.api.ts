@@ -25,6 +25,21 @@ export type AvisPublic = {
 };
 
 export type ProfilPublic = {
+  /**
+   * ⚠️ **AJOUTÉ EN R56.4 — ET SON ABSENCE ÉTAIT UN DÉFAUT D102.**
+   *
+   * `POST /messages/direct` prend un `memberId`, pas un slug : sans ce champ,
+   * l'app ne POUVAIT pas ouvrir un fil depuis un profil public. Le serveur le
+   * sert depuis R56.3 (`PublicUser.id`), et cette projection le jetait — *un
+   * champ servi que la projection du client ne déclare pas meurt au
+   * `JSON.parse`.* Second cas du même défaut dans le même lot, après
+   * `ConversationDeLaListe.interlocuteur.id`.
+   *
+   * Chaîne vide quand un serveur plus ancien ne le sert pas : le bouton de
+   * discussion lit alors l'état `chargement` et ne propose aucun geste, ce qui
+   * est exactement ce qu'il doit faire (`etatDuBoutonDeDiscussion`).
+   */
+  id: string;
   slug: string;
   prenom: string;
   initiale: string;
@@ -60,6 +75,7 @@ type ReputationDto = {
 };
 
 type ProfilDto = {
+  id?: string | null;
   publicSlug?: string | null;
   firstName?: string | null;
   lastInitial?: string | null;
@@ -111,6 +127,7 @@ export async function getProfilPublic(slug: string): Promise<ProfilPublic> {
   const u = body.user ?? {};
   const avisDesDeuxRoles = [...avis(u.tripper?.reviewsPreview), ...avis(u.shipper?.reviewsPreview)];
   return {
+    id: u.id ?? '',
     slug: u.publicSlug ?? slug,
     prenom: u.firstName ?? '',
     initiale: u.lastInitial ?? '',

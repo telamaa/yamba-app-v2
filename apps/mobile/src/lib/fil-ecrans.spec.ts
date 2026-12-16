@@ -103,8 +103,22 @@ describe('② une absence et une PANNE ne se disent pas pareil', () => {
     // Une panne qui remet la pastille à zéro dit « tout est lu » : c'est la
     // version silencieuse du même mensonge.
     const net = sansCommentaires(lire('src/lib/activite-context.tsx'));
-    expect(net).toMatch(/enEchec \? precedent\.badges\.unreadMessages/);
+    /**
+     * ⚠️ **R56.4 — ELLE VISAIT UNE ORTHOGRAPHE, ET LA CONDITION A GAGNÉ UN
+     * TERME.** Elle cherchait `enEchec ? precedent.badges.unreadMessages` ;
+     * depuis que les fils DIRECTS comptent dans la même pastille, la condition
+     * s'écrit `enEchec || directsEnEchec ? …` — **la règle est intacte et la
+     * fiche rougissait.** *On vise un usage, jamais une orthographe*, et c'est
+     * la énième fois que ce dépôt le paie.
+     *
+     * Elle vise désormais le REPLI (la pastille retombe sur le compte précédent)
+     * et le fait que **les deux** drapeaux de panne y participent — ce qui est
+     * plus fort que l'ancienne version, qui ne voyait qu'une source.
+     */
+    expect(net).toMatch(/precedent\.badges\.unreadMessages/);
+    expect(net).toMatch(/enEchec \|\| directsEnEchec/);
     expect(net).toMatch(/enEchec \? precedent\.conversations/);
+    expect(net).toMatch(/directsEnEchec \? precedent\.filsDirects/);
   });
 });
 

@@ -5797,7 +5797,56 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ✅ **#755** | ✅ **#753** | — | — | tout ce lot |
+| 🟡 **livré, recette non jouée** | 🟡 **livré, recette non jouée** | ✅ **#755** + garde BLO-07 ajoutée ici | ✅ **#753** (aucune ligne serveur dans ce lot) | **PR à venir** | **68** (`fil-direct.spec.ts` 34 · `fil-direct-parite.spec.ts` 34) · mobile **4 686 → 4 754 / 200** · user-ui **1 828 / 113** (+3) | la **recette sur appareil**, puis la notification (D338 1F / D339) |
+
+> ### ▶︎ CE QUE CE LOT A TROUVÉ EN BRANCHANT LE BOUTON — TROIS DÉFAUTS NON DEMANDÉS
+>
+> | # | le défaut | où |
+> |---|---|---|
+> | ① | **D102, deux fois** : `counterpart.id` (servi depuis F-PR1) et `PublicUser.id` (servi depuis R56.3) étaient **jetés** par les deux projections du téléphone. Sans eux, rien n'apparie un membre — `POST /messages/direct` prend un `memberId`, jamais un slug | `lib/fil.ts`, `lib/api/public-user.api.ts` |
+> | ② | **le site proposait « Discuter avec X » à quelqu'un que J'AI bloqué** : `FollowSidebar` posait la garde BLO-07, `ItineraryCard` ne la posait pas. *Partager un composant ne partage pas la question de savoir s'il doit être là* — troisième forme du défaut de R56.1 | `trips/detail/ItineraryCard.tsx` |
+> | ③ | **`discussionProposable` rendait VRAI sur son propre profil.** Le site n'en réchappait que par une condition structurelle écrite dans un AUTRE fichier ; le téléphone affichait « Discuter avec \<moi\> ». *Un garde dont la correction dépend d'un autre fichier n'est pas un garde, c'est une coïncidence* | `lib/blocage-de-membre.ts` (les deux copies) |
+>
+> ⚠️ **Et la correction de ③ a fait rougir une fiche qui avait raison** : `blocage-de-membre.spec.ts`
+> verrouille les deux gestes ensemble (« et jamais l'un sans l'autre ») avec sa raison écrite — *un
+> produit où l'on ne peut plus réserver mais où l'on peut encore écrire a une porte dérobée*. On a
+> **aligné la doctrine** (`reservationProposable` refuse « soi-même » elle aussi, **zéro changement de
+> comportement** : ses deux appelants passent `estSonProfil: false` en dur) plutôt que de desserrer le
+> verrou. *Un verrou qu'on desserre pour faire passer une correction est un verrou qu'on supprime.*
+>
+> ### ⚠️ ET LE QUATRIÈME MODULE N'A PAS ÉTÉ DUPLIQUÉ — L'ENTRÉE CI-DESSUS DISAIT « LES QUATRE »
+>
+> Le téléphone avait **déjà** sa règle de groupement par jour (`lib/fil.ts`, D173), et mieux conçue :
+> une clé stable `AAAA-MM-JJ` que l'écran met en forme dans la langue du lecteur (D108). Dupliquer
+> `groupes-par-jour.ts` à l'octet y aurait créé une **seconde** règle — *le défaut « compte les copies »
+> commis en appliquant la règle qui l'interdit*. `groupesParJour` est devenue **générique** (elle ne lit
+> que `creeA`, paramètre de type à valeur par défaut, aucun appelant touché) et une fiche compare les
+> deux **règles** au lieu de leurs octets. **Trois paires à l'octet, pas quatre** — l'énoncé est
+> rectifié ici plutôt qu'effacé.
+>
+> ### ▶︎ DEUX RÈGLES DE PLUS SORTIES DE L'ÉCRAN, AVANT D'ÊTRE RECOPIÉES
+>
+> `libelleDuJour` (fonction locale) et la cascade qui met `instantRelatif` en phrase (**sept lignes de
+> ternaires dans la bulle**) vivaient dans `app/conversation/[id].tsx`. Le site a payé l'inverse **le
+> jour même de R56.3**. Elles vivent dans `lib/fil.ts`, et `libelleDeLInstant` reçoit l'instant par
+> argument : *une fonction qui lit l'horloge elle-même est verte ou rouge selon l'heure de la CI.*
+>
+> ### ▶︎ QUATRE BALAYAGES EXISTANTS ONT ROUGI, ET LES QUATRE AVAIENT RAISON
+>
+> `routes-declarees` (la route `direct` manquait à la pile racine) · `en-tete-de-page` (un `BackButton`
+> à la main doit être nommé avec sa raison) · `fil-ecrans` et `instant-relatif` (elles visaient une
+> ORTHOGRAPHE et une ADRESSE que le lot a changées — *quand une règle déménage, on déplace sa garde*).
+> Les deux dernières sont désormais **plus fortes** : deux sources de non-lus, deux bulles.
+>
+> ⚠️ **Et trois défauts étaient dans MES PROPRES fiches** : une fixture en UTC là où la règle groupe en
+> LOCAL à dessein (verte ou rouge selon le fuseau de la machine, sur du code juste) · `expect(v, chemin)`
+> alors que jest ne prend qu'un argument · et viser `${filId}` quand le code écrit `${filId}${suffixe}`.
+>
+> ### 🔵 OÙ REGARDER, À L'ÉCRAN
+>
+> **Expo Go → fiche publique d'un trajet** (section du Voyageur, sous sa présentation) **ou profil
+> public d'un membre** (sous « Suivre ») → **« Discuter avec X »**, 48 pt. Puis l'onglet **Messages** :
+> une seule liste, « Discussion » et corridors mêlés, la plus récente en tête.
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 

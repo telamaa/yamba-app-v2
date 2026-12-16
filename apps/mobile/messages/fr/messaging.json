@@ -2,7 +2,7 @@
   "list": {
     "title": "Messages",
     "empty": "Aucune conversation",
-    "emptyWhy": "Un fil s'ouvre dès qu'une demande est acceptée, pour convenir du lieu et de l'heure.",
+    "emptyWhy": "Un fil s'ouvre dès qu'une demande est acceptée — ou dès que tu écris à un membre depuis son profil.",
     "loadError": "Les conversations ne se lisent pas pour l'instant.",
     "retry": "Réessayer",
     "you": "Toi : {body}",
@@ -160,6 +160,23 @@
       "distribue": "Distribué",
       "lu": "Lu",
       "echec": "L'envoi a échoué"
+    }
+  },
+  "direct": {
+    "chatWith": "Discuter avec {firstName}",
+    "opening": "Ouverture…",
+    "title": "Discussion",
+    "subtitle": "Hors réservation",
+    "empty": "Aucun message. Écris le premier — une question avant de réserver, par exemple.",
+    "placeholder": "Écrire à {firstName}…",
+    "listHint": "Discussion",
+    "readOnly": "Cette discussion est en lecture seule.",
+    "loadError": "Cette discussion ne se lit pas pour l'instant.",
+    "refus": {
+      "indisponible": "Cette discussion n'est pas disponible.",
+      "plafond": "Tu as ouvert beaucoup de nouvelles discussions récemment. Réessaie un peu plus tard.",
+      "membreIntrouvable": "Ce membre n'est plus joignable.",
+      "echec": "La discussion n'a pas pu être ouverte."
     }
   }
 }

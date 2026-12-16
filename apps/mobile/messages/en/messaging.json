@@ -2,7 +2,7 @@
   "list": {
     "title": "Messages",
     "empty": "No conversations yet",
-    "emptyWhy": "A thread opens as soon as a request is accepted, so you can agree on a place and a time.",
+    "emptyWhy": "A thread opens as soon as a request is accepted — or as soon as you write to a member from their profile.",
     "loadError": "Conversations cannot be read right now.",
     "retry": "Try again",
     "you": "You: {body}",
@@ -160,6 +160,23 @@
       "distribue": "Delivered",
       "lu": "Read",
       "echec": "Sending failed"
+    }
+  },
+  "direct": {
+    "chatWith": "Chat with {firstName}",
+    "opening": "Opening…",
+    "title": "Chat",
+    "subtitle": "Outside a booking",
+    "empty": "No messages yet. Write the first one — a question before booking, for instance.",
+    "placeholder": "Write to {firstName}…",
+    "listHint": "Chat",
+    "readOnly": "This chat is read-only.",
+    "loadError": "This chat cannot be loaded right now.",
+    "refus": {
+      "indisponible": "This chat is not available.",
+      "plafond": "You have opened a lot of new chats recently. Try again a little later.",
+      "membreIntrouvable": "This member can no longer be reached.",
+      "echec": "The chat could not be opened."
     }
   }
 }
