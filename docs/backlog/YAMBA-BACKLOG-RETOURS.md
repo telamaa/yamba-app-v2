@@ -3810,6 +3810,22 @@ réservation).
 > | ④ | **mon en-tête de commentaire se fermait tout seul** : `messages/*/…` contient `*` + `/`, qui **termine un bloc `/* */`**. Même famille que `accept="image/*"` (#769) |
 > | ⑤ | **une fiche visait `.object(`** et a rougi au passage en `.strictObject(`. *On vise un usage, jamais une orthographe* — **septième fois ce mois-ci**, et la mienne |
 
+> ### ✅ ET LE BALAYAGE DE CONTRÔLE : UNE SEULE ROUTE ÉTAIT CASSÉE
+>
+> *Une absence conclue sans contre-mesure est une absence de mesure* (R50.1). Avant de refermer le
+> lot, les appels d'écriture du mobile ont été recensés : **85 appels, dont 21 SANS corps**.
+>
+> | route appelée sans corps | son serveur |
+> |---|---|
+> | `/deals/:id/accept` | ⛔ **exigeait un corps** — le défaut de ce lot |
+> | `/deals/:id/decline` | ✅ `DeclineDealRequest` accepte `{}` (`reason` facultatif) |
+> | les **19 autres** (`/read`, `/pause`, `/resume`, `/restore`, `/favorite`, `/phone`, `/meetups/:id/accept`, suppressions…) | ✅ **aucun `safeParse(req.body)`** dans leurs contrôleurs (message-service et trip-service n'en déclarent aucun sur ces routes) |
+>
+> **Une seule route était cassée, et c'est celle de ce lot.** Le résultat est rassurant et ne referme
+> pas la dette : *rien n'empêche la prochaine* — ce qui manque reste **une fiche qui confronte
+> systématiquement les corps de requête du mobile aux schémas Zod**, celle de ce lot ne couvrant
+> qu'une route.
+
 > ### ⛔ DETTE NOMMÉE PAR LE LOT ③ — `LEGAL_VERSIONS` NE GARDE AUCUN HISTORIQUE
 >
 > Une ligne de consentement cite `2026-12-17` ; **le texte de cette version n'est retrouvable que dans
