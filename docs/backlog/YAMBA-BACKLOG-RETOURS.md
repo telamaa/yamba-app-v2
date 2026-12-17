@@ -6119,8 +6119,9 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **Demande de l'utilisateur, 17/12/2026** : *« fais le lot chore/deps pour la critique mongodb »*,
 > après que le handoff 85 l'a nommée. **Ajoutée ici AVANT une ligne de code**, comme toute demande.
 
-- **R63.1** ⬜ **la CRITIQUE `mongodb` et la HAUTE `follow-redirects`** — les deux portent un
-  correctif **non majeur**, donc un `npm audit fix` **sans `--force`**.
+- **R63.1** 🔵 **LIVRÉ — la CRITIQUE est fermée, la HAUTE aussi, et il a fallu un contournement pour
+  la seconde.** `npm audit` **57 → 55** : **0 critique** (était 1), **8 hautes** (était 9), 47
+  modérées inchangées.
 
 ### ⛔️ CE QUI EST MESURÉ AVANT DE TOUCHER AU MOINDRE PAQUET
 
@@ -6176,7 +6177,55 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | 🔵 | **PR à venir** | la batterie complète, jouée | la **migration** des trois familles majeures — lot à part |
+| ➖ | ➖ | ➖ | 🔵 | **PR à venir** | **19** (`contournements-de-dependances.spec.ts`, **trois** contre-essais joués) · user-ui **1 930 → 1 949 / 118** | la **migration** des trois familles majeures — lot à part |
+
+> ### ✅ LIVRÉ (17/12/2026) — ET `npm audit fix` ANNONÇAIT UN CORRECTIF SANS L'APPLIQUER
+>
+> | # | ce qui s'est passé |
+> |---|---|
+> | ① | ✅ **`mongodb` 7.5.0 → 7.10.1**, dans le caret existant : la **critique est fermée**, et les trois avis avec elle (le dernier exigeait **≥ 7.9.0**) |
+> | ② | ⚠️ **ET `npm audit fix` A ANNONCÉ UN CORRECTIF POUR `follow-redirects` SANS L'APPLIQUER — DEUX PASSES DE SUITE.** Mesuré dans le verrou : **`nx@23.2.0` l'épingle À L'EXACT** (`"follow-redirects": "1.16.0"`, sans caret) là où `axios` accepte `^1.16.0` et `http-proxy` `^1.0.0`. **Un seul épinglage bloquait tout l'arbre**, et la seule issue proposée était `--force`, c'est-à-dire **le rétrogradage de Nx** |
+> | ③ | ✅ **Remède : un `override`, le quatrième du dépôt** (`"follow-redirects": "^1.16.2"`) — résolu en **1.16.3** partout, **sans toucher Nx**. *Quand un outil dit « je peux » et ne fait rien, on cherche QUI l'en empêche* |
+> | ④ | ⛔ **Les 20 modérées « non majeures » qui restent ne le sont PAS.** Mesuré : elles viennent toutes de **`glob`** (`<= 14.0.5` vulnérable), et `test-exclude` exige `^10.4.1`, `jest-config` `^13.0.6` — la cible **≥ 14.0.6** est **majeure pour glob**, donc hors de portée sans casser jest. **L'étiquette `fixAvailable: true` de npm porte sur le PARENT, pas sur le remède** |
+>
+> ### ⚠️ ET DEUX FICHIERS DE GOUVERNANCE N'ÉTAIENT DÉCLARÉS DANS AUCUNE ENTRÉE NX — DÉFAUT R60 ④
+>
+> Trouvé en appliquant **la liste de contrôle que R60 avait écrite** (« ma fiche lit-elle quelque
+> chose hors du projet ? »), et **plus large qu'annoncé** :
+>
+> | fichier | fiches qui le lisaient | déclaré ? |
+> |---|---|---|
+> | `package.json` / `package-lock.json` | **3** | ⛔ non → ✅ |
+> | **`CLAUDE.md`** | **8**, dont `la-gouvernance-dit-vrai` | ⛔ non → ✅ |
+>
+> ⛔ **Et la pire est `la-gouvernance-dit-vrai`** : tout son métier est de tenir `ci.yml` et le
+> tableau de `CLAUDE.md` en phase. Non déclarée, **elle se tait le jour où ce tableau change** —
+> *c'est-à-dire le seul jour où elle a quelque chose à dire.*
+>
+> **Le coût est assumé** : toute édition de `CLAUDE.md` invalide désormais le cache de tests. *C'est
+> exactement ce qu'on veut, puisque huit fiches en dépendent.*
+>
+> ### ⚠️ ET J'AI REFAIT, UN LOT APRÈS L'AVOIR ÉCRITE, LA FAUTE DE `git checkout --`
+>
+> Pour restaurer le deuxième sabotage, `git checkout --` sur un fichier **non suivi** : il n'a
+> **rien restauré** (git n'a rien à restaurer pour un fichier qu'il ne connaît pas), le `|| true` a
+> avalé l'erreur, et le sabotage est resté dans la fiche. **#775 avait écrit cette leçon la veille.**
+>
+> > *Une leçon écrite n'est pas une leçon apprise* — le remède n'est pas la mémoire, c'est de
+> > **vérifier le retour en arrière**, pas de le supposer. Les deux restaurations suivantes sont
+> > faites par `cp` **et contrôlées** (`grep`, puis relecture de `nx.json` en JSON).
+>
+> ### LA BATTERIE, JOUÉE EN ENTIER
+>
+> `npm ci --dry-run` **exit 0** · **8/8** projets de tests (**9 992 → 10 011** fiches) · typecheck
+> **11/11** · smoke **6/6** — *et son contrôle `mongo` est vert, donc le pilote 7.10.1 est réellement
+> éprouvé contre la base* · **2/2** builds de front · **6/6** bundles de services ·
+> `generate:openapi` **→ aucun écart** (D226 bis : *un essai à blanc dit ce qui sera INSTALLÉ, jamais
+> ce que le code va GÉNÉRER* — cette fois il ne génère rien de neuf, et c'est vérifié).
+>
+> **Ce que le lot n'a PAS fait, et qui reste nommé** : Nx (23.2.0), Prisma (6.19.3) et
+> `nodemailer` (9.1.1) — **deux des trois « correctifs » seraient des rétrogradages**. Une fiche
+> l'interdit désormais.
 
 ## R62 — Activation Stripe et RIB du voyageur sans quitter Yamba (16/12/2026)
 

@@ -55353,3 +55353,182 @@ jamais.
   pourquoi le fichier naît au lot 5 ;
 · `apps/user-ui/src/lib/stripe/activation-integree.ts` — la collecte progressive et son coût ;
 · `apps/auth-service/src/utils/session-de-compte.rules.ts` — la liste fermée des usages, côté serveur.
+
+---
+
+# R63 — Quand l'outil dit « je peux » et ne fait rien
+
+## 1. Lire un avis de sécurité, c'est lire la version qui le FERME
+
+```sh
+npm audit --json | python3 -c "..."   # jamais la sortie humaine : elle résume
+```
+
+Trois avis composaient la critique `mongodb`, et **chacun a sa propre version de correction** :
+7.8.0, 7.8.0, et **7.9.0**.
+
+**Concept — une vulnérabilité « d'un paquet » est en réalité un ENSEMBLE d'avis.** Corriger jusqu'au
+premier seuil rencontré laisse les autres ouverts. La cible est **le maximum** des seuils, et ici le
+troisième avis — le seul avec un score CVSS (6,5) — est celui que j'avais **oublié en rapportant la
+faille au propriétaire**.
+
+> *Un défaut rapporté à moitié est un défaut qu'on croit connaître.*
+
+## 2. ⛔️ `fixAvailable: true` ne veut pas dire « un correctif non majeur existe »
+
+Après la passe, vingt vulnérabilités modérées portaient encore ce drapeau, et **deux passes
+successives n'y ont rien changé**.
+
+```sh
+node_modules/test-exclude   exige glob ^10.4.1
+node_modules/jest-config    exige glob ^13.0.6
+# la correction de glob est ≥ 14.0.6 → MAJEURE pour glob, dans les deux cas
+```
+
+**Concept — npm pose ce drapeau sur le PARENT, pas sur le remède.** `jest` est « corrigeable sans
+majeure » au sens où *une version de jest existe* qui ne tire pas un glob vulnérable — mais la
+remonter demanderait un glob majeur. Le drapeau est vrai **sur l'objet qu'il décrit**, et faux sur
+celui qu'on croit lire.
+
+> *Un drapeau lu sur le mauvais objet transforme une migration en liste de courses.*
+
+## 3. ⛔️ « Majeur » ne veut pas dire « montée »
+
+| ce que l'audit propose | ce qui est en place | ce que c'est |
+|---|---|---|
+| `@nx/js@22.7.12` | **23.2.0** | ⛔ rétrogradage |
+| `prisma@6.12.0` | **6.19.3** | ⛔ rétrogradage |
+| `nodemailer@10.6.7` | 9.1.1 | ↗︎ montée |
+
+**Concept — npm appelle « majeur » tout ce qui sort de la plage déclarée**, et une version
+**inférieure** en sort aussi. `--force` applique ces « correctifs » sans distinguer les deux sens.
+
+C'est pourquoi ce dépôt écrit *« jamais `npm audit fix --force` »* depuis le 18/09. La note nommait
+Nx et `imagekit` ; **R63 a mesuré que Prisma est dans le même cas**, ce qui n'était écrit nulle part.
+
+## 4. ⚠️ Le cœur du lot : un outil qui annonce un correctif et n'en applique aucun
+
+`follow-redirects` restait en 1.16.0 (vulnérable), avec un correctif annoncé, **après deux passes**.
+
+**Concept — quand un outil dit « je peux » et ne fait rien, la question n'est pas « pourquoi
+échoue-t-il » mais « QUI l'en empêche ».** La réponse est dans le verrou, pas dans la sortie de
+l'outil :
+
+```sh
+node_modules/axios        exige follow-redirects ^1.16.0   # accepterait 1.16.2
+node_modules/http-proxy   exige follow-redirects ^1.0.0    # accepterait tout
+node_modules/nx           exige follow-redirects 1.16.0    # ⛔ EXACT, sans caret
+```
+
+**Un seul épinglage exact bloquait l'arbre entier.** Et npm ne sait proposer qu'une chose dans ce
+cas : changer le paquet **qui épingle**, donc rétrograder Nx.
+
+### Le remède : `overrides`, et pourquoi c'est idiomatique ici
+
+```json
+"overrides": { "uuid": "…", "deepmerge-ts": "…", "qs": "…", "follow-redirects": "^1.16.2" }
+```
+
+**Concept — `overrides` force une version dans tout l'arbre, par-dessus ce que les parents
+déclarent.** C'est exactement l'outil pour « un parent épingle trop serré », et le dépôt en avait
+déjà trois pour ce motif. Vérification : l'arbre affiche `overridden` chez `axios` et `deduped`
+partout ailleurs — **une seule copie, en 1.16.3**.
+
+Risque assumé et borné : 1.16.0 → 1.16.3 est un **correctif**, et la batterie complète (dont le
+démarrage des six services et les deux builds, qui utilisent Nx) le vérifie.
+
+## 5. Garder un contournement, c'est garder sa RAISON
+
+```ts
+it("`nx` l'épingle À L'EXACT, et c'est toute la raison du contournement", () => {
+  expect(exigenceDeNx()).toMatch(/^\d+\.\d+\.\d+$/);   // ni caret, ni tilde : un numéro nu
+});
+```
+
+**Concept — un contournement a une date de péremption qu'il ne porte pas.** Le jour où Nx passe au
+caret, cet `override` fige une version **pour rien** — et rien ne le dira, parce qu'il continuera de
+fonctionner.
+
+> `CLAUDE.md` porte déjà la leçon à propos de `--legacy-peer-deps` : *un contournement gardé après la
+> disparition de sa raison est pire qu'un contournement qui n'a jamais marché : rien ne rappelle
+> qu'il est là.*
+
+La fiche vérifie aussi que le contournement est **appliqué**, pas seulement déclaré — les versions
+réellement résolues dans le verrou. *Un contournement déclaré n'est pas un contournement appliqué.*
+
+## 6. ⚠️ Et deux fichiers de gouvernance n'étaient déclarés dans aucune entrée Nx
+
+En appliquant la liste de contrôle de R60 (« ma fiche lit-elle quelque chose hors du projet ? ») :
+
+| fichier | fiches qui le lisaient | déclaré ? |
+|---|---|---|
+| `package.json` / `package-lock.json` | **3** | ⛔ non |
+| **`CLAUDE.md`** | **8** | ⛔ non |
+
+**Concept — le cache de Nx est une fonction de ses ENTRÉES DÉCLARÉES.** Une fiche qui lit un fichier
+non déclaré est resservie **verte** quand ce fichier change : elle ne se trompe pas, **elle ne
+s'exécute pas**.
+
+⛔ Et la pire des huit est `la-gouvernance-dit-vrai.spec.ts`, **dont tout le métier est de tenir
+`ci.yml` et le tableau de `CLAUDE.md` en phase** : non déclarée, elle se tait le jour où ce tableau
+change — *c'est-à-dire le seul jour où elle a quelque chose à dire.*
+
+Le coût est assumé : toute édition de `CLAUDE.md` invalide désormais le cache de tests. *C'est
+exactement ce qu'on veut, puisque huit fiches en dépendent.*
+
+## 7. ⚠️ Et j'ai refait, un lot après l'avoir écrite, la faute de `git checkout --`
+
+```sh
+git checkout -- …/contournements-de-dependances.spec.ts || true   # ⛔ fichier NON SUIVI
+```
+
+Git n'avait **rien** à restaurer : le fichier était créé dans ce lot. La commande a échoué, **le
+`|| true` a avalé l'erreur**, et le sabotage est resté dans la fiche — qui est repassée verte avec
+une raison tronquée.
+
+**#775 avait écrit cette leçon la veille.**
+
+**Concept — `|| true` transforme un échec en silence.** C'est acceptable sur un nettoyage
+facultatif ; c'est un piège sur une **restauration**, parce que l'état d'après n'est plus celui qu'on
+croit.
+
+> *Une leçon écrite n'est pas une leçon apprise.* Le remède n'est pas la mémoire : c'est de
+> **vérifier le retour en arrière**, jamais de le supposer.
+
+Les deux restaurations suivantes : `cp` depuis la sauvegarde, **puis un contrôle** — un `grep` sur la
+ligne attendue, et une relecture de `nx.json` **parsée en JSON** pour prouver que l'entrée est revenue.
+
+## 8. Les trois contre-essais
+
+```
+① le contournement retiré du manifeste        →  3 failed, 14 passed   ⛔
+② une raison trop courte (« parce que »)       →  1 failed, 16 passed   ⛔
+③ l'entrée Nx retirée                          →  2 failed, 15 passed   ⛔
+— restaurés et VÉRIFIÉS, 19 passed —
+```
+
+## 9. La batterie, et pourquoi son septième point existe
+
+```
+① npm ci --dry-run        exit 0      ← le seul qui dise ce que dira la CI
+② 8 projets de tests      10 011 fiches
+③ typecheck --all         11/11
+④ smoke-services.sh       6/6         ← contrôle `mongo` vert = le pilote 7.10.1 est ÉPROUVÉ
+⑤ 2 builds de front       2/2
+⑥ 6 bundles de services   6/6
+⑦ generate:openapi        aucun écart  ← l'étape que la passe du 05/12 avait OMISE
+```
+
+**Concept — un essai à blanc dit ce qui sera INSTALLÉ, jamais ce que le code va GÉNÉRER.** D226 bis :
+`zod` était monté avec une passe d'audit et avait changé le contrat OpenAPI de **16 455 lignes**,
+avec les sept suites, les onze typechecks, le smoke et les deux builds **tous verts**. D'où ⑦ — et
+cette fois il ne génère rien de neuf, **ce qui est vérifié plutôt que supposé.**
+
+Et ④ est le point qui compte le plus ici : c'est le seul qui prouve que **le nouveau pilote parle
+vraiment à la base**. Un build vert n'est pas un service démarré.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/gouvernance/contournements-de-dependances.spec.ts` — la fiche et ses raisons ;
+· `nx.json`, `namedInputs.fichiersLusParLesFiches` — les trois chemins ajoutés ;
+· `CLAUDE.md`, « Git & CI » — la figure d'audit datée, et les deux pièges de l'étiquette npm.
