@@ -187,7 +187,8 @@
       "UNAUTHENTICATED": "Connecte-toi pour envoyer ta demande.",
       "QUOTE_UNAVAILABLE": "Le devis n''est pas disponible pour ce colis : vérifie le poids et la taille.",
       "GENERIC": "Une erreur est survenue. Rien n''a été débité — réessaie.",
-      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise."
+      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise.",
+      "LEGAL_VERSION_OUTDATED": "Un des documents à accepter a été mis à jour. Relis-le, puis valide à nouveau."
     },
     "afterPayment": {
       "title": "Après ton paiement",

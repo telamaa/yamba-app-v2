@@ -255,7 +255,8 @@
       "ACCOUNT_SUSPENDED": "Your account is suspended. Contact support to find out more.",
       "GENERIC": "Something went wrong. Nothing was charged, you can try again.",
       "NO_METHOD": "Pick a payment method first.",
-      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover."
+      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover.",
+      "LEGAL_VERSION_OUTDATED": "One of the documents to accept has been updated. Please read it again, then confirm."
     },
     "signIn": "Sign in"
   },

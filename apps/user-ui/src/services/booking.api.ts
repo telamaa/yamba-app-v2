@@ -25,6 +25,7 @@ import type {
 } from "@/components/booking/booking.types";
 import type { PricingParams } from "@packages/pricing";
 import { fetchPricingParams } from "@/hooks/usePricingParams";
+import { versionDuDocument } from "@/lib/legal/documents-legaux"; // R41.6 ③ (D343)
 
 const KIND_TO_API: Record<string, "AIRPORT" | "TRAIN_STATION" | "CITY_AREA"> = {
   AIRPORT: "AIRPORT",
@@ -133,8 +134,11 @@ export async function createDeal(
     },
     pickupPlace: placeOf(trip.pickupOptions, draft.pickupLocationId),
     deliveryPlace: placeOf(trip.deliveryOptions, draft.deliveryLocationId),
-    charterAccepted: draft.charterAccepted,
-    termsAccepted: draft.termsAccepted,
+    // R41.6 ③ (D343) — on envoie LES VERSIONS AFFICHÉES, plus deux booléens.
+    // Elles viennent de la même table que les pages et la case : *un document a
+    // un nom, et un seul.* Le serveur refuse une version qu'il ne connaît pas
+    // (`LEGAL_VERSION_OUTDATED`), parce qu'il n'en garde aucun historique.
+    acceptedLegalVersions: versionsAcceptees(),
   };
   try {
     const res = await axiosInstance.post<CreateDealResponse>("/deals", body);
@@ -142,6 +146,36 @@ export async function createDeal(
   } catch (e) {
     throw e instanceof BookingApiError ? e : toBookingError(e);
   }
+}
+
+/**
+ * La forme envoyée au serveur, **recopiée et non importée**.
+ *
+ * `@packages/api-contracts` n'est PAS aliasé pour ce front, délibérément : il
+ * embarquerait zod dans le bundle du navigateur (même doctrine que le mobile).
+ * Une fiche confronte donc ce type au contrat Zod **lu avec `readFileSync`** —
+ * jamais par un `import`, qui ferait de ce front une dépendance de build (D93).
+ */
+type AcceptedLegalVersions = {
+  salesTerms: string;
+  transportContract: string;
+  shipperCharter: string;
+};
+
+/**
+ * Les versions des trois documents que la case du tunnel fait accepter.
+ *
+ * **Lues dans la table, jamais recopiées** : si une version bouge sans que cette
+ * fonction suive, le serveur refuse la réservation — ce qui est la bonne
+ * conséquence, mais au mauvais moment. *Une valeur recopiée est une valeur qui
+ * dérive* (D110).
+ */
+function versionsAcceptees(): AcceptedLegalVersions {
+  return {
+    shipperCharter: versionDuDocument("shipper-charter"),
+    salesTerms: versionDuDocument("sales-terms"),
+    transportContract: versionDuDocument("transport-contract"),
+  };
 }
 
 /** Devis pour le récap — pur, même moteur que le serveur (D34). */

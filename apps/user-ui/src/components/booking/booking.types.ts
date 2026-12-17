@@ -258,6 +258,7 @@ export type BookingApiErrorCode =
   | "PAYMENT_MISMATCH"
   | "PAYMENT_ALREADY_USED"
   | "NEW_ACCOUNT_CAP" // D71 — plafond progressif d'un compte neuf
+  | "LEGAL_VERSION_OUTDATED" // R41.6 ③ (D343) — un document a été mis à jour
   | "UNAUTHENTICATED"
   | "QUOTE_UNAVAILABLE"
   | "GENERIC";

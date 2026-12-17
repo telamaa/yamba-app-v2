@@ -304,3 +304,72 @@ describe("⑥ les liens internes des documents mènent à des documents déclar�
     expect(inconnus).toEqual([]);
   });
 });
+
+describe("⑦ ce que le tunnel ENVOIE au serveur — R41.6 ③ (D343)", () => {
+  const api = sansCommentaires(lire(join(SRC, "services/booking.api.ts")));
+  const contrat = lire(
+    resolve(SRC, "../../../packages/libs/api-contracts/src/booking/booking-request.schema.ts")
+  );
+
+  it("il envoie les VERSIONS, et plus les deux booléens", () => {
+    /**
+     * `charterAccepted` / `termsAccepted` étaient des `z.literal(true)` : le
+     * serveur les exigeait et n'en écrivait rien. *Un booléen qui ne peut valoir
+     * que `true` ne prouve pas un consentement, il prouve qu'un client sait lire
+     * un schéma.*
+     */
+    expect(api).toContain("acceptedLegalVersions");
+    expect(api).not.toMatch(/charterAccepted:\s*draft/);
+    expect(api).not.toMatch(/termsAccepted:\s*draft/);
+  });
+
+  it("et les versions sont LUES dans la table, jamais recopiées", () => {
+    // *Une valeur recopiée est une valeur qui dérive* (D110) — et ici elle ferait
+    // refuser la réservation par le serveur, au pire moment.
+    expect(api).toContain("versionDuDocument(");
+    for (const slug of ["shipper-charter", "sales-terms", "transport-contract"]) {
+      expect(api).toContain(`versionDuDocument("${slug}")`);
+    }
+  });
+
+  it("la forme recopiée a EXACTEMENT les champs du contrat Zod", () => {
+    /**
+     * Le front n'importe pas `@packages/api-contracts` (zod hors du bundle du
+     * navigateur), donc il RECOPIE la forme. Une recopie non gardée dérive — on
+     * lit donc le contrat avec `readFileSync`, **jamais par un import** : un
+     * import à travers une frontière de projet est une dépendance de build (D93).
+     */
+    const bloc = /AcceptedLegalVersionsSchema = z\s*\.object\(\{([\s\S]*?)\}\)/.exec(contrat)?.[1];
+    expect(bloc).toBeTruthy();
+    const duContrat = [...(bloc as string).matchAll(/^\s*(\w+):/gm)].map(([, c]) => c).sort();
+    expect(duContrat).toEqual(["salesTerms", "shipperCharter", "transportContract"]);
+
+    const local = /type AcceptedLegalVersions = \{([\s\S]*?)\};/.exec(api)?.[1];
+    expect(local).toBeTruthy();
+    const duFront = [...(local as string).matchAll(/^\s*(\w+):/gm)].map(([, c]) => c).sort();
+    expect(duFront).toEqual(duContrat);
+  });
+
+  it("le refus `LEGAL_VERSION_OUTDATED` est ATTEIGNABLE — liste blanche ET dictionnaires", () => {
+    /**
+     * Le défaut A179, écrit en commentaire dans `useBookingCheckout.ts` :
+     * *« une liste blanche qui oublie un code rend sa traduction
+     * inatteignable »*. On vérifie les trois maillons, pas un seul.
+     */
+    expect(sansCommentaires(lire(join(SRC, "components/booking/useBookingCheckout.ts")))).toContain(
+      "LEGAL_VERSION_OUTDATED"
+    );
+    expect(sansCommentaires(lire(join(SRC, "components/booking/booking.types.ts")))).toContain(
+      "LEGAL_VERSION_OUTDATED"
+    );
+    for (const langue of ["fr", "en"]) {
+      const dico = JSON.parse(lire(join(SRC, `../messages/${langue}/booking.json`)));
+      expect(dico.step4.errors.LEGAL_VERSION_OUTDATED.length).toBeGreaterThan(30);
+    }
+  });
+
+  it("et le code est bien celui que le CONTRAT déclare", () => {
+    // Un code inventé côté front serait traduit… et jamais reçu.
+    expect(contrat).toContain('"LEGAL_VERSION_OUTDATED"');
+  });
+});

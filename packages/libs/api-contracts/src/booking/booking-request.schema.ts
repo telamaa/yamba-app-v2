@@ -140,6 +140,42 @@ export const BookingPlaceInputSchema = z
   })
   .meta({ id: "BookingPlaceInput", description: "Chosen among the trip's pickup/delivery points" });
 
+/**
+ * Les versions des trois documents que la case du tunnel fait accepter
+ * (R41.6 lot ③, D343).
+ *
+ * **Elles REMPLACENT `charterAccepted` / `termsAccepted`, et ce n'est pas un
+ * ajout de champ.** Ces deux booléens étaient des `z.literal(true)` : le serveur
+ * les exigeait et n'en écrivait rien. *Un booléen qui ne peut valoir que `true`
+ * ne prouve pas un consentement, il prouve qu'un client sait lire un schéma.* Et
+ * ils étaient DEUX pour TROIS documents, remplis par un seul geste.
+ *
+ * **Pourquoi la version vient du CLIENT, à l'inverse du réflexe de ce dépôt.**
+ * La règle maison est que toute limite métier est appliquée côté serveur. Ici le
+ * mobile tranche contre : une app installée peut avoir des mois, et un serveur
+ * qui écrirait la version qu'IL connaît signerait un texte que le membre n'a pas
+ * vu. *Une preuve de consentement qui nomme un texte que le membre n'a pas vu
+ * est pire qu'une absence de preuve : elle est fausse, et elle est signée.*
+ *
+ * Le serveur REFUSE en revanche toute version qu'il ne connaît pas
+ * (`LEGAL_VERSION_OUTDATED`), faute d'historique des versions : *on ne valide
+ * pas ce qu'on ne conserve pas.*
+ */
+export const AcceptedLegalVersionsSchema = z
+  .object({
+    salesTerms: z.string().min(1).max(32),
+    transportContract: z.string().min(1).max(32),
+    shipperCharter: z.string().min(1).max(32),
+  })
+  .meta({
+    id: "AcceptedLegalVersions",
+    description:
+      "R41.6 (D343) — the version of each document the client DISPLAYED and the shipper accepted. " +
+      "The server stores one ConsentLog row per document, in the same transaction as the booking, " +
+      "and refuses any version it does not know.",
+  });
+export type AcceptedLegalVersions = z.infer<typeof AcceptedLegalVersionsSchema>;
+
 export const CreateBookingRequestSchema = BookingQuoteInputSchema.extend({
   tripId: ObjectIdSchema,
   paymentIntentId: z.string().min(1),
@@ -155,8 +191,7 @@ export const CreateBookingRequestSchema = BookingQuoteInputSchema.extend({
   }),
   pickupPlace: BookingPlaceInputSchema.nullish(),
   deliveryPlace: BookingPlaceInputSchema.nullish(),
-  charterAccepted: z.literal(true).meta({ description: "Shipper charter (CNF-02) — must be true" }),
-  termsAccepted: z.literal(true),
+  acceptedLegalVersions: AcceptedLegalVersionsSchema,
 }).meta({ id: "CreateBookingRequest" });
 export type CreateBookingRequest = z.infer<typeof CreateBookingRequestSchema>;
 
@@ -196,5 +231,11 @@ export const BOOKING_REQUEST_ERROR_CODES = [
   // bloqué transforme une mise à distance en motif de représailles* (SIG-04).
   // Il ne porte donc aucun `details` supplémentaire, délibérément.
   "BLOCKED",
+  // R41.6 ③ (D343) — la version d'un document acceptée par le client n'est pas
+  // celle en vigueur. `details.documents` nomme lesquels, pour que le front
+  // RÉAFFICHE ce qui a changé au lieu d'annoncer « erreur ». Refus plutôt que
+  // tolérance parce que `LEGAL_VERSIONS` ne garde AUCUN historique : *on ne
+  // valide pas ce qu'on ne conserve pas.*
+  "LEGAL_VERSION_OUTDATED",
 ] as const;
 export type BookingRequestErrorCode = (typeof BOOKING_REQUEST_ERROR_CODES)[number];

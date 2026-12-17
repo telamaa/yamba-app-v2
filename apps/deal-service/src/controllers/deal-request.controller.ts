@@ -34,7 +34,20 @@ export function makeDealRequestController(service: DealRequestService) {
       try {
         const parsed = CreateBookingRequestSchema.safeParse(req.body);
         if (!parsed.success) throw new ValidationError("Invalid request", { errors: zodErrors(parsed.error.issues) });
-        const result = await service.createBooking({ id: req.user.id, email: req.user.email }, parsed.data);
+        // R41.6 ③ (D343) — l'IP, l'agent et la langue voyagent jusqu'au service :
+        // ils sont le contexte de dépôt de la preuve de consentement (RGP-03),
+        // et c'est la seule couche qui les connaisse. Même forme que
+        // `deal-mediation.controller.ts`.
+        const result = await service.createBooking(
+          {
+            id: req.user.id,
+            email: req.user.email,
+            ip: req.ip ?? null,
+            userAgent: req.headers["user-agent"] ?? null,
+            locale: (req.headers["x-locale"] as string | undefined) ?? null,
+          },
+          parsed.data
+        );
         res.status(201).json(result);
       } catch (e) {
         next(e);

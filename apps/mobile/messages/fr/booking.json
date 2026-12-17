@@ -255,7 +255,8 @@
       "ACCOUNT_SUSPENDED": "Ton compte est suspendu. Contacte le support pour en savoir plus.",
       "GENERIC": "Une erreur est survenue. Rien n'a été débité, tu peux réessayer.",
       "NO_METHOD": "Choisis d'abord un moyen de paiement.",
-      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise."
+      "PROTECTION_TIER_NOT_OFFERED": "Cette protection n’est plus proposée. Ta réservation passe en protection de base, incluse : ton paiement reste protégé jusqu’à la remise.",
+      "LEGAL_VERSION_OUTDATED": "Un des documents à accepter a été mis à jour. Relis-le, puis valide à nouveau."
     },
     "signIn": "Se connecter"
   },

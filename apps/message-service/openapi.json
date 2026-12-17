@@ -1694,6 +1694,33 @@
         ],
         "additionalProperties": false
       },
+      "AcceptedLegalVersions": {
+        "type": "object",
+        "properties": {
+          "salesTerms": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "transportContract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "shipperCharter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "salesTerms",
+          "transportContract",
+          "shipperCharter"
+        ],
+        "additionalProperties": false,
+        "description": "R41.6 (D343) — the version of each document the client DISPLAYED and the shipper accepted. The server stores one ConsentLog row per document, in the same transaction as the booking, and refuses any version it does not know."
+      },
       "AccountStatus": {
         "type": "string",
         "enum": [
@@ -11556,14 +11583,8 @@
               }
             ]
           },
-          "charterAccepted": {
-            "type": "boolean",
-            "const": true,
-            "description": "Shipper charter (CNF-02) — must be true"
-          },
-          "termsAccepted": {
-            "type": "boolean",
-            "const": true
+          "acceptedLegalVersions": {
+            "$ref": "#/components/schemas/AcceptedLegalVersions"
           }
         },
         "required": [
@@ -11577,8 +11598,7 @@
           "declaredValueCents",
           "photoUrls",
           "recipient",
-          "charterAccepted",
-          "termsAccepted"
+          "acceptedLegalVersions"
         ],
         "additionalProperties": false
       },
