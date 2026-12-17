@@ -57169,7 +57169,7 @@ bouge un curseur ne doit pas faire rougir une fiche.*
 
 ---
 
-# R41.6 lot ③ — La preuve de consentement, et la version vient du client (PR à venir)
+# R41.6 lot ③ — La preuve de consentement, et la version vient du client (#782)
 
 **Décision : D343.** Point du backlog : **R41.6 lot ③**, demandé après la fusion de #781.
 
@@ -57283,3 +57283,99 @@ sous sa date) est un lot à part.
 (nouvelle) · `consentement-parite.spec.ts` **8** (nouvelle) · `documents-legaux.spec.ts` **40 → 45** ·
 **contre-essai joué : 4 fiches rougissent** quand l'écriture sort de la transaction · contrats OpenAPI
 régénérés (**+150 / −50**) · **zéro dépendance**.
+
+---
+
+# R41.6 lot ⑥ — Un Voyageur ne pouvait pas accepter depuis son téléphone (PR à venir)
+
+**Décision : D344.** Point du backlog : **R41.6 lot ⑥**, trouvé en ouvrant le lot ③ et **recensé
+nulle part**.
+
+## La mesure qui passe avant tout le reste
+
+```
+contrat   POST /deals/:id/accept  exige  charterAccepted: z.literal(true)   31/08/2026  (396dec96)
+mobile    accepterLaDemande(id)   envoie AUCUN CORPS                        27/11/2026  (42fa0eb1)
+```
+
+Le contrôleur fait `safeParse(req.body)` et **jette un 400**. Mesuré sur le schéma réel : `{}` →
+refusé, `undefined` → refusé. `apiFetch` sans `body` n'envoie ni corps ni `content-type`.
+
+**Un Voyageur ne pouvait pas accepter une demande depuis son téléphone**, et ne l'a jamais pu : le
+contrat exigeait ce champ **trois mois avant** que l'appel mobile soit écrit sans lui.
+
+Et côté serveur, le paramètre s'appelait **`_input`** — souligné, c'est-à-dire *délibérément
+inutilisé*. *Un champ exigé et ignoré n'est pas une garantie, c'est une formalité.*
+
+> **La leçon est celle de D101/D102, et elle n'avait été appliquée qu'à moitié.** *Un contrat se
+> vérifie dans les DEUX sens : ce que chaque client peut ÉMETTRE et ce qu'il peut LIRE.* Les deux lots
+> de parité de novembre ont mesuré la **lecture** ; personne n'a rejoué l'**émission** sur cette route.
+
+**Dette nommée, plus large que ce lot** : aucune fiche ne confrontait les corps de requête du mobile
+aux schémas Zod du serveur. Ce lot en pose la première — sur la route qui était cassée.
+
+### Pourquoi aucune recette ne pouvait le voir
+
+`apps/e2e` ne touche pas le téléphone, et la recette iOS n'a jamais eu de demande en attente à
+accepter. *Un parcours qu'aucun harnais ne joue est un parcours dont on ignore l'état.* Ce n'est pas
+un oubli de recette, c'est un **trou de couverture nommable** — et il se comble par une fiche.
+
+## Les trois autres défauts du même bloc
+
+| # | |
+|---|---|
+| ① | la **Charte Voyageur** est affichée depuis des mois (six engagements + avertissement), cochée, exigée par un contrat qui invoque RGP-03 — et **n'existe comme document nulle part**. *Un engagement juridique qui ne vit que dans un fichier de traduction est un engagement qu'on ne peut ni citer, ni versionner, ni prouver.* |
+| ② | **SEPT clés i18n mortes** dans ce seul bloc, dont trois annonçant *« J'ai lu et j'accepte également le Contrat de transport et les CGV »*. Le composant ne les rendait pas — son en-tête disait qu'elles *« pourront être branchées plus tard »*. **Des clés mortes qui affirment une acceptation sont pires que des clés absentes** : elles font croire le travail fait |
+| ③ | aucune trace : le serveur recevait le booléen et n'écrivait rien, **exactement comme côté Expéditeur** |
+
+⚠️ **Et j'en avais listé CINQ, pas sept.** Ce sont `blockTitle` et `subtitleShort` que la garde de fond
+a trouvées — celle qui exige que *toute clé encore déclarée soit rendue quelque part*. *Un recensement
+répond « qu'est-ce que personne ne regarde » ; une liste répond « ai-je pensé à tout ».*
+
+## Le refus gravé : le Voyageur n'accepte pas les CGV
+
+Le dictionnaire portait un libellé « CGV Yamba ». Les CGV régissent la vente du **service de mise en
+relation à l'Expéditeur** : les faire accepter au Voyageur lui ferait signer un contrat auquel il
+n'est pas partie.
+
+> *Une clé morte ne se réveille pas par principe : on se demande d'abord si elle disait vrai.*
+
+Le libellé est **retiré, pas branché**. Conséquence assumée : le Voyageur accepte **deux** documents,
+l'Expéditeur **trois** — et une fiche interdit que les deux listes se confondent (seul le contrat de
+transport est commun, les deux y étant parties).
+
+## La trouvaille technique : `z.object` élague en silence
+
+La fiche *« le schéma n'accepte pas un champ `salesTerms` »* est partie **rouge**. Mesuré : un
+`z.object` ordinaire **élague** les champs inconnus sans un mot, pendant que l'OpenAPI généré publie
+`additionalProperties: false`.
+
+> *Un contrat publié qui promet un refus que l'exécution n'applique pas est un contrat qui ment* — et
+> sur un consentement, le silence est le pire des comportements.
+
+Les deux schémas de consentement passent en **`strictObject`**. ⚠️ **Dette nommée : tous les autres
+schémas de requête de ce dépôt sont dans ce cas.**
+
+## Ce qui a été construit
+
+| | |
+|---|---|
+| **document** | `carrier-charter-{fr,en}.md` (**7ᵉ et 8ᵉ** markdown), version `2026-12-18`, page `/legal/carrier-charter`, slug dans la table, clé sur le mobile |
+| **contrat** | `AcceptedCarrierVersions` (**strict**) remplace le booléen · `LEGAL_VERSION_OUTDATED` **du même nom** que côté Expéditeur — *un même refus porte un même nom, ou le front en traduit deux* |
+| **serveur** | refus **avant la capture** · deux lignes de `ConsentLog` par le crochet `within`, qui existait déjà |
+| **site** | les deux documents cliquables, **hors du `<label>`** · sept clés mortes retirées |
+| **mobile** | la charte **en natif** (six engagements, mêmes mots), la case obligatoire, les deux liens, et **l'acceptation qui part enfin** |
+
+## Deux pièges repayés en écrivant
+
+| # | |
+|---|---|
+| ① | **mon en-tête de commentaire se fermait tout seul** : `messages/*/carrierDealRequest.json` contient `*` + `/`, qui **termine un bloc `/* */`**. Quatre erreurs de syntaxe. Même famille que `accept="image/*"` (#769) |
+| ② | **une fiche visait `.object(`** et a rougi quand le schéma est passé en `.strictObject(`. *On vise un usage, jamais une orthographe* — **septième fois ce mois-ci**, et la mienne |
+
+## Chiffres
+
+`charte-voyageur.spec.ts` **18** (nouvelle) · `consentement-de-reservation` **15 → 20** ·
+`preuve-dans-la-transaction` **11 → 15** · `documents-legaux` **45 → 54** · **contre-essai : 2
+rougissements** · contenu légal **1 239 → ~1 450 lignes** · **sept clés i18n retirées** · **zéro
+dépendance**.

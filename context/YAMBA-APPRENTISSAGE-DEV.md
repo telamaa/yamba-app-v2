@@ -55926,3 +55926,165 @@ D172 avait déjà compté **cinq** endroits pour un même alias.
 · `apps/deal-service/src/services/preuve-dans-la-transaction.spec.ts` — le balayage et ses ancres ;
 · `apps/deal-service/src/services/d2-ecrivains-outbox.spec.ts` — le même filet, pour l'outbox ;
 · `apps/mobile/src/lib/consentement-parite.spec.ts` — les deux fronts, comparés sans import.
+
+---
+
+# R41.6 ⑥ — Un contrat se vérifie dans les deux sens, et `z.object` élague en silence
+
+## 1. Le défaut le plus cher de la session, et il tient en deux lignes
+
+```ts
+// serveur — depuis le 31/08/2026
+const parsed = AcceptDealRequestSchema.safeParse(req.body);
+if (!parsed.success) throw new ValidationError("Invalid request", …);
+
+// mobile — écrit le 27/11/2026
+return apiFetch(`/deals/${dealId}/accept`, { method: 'POST' });   // aucun corps
+```
+
+Résultat : **400**, systématiquement. Un Voyageur ne pouvait pas accepter depuis son téléphone, et ne
+l'a jamais pu.
+
+Ce qui rend ce défaut instructif, ce n'est pas la faute — c'est **pourquoi rien ne l'a dit** :
+
+| contrôle | pourquoi il s'est tu |
+|---|---|
+| `tsc` | le mobile ne déclare pas `@packages/api-contracts` dans son programme d'écran (zod hors du bundle) : **il ne peut pas connaître le schéma** |
+| les 8 suites de tests | aucune ne construit un corps de requête mobile et ne le confronte à un schéma Zod |
+| `apps/e2e` (navigateur) | ne touche pas le téléphone |
+| la recette iOS | n'a jamais eu de demande en attente à accepter |
+
+> **Un parcours qu'aucun harnais ne joue est un parcours dont on ignore l'état.**
+
+### La fiche qui aurait parlé, et elle tient en six lignes
+
+```ts
+import { AcceptDealRequestSchema } from '@packages/api-contracts';   // ← tsconfig.spec.json
+
+it("le corps que l'app envoie SATISFAIT le schéma réel de la route", () => {
+  const corps = { acceptedLegalVersions: { carrierCharter: …, transportContract: … } };
+  expect(AcceptDealRequestSchema.safeParse(corps).success).toBe(true);
+});
+
+it('et le corps VIDE est bien refusé — la mesure du défaut', () => {
+  expect(AcceptDealRequestSchema.safeParse({}).success).toBe(false);
+});
+```
+
+**C'est l'usage exact des DEUX programmes TypeScript du mobile** (A223) : `tsconfig.json` est celui de
+Metro et ne déclare PAS le contrat — un écran ne peut donc pas l'importer ; `tsconfig.spec.json` le
+déclare, et les fiches confrontent ce que l'app envoie à ce que le serveur exige.
+
+La seconde assertion vaut la première : elle **prouve que la fiche saurait voir le défaut**. Sans
+elle, un schéma devenu tout-permissif rendrait la première verte pour rien.
+
+## 2. `z.object` élague ce qu'il ne connaît pas, et le contrat publié dit l'inverse
+
+Fiche écrite, partie **rouge** :
+
+```ts
+expect(AcceptDealRequestSchema.safeParse({ acceptedLegalVersions: { …, salesTerms: "…" } }).success)
+  .toBe(false);   // ❌ reçu : true
+```
+
+| | comportement |
+|---|---|
+| `z.object({…})` | les champs inconnus sont **silencieusement retirés** de la valeur analysée |
+| `z.strictObject({…})` | un champ inconnu fait **échouer** l'analyse |
+| l'OpenAPI généré | publie `additionalProperties: false` **dans les deux cas** |
+
+Le contrat publié promettait donc un refus que l'exécution n'appliquait pas. Sur un **consentement**,
+c'est inacceptable : un client qui enverrait « j'accepte aussi les CGV » le verrait disparaître sans un
+mot.
+
+> **Un contrat publié qui promet un refus que l'exécution n'applique pas est un contrat qui ment.**
+
+Les deux schémas de consentement passent en `strictObject`. ⚠️ **Et la dette est nommée : tous les
+autres schémas de requête du dépôt sont dans ce cas.** Ce n'est pas une passe à faire à l'aveugle —
+rendre un schéma strict peut casser un client plus ancien que lui, ce qui est précisément la question
+à poser champ par champ.
+
+## 3. Le commentaire qui se ferme tout seul
+
+```ts
+/**
+ * … existent depuis des mois sur le site (`messages/*/carrierDealRequest.json`).
+ */
+```
+
+```
+error TS1443: Module declaration names may only use ' or " quoted strings.
+error TS1005: ';' expected.
+```
+
+La séquence `*` suivie de `/` **termine un bloc `/* … */`**, où qu'elle se trouve — y compris au
+milieu d'un chemin de fichier. Le commentaire s'est fermé à `messages/*` + `/`, et le reste de la
+phrase est devenu du code.
+
+C'est la **même famille** que le défaut de #769, où un dépouilleur de commentaires mangeait
+`accept="image/*"`. *Une étoile suivie d'une barre oblique n'est jamais anodine dans ce langage* —
+on écrit `messages/<langue>/…`.
+
+## 4. Deux listes qui se ressemblent : la garde qui compte
+
+```ts
+const expediteur = new Set(DOCUMENTS_DE_LA_RESERVATION.map((d) => d.type));
+const voyageur   = new Set(DOCUMENTS_DE_L_ACCEPTATION.map((d) => d.type));
+
+expect(voyageur.has("SHIPPER_CHARTER")).toBe(false);
+expect(expediteur.has("CARRIER_CHARTER")).toBe(false);
+const communs = [...expediteur].filter((t) => voyageur.has(t));
+expect(communs).toEqual(["TRANSPORT_CONTRACT"]);      // ← le seul, et c'est voulu
+```
+
+Une fiche qui vérifierait seulement « chaque liste a les bons éléments » laisserait passer le jour où
+quelqu'un recopie l'une dans l'autre. Celle-ci vérifie **ce que chaque liste n'a pas**, et **l'unique
+intersection** — qui porte ici une raison métier : les deux parties sont parties au contrat de
+transport.
+
+> Quand deux structures se ressemblent, la garde utile n'est pas « chacune est correcte », c'est
+> **« elles ne se confondent pas »**.
+
+## 5. Recenser plutôt que lister : la preuve par deux clés
+
+J'avais listé **cinq** clés i18n mortes. La garde de fond en a trouvé **sept** :
+
+```ts
+const vues = [bloc, desktop, mobile].join("\n");
+const oubliees = Object.keys(dico.charter).filter((cle) => !vues.includes(cle));
+expect(oubliees).toEqual([]);
+```
+
+`blockTitle` et `subtitleShort` n'étaient dans aucune de mes listes. Et le **contrôle i18n de la CI ne
+pouvait pas les voir** : il compare FR et EN **entre eux**, donc une clé morte présente des deux côtés
+lui est parfaitement invisible.
+
+> **Un recensement répond « qu'est-ce que personne ne regarde » ; une liste répond « ai-je pensé à
+> tout ».** Et c'est la première question qui trouve.
+
+## 6. Le souligné qui disait la vérité
+
+```ts
+async accept(user: RequestingUser, dealId: string, _input: AcceptDealRequest)
+```
+
+En TypeScript, préfixer un paramètre d'un `_` dit au compilateur : *« je sais qu'il est inutilisé,
+tais-toi »*. C'est utile — et c'est aussi un **aveu versionné**. Ici, le champ était **exigé** du
+client depuis trois mois et ignoré du serveur.
+
+> **Un champ exigé et ignoré n'est pas une garantie, c'est une formalité.** Un `_` sur un paramètre
+> issu d'un contrat mérite toujours une question : *qu'est-ce que le client croit prouver en
+> l'envoyant ?*
+
+Une fiche interdit désormais son retour :
+
+```ts
+expect(acceptation()).not.toContain("_input: AcceptDealRequest");
+```
+
+## Pour aller plus loin
+
+· `apps/mobile/src/lib/charte-voyageur.spec.ts` — la première fiche qui confronte un corps mobile à son schéma ;
+· `apps/mobile/src/lib/charte-voyageur.ts` — les six engagements, et pourquoi ils sont dupliqués ;
+· `apps/deal-service/src/services/consentement-de-reservation.ts` — les deux listes, et leur unique intersection ;
+· `packages/libs/api-contracts/src/booking/booking-lifecycle.schema.ts` — `strictObject`, et sa raison écrite.

@@ -23031,3 +23031,54 @@ trois documents doivent être relus.
 |---|---|
 | ① | **Le côté Voyageur** : la « Charte Voyageur » est affichée et cochée depuis toujours, et **n'existe comme document nulle part** — ni texte, ni version, ni page. Son bloc d'acceptation annonce même, dans ses traductions, un Contrat de transport et des CGV **que l'écran n'affiche pas**. |
 | ② | **Retrouver un texte accepté** : une trace cite une version, mais Yamba ne conserve pas les versions anciennes. Une preuve qui désigne un document introuvable est une demi-preuve. |
+
+---
+
+# R41.6 lot ⑥ — Le Voyageur : un parcours cassé et un document fantôme
+
+## Le besoin
+
+Quand un Voyageur accepte une demande, il s'engage — et Yamba doit pouvoir prouver sur **quoi**.
+
+Trois choses manquaient, et **la première n'est pas juridique** :
+
+| # | |
+|---|---|
+| ① | **accepter depuis le téléphone ne fonctionnait pas du tout.** Le serveur exigeait une acceptation de charte que l'application n'envoyait pas : toute tentative était refusée. Depuis le jour où l'écran a été livré |
+| ② | la **Charte Voyageur**, affichée et cochée depuis des mois, **n'existait comme document nulle part** : aucun texte complet, aucune version, aucune page |
+| ③ | rien n'était **conservé** : le serveur recevait la case et n'en gardait aucune trace |
+
+## Ce que le Voyageur accepte, et ce qu'il n'accepte pas
+
+| document | pourquoi |
+|---|---|
+| **Charte Voyageur** | ses six engagements : vérifier, refuser si non conforme, transporter avec soin, remettre contre code, respecter la douane, signaler tout incident |
+| **Contrat de transport** | il en est **partie** : c'est lui qui le lie à l'Expéditeur |
+| ⛔ **CGV** | **non** — elles régissent la vente du service de mise en relation **à l'Expéditeur**. Les lui faire accepter lui ferait signer un contrat auquel il n'est pas partie |
+
+Le bloc d'acceptation annonçait pourtant les CGV dans ses traductions. **Ce libellé a été retiré, pas
+branché** : une mention qui ne dit pas vrai ne devient pas vraie parce qu'on l'affiche.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-JUR-17** | Un document qu'une case fait accepter **existe comme document** : un texte complet, une version, une page consultable. Un engagement qui ne vit que dans une traduction n'est pas opposable. |
+| **RG-JUR-18** | Le Voyageur accepte **sa charte** et **le contrat de transport**. Jamais les CGV. |
+| **RG-JUR-19** | Accepter une demande enregistre **une ligne par document**, dans la **même opération** que l'acceptation, avec la version affichée et l'heure du serveur. |
+| **RG-JUR-20** | Le refus pour version périmée intervient **avant le débit de l'Expéditeur** : on ne rembourse pas pour un défaut de document. |
+| **RG-JUR-21** | Le téléphone affiche **les mêmes engagements, mot pour mot** que le site — deux rédactions d'un même engagement sont deux engagements. |
+| **RG-JUR-22** | Sur le téléphone comme sur le site, **la case est obligatoire** pour accepter, et **lire un document ne vaut pas l'accepter**. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | depuis le téléphone, j'accepte une demande | **ça marche** — ce n'était pas le cas |
+| 2 | je regarde l'écran avant d'accepter | les **six engagements**, l'avertissement, une case, et **deux documents cliquables** |
+| 3 | je compare au site | **les mêmes mots** |
+| 4 | je n'ai pas coché la case | le bouton **n'accepte pas**, et l'écran dit pourquoi |
+| 5 | j'ouvre « Charte Voyageur » | elle s'ouvre **dans l'application**, avec sa version |
+| 6 | j'accepte | **deux lignes** de consentement sont enregistrées, rattachées au Deal |
+| 7 | mon application est en retard d'une version | l'acceptation est **refusée**, on me dit quoi relire, **et l'Expéditeur n'est pas débité** |
+| 8 | je cherche les CGV dans mon bloc d'acceptation | il n'y en a **pas** — elles ne me concernent pas |

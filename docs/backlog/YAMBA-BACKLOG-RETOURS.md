@@ -3796,6 +3796,20 @@ réservation).
 > d'acceptation sont branchés sur les deux fronts ; ④ la preuve de consentement du Voyageur, dans la
 > transaction d'acceptation (le crochet `within` existe déjà).
 
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **le téléphone peut ENFIN accepter** · charte native, case, 2 liens | 🔵 idem | 🔵 2 documents cliquables · **7 clés mortes retirées** | 🔵 refus **avant la capture** · 2 `ConsentLog` par le crochet `within` · schémas **stricts** | **PR à venir** (D344) | `charte-voyageur` **18** (nouvelle) · `consentement-de-reservation` **15 → 20** · `preuve-dans-la-transaction` **11 → 15** · `documents-legaux` **45 → 54** · contre-essai **2 rougissements** | **lot ④** les sections dépliables · ⛔ **tous les autres schémas de requête élaguent en silence** · ⛔ **aucun historique des versions** · 🔵 rien n'a été vu à l'écran |
+
+> ### ⚠️ CE QUE LE LOT ⑥ A TROUVÉ EN PLUS DE SON CONSTAT
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | ⛔ **`z.object` ÉLAGUE EN SILENCE, ET L'OPENAPI PUBLIE `additionalProperties: false`.** La fiche « le schéma refuse un champ `salesTerms` » est partie **rouge**. *Un contrat publié qui promet un refus que l'exécution n'applique pas est un contrat qui ment* — et sur un consentement, le silence est le pire des comportements. Les deux schémas passent en `strictObject`. **Dette : tous les autres schémas de requête du dépôt sont dans ce cas** |
+> | ② | **SEPT clés mortes, et j'en avais listé CINQ.** `blockTitle` et `subtitleShort` ont été trouvées par la garde de fond, pas par moi. **Le contrôle i18n de la CI ne pouvait pas les voir** : il compare FR et EN **entre eux**, donc une clé morte présente des deux côtés lui est invisible. *Un recensement répond « qu'est-ce que personne ne regarde » ; une liste répond « ai-je pensé à tout »* |
+> | ③ | **`_input: AcceptDealRequest`** — le souligné disait « délibérément inutilisé » pour un champ **exigé du client depuis trois mois**. *Un champ exigé et ignoré n'est pas une garantie, c'est une formalité.* Une fiche interdit son retour |
+> | ④ | **mon en-tête de commentaire se fermait tout seul** : `messages/*/…` contient `*` + `/`, qui **termine un bloc `/* */`**. Même famille que `accept="image/*"` (#769) |
+> | ⑤ | **une fiche visait `.object(`** et a rougi au passage en `.strictObject(`. *On vise un usage, jamais une orthographe* — **septième fois ce mois-ci**, et la mienne |
+
 > ### ⛔ DETTE NOMMÉE PAR LE LOT ③ — `LEGAL_VERSIONS` NE GARDE AUCUN HISTORIQUE
 >
 > Une ligne de consentement cite `2026-12-17` ; **le texte de cette version n'est retrouvable que dans
