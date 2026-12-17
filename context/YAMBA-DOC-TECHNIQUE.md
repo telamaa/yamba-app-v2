@@ -56857,7 +56857,7 @@ miroir i18n **parfait** · **aucune dépendance nouvelle** (les deux paquets du 
 
 ---
 
-# R63 — La critique `mongodb` fermée, et `npm audit fix` annonçait un correctif sans l'appliquer (PR à venir)
+# R63 — La critique `mongodb` fermée, et `npm audit fix` annonçait un correctif sans l'appliquer (#778)
 
 ## Ce que ce lot livre
 
