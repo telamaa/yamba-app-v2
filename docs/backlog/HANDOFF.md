@@ -6,9 +6,57 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 17/12/2026 (83) — #769 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #769** (`21b57d5a`, D248 → **D340**), branche supprimée après avoir croisé les **quatre
-signaux**. **21/21 contextes requis verts, confrontés par nom** (23 joués).
+**Dernière mise à jour : 17/12/2026 (84) — #772 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #772** (`20895b61`, D248 → **D341**). **Quatre lots**, chacun avec **21/21 contextes requis
+verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR` et
+`Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+
+| PR | lot | ce qu'il a trouvé |
+|---|---|---|
+| **#769** | **R48.2 ②** — une seule tuile d'ajout | ⛔ **un dépouilleur de commentaires qui annonçait une dette PAYÉE alors que le balayage voyait moins** · le constat nommait la mauvaise surface · et **la 4ᵉ surface avait raison depuis le 17/10** |
+| **#770** | **D341 gravée** — aucun code | la validation « R62 ok » **lue dans son périmètre** : elle autorise le code, pas le Dashboard |
+| **#771** | **R62 lot 1** — la session de compte | ⚠️ **deux points de mon propre audit étaient faux** · et **une fiche du SITE a rougi sur un lot de SERVICE**, comme elle l'avait annoncé |
+| **#772** | **R62 lot 2** — le RIB dans Yamba | ⛔ **deux gardes du dépôt ont mordu**, dont le recensement des couleurs — et la réponse n'était pas « deux lignes de plus » |
+
+> ### ⛔️ TROIS CHOSES À LIRE AVANT DE REPRENDRE
+>
+> **① LE PARCOURS STRIPE EST ENGAGÉ, ET DEUX LOTS SUR SIX SONT LIVRÉS.**
+>
+> | PR | contenu | état |
+> |---|---|---|
+> | **1** | `POST /carrier/account-session` — une session **par usage** | ✅ **#771** |
+> | **2** | le **RIB sur le web** (`ConnectPayouts`) | ✅ **#772** |
+> | **3** | les **gardes de fraude** du changement de RIB | ⬜ ⚠️ **voir ② : l'ordre de l'audit est faux** |
+> | **4** | les **webhooks** `account.external_account.*` | ⬜ |
+> | **5** | l'**activation sur le web** (inscription **progressive**) | ⬜ |
+> | **6** | le **mobile** | ⛔ **bloqué** (dev build + aperçu privé) |
+>
+> **② ⚠️ ET L'ORDRE 3 → 4 DE MON PROPRE AUDIT EST FAUX, MESURÉ EN LIVRANT LE LOT 2.** Le lot 3
+> promet un e-mail *« ton RIB a été modifié »*. **Yamba ne peut pas savoir qu'il a été modifié avant
+> le lot 4** : c'est le webhook `account.external_account.updated` qui l'apprend. Quant à la
+> « confirmation » du lot 3, elle est **déjà livrée** — le lot 1 exige la fenêtre sudo pour l'usage
+> `rib`. *Un découpage se vérifie en demandant ce que chaque lot SAIT au moment où il s'exécute* :
+> **le 4 passe avant le 3**, et ce qui reste du 3 est l'e-mail + le journal, pas la confirmation.
+>
+> **③ ⛔ UNE VULNÉRABILITÉ CRITIQUE AVEC UN CORRECTIF NON MAJEUR, ET CE N'EST PAS CE LOT QUI L'A
+> APPORTÉE.** `npm audit` dit **57** (47 modérées, 9 hautes, **1 critique**) là où la gouvernance
+> écrit 48, mesuré le 05/12. **Mesuré des deux côtés** : le lock de `dev`, audité aujourd'hui, donne
+> **exactement les mêmes 57**. La critique est **`mongodb`** (validation SRV qui peut rediriger le
+> trafic hors du domaine attendu ; un délai d'attente qui peut exposer les réponses d'autres
+> sessions), **`fixAvailable: true`** — un `npm audit fix` **sans `--force`**. `follow-redirects`
+> (haute) de même. **C'est un lot `chore/deps` à part, jamais dans une PR de fonctionnalité.**
+>
+> ⚠️ *Un chiffre qui saute après une action n'a pas forcément été causé par elle* — et la mesure de
+> contrôle est la seule façon de l'attribuer.
+
+> ### ⚠️ LES QUATRE LEÇONS DE LA NUIT, ET ELLES SE RESSEMBLENT
+>
+> | # | la leçon |
+> |---|---|
+> | ① | ⛔ **UN BALAYAGE QUI VOIT MOINS N'EST PAS UN BALAYAGE QUI A MOINS À VOIR** (#769). `sansCommentaires` visait `/*` partout — y compris dans `accept="image/*"` — et a mangé la moitié d'un composant, faisant annoncer une **dette payée qui ne l'était pas**. *Un faux positif est inconfortable ; un faux négatif est pire, parce qu'il se tait.* **Dette : 40 fiches portent ce dépouilleur**, 38 non touchées aujourd'hui |
+> | ② | ⚠️ **QUAND ON ARBITRE, LA PREMIÈRE QUESTION N'EST PAS « QUE DÉCIDER » MAIS « OÙ EST-CE DÉJÀ DÉCIDÉ »** (#769). `StepParcel` rendait une seule tuile depuis deux mois. Troisième fois : D110 sur `AppContainer`, A224 lot 4 sur `getInitials` |
+> | ③ | ⚠️ **LISEZ LE SDK INSTALLÉ, PAS SEULEMENT LA DOC** (#771). L'audit disait d'« activer `external_account_collection` » : *« The default value for this feature is `true` »*. Le drapeau était levé ; **il manquait le composant** |
+> | ④ | ⚠️ **UNE FICHE QUI DIT D'AVANCE CE QU'ON FERA LE JOUR OÙ ELLE ROUGIRA VAUT MIEUX QU'UNE FICHE QUI A RAISON** (#771). `refus-de-l-api.spec.ts` avait écrit, des mois plus tôt, *« c'est là, avec le cas réel sous les yeux, qu'on décidera de le traduire ou de le nommer »* — le rouge est devenu une décision de dix minutes |
 
 > ### ✅ R48.2 ② — UNE SEULE TUILE D'AJOUT (#769), ET TROIS TROUVAILLES EN COMPTANT
 >
