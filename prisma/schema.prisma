@@ -1433,6 +1433,10 @@ enum ConsentType {
   SALES_TERMS
   TRANSPORT_CONTRACT
   SHIPPER_CHARTER
+
+  // R41.6 lot ⑥ (D344) — la charte du Voyageur, affichée et cochée depuis des
+  // mois sans exister comme document ni laisser aucune trace.
+  CARRIER_CHARTER
 }
 
 enum Role {

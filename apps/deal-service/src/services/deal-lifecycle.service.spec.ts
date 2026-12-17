@@ -30,11 +30,16 @@ const prismaMock = {
   trip: { updateMany: jest.fn() },
   carrierPage: { findUnique: jest.fn() },
   outboxEvent: { create: jest.fn() },
+  // R41.6 ⑥ (D344) — la preuve du Voyageur s'écrit dans la MÊME transaction,
+  // par le crochet `within`. Le faux client doit donc la connaître : sans elle,
+  // l'acceptation échouait sur `Cannot read properties of undefined`.
+  consentLog: { createMany: jest.fn() },
   $transaction: jest.fn(),
 };
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
 
 import { ForbiddenError, NotFoundError } from "@packages/error-handler";
+import { LEGAL_VERSIONS } from "@packages/legal/versions"; // R41.6 ⑥ (D344)
 import { FakePaymentProvider, type PaymentProvider } from "@packages/payments";
 import { makeDealLifecycleService } from "./deal-lifecycle.service";
 import { BookingLifecycleError } from "./booking-lifecycle";
@@ -50,6 +55,17 @@ const BOOKING_ID = "64b0000000000000000000b1";
 const TRIP_ID = "64b0000000000000000000a1";
 const SHIPPER_ID = "64b0000000000000000000e1";
 const CARRIER_ID = "64b0000000000000000000c1";
+
+/**
+ * Le corps d'une acceptation à jour (R41.6 ⑥, D344). Les versions sont LUES,
+ * jamais recopiées : une date en dur serait juste le jour de sa copie.
+ */
+const ACCEPTATION = {
+  acceptedLegalVersions: {
+    carrierCharter: LEGAL_VERSIONS.carrier_charter,
+    transportContract: LEGAL_VERSIONS.transport_contract,
+  },
+};
 
 const SHIPPER = { id: SHIPPER_ID };
 const CARRIER = { id: CARRIER_ID };
@@ -134,7 +150,7 @@ describe("A — accept (capture D39, gate D31)", () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ paymentIntentId: intentId }));
     const service = makeService(provider);
 
-    const result = await service.accept(CARRIER, BOOKING_ID, { charterAccepted: true });
+    const result = await service.accept(CARRIER, BOOKING_ID, ACCEPTATION);
 
     // L'argent d'abord : l'empreinte est réellement CAPTURÉE chez le fournisseur.
     expect((await provider.retrieve(intentId)).status).toBe("CAPTURED");
@@ -146,6 +162,29 @@ describe("A — accept (capture D39, gate D31)", () => {
     });
     // Pas de kg restitués à l'acceptation.
     expect(prismaMock.trip.updateMany).not.toHaveBeenCalled();
+
+    /**
+     * R41.6 ⑥ (D344) — **la preuve, mesurée et non déduite.** La fiche de
+     * balayage (`preuve-dans-la-transaction.spec.ts`) prouve l'EMPLACEMENT de
+     * l'appel dans la source ; celle-ci prouve qu'il a réellement LIEU, avec le
+     * bon contenu. *Les deux filets sont complémentaires ; aucun ne remplace
+     * l'autre.*
+     *
+     * DEUX lignes, pas trois : les CGV lient l'Expéditeur (D344 1G).
+     */
+    expect(prismaMock.consentLog.createMany).toHaveBeenCalledTimes(1);
+    const lignes = prismaMock.consentLog.createMany.mock.calls[0][0].data;
+    expect(lignes).toHaveLength(2);
+    expect(lignes.map((l: { type: string }) => l.type).sort()).toEqual([
+      "CARRIER_CHARTER",
+      "TRANSPORT_CONTRACT",
+    ]);
+    for (const l of lignes as { bookingId: string; userId: string; acceptedAt: Date }[]) {
+      expect(l.bookingId).toBe(BOOKING_ID);
+      expect(l.userId).toBe(CARRIER.id);
+      // L'horodatage du SERVEUR : la seule date qu'une partie ne peut pas choisir.
+      expect(l.acceptedAt).toBe(NOW);
+    }
     expect(writtenEventTypes()).toEqual(["booking.accepted"]);
     expect(writtenEventPayload("booking.accepted")).toMatchObject({
       bookingId: BOOKING_ID,
@@ -164,7 +203,7 @@ describe("A — accept (capture D39, gate D31)", () => {
   it("le gate D31 est SAUTÉ avec le Fake (dev sans clés)", async () => {
     const { provider, intentId } = await makeProviderWithAuth();
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ paymentIntentId: intentId }));
-    await makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true });
+    await makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION);
     expect(prismaMock.carrierPage.findUnique).not.toHaveBeenCalled();
   });
 
@@ -188,7 +227,7 @@ describe("A — accept (capture D39, gate D31)", () => {
         stripeChargesEnabled: false,
       });
       const provider = stripeStub();
-      await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toMatchObject(
+      await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toMatchObject(
         { code: "CARRIER_ONBOARDING_REQUIRED" }
       );
       expect(provider.capture).not.toHaveBeenCalled();
@@ -219,7 +258,7 @@ describe("A — accept (capture D39, gate D31)", () => {
       });
       const provider = stripeStub();
       await expect(
-        makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })
+        makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)
       ).resolves.toMatchObject({ status: "ACCEPTED" });
       // Et l'argent est bien capturé : il va sur le compte de YAMBA, pas sur
       // celui du Voyageur — c'est précisément pourquoi son compte peut attendre.
@@ -234,7 +273,7 @@ describe("A — accept (capture D39, gate D31)", () => {
         stripeChargesEnabled: true,
       });
       const provider = stripeStub();
-      await makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true });
+      await makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION);
       // R41.13 ⑤ — on ne capture qu'une fois par empreinte, pour toujours : la
       // clé est stable à vie, pour qu'un rejeu rende la MÊME capture au lieu
       // d'un PAYMENT_STATE_CONFLICT qui se lit comme une erreur métier.
@@ -247,7 +286,7 @@ describe("A — accept (capture D39, gate D31)", () => {
   it("l'Expéditeur ne peut pas accepter (403)", async () => {
     const { provider } = await makeProviderWithAuth();
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord());
-    await expect(makeService(provider).accept(SHIPPER, BOOKING_ID, { charterAccepted: true })).rejects.toBeInstanceOf(
+    await expect(makeService(provider).accept(SHIPPER, BOOKING_ID, ACCEPTATION)).rejects.toBeInstanceOf(
       ForbiddenError
     );
   });
@@ -255,7 +294,7 @@ describe("A — accept (capture D39, gate D31)", () => {
   it("un tiers non plus (403 — le deal existe, il n'y est pas partie)", async () => {
     const { provider } = await makeProviderWithAuth();
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord());
-    await expect(makeService(provider).accept(STRANGER, BOOKING_ID, { charterAccepted: true })).rejects.toBeInstanceOf(
+    await expect(makeService(provider).accept(STRANGER, BOOKING_ID, ACCEPTATION)).rejects.toBeInstanceOf(
       ForbiddenError
     );
   });
@@ -263,7 +302,7 @@ describe("A — accept (capture D39, gate D31)", () => {
   it("deal inconnu → 404", async () => {
     const { provider } = await makeProviderWithAuth();
     prismaMock.booking.findUnique.mockResolvedValue(null);
-    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toBeInstanceOf(
+    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toBeInstanceOf(
       NotFoundError
     );
   });
@@ -271,7 +310,7 @@ describe("A — accept (capture D39, gate D31)", () => {
   it("déjà ACCEPTED → 409 TRANSITION_NOT_ALLOWED (la machine décide)", async () => {
     const { provider } = await makeProviderWithAuth();
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "ACCEPTED" }));
-    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toMatchObject({
+    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toMatchObject({
       code: "TRANSITION_NOT_ALLOWED",
     });
   });
@@ -281,7 +320,7 @@ describe("A — accept (capture D39, gate D31)", () => {
     prismaMock.booking.findUnique.mockResolvedValue(
       makeBookingRecord({ paymentIntentId: intentId, expiresAt: hoursFromNow(-1) })
     );
-    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toMatchObject({
+    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toMatchObject({
       code: "TRANSITION_NOT_ALLOWED",
     });
     // Rien capturé : l'argent n'a pas bougé.
@@ -292,7 +331,7 @@ describe("A — accept (capture D39, gate D31)", () => {
     const { provider, intentId } = await makeProviderWithAuth();
     await provider.cancel(intentId);
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ paymentIntentId: intentId }));
-    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toMatchObject({
+    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toMatchObject({
       code: "PAYMENT_STATE_CONFLICT",
     });
   });
@@ -303,7 +342,7 @@ describe("A — accept (capture D39, gate D31)", () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ paymentIntentId: intentId }));
     prismaMock.booking.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true })).rejects.toMatchObject({
+    await expect(makeService(provider).accept(CARRIER, BOOKING_ID, ACCEPTATION)).rejects.toMatchObject({
       code: "TRANSITION_NOT_ALLOWED",
     });
     expect(refundSpy).toHaveBeenCalledWith(intentId, undefined, { idempotencyKey: `yamba:refund:capture-rollback:${BOOKING_ID}:full` }); // A165

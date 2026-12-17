@@ -28,6 +28,7 @@ export const CLES_DE_DOCUMENT = [
   'sales_terms',
   'transport_contract',
   'shipper_charter',
+  'carrier_charter',
 ] as const;
 export type CleDeDocument = (typeof CLES_DE_DOCUMENT)[number];
 
@@ -95,6 +96,8 @@ export function titreDuDocument(cle: CleDeDocument): string {
       return 'documents.contratDeTransport';
     case 'shipper_charter':
       return 'documents.charteExpediteur';
+    case 'carrier_charter':
+      return 'documents.charteVoyageur';
     default:
       return 'documents.cgu';
   }

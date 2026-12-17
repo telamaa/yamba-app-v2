@@ -162,7 +162,10 @@ export const BookingPlaceInputSchema = z
  * pas ce qu'on ne conserve pas.*
  */
 export const AcceptedLegalVersionsSchema = z
-  .object({
+  // `strictObject` : un `z.object` ordinaire élague en silence un champ inconnu,
+  // pendant que l'OpenAPI généré publie `additionalProperties: false`. Sur un
+  // consentement, le silence est le pire des comportements (D344).
+  .strictObject({
     salesTerms: z.string().min(1).max(32),
     transportContract: z.string().min(1).max(32),
     shipperCharter: z.string().min(1).max(32),

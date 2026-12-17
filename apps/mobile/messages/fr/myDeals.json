@@ -83,7 +83,22 @@
     "onboardingTitre": "Il te manque ton espace Voyageur",
     "onboardingCorps": "Accepter un deal engage un paiement : Yamba a besoin de ton profil Voyageur et de ton compte de versement. Ça prend deux minutes, et la demande reste en attente pendant ce temps.",
     "onboardingBouton": "Devenir Voyageur",
-    "plusTard": "Plus tard"
+    "plusTard": "Plus tard",
+    "charter": {
+      "title": "Charte Voyageur",
+      "subtitle": "Engagement juridique — à lire attentivement",
+      "intro": "En acceptant ce Deal, je m''engage à :",
+      "verifyContent": "**Vérifier visuellement** le contenu du colis avant prise en charge",
+      "refuseSuspicious": "**Refuser** tout colis non conforme à la déclaration ou paraissant suspect",
+      "transportCarefully": "**Transporter avec diligence** et ne pas altérer le contenu",
+      "deliverWithCode": "**Remettre uniquement** au destinataire après vérification du code à 6 chiffres",
+      "respectCustoms": "**Respecter les obligations douanières** applicables au trajet",
+      "reportIncident": "**Signaler à Yamba sans délai** tout incident pendant le trajet",
+      "disclaimer": "Je reconnais que ma seule responsabilité serait engagée en cas de transport d''un produit illicite, y compris en l''absence de vérification préalable.",
+      "acceptTitle": "J''accepte la Charte Voyageur",
+      "acceptContractLabel": "Contrat de transport",
+      "acceptError": "Tu dois accepter la Charte pour confirmer ce Deal"
+    }
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papiers",

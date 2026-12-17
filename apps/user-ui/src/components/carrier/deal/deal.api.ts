@@ -15,6 +15,7 @@
  */
 
 import apiClient from "@/lib/api-client";
+import { versionDuDocument } from "@/lib/legal/documents-legaux"; // R41.6 ⑥ (D344)
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import type {
   AcceptPayload,
@@ -122,7 +123,15 @@ export async function acceptDeal(
   try {
     const res = await apiClient.post<DealTransitionResult>(
       `/deals/${dealId}/accept`,
-      { charterAccepted: payload.charterAccepted },
+      // R41.6 ⑥ (D344) — les VERSIONS acceptées remplacent le booléen. Deux
+      // documents : la charte Voyageur et le contrat de transport. **Pas les
+      // CGV** — elles lient l'Expéditeur, pas le Voyageur.
+      {
+        acceptedLegalVersions: {
+          carrierCharter: versionDuDocument("carrier-charter"),
+          transportContract: versionDuDocument("transport-contract"),
+        },
+      },
       { requireAuth: true }
     );
     return res.data;

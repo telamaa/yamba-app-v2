@@ -27,7 +27,7 @@
  */
 
 import { LEGAL_VERSIONS } from "@packages/legal/versions";
-import type { AcceptedLegalVersions } from "@packages/api-contracts";
+import type { AcceptedCarrierVersions, AcceptedLegalVersions } from "@packages/api-contracts";
 
 /**
  * Les trois documents de la case du tunnel, et **l'ordre dans lequel elle les
@@ -47,9 +47,36 @@ export const DOCUMENTS_DE_LA_RESERVATION = [
   type: "SHIPPER_CHARTER" | "SALES_TERMS" | "TRANSPORT_CONTRACT";
 }[];
 
+/**
+ * Les documents que le **Voyageur** accepte en acceptant un Deal (R41.6 ⑥, D344).
+ *
+ * ⚠️ **DEUX, pas trois, et ce n'est pas une omission.** Le Voyageur accepte sa
+ * charte et le contrat de transport, dont il est partie. Les **CGV** régissent
+ * la vente du service de mise en relation **à l'Expéditeur** : les lui faire
+ * accepter lui ferait signer un contrat auquel il n'est pas partie. Le
+ * dictionnaire du bloc d'acceptation portait pourtant un libellé « CGV Yamba »
+ * — *une clé morte ne se réveille pas par principe : on se demande d'abord si
+ * elle disait vrai.*
+ */
+export const DOCUMENTS_DE_L_ACCEPTATION = [
+  { champ: "carrierCharter", cleDeVersion: "carrier_charter", type: "CARRIER_CHARTER" },
+  { champ: "transportContract", cleDeVersion: "transport_contract", type: "TRANSPORT_CONTRACT" },
+] as const satisfies readonly {
+  champ: keyof AcceptedCarrierVersions;
+  cleDeVersion: keyof typeof LEGAL_VERSIONS;
+  type: "CARRIER_CHARTER" | "TRANSPORT_CONTRACT";
+}[];
+
 /** Les documents dont la version envoyée n'est pas celle en vigueur. */
 export function documentsPerimes(accepte: AcceptedLegalVersions): string[] {
   return DOCUMENTS_DE_LA_RESERVATION.filter(
+    (d) => accepte[d.champ] !== LEGAL_VERSIONS[d.cleDeVersion]
+  ).map((d) => d.champ);
+}
+
+/** Idem, pour l'acceptation du Voyageur. */
+export function documentsPerimesVoyageur(accepte: AcceptedCarrierVersions): string[] {
+  return DOCUMENTS_DE_L_ACCEPTATION.filter(
     (d) => accepte[d.champ] !== LEGAL_VERSIONS[d.cleDeVersion]
   ).map((d) => d.champ);
 }
@@ -64,6 +91,44 @@ export function documentsPerimes(accepte: AcceptedLegalVersions): string[] {
  * `acceptedAt` vient de l'horloge du **serveur** : c'est la seule date qu'une
  * partie ne puisse pas choisir.
  */
+/**
+ * Les lignes de consentement du **Voyageur**, à écrire dans la transaction
+ * d'acceptation (crochet `within` d'`applyBookingTransition`).
+ *
+ * Même forme, mêmes garanties, autre liste : c'est le *paramètre* qui change, et
+ * non la règle — *deux règles qui se ressemblent et qui divergent coûtent plus
+ * qu'une règle paramétrée.*
+ */
+export function lignesDeConsentementVoyageur(args: {
+  userId: string;
+  bookingId: string;
+  accepte: AcceptedCarrierVersions;
+  now: Date;
+  ipAddress: string | null;
+  userAgent: string | null;
+  locale: string | null;
+}): {
+  userId: string;
+  bookingId: string;
+  type: "CARRIER_CHARTER" | "TRANSPORT_CONTRACT";
+  version: string;
+  acceptedAt: Date;
+  ipAddress: string | null;
+  userAgent: string | null;
+  locale: string | null;
+}[] {
+  return DOCUMENTS_DE_L_ACCEPTATION.map((d) => ({
+    userId: args.userId,
+    bookingId: args.bookingId,
+    type: d.type,
+    version: args.accepte[d.champ],
+    acceptedAt: args.now,
+    ipAddress: args.ipAddress,
+    userAgent: args.userAgent,
+    locale: args.locale,
+  }));
+}
+
 export function lignesDeConsentement(args: {
   userId: string;
   bookingId: string;

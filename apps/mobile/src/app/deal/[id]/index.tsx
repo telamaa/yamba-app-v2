@@ -50,6 +50,13 @@ import { FlottantDuFil } from '@/components/ui/flottant-du-fil';
 import { RailDuVoyage } from '@/components/ui/rail-du-voyage';
 import { vibrer } from '@/lib/haptique';
 import { ApiError } from '@/lib/api/client';
+import { Icone } from '@/components/ui/icone';
+import { slugDuDocument } from '@/lib/aide'; // R41.6 ⑥ (D344)
+import {
+  DOCUMENTS_DU_VOYAGEUR,
+  ENGAGEMENTS_DU_VOYAGEUR,
+  LIBELLE_DU_DOCUMENT,
+} from '@/lib/charte-voyageur';
 import { confirmerLeJalon } from '@/lib/api/my-deals.api';
 import {
   JALONS,
@@ -94,6 +101,8 @@ function DemandeContent() {
 
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' });
   const [occupe, setOccupe] = useState(false);
+  // R41.6 ⑥ (D344) — la charte doit être cochée pour accepter, comme sur le site.
+  const [charteAcceptee, setCharteAcceptee] = useState(false);
 
   /**
    * **D219 — LE VOYAGE SE RACONTE ICI, PAS SUR L'ÉCRAN DE REMISE.** Les trois
@@ -549,16 +558,89 @@ function DemandeContent() {
                 {t('detail.commitment')}
               </ThemedText>
 
+              {/* R41.6 ⑥ (D344) — LA CHARTE VOYAGEUR, EN NATIF.
+                  Elle était affichée sur le SITE depuis des mois, cochée, et
+                  exigée par le contrat ; le téléphone n'en montrait rien — et
+                  n'envoyait pas l'acceptation, donc accepter rendait 400.
+                  On n'envoie pas une acceptation qu'on n'a pas affichée.
+                  Les six engagements sont les MÊMES MOTS que le site (fiche de
+                  comparaison) : deux rédactions d'un même engagement juridique
+                  sont deux engagements. */}
+              <View style={[styles.section, styles.charte]}>
+                <ThemedText type="smallBold">{t('detail.charter.title')}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('detail.charter.subtitle')}
+                </ThemedText>
+                <ThemedText type="small">{t('detail.charter.intro')}</ThemedText>
+                {ENGAGEMENTS_DU_VOYAGEUR.map((cle) => (
+                  <View key={cle} style={styles.puce}>
+                    <ThemedText type="small">•</ThemedText>
+                    <ThemedText type="small" style={styles.flex}>
+                      {t(`detail.charter.${cle}`)}
+                    </ThemedText>
+                  </View>
+                ))}
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('detail.charter.disclaimer')}
+                </ThemedText>
+              </View>
+
+              {/* La case, puis les DEUX documents — les liens vivent HORS de la
+                  zone tactile : à l'intérieur, lire reviendrait à accepter. */}
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: charteAcceptee }}
+                accessibilityLabel={t('detail.charter.acceptTitle')}
+                onPress={() => setCharteAcceptee((avant) => !avant)}
+                style={styles.acceptRow}>
+                <View
+                  style={[
+                    styles.caseACocher,
+                    {
+                      borderColor: charteAcceptee ? Brand.mango : theme.textSecondary,
+                      backgroundColor: charteAcceptee ? Brand.mango : 'transparent',
+                    },
+                  ]}>
+                  {/* D143 — une icône se nomme par ce qu'elle VEUT DIRE
+                      (`lib/icones.ts`), jamais par un glyphe Apple ou Ionicons. */}
+                  {charteAcceptee ? (
+                    <Icone nom="coche" taille="petite" couleur={Brand.encreSurMangue} />
+                  ) : null}
+                </View>
+                <ThemedText type="small" style={styles.flex}>
+                  {t('detail.charter.acceptTitle')}
+                </ThemedText>
+              </Pressable>
+
+              <View style={styles.documents}>
+                {DOCUMENTS_DU_VOYAGEUR.map((cle) => (
+                  <Pressable
+                    key={cle}
+                    accessibilityRole="link"
+                    onPress={() => router.push(`/legal/${slugDuDocument(cle)}`)}>
+                    <ThemedText type="small" style={{ color: Brand.mangoDark }}>
+                      {t(`detail.${LIBELLE_DU_DOCUMENT[cle]}`)}
+                    </ThemedText>
+                  </Pressable>
+                ))}
+              </View>
+
               {occupe ? (
                 <ActivityIndicator color={Brand.mango} />
               ) : (
                 <View style={styles.boutons}>
                   <BoutonPrincipal
                     libelle={t('detail.accept')}
+                    desactive={!charteAcceptee}
                     onPressAction={() =>
                       void repondre(() => accepterLaDemande(demande.id), t('detail.accepted'))
                     }
                   />
+                  {!charteAcceptee ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('detail.charter.acceptError')}
+                    </ThemedText>
+                  ) : null}
 
                   <Pressable
                     accessibilityRole="button"
@@ -675,6 +757,19 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
   },
   centreTexte: { textAlign: 'center' },
+  flex: { flex: 1, minWidth: 0 },
+  charte: { borderColor: `${Brand.mango}55`, backgroundColor: `${Brand.mango}0D` },
+  puce: { flexDirection: 'row', gap: Spacing.two },
+  acceptRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  caseACocher: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  documents: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: Spacing.one },
   corps: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,

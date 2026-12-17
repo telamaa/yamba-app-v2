@@ -162,3 +162,58 @@ describe("④ le refus arrive AVANT l'argent", () => {
     expect(argent).toBeGreaterThan(garde);
   });
 });
+
+describe("⑤ la preuve du VOYAGEUR est écrite dans la transaction d'acceptation — R41.6 ⑥ (D344)", () => {
+  const ACCEPTATION = join(SERVICE, "src/services/deal-lifecycle.service.ts");
+  const acceptation = (): string => nu(readFileSync(ACCEPTATION, "utf8"));
+
+  it("les ancres sont uniques — on le vérifie AVANT de s'en servir", () => {
+    const s = acceptation();
+    for (const ancre of [
+      "documentsPerimesVoyageur(",
+      "lignesDeConsentementVoyageur(",
+      "provider.capture(",
+      "within: async (tx) => {",
+    ]) {
+      expect(s.split(ancre)).toHaveLength(2);
+    }
+  });
+
+  it("le refus arrive AVANT la capture — on ne rembourse pas pour un défaut de document", () => {
+    /**
+     * Refuser après la capture obligerait à défaire un geste d'argent pour une
+     * version de document. *On ne demande pas une empreinte bancaire pour un
+     * refus déjà acquis.*
+     */
+    const s = acceptation();
+    expect(s.indexOf("documentsPerimesVoyageur(")).toBeGreaterThan(-1);
+    expect(s.indexOf("provider.capture(")).toBeGreaterThan(
+      s.indexOf("documentsPerimesVoyageur(")
+    );
+  });
+
+  it("l'écriture passe par le crochet `within`, donc par le `tx` de la transition", () => {
+    /**
+     * `applyBookingTransition` ouvre la transaction et passe son `tx` à
+     * `within` : l'écriture y est donc atomique avec le passage PENDING →
+     * ACCEPTED. Le crochet existait déjà (dossier `Dispute`, B4/D51) — *il ne
+     * manquait que l'écriture.*
+     */
+    const s = acceptation();
+    const crochet = s.indexOf("within: async (tx) => {");
+    const ecriture = s.indexOf("tx.consentLog.createMany(");
+    expect(crochet).toBeGreaterThan(-1);
+    expect(ecriture).toBeGreaterThan(crochet);
+    expect(s).not.toMatch(/\bprisma\.consentLog\b/);
+  });
+
+  it("et le paramètre n'est plus souligné — un champ exigé et ignoré est une formalité", () => {
+    /**
+     * `_input: AcceptDealRequest` : le souligné disait « délibérément
+     * inutilisé », alors que le contrat exigeait ce champ depuis le 31/08/2026.
+     * *Un champ exigé et ignoré n'est pas une garantie, c'est une formalité.*
+     */
+    expect(acceptation()).not.toContain("_input: AcceptDealRequest");
+    expect(acceptation()).toContain("input: AcceptDealRequest");
+  });
+});

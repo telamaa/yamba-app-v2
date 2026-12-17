@@ -83,7 +83,22 @@
     "onboardingTitre": "Your Traveler space is missing",
     "onboardingCorps": "Accepting a deal involves a payment: Yamba needs your Traveler profile and your payout account. It takes two minutes, and the request stays pending meanwhile.",
     "onboardingBouton": "Become a Traveler",
-    "plusTard": "Later"
+    "plusTard": "Later",
+    "charter": {
+      "title": "Traveler Charter",
+      "subtitle": "Legal commitment — read carefully",
+      "intro": "By accepting this Deal, I commit to:",
+      "verifyContent": "**Visually inspect** the parcel content before pickup",
+      "refuseSuspicious": "**Refuse** any parcel not matching the declaration or appearing suspicious",
+      "transportCarefully": "**Transport diligently** and not alter the content",
+      "deliverWithCode": "**Hand over only** to the recipient after validating the 6-digit code",
+      "respectCustoms": "**Respect customs obligations** applicable to the trip",
+      "reportIncident": "**Report any incident** to Yamba without delay",
+      "disclaimer": "I acknowledge that my sole responsibility would be engaged in case of transport of illicit goods, even without prior verification.",
+      "acceptTitle": "I accept the Traveler Charter",
+      "acceptContractLabel": "Transport Contract",
+      "acceptError": "You must accept the Charter to confirm this Deal"
+    }
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papers",
