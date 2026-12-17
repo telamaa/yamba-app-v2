@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (91) — R41.6 EST COMPLET, LOT ④ EN VOL** sur
-`fix/r41-6-la-saisie-survit` (**D345**). **Les lots ① ② ③ ⑥ sont FUSIONNÉS** (#781, #782, #783 —
-chacun 21/21 requis verts confrontés par nom, branche supprimée après avoir croisé les quatre
-signaux). Tout le reste est fusionné jusqu'à **#783** (`99f0990e`, D248 → **D344**).
+**Dernière mise à jour : 18/12/2026 (92) — R41.6 EST COMPLET ET TOUT EST FUSIONNÉ, RIEN EN VOL.**
+Les **quatre lots** sont sur `dev` : #781 (① ②), #782 (③), #783 (⑥), #784 (④) — **chacun 21/21
+contextes requis verts, confrontés par nom** (23 joués), branche supprimée après avoir croisé les
+**quatre signaux**. D248 → **D345**.
 
 ---
 
@@ -22,9 +22,9 @@ signaux). Tout le reste est fusionné jusqu'à **#783** (`99f0990e`, D248 → **
 
 | | |
 |---|---|
-| `dev` | `99f0990e` (**#783**) — **une branche en vol** : `fix/r41-6-la-saisie-survit` (R41.6 ④, D345) |
-| dernier commit de `dev` | `99f0990e` — **#783** |
-| plateforme | **10 134 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
+| `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
+| dernier commit | `c9e8ec54` — **#784** |
+| plateforme | **10 134 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** · builds **2/2** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -42,8 +42,8 @@ ne l'ai pas fait.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | 🔵 **R41.6 EST COMPLET** — ① ② (#781), ③ (#782), ⑥ (#783), et ④ **mesuré déjà tenu** (D345, en vol). **Il ne reste que la RECETTE** : rien de ces quatre lots n'a été vu à l'écran, et il y a un **parcours réparé** à regarder — accepter une demande depuis le téléphone | backlog § R41.6, ligne ~3629 |
-| ② | **R55.1 ⑤** — *« une page spécifique chacune, créé en proposant le contenu »* : **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** — la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
+| ① | ✅➖ **R41.6 EST COMPLET ET FUSIONNÉ** — ① ② (#781), ③ (#782), ⑥ (#783), ④ (#784, mesuré déjà tenu). **Il ne reste que la RECETTE**, et elle a un enjeu : un **parcours réparé** à regarder — **accepter une demande depuis le téléphone**, qui rendait 400 depuis le 27/11 | backlog § R41.6, ligne ~3629 |
+| ② | ▶︎ **R55.1 ⑤ — LA SEULE DEMANDE NON LIVRÉE QUI RESTE** : *« une page spécifique chacune, créé en proposant le contenu »* — **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** : la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
 
@@ -68,6 +68,8 @@ ne l'ai pas fait.
 | **R62 lot 3** (l'e-mail) | **Mailpit** |
 | **R61.1 / D340** (notification du fil direct) | ⚠️ **Redpanda** — sans broker, le relais ne publie pas et **aucune `Notification` n'apparaît** |
 | **R48.2 ②** (une seule tuile) | les **quatre** zones de dépôt de photos |
+| ⛔ **R41.6 ⑥ — LE PARCOURS RÉPARÉ** | **un compte Voyageur avec une demande EN ATTENTE, sur le téléphone.** C'est la recette la plus utile de la liste : elle vérifie un geste qui rendait **400** depuis le 27/11 |
+| **R41.6 ① ② ⑥** (les documents) | rien — les six pages `/legal/*` s'ouvrent avec le seul front |
 
 ## ④ LES DETTES NOMMÉES, AVEC LEUR CHIFFRE
 
@@ -92,7 +94,32 @@ ne l'ai pas fait.
 
 ---
 
-> ### ➖ R41.6 ④ — L'EXIGENCE ÉTAIT DÉJÀ TENUE, ET MA NOTE DE LA VEILLE DISAIT L'INVERSE (PR à venir, D345)
+> ### ✅ R41.6 EST CLOS — QUATRE LOTS, QUATRE PR, ET CE QU'ILS ONT TROUVÉ
+>
+> | PR | lot | la trouvaille qui comptait |
+> |---|---|---|
+> | **#781** | ① ② — les trois documents existent et se lisent | ⛔ **une QUATRIÈME 404, sur le mobile** : l'adresse vivait dans un dictionnaire de traduction et **s'était fait traduire** · **trois gardes se sont tues**, dont deux par leur périmètre |
+> | **#782** | ③ — la preuve de l'Expéditeur | ⚠️ le serveur **recevait** deux `literal(true)` et n'en écrivait rien · la version vient du **client**, à l'inverse du réflexe maison, **parce qu'une app installée peut avoir des mois** |
+> | **#783** | ⑥ — tout le côté Voyageur | ⛔ **un Voyageur ne pouvait pas accepter depuis son téléphone**, et ne l'a jamais pu · **un quatrième document fantôme** · **sept clés i18n mortes** · ⛔ **`z.object` élague en silence ce que l'OpenAPI publie comme interdit** |
+> | **#784** | ④ — « sans perdre la saisie » | ➖ **déjà tenu**, et **ma note de la veille disait l'inverse** — *une prudence non vérifiée coûte un lot entier* |
+>
+> ### ⚠️ LES CINQ DETTES QUE R41.6 LAISSE NOMMÉES
+>
+> | # | dette | pourquoi elle n'est pas dans le lot |
+> |---|---|---|
+> | ① | **aucun historique des versions légales** | une preuve citant `2026-12-17` ne permet pas de **retrouver** le texte : il ne vit que dans git. *Une preuve qui désigne un document introuvable est une demi-preuve* |
+> | ② | **tous les autres schémas de requête élaguent en silence** | rendre un schéma strict peut casser un client plus ancien que lui : c'est une question **champ par champ**, pas une passe |
+> | ③ | **aucune fiche systématique** ne confronte les corps de requête du mobile aux schémas Zod | #783 en pose **une**, sur la route qui était cassée. Le balayage de contrôle dit qu'aucune autre n'est cassée **aujourd'hui** |
+> | ④ | **deux adresses de support et deux domaines** (`yamba.app` 26 / `yamba.com` 23) | **le domaine est un fait d'entreprise** — il n'appartient qu'au propriétaire |
+> | ⑤ | **le médiateur de la consommation** manque aux CGV | **obligation légale** pour un professionnel vendant à des consommateurs ; aucun code ne le devinera |
+>
+> ### ⛔️ ET LA RELECTURE JURIDIQUE RESTE DUE
+>
+> Les **huit** markdown portent *« VERSION BÊTA — document non validé juridiquement »*. **Proposer
+> n'est pas valider** : la relecture porte désormais sur des textes qui existent plutôt que sur une
+> page blanche. *Un document à relire vaut mieux qu'un lien mort : le lien mort ne se relit pas.*
+
+> ### ➖ R41.6 ④ — L'EXIGENCE ÉTAIT DÉJÀ TENUE, ET MA NOTE DE LA VEILLE DISAIT L'INVERSE (#784, D345)
 >
 > Le backlog portait, **de ma main et datée de la veille** : *« un nouvel onglet ne garantit pas la
 > saisie »*. **Mesuré : il la garantit.**
