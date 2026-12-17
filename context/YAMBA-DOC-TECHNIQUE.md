@@ -56108,7 +56108,7 @@ non daté — celui du lot en vol — et il y en avait deux.
 
 ---
 
-# R62 lot 1 — La session de compte Connect, et deux points de mon audit étaient faux (PR à venir)
+# R62 lot 1 — La session de compte Connect, et deux points de mon audit étaient faux (#771)
 
 ## Ce que ce lot livre
 
@@ -56286,3 +56286,157 @@ technique sous les yeux du membre*).
 **user-ui 1 860 → 1 861 / 114** (la phrase du refus) · typecheck **11/11** ·
 `smoke-services.sh` **6/6** · OpenAPI régénéré (**+2 schémas**, 426 au registre, les cinq documents
 rejoués) · **aucune dépendance, aucun champ, aucune migration, aucun réglage Stripe touché**.
+
+---
+
+# R62 lot 2 — Le RIB se change dans Yamba, et deux gardes du dépôt ont mordu (PR à venir)
+
+## Ce que ce lot livre
+
+`ConnectPayouts` — l'écran **Virements** de Stripe — s'affiche **dans** l'onglet Portefeuille du
+Voyageur, avec `external_account_collection` : il y **consulte et change** son RIB sans quitter
+Yamba. C'est le retour de recette *« je ne vois pas mon RIB »* clos pour de bon (sa moitié
+« lecture » était livrée depuis R58.1).
+
+| fichier | ce qu'il porte |
+|---|---|
+| `src/lib/stripe/virements-integres.ts` | **pur** — l'usage demandé, l'apparence tirée de la charte, la condition de montage |
+| `src/components/dashboard/sections/VirementsIntegres.tsx` | le composant client : instance unique, apparence remise à jour au changement de thème |
+| `src/hooks/useIsDarkMode.ts` | **extrait** de `StepPayment.tsx` — voir § 2 |
+| `src/components/dashboard/sections/FinancesSection.tsx` | le montage, le repli conservé, le chargement à la demande |
+| `messages/{fr,en}/finances.json` | deux libellés |
+
+## 1. Le repli n'est pas retiré, il est dépassé
+
+Le bloc « ouvre ton tableau de bord Stripe » **reste la porte** tant que le composant intégré ne
+s'est pas monté, et **le redevient** s'il échoue (`onLoadErrorAction` → `ribIndisponible`).
+
+> *On ne retire une sortie que lorsque la nouvelle a été VUE fonctionner.*
+
+Et les deux ne s'affichent **jamais ensemble** : *deux portes vers le même geste, affichées côte à
+côte, obligent le Voyageur à choisir sans savoir sur quoi.*
+
+Le secret est demandé **avant** d'afficher le cadre (`ouvrirLesVirements` attend le premier
+`client_secret`) : *un cadre qu'on affiche avant de savoir s'il peut se remplir est une boîte vide*
+— le défaut que `StepPayment` porte déjà en commentaire depuis le premier jour.
+
+## 2. ⚠️ `useIsDarkMode` vivait en privé, et une seconde surface tierce en avait besoin
+
+Il était déclaré **dans** `StepPayment.tsx`, pour un seul appelant. Mesuré avant d'écrire une
+ligne :
+
+```sh
+grep -rn 'classList.contains("dark")' apps/user-ui/src   # → UNE occurrence
+```
+
+**Donc on l'a déplacé, pas recopié.** *Compter les copies plutôt que chercher « le jumeau »* (A224
+lot 4) — et ici il n'y en avait qu'une, ce qui est précisément le bon moment :
+
+> *Une seconde copie naît toujours le jour où la première suffisait encore* (D110).
+
+Le crochet garde ses deux propriétés, et son en-tête dit pourquoi : il **observe** (`MutationObserver`
+sur la classe de `<html>`) parce que le thème bascule **sans rechargement** — *un composant tiers ne
+sait pas qu'on a changé d'avis, il faut le lui dire* — et il rend `false` au premier rendu, parce
+qu'une lecture du DOM **pendant** le rendu est un écart d'hydratation, dont R60 a mesuré le coût.
+
+## 3. ⛔️ Deux gardes du dépôt ont mordu ce lot, et la seconde a changé une décision
+
+### ① Les crochets après une sortie anticipée
+
+La condition « peut-on monter ? » est consultée **dans l'initialiseur de `useState`**, jamais dans un
+`if` placé au-dessus des crochets :
+
+```ts
+const [instance] = useState<StripeConnectInstance | null>(() => {
+  if (!peutMonterLesVirements(clePubliable)) return null;   // ✅ dans l'initialiseur
+  …
+});
+```
+
+*React compte les crochets, pas les intentions* (D83, `hooks-avant-sortie.spec.ts` du mobile, un
+défaut arrivé jusqu'au simulateur). Et `useState` plutôt que `useMemo` : *`useMemo` n'est pas une
+garantie, c'est une optimisation que React peut abandonner* — ici un second appel rechargerait le
+script et ferait clignoter l'écran.
+
+### ② Le recensement des couleurs, et pourquoi la réponse n'était pas « deux lignes de plus »
+
+```
+● ④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison (D186)
+  #F8FAFC — src/lib/stripe/virements-integres.ts
+  #0F172A — src/lib/stripe/virements-integres.ts
+```
+
+Le réflexe aurait été de les ranger sous la dette voisine (« slate-N dans un style en ligne —
+conversion = modifier des composants, lot à part »). **C'est faux, et la nuance compte** :
+`appearance.variables` d'un composant Connect **n'accepte que des chaînes hexadécimales** — aucune
+classe Tailwind n'y entre, donc **il n'y a rien à convertir un jour** — et la valeur doit être
+**exactement** celle du fond de la page, sinon le cadre de Stripe se voit comme un rectangle
+rapporté au milieu de l'écran.
+
+> *Une teinte imposée par une interface tierce n'est pas une dette, c'est une frontière.*
+
+Et la raison de `#020617` a été **étendue** plutôt que laissée : elle ne nommait que la couleur de
+thème de la PWA, alors qu'elle sert désormais deux usages. *Une raison qui ne couvre plus son objet
+est un mensonge tranquille* — exactement ce que le recensement d'A224 lot 5 dit d'une entrée qui
+survit à son motif.
+
+## 4. ⚠️ Et une de mes assertions ne pouvait pas échouer
+
+```ts
+expect(net).toContain("createStripeDashboardLink" in {} ? "" : "stripeCta");   // ⛔
+```
+
+La branche morte aurait rendu `toContain("")` — **vrai quoi qu'il arrive**.
+
+> *Une assertion qui ne peut pas échouer n'est pas une assertion, c'est un faux témoin au milieu
+> d'une garde.*
+
+Le dépôt a déjà payé cette forme (A224 lot 5 : `expect({nombre, titres}).toEqual({any(Number),
+any(Array)})`, vert quoi qu'il arrive). Corrigée en `toContain("stripeCta")`, avec la note.
+
+## 5. Le script de Connect est chargé à la demande
+
+```ts
+const VirementsIntegres = dynamic(() => import("…/VirementsIntegres"), { ssr: false });
+```
+
+*Un Expéditeur n'a pas de RIB* : lui faire télécharger le script de Connect serait gratuit pour lui
+et coûteux pour tout le monde. `ssr: false` parce que le composant touche `document` et charge un
+script tiers.
+
+## 6. ⚠️ Et l'audit `npm` a bougé de 48 à 57 sans que ce lot y soit pour rien
+
+L'installation des deux paquets a fait passer `npm audit` de la figure de gouvernance (**48**,
+mesurée le 05/12) à **57**, dont **une critique**. **Mesuré des deux côtés avant de conclure** :
+
+```sh
+git checkout dev -- package.json package-lock.json && npm audit   # → 57, dont 1 critique
+```
+
+**Le lock de `dev`, audité aujourd'hui, donne exactement les mêmes 57.** Les deux paquets Stripe
+ajoutent **zéro** vulnérabilité (19 lignes au lock, `npm ci --dry-run` **exit 0**).
+
+> *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) — et la bonne
+> réaction à un chiffre qui saute n'est pas de l'expliquer, c'est de **mesurer l'autre côté**.
+
+⛔ **Et il y a une CRITIQUE avec un correctif NON majeur** : `mongodb` (validation SRV qui peut
+rediriger le trafic hors du domaine attendu, et un délai d'attente qui peut exposer les réponses
+d'autres sessions), `fixAvailable: true`. `follow-redirects` (haute) de même. **C'est un lot
+`chore/deps` à part** — jamais dans une PR de fonctionnalité (règle du dépôt), et c'est écrit au
+handoff plutôt que fait ici.
+
+## ⚠️ Trois contre-essais, trois rougissements
+
+| sabotage | verdict |
+|---|---|
+| l'apparence **ne distingue plus** le sombre | **2 rouges** |
+| un libellé **absent en anglais** | **1 rouge** |
+| la **copie privée** du crochet, remise dans `StepPayment` | **1 rouge** |
+
+## Chiffres
+
+`virements-integres.spec.ts` **27 fiches** · **user-ui 1 861 → 1 888 / 115 suites** (mesuré, cache
+ignoré) · typecheck **11/11** · `nx build user-ui` **vert** · miroir i18n FR/EN **parfait** ·
+**+2 dépendances** (`@stripe/connect-js` 3.5.1, `@stripe/react-connect-js` 3.5.2), **+19 lignes de
+lock**, `npm ci --dry-run` **exit 0** · **aucun champ, aucune migration, aucun réglage Stripe
+touché**.

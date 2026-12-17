@@ -318,7 +318,7 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     '#E2E8F0': "page d'erreur racine : même raison — aucune classe n'existe quand elle s'affiche",
 
     /* ── ③ Valeurs lues AVANT qu'une feuille existe ───────────────────────── */
-    '#020617': "couleur de thème de la PWA (`manifest.ts`), lue par le système d'exploitation",
+    '#020617': "slate-950 : couleur de thème de la PWA (`manifest.ts`) lue par le système d'exploitation, ET le fond exigé en hexadécimal par l'apparence d'un composant Stripe Connect",
 
     /* ── ④ Palette Tailwind employée HORS utilitaire (styles en ligne, objets
        de constantes). Recensée et NON convertie : les convertir demande de
@@ -332,6 +332,14 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     '#94A3B8': 'slate-400 dans un style en ligne — même dette',
     '#475569': 'slate-600 dans un style en ligne — même dette',
     '#334155': 'slate-700 dans un style en ligne — même dette',
+    /* R62 lot 2 — ET CES DEUX-LÀ SONT D'UNE AUTRE ESPÈCE QUE LA DETTE CI-DESSUS.
+       L'apparence d'un composant Connect intégré (`appearance.variables`) n'accepte QUE des
+       chaînes hexadécimales : aucune classe Tailwind ne peut y entrer, donc il n'y a RIEN à
+       convertir un jour. Et la valeur doit être EXACTEMENT celle du fond de la page, sinon le
+       cadre de Stripe se voit comme un rectangle rapporté au milieu de l'écran.
+       *Une teinte imposée par une interface tierce n'est pas une dette, c'est une frontière.* */
+    '#F8FAFC': "slate-50 — couleur de TEXTE exigée en hexadécimal par l'apparence d'un composant Stripe Connect (aucune classe n'y entre)",
+    '#0F172A': "slate-900 — même raison : le texte du composant Connect en apparence claire, accordé au `text-slate-900` du <body>",
     '#10B981': "emerald-500 hors utilitaire — couleur d'un état accompli",
     '#34D399': 'emerald-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
     '#B45309': "amber-700 hors utilitaire — fond d'avatar d'exemple dans l'aperçu des messages",

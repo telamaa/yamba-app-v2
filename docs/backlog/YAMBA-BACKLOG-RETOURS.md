@@ -6204,7 +6204,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > | PR | contenu | état |
 > |---|---|---|
 > | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
-> | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ⬜ |
+> | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **LIVRÉ** (PR à venir) |
 > | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ |
 > | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ |
 > | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
@@ -6250,6 +6250,54 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **Chiffres** : `session-de-compte.spec.ts` **61 fiches** · auth-service **1 002 → 1 063 / 90
 > suites** · user-ui **1 860 → 1 861 / 114** · typecheck **11/11** · smoke **6/6** · OpenAPI
 > régénéré (**+2 schémas**, 426 au registre).
+
+> ### ✅ LOT 2 LIVRÉ (17/12/2026) — LE RIB SE CHANGE DANS YAMBA, ET LE REPLI N'EST PAS RETIRÉ
+>
+> `ConnectPayouts` s'affiche dans l'onglet **Portefeuille** du Voyageur. Le lien vers le tableau de
+> bord Stripe hébergé **reste la porte** tant que le composant intégré ne s'est pas monté, et le
+> redevient s'il échoue : *on ne retire une sortie que lorsque la nouvelle a été VUE fonctionner.*
+>
+> | # | ce que le lot a trouvé ou décidé |
+> |---|---|
+> | ① | ⚠️ **`useIsDarkMode` vivait EN PRIVÉ dans `StepPayment.tsx`**, écrit pour un seul appelant. Une **seconde** surface tierce en avait besoin. Mesuré avant d'écrire (`grep` sur `classList.contains("dark")` → **une** occurrence) : **déplacé, pas recopié**. *Une seconde copie naît toujours le jour où la première suffisait encore* (D110) |
+> | ② | ⛔ **DEUX GARDES DU DÉPÔT ONT MORDU CE LOT**, et aucune relecture ne les aurait vues — voir l'encadré |
+> | ③ | ⚠️ **ET UNE DE MES ASSERTIONS NE POUVAIT PAS ÉCHOUER** : j'avais écrit `toContain("x" in {} ? "" : "stripeCta")` — la branche morte aurait rendu `toContain("")`, **toujours vrai**. *Une assertion qui ne peut pas échouer n'est pas une assertion, c'est un faux témoin au milieu d'une garde* |
+>
+> ### ⛔️ DEUX GARDES DU DÉPÔT ONT MORDU, ET LA SECONDE A CHANGÉ UNE DÉCISION
+>
+> ① **`hooks-avant-sortie`, appliqué à la main** : la condition « peut-on monter ? » est consultée
+> **dans l'initialiseur de `useState`**, jamais dans un `if` au-dessus des crochets — *React compte
+> les crochets, pas les intentions* (D83).
+>
+> ② **`couleurs-nommees.spec.ts` ④ a rougi sur `#F8FAFC` et `#0F172A`.** Et la réponse n'est pas
+> « ajouter deux lignes au recensement » : **ces teintes sont d'une autre ESPÈCE que la dette
+> voisine.** L'apparence d'un composant Connect n'accepte **que** des chaînes hexadécimales —
+> aucune classe Tailwind n'y entre, donc il n'y a **rien à convertir un jour** — et la valeur doit
+> être **exactement** celle du fond de la page, sinon le cadre de Stripe se voit comme un rectangle
+> rapporté.
+>
+> > *Une teinte imposée par une interface tierce n'est pas une dette, c'est une frontière.*
+>
+> Et la raison de `#020617` a été **étendue** plutôt que laissée : elle ne disait que la PWA, alors
+> qu'elle sert maintenant deux usages — *une raison qui ne couvre plus son objet est un mensonge
+> tranquille.*
+>
+> ### ⚠️ ET L'AUDIT `npm` A BOUGÉ DE 48 À 57 SANS QUE CE LOT Y SOIT POUR RIEN
+>
+> **Mesuré des deux côtés** : le lock de `dev`, audité **aujourd'hui**, donne **exactement les mêmes
+> 57** (47 modérées, 9 hautes, **1 CRITIQUE**). Les deux paquets Stripe ajoutent **zéro**
+> vulnérabilité (19 lignes au lock, `npm ci --dry-run` **exit 0**).
+>
+> ⛔ **ET IL Y A UNE CRITIQUE AVEC UN CORRECTIF NON MAJEUR** : `mongodb` (validation SRV + fuite de
+> réponses d'autres sessions), `fixAvailable: true`. `follow-redirects` (haute) aussi. **C'est un
+> lot `chore/deps` à part** — jamais dans une PR de fonctionnalité (règle du dépôt).
+>
+> **Chiffres** : `virements-integres.spec.ts` **27 fiches** · user-ui **1 861 → 1 888 / 115 suites**
+> · typecheck **11/11** · `nx build user-ui` **vert** · miroir i18n parfait · **+2 dépendances**
+> (`@stripe/connect-js`, `@stripe/react-connect-js`), `npm ci --dry-run` exit 0.
+>
+> ⚠️ **Trois contre-essais, trois rougissements** : l'apparence qui ne distingue plus le sombre
+> (**2 rouges**) · un libellé absent en anglais (**1**) · la copie privée du crochet, remise (**1**).
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 

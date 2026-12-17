@@ -45,7 +45,9 @@
       "SENT": "Sent on {date} · 2 to 7 days",
       "HELD": "Retention held · we will contact you",
       "REVERSED": "Under review · transfer reversed, we will contact you"
-    }
+    },
+    "ribCta": "View and change my bank account",
+    "ribIndisponible": "Your bank account screen could not open here. Use your Stripe dashboard instead."
   },
   "payments": {
     "stats": {

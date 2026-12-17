@@ -24,6 +24,11 @@ import { EmptyState, RowSkeleton, StatCard, StatCardSkeleton } from "@/component
 import PayoutBlockedBanner from "@/components/dashboard/trips/PayoutBlockedBanner";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { isSudoRequired } from "@/services/account.api";
+// R62 lot 2 / D341 — le composant Virements de Stripe, DANS Yamba. Chargé à la demande : le script
+// de Connect ne doit pas peser sur le portefeuille de l'Expéditeur, qui n'a pas de RIB.
+import dynamic from "next/dynamic";
+import { USAGE_DU_RIB, peutMonterLesVirements } from "@/lib/stripe/virements-integres";
+const VirementsIntegres = dynamic(() => import("@/components/dashboard/sections/VirementsIntegres"), { ssr: false });
 import { PaymentRow, PayoutRow, formatCents } from "@/components/dashboard/finances/WalletRows";
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
@@ -164,6 +169,50 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
   const cur = data.currencyCode;
 
   const [stripeGate, setStripeGate] = useState(false); // D65 1A — l'IBAN vit chez Stripe : geste sensible
+
+  /**
+   * **R62 LOT 2 — LE RIB SE CHANGE ICI, SANS QUITTER YAMBA.**
+   *
+   * `montrerLesVirements` n'est vrai qu'APRÈS un premier secret obtenu : *un cadre qu'on affiche
+   * avant de savoir s'il peut se remplir est une boîte vide* (défaut déjà payé par `StepPayment`).
+   * Tant qu'il est faux, le bloc du tableau de bord hébergé reste la porte — **le repli n'est pas
+   * retiré, il est dépassé.**
+   */
+  const [montrerLesVirements, setMontrerLesVirements] = useState(false);
+  const [echecDesVirements, setEchecDesVirements] = useState(false);
+
+  /**
+   * ⚠️ **Stripe RAPPELLE cette fonction quand la session expire** — elle doit donc rester
+   * appelable, et non « jouée une fois puis oubliée ». Si la fenêtre sudo s'est refermée entre
+   * deux appels, le serveur répond 403 et la porte se rouvre : *un secret qui se renouvelle
+   * renouvelle aussi sa condition.*
+   */
+  const demanderLeSecret = async (): Promise<string> => {
+    const res = await apiClient.post<{ success: boolean; clientSecret: string }>(
+      "/carrier/account-session",
+      { usage: USAGE_DU_RIB },
+      { requireAuth: true },
+    );
+    return res.data.clientSecret;
+  };
+
+  const ouvrirLesVirements = async () => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      await demanderLeSecret(); // la porte se joue ICI, pas dans le composant tiers
+      setStripeGate(false);
+      setEchecDesVirements(false);
+      setMontrerLesVirements(true);
+    } catch (e) {
+      if (isSudoRequired(e)) setStripeGate(true);
+      else if (lireLeCodeDErreur(e) === "STRIPE_ACCOUNT_MISSING") toast.info(t("stripeMissing"));
+      else setEchecDesVirements(true); // le repli hébergé reste disponible — on ne crie pas
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const openStripe = async () => {
     if (opening) return;
     setOpening(true);
@@ -232,9 +281,40 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
           fait. */}
       {isCarrier && data.bank && <BankLegCard bank={data.bank} />}
 
-      {isCarrier && (
+      {/* R62 lot 2 — le composant intégré, une fois le secret obtenu. Il REMPLACE le bloc du
+          tableau de bord hébergé plutôt que de s'ajouter à côté : *deux portes vers le même geste,
+          affichées ensemble, obligent le Voyageur à choisir sans savoir sur quoi.* */}
+      {isCarrier && montrerLesVirements && (
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <VirementsIntegres
+            fetchClientSecretAction={demanderLeSecret}
+            onLoadErrorAction={() => {
+              // *Un échec silencieux est une boîte vide* : on retombe sur le repli hébergé.
+              setMontrerLesVirements(false);
+              setEchecDesVirements(true);
+            }}
+          />
+        </div>
+      )}
+
+      {isCarrier && !montrerLesVirements && (
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-corps text-slate-600 dark:text-slate-400">{t("stripeHint")}</p>
+          <p className="text-corps text-slate-600 dark:text-slate-400">
+            {echecDesVirements ? t("ribIndisponible") : t("stripeHint")}
+          </p>
+          {/* Le bouton du RIB intégré n'apparaît que si la clé publiable existe : *un geste qui ne
+              peut pas aboutir ne s'affiche pas* (A209). Sinon seul le repli hébergé reste. */}
+          {peutMonterLesVirements(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDesVirements && (
+            <button
+              type="button"
+              onClick={ouvrirLesVirements}
+              disabled={opening}
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-mango px-3.5 text-corps font-semibold text-mango-ink hover:bg-mango-hover disabled:opacity-60"
+            >
+              <Wallet size={13} aria-hidden="true" />
+              {t("ribCta")}
+            </button>
+          )}
           <button
             type="button"
             // ANO-WEB-104 (chapitre 7) : le bouton testait `carrierPage.stripeAccountId`, que /auth/me ne sert JAMAIS (liste
