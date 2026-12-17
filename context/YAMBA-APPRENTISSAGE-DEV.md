@@ -55532,3 +55532,223 @@ vraiment à la base**. Un build vert n'est pas un service démarré.
 · `apps/user-ui/src/lib/gouvernance/contournements-de-dependances.spec.ts` — la fiche et ses raisons ;
 · `nx.json`, `namedInputs.fichiersLusParLesFiches` — les trois chemins ajoutés ;
 · `CLAUDE.md`, « Git & CI » — la figure d'audit datée, et les deux pièges de l'étiquette npm.
+
+---
+
+# R41.6 — Un balayage qui nomme ses sources, et autres gardes qui se taisent
+
+## Le concept : la différence entre un faux positif et un faux négatif
+
+Une fiche qui se trompe se trompe dans un des deux sens, et **les deux ne coûtent pas pareil** :
+
+| | ce que ça fait | ce que ça coûte |
+|---|---|---|
+| **faux positif** | elle rougit alors que tout va bien | on perd du temps, **on finit par l'éteindre** |
+| **faux négatif** | elle est verte alors que c'est cassé | **on ne cherche pas**, parce qu'on croit savoir |
+
+Le second est le plus dangereux, et ce lot en a trouvé **deux**, dans des fiches qui existaient
+exactement pour empêcher ce qui est arrivé.
+
+## Cas n° 1 — le balayage qui énumère ses sources à la main
+
+Voici ce que la fiche du module généré contenait (`apps/mobile/src/lib/aide-natif.spec.ts`) :
+
+```ts
+const sources = ['terms-fr', 'terms-en', 'privacy-fr', 'privacy-en'];
+for (const nom of sources) {
+  expect(genere).toContain(`${nom.replace('-', '_')}: \``);
+}
+```
+
+Elle était juste. Elle est restée juste pendant deux mois. Et le jour où **six** markdown sont
+arrivés dans le même répertoire, elle a continué à en vérifier **quatre**, en silence.
+
+```ts
+const sources = readdirSync(join(PAQUET, 'content'))
+  .filter((f) => f.endsWith('.md'))
+  .map((f) => f.replace(/\.md$/, ''))
+  .sort();
+expect(sources.length).toBeGreaterThanOrEqual(10);   // ← la contre-mesure
+```
+
+Deux choses à retenir, et la seconde est la plus facile à oublier :
+
+1. **une liste écrite à la main dans une fiche est une liste qui se périme** — on énumère la source
+   de vérité (ici, le répertoire) ;
+2. **un balayage doit prouver qu'il a balayé.** `readdirSync` sur un chemin faux rend `[]`, la
+   boucle ne tourne pas, et la fiche est **verte**. Le `expect(...length).toBeGreaterThanOrEqual`
+   n'est pas de la décoration : c'est la seule assertion qui dise *« j'ai vu quelque chose »*.
+
+### Le défaut dans le défaut : `replace` sans drapeau global
+
+```js
+'sales-terms-fr'.replace('-', '_')    // → 'sales_terms-fr'   ⛔
+'sales-terms-fr'.replace(/-/g, '_')   // → 'sales_terms_fr'   ✅
+```
+
+En JavaScript, `String.replace` avec une **chaîne** ne remplace que **la première occurrence**. Le
+code était juste tant qu'aucun nom de fichier n'avait deux tirets : *un code juste par coïncidence
+est un code faux qui attend son cas.*
+
+## Cas n° 2 — la garde d'absence, et ses deux manières de rater
+
+Une **garde d'absence** est une fiche qui dit « ceci ne doit apparaire nulle part ». Elle est
+séduisante parce qu'elle tient en une ligne, et fragile pour deux raisons.
+
+```ts
+// Ce qui était écrit
+for (const chemin of ['src/app/aide.tsx', 'src/app/legal/[document].tsx']) {
+  const s = nu(lire(MOBILE, chemin));
+  expect(s).not.toMatch(/openURL\(\s*['"`]https?:/);
+}
+```
+
+**① Le périmètre.** Deux fichiers sur **85**. La violation était dans un troisième
+(`src/app/booking/charter.tsx`). Une garde d'absence ne vaut que sur ce qu'elle lit, et son
+périmètre est invisible à la lecture du résultat : elle est verte de la même façon qu'elle le serait
+si tout allait bien.
+
+**② La forme.** Le motif cherchait l'adresse **écrite dans l'appel**. Le code réel était :
+
+```tsx
+onPress={() => void Linking.openURL(t('charter.pledge.fullUrl'))}
+```
+
+L'adresse vivait dans `apps/mobile/messages/fr/booking.json`. Et comme elle était rangée dans un
+dictionnaire de traduction, **elle s'est fait traduire** :
+
+```json
+"fullUrl": "https://yamba.app/fr/legal/charte-expediteur"     // fr
+"fullUrl": "https://yamba.app/en/legal/shipper-charter"       // en
+```
+
+Deux adresses différentes pour un même document, dont une qui n'a jamais existé nulle part.
+
+La réécriture renverse la question : au lieu de chercher les mauvaises adresses, elle **n'autorise
+que les bonnes sorties**.
+
+```ts
+for (const appel of s.matchAll(/openURL\(([^)]*)\)/g)) {
+  expect(appel[1]).toMatch(/^\s*['"`](mailto:|tel:)/);
+}
+```
+
+> **La leçon de forme** : une garde d'absence liste ce qui est interdit, donc elle est battue par ce
+> à quoi on n'a pas pensé. Une garde d'**autorisation** liste ce qui est permis, donc elle est
+> battue par rien — elle rougit, et on ajoute l'exception en connaissance de cause.
+
+Et une seconde fiche ferme la porte à la source :
+
+```ts
+if (/https?:\/\/[^"']*yamba/.test(brut)) fautifs.push(`${langue}/${fichier}`);
+```
+
+## Cas n° 3 — épingler une écriture, croire épingler une règle
+
+```ts
+// avant
+expect(source).toContain("document === 'privacy' ? 'privacy' : 'terms'");
+```
+
+Cette fiche voulait dire : *« une clé inconnue retombe sur les CGU »*. Elle disait en fait : *« ce
+fichier contient ce ternaire »*. Or le ternaire **était le défaut** : il servait les CGU pour toute
+valeur autre que `privacy`, donc pour les trois documents nouveaux.
+
+```ts
+// après — on appelle la fonction
+expect(cleDepuisLeSlug('n-importe-quoi')).toBeUndefined();
+expect(cleDepuisLeSlug(undefined)).toBeUndefined();
+for (const cle of CLES_DE_DOCUMENT) {
+  expect(cleDepuisLeSlug(slugDuDocument(cle))).toBe(cle);   // aller-retour
+}
+```
+
+L'**aller-retour** (`f(g(x)) === x`) est le patron à connaître : il éprouve les deux sens d'une
+conversion d'un coup, et il vaut pour **toutes** les valeurs déclarées, pas pour celles auxquelles on
+a pensé.
+
+## Le faux positif, et comment on le répare : lire la configuration
+
+Le recensement des routes (`recensement-des-routes.spec.ts`) a déclaré les trois nouvelles pages
+**orphelines**, parce qu'il cherche un `href` littéral et que le code construit l'adresse :
+
+```ts
+export function adresseDuDocument(slug: SlugDeDocument): string {
+  return `/legal/${slug}`;
+}
+```
+
+Trois exceptions auraient été **fausses** : ces pages sont bel et bien atteignables. La réponse était
+écrite dans l'en-tête de la fiche elle-même, à propos d'un défaut identique datant de D110 :
+
+> *« Sa première version cherchait des `href` littéraux et déclarait `dashboard/following`
+> orpheline, alors que la navigation fabrique ses URL depuis `NAV_GROUPS`. Il lit donc la
+> CONFIGURATION, pas des chaînes. »*
+
+```ts
+function segmentsDesDocumentsLegaux(): string[] {
+  const bloc = /SLUGS_DE_DOCUMENT = \[([\s\S]*?)\] as const;/.exec(lire(DOCUMENTS))?.[1] ?? "";
+  return [...bloc.matchAll(/"([a-z-]+)"/g)].map(([, slug]) => `legal/${slug}`);
+}
+```
+
+> **Quand une fiche a tort, on se demande d'abord si elle a tort sur la RÈGLE ou sur la FORME.**
+> Ici, la règle (« toute route est atteignable ou nommée ») était juste ; c'est son détecteur qui ne
+> connaissait qu'une des deux manières de fabriquer une adresse.
+
+## Le drapeau qui existait et que rien ne lisait
+
+`packages/libs/api-contracts/src/admin/platform-settings.schema.ts`, depuis D62 :
+
+```ts
+/** Figure dans les CGU : la page prévient qu'il faut mettre le texte à jour. */
+contractual?: boolean;
+```
+
+Quatre clés le portent. **Les CGU n'en citaient aucune.** Le drapeau avertissait l'administrateur
+d'aller mettre à jour un texte qui ne contenait pas le chiffre.
+
+La fiche compare désormais les chiffres écrits dans les CGV aux **défauts du catalogue** — et le mot
+« défaut » porte toute la nuance :
+
+```ts
+// ⚠️ au DÉFAUT du catalogue, pas à la valeur en vigueur : un administrateur qui
+// bouge un curseur ne doit pas faire rougir une fiche.
+expect(defaut("cancellation.lateRetentionPct")).toBe(50);
+expect(texte).toMatch(/\*\*50\s?%\*\*/);
+```
+
+C'est le compromis d'un document juridique dont les montants sont **paramétrables** : le texte dit
+*« à la date de la présente version »* et renvoie, pour ce qui s'applique, à ce qui est **affiché
+avant la validation et figé dans la réservation**.
+
+## Deux détails de TypeScript croisés en chemin
+
+**① `tsc` voit les fiches, Jest non.** La fiche neuve était verte sur ses 40 cas, et
+`TypeScript (fiches de test)` a dit :
+
+```
+error TS6133: 'nom' is declared but its value is never read.
+```
+
+C'est le seul des neuf contrôles TypeScript qui lise un `.spec.ts` — les `tsconfig.app.json`
+excluent `src/**/*.spec.ts`. *Une fiche verte n'est pas une fiche correcte.*
+
+**② Un index de type pour un module généré.** `DOCUMENTS_LEGAUX` est `as const`, donc ses clés sont
+un littéral fermé ; une clé **calculée** (`${cle}_fr`) ne s'y indexe pas. On élargit explicitement,
+une seule fois, à l'endroit qui construit la clé :
+
+```ts
+const textes = DOCUMENTS_LEGAUX as Readonly<Record<string, string>>;
+const texte = anglais ? textes[`${cle}_en`] : textes[`${cle}_fr`];
+```
+
+Le coût est réel : on perd la vérification de la clé. Il est payé par la fiche qui compare les clés
+dérivées au contenu du module généré — *quand on retire une garde au compilateur, on la rend ailleurs.*
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/legal/documents-legaux.ts` — la table, et pourquoi les cinq pages la lisent ;
+· `apps/user-ui/src/lib/legal/documents-legaux.spec.ts` — les six familles de gardes ;
+· `apps/mobile/src/lib/aide-natif.spec.ts` ④ et ⑤ — les deux faux négatifs corrigés ;
+· `scripts/build-legal-content.mjs` — du markdown à un module, et pourquoi.

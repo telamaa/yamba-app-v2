@@ -3735,6 +3735,27 @@ réservation).
 > | **③** | **la preuve de consentement** : un `ConsentLog` par réservation, dans la **MÊME transaction** que sa création, avec la version et l'horodatage **serveur** | RGP-03. `ConsentType` ne connaît que quatre valeurs ; il en faut trois de plus, et elles n'ont de sens qu'une fois les documents nommés |
 > | **④** | **« sans perdre la saisie »** : sections dépliables dans le tunnel, sur les deux fronts | la demande autorise *« liens ou sections dépliables »*, et un nouvel onglet ne garantit pas la saisie |
 
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **les 3 documents consultables en natif** · la charte ne renvoie plus au site | 🔵 idem | 🔵 **3 pages servies** · la case dit ce qu'elle engage | ➖ **aucune ligne de service** (lot ③) | **PR à venir** (D342) | `documents-legaux.spec.ts` **40** (nouvelle) · `aide-natif` **17 → 20** · `recensement-des-routes` **7 → 8** · user-ui **1 949 → 1 990 / 119** · mobile **4 759 → 4 762 / 200** · typecheck **11/11** · contenu légal **472 → 1 239 lignes** | **lot ③** la preuve de consentement (`ConsentType` + un `ConsentLog` par réservation, MÊME transaction) · **lot ④** les sections dépliables · ⛔ la **relecture par un juriste** · ⛔ le **médiateur de la consommation** (obligation légale, nom manquant) · 🔵 **rien n'a été vu à l'écran** |
+
+> ### ⚠️ CE QUE LES LOTS ① ET ② ONT TROUVÉ, ET QUI N'ÉTAIT PAS DANS LE CONSTAT
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | **Le mobile renvoyait au SITE** — `Linking.openURL(t('charter.pledge.fullUrl'))`, interdit par la consigne permanente — **vers une adresse qui n'a jamais existé**, et **seulement en français** : rangée dans un dictionnaire de traduction, l'URL s'était fait **traduire** (`/legal/charte-expediteur` contre `/legal/shipper-charter`). *Une adresse rangée dans un dictionnaire de traduction est une adresse que personne ne vérifie.* **Le constat du 13/12 comptait trois 404 ; il y en avait quatre, et la quatrième n'était pas sur le web** |
+> | ② | **La garde qui interdisait déjà le renvoi au site avait DEUX trous** : son **périmètre** (2 fichiers sur 85) et sa **forme** (elle cherchait l'adresse dans l'appel, pas derrière un `t(…)`). Elle balaie désormais tout `src/app` et **n'autorise que `mailto:` et `tel:`** — *une garde d'autorisation est battue par rien, une garde d'interdiction est battue par ce à quoi on n'a pas pensé* |
+> | ③ | **Le balayage du module généré nommait ses quatre sources en dur** : il serait resté **vert** avec six documents non générés (#769, troisième fois). Il énumère le répertoire, et compte |
+> | ④ | **Une fiche épinglait un ternaire** (`document === 'privacy' ? … : 'terms'`) en croyant épingler une règle — et ce ternaire **était** le défaut : il servait les CGU pour toute autre valeur |
+> | ⑤ | **Le drapeau `contractual` du catalogue de réglages existait depuis D62** (*« Figure dans les CGU »*) et **rien ne le vérifiait** : quatre clés le portent, les CGU n'en citaient aucune |
+>
+> ### ⛔ DEUX DETTES NOMMÉES, NON CORRIGÉES — dont une qui n'appartient qu'au propriétaire
+>
+> | dette | mesure |
+> |---|---|
+> | **DEUX adresses de support, et DEUX domaines** | `support@yamba.app` (mentions légales, `.env.example`, le téléphone) contre `support@yamba.com` (les 4 markdown d'origine + **3 envois d'e-mail d'auth-service**) ; et **26 `https://yamba.app` contre 23 `https://yamba.com`**. Les trois documents neufs prennent celle des mentions légales. **Le domaine est un fait d'entreprise : seul le propriétaire le tranche** |
+> | **le bandeau bêta du composant est masqué EN PRODUCTION** | `LegalDocument` le rend sous `!isProduction` — *un avertissement qui disparaît là où il compte n'est pas un avertissement.* Celui du markdown reste, lui |
+
 - **R41.7** 🔵 **Après validation du paiement : retour en arrière interdit — FAIT et FUSIONNÉ (#677).**
   **Bug** : après validation, on peut revenir sur la page de paiement précédente. La pile de
   navigation doit être **remplacée** (ni bouton retour, ni geste de balayage, ni historique du
