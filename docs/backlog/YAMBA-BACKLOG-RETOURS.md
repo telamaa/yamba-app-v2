@@ -6290,7 +6290,36 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **Chiffres** : `rib-du-webhook.spec.ts` **43 → 58 fiches** · deal-service **1 080 → 1 095 / 71
 > suites** · typecheck **11/11** · **trois contre-essais, trois rougissements** · aucun champ,
 > aucune migration.
-> | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
+
+> ### ✅ LOT 5 LIVRÉ (17/12/2026) — L'ACTIVATION DANS YAMBA, ET CINQ SUR SIX SONT FAITS
+>
+> `ConnectAccountOnboarding` s'affiche **dans** l'étape Stripe du parcours « devenir Voyageur », en
+> **collecte progressive** (`currently_due` + `futureRequirements: "omit"`) — le § 1D de D341, *qui
+> est un paramètre et non un développement.*
+>
+> | # | ce que le lot a trouvé ou décidé |
+> |---|---|
+> | ① | ⚠️ **LE COMPTE STRIPE DOIT EXISTER AVANT LA SESSION.** `POST /carrier/account-session` répond **409 `STRIPE_ACCOUNT_MISSING`** tant qu'aucun compte n'est créé, et c'est `POST /carrier/onboarding/stripe` qui le crée **au premier appel**. L'écran l'appelle donc d'abord, **sans suivre son URL** — *un lot qui remplace une redirection ne remplace pas ce que la redirection CRÉAIT en chemin.* Une fiche pin cet ORDRE |
+> | ② | ⚠️ **TROISIÈME DÉPLACEMENT DE LA MÊME FORME EN DEUX JOURS.** L'apparence et la condition de montage vivaient dans `virements-integres.ts`, écrites pour **un** composant ; le lot 5 en monte un **second**. Déplacées dans `connect-integre.ts`, **pas recopiées** — après `useIsDarkMode` (lot 2) et `casesDeLaGrille` (R48.2 ②). *Le bon moment pour extraire, c'est à la deuxième DEMANDE, pas à la deuxième copie* |
+> | ③ | ⚠️ **ET `peutMonterLesVirements` N'A PAS ÉTÉ « RÉUTILISÉE » SOUS SON ANCIEN NOM** : un prédicat qui parle de virements et sert à l'activation est un **mensonge de nommage**. Renommée `peutMonterUnComposantConnect`, et une fiche **interdit** l'ancien nom à son ancien domicile |
+> | ④ | **Un seul bouton à la fois**, comme au lot 2 : l'intégré quand il est possible, l'hébergé **sinon** (pas de clé publiable, ou un échec de chargement). *Deux portes vers le même geste, affichées ensemble, obligent le Voyageur à choisir sans savoir sur quoi* — et l'une des deux est **toujours** là |
+> | ⑤ | ⚠️ **DETTE NOMMÉE** : cet écran traduit en `isFr ? … : …` et non en next-intl ; les trois libellés neufs suivent la convention du **fichier** plutôt que celle du dépôt. Le déplacer est un lot à part (≈ 40 libellés) — *une exception écrite vaut mieux qu'une incohérence silencieuse* |
+>
+> **Et le recensement des modules purs (A224 lot 5) a mordu** : les deux modules neufs n'avaient pas
+> de fiche. *Un seuil reste silencieux sur le module qu'on vient d'ajouter ; une liste de modules
+> oubliés, non.*
+>
+> **Chiffres** : `activation-integree.spec.ts` **20 fiches** + `connect-integre.spec.ts` **22** ·
+> user-ui **1 888 → 1 930 / 117 suites** · typecheck **11/11** · `nx build user-ui` **vert** · miroir
+> i18n parfait · **trois contre-essais, trois rougissements** (2 · 1 · 1) · aucune dépendance
+> nouvelle, aucun champ, aucune migration.
+>
+> ### ⛔ IL RESTE LE LOT 6, ET IL EST BLOQUÉ
+>
+> Le mobile demande un **development build** (`expo-dev-client` + EAS) **et** l'accès à l'**aperçu
+> privé** React Native. *Une contrainte d'outillage se paie une fois ; une contrainte d'accès
+> s'attend* — les deux appartiennent au propriétaire.
+> | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ✅ **LIVRÉ** (PR à venir) |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
 >
 > ### ✅ LOT 1 LIVRÉ (17/12/2026) — ET LA MESURE A CORRIGÉ DEUX POINTS DE MON PROPRE AUDIT

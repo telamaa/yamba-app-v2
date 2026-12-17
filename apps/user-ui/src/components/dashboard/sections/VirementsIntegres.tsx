@@ -38,7 +38,7 @@ import type { StripeConnectInstance } from "@stripe/connect-js";
 import { ConnectComponentsProvider, ConnectPayouts } from "@stripe/react-connect-js";
 
 import { useIsDarkMode } from "@/hooks/useIsDarkMode";
-import { apparenceDeConnect, peutMonterLesVirements } from "@/lib/stripe/virements-integres";
+import { apparenceDeConnect, peutMonterUnComposantConnect } from "@/lib/stripe/connect-integre";
 
 type Props = {
   /** Rend le secret du serveur. L'appelant gère le refus sudo — ce composant ne connaît pas la porte. */
@@ -55,12 +55,12 @@ export default function VirementsIntegres({ fetchClientSecretAction, onLoadError
    * **L'instance, créée une seule fois.** L'initialiseur paresseux de `useState` garantit un seul
    * appel ; `useMemo` ne le garantit pas.
    *
-   * ⚠️ `peutMonterLesVirements` est consulté ICI et non dans un `if` au-dessus des crochets : *un
+   * ⚠️ `peutMonterUnComposantConnect` est consulté ICI et non dans un `if` au-dessus des crochets : *un
    * crochet placé après une sortie anticipée est le défaut balayé par `hooks-avant-sortie.spec.ts`*
    * (D83) — React compte les crochets, pas les intentions.
    */
   const [instance] = useState<StripeConnectInstance | null>(() => {
-    if (!peutMonterLesVirements(clePubliable)) return null;
+    if (!peutMonterUnComposantConnect(clePubliable)) return null;
     try {
       return loadConnectAndInitialize({
         publishableKey: clePubliable as string,

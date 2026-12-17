@@ -22838,3 +22838,37 @@ personne concernée.
 | 4 | notre prestataire renvoie le même événement | **toujours un seul** e-mail |
 | 5 | j'ajoute un second compte sans le désigner | je suis **quand même** prévenu |
 | 6 | j'ai coupé mes e-mails après un rebond | rien ne part, mais la **notification dans l'app** existe |
+
+---
+
+# R62 lot 5 — S'activer comme Voyageur sans quitter Yamba
+
+## Le besoin
+
+Pour recevoir de l'argent, le Voyageur doit vérifier son identité auprès de notre prestataire de
+paiement. Jusqu'ici, un bouton l'**envoyait sur un autre site** : d'autres couleurs, une autre
+langue, et un retour en arrière qui perd le fil de l'inscription.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-ST-60** | Le Voyageur s'active **depuis Yamba**, dans l'étape « Stripe » de son inscription. |
+| **RG-ST-61** | On ne lui demande que **ce qui est exigé maintenant** — jamais les pièces qui ne le seront que plus tard. |
+| **RG-ST-62** | Si l'écran intégré ne peut pas s'ouvrir, **le parcours sur le site de Stripe reste disponible**, avec une phrase qui le dit. |
+| **RG-ST-63** | Les deux chemins ne sont **jamais proposés ensemble** ; l'un des deux est **toujours** là. |
+| **RG-ST-64** | À la sortie de l'écran, Yamba **relit** l'état du compte auprès du prestataire : elle ne le devine pas. |
+| **RG-ST-65** | ⛔ **Le contrat et la politique de confidentialité du prestataire s'acceptent au dernier écran.** Ce n'est pas évitable, et ce n'est pas un défaut de Yamba. |
+| **RG-ST-66** | ⛔ **Stripe demandera sa propre vérification d'identité.** Même raison. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'arrive à l'étape Stripe de mon inscription Voyageur | un bouton **« M'activer ici »** |
+| 2 | je clique | l'écran d'activation s'ouvre **dans la page**, aux couleurs de Yamba |
+| 3 | je parcours l'inscription | on ne me demande **que** les pièces exigées maintenant |
+| 4 | je bascule le thème | le cadre **suit** le thème |
+| 5 | je termine | Yamba **relit** l'état de mon compte, et mon tableau de bord se met à jour |
+| 6 | l'écran ne peut pas s'ouvrir | une phrase me propose le parcours **sur le site de Stripe** |
+| 7 | je reviens plus tard | je peux **reprendre** là où j'en étais — rien n'est perdu |
