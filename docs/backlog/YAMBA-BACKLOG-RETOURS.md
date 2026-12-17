@@ -6232,8 +6232,24 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > rouges**) · le garde sudo qui dit toujours non (**1**) · la route démontée (**2**, dont la garde
 > A145 « documentée mais inexistante ») · sudo demandé avant la validation de l'usage (**2**).
 >
+> ### ⚠️ ET UNE FICHE DU SITE A ROUGI SUR CE LOT DE SERVICE — ELLE L'AVAIT ANNONCÉ
+>
+> La CI a refusé la première tête sur `Tests unitaires (user-ui)` : `refus-de-l-api.spec.ts` balaie
+> les codes de refus **émis par les contrôleurs** et exige que le site sache les dire. C'est le sens
+> « lecture » du contrat (**D102**) appliqué aux refus, et il manquait depuis vingt lots.
+>
+> **La fiche avait écrit d'avance ce qu'il faudrait faire ce jour-là** : *« pas de liste
+> d'exceptions, et c'est délibéré […] si un code légitimement hors de portée apparaît un jour, la
+> fiche rougira — et c'est là, avec le cas réel sous les yeux, qu'on décidera de le traduire ou de le
+> nommer »*. **On le traduit** : le code peut atteindre un membre (page en cache, version mobile
+> publiée avant un renommage), et *une échappatoire ouverte pour son premier cas devient la règle.*
+>
+> > *Une fiche qui dit d'avance ce qu'on fera le jour où elle rougira vaut mieux qu'une fiche qui a
+> > raison* — celle-ci a transformé un rouge en décision de dix minutes.
+>
 > **Chiffres** : `session-de-compte.spec.ts` **61 fiches** · auth-service **1 002 → 1 063 / 90
-> suites** · typecheck **11/11** · smoke **6/6** · OpenAPI régénéré (**+2 schémas**, 426 au registre).
+> suites** · user-ui **1 860 → 1 861 / 114** · typecheck **11/11** · smoke **6/6** · OpenAPI
+> régénéré (**+2 schémas**, 426 au registre).
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 

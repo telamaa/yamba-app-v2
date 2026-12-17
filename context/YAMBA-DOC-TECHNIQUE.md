@@ -56245,9 +56245,44 @@ se relisent, ceux qui pourraient s'ajouter, non.
 | la route **démontée** | **2 rouges**, dont la garde A145 « documentée mais inexistante » |
 | **sudo demandé AVANT** la validation de l'usage | **2 rouges** |
 
+## 7. ⚠️ Et une fiche du SITE a rougi sur ce lot de SERVICE — elle l'avait annoncé
+
+La CI a refusé la première tête sur `Tests unitaires (user-ui)`, et c'est la meilleure trouvaille du
+lot. `apps/user-ui/src/lib/api/refus-de-l-api.spec.ts` **balaie les codes de refus ÉMIS par les
+contrôleurs** (lus au `readFileSync`, jamais par un `import` — D93) et exige que le site sache les
+dire :
+
+```
+- Array []
++ Array [ "ACCOUNT_SESSION_USAGE_INVALID" ]
+```
+
+**C'est le sens « lecture » du contrat** (D102), appliqué aux refus : les cinq fiches de parité du
+dépôt comparaient des textes, des clés, un ordre — *jamais ce que le serveur peut envoyer que le
+client ne sait pas lire*.
+
+**Et la fiche avait écrit, d'avance, ce qu'il faudrait faire ce jour-là :**
+
+> *« Pas de liste d'exceptions, et c'est délibéré. […] Si un code légitimement hors de portée
+> apparaît un jour, la fiche rougira — et c'est là, avec le cas réel sous les yeux, qu'on décidera
+> de le traduire ou de le nommer. »*
+
+**Décision : on le TRADUIT**, pour trois raisons. ① Le code **peut** atteindre un membre — une page
+gardée en cache, ou une version mobile publiée avant un renommage d'usage, enverrait un usage
+périmé. ② La fiche a **délibérément refusé** de construire une liste d'exceptions, et *une
+échappatoire ouverte pour son premier cas devient la règle.* ③ La phrase coûte deux lignes.
+
+Elle dit **quoi faire** plutôt que ce qui s'est passé — un usage invalide est un décalage de version,
+pas une faute du Voyageur — et elle ne contient **aucun tiret bas** (défaut D83 : *un identifiant
+technique sous les yeux du membre*).
+
+> ⚠️ **Un garde écrit sur un front qui balaie un service est ce qui a manqué pendant vingt lots.**
+> *Une fiche qui dit d'avance ce qu'on fera le jour où elle rougira vaut mieux qu'une fiche qui a
+> raison* : celle-ci a transformé un rouge en décision de dix minutes au lieu d'un arbitrage.
+
 ## Chiffres
 
-`session-de-compte.spec.ts` **61 fiches** · **auth-service 1 002 → 1 063 / 90 suites** (mesuré,
-cache ignoré) · typecheck **11/11** · `smoke-services.sh` **6/6** · OpenAPI régénéré (**+2 schémas**,
-426 au registre, les cinq documents rejoués) · **aucune dépendance, aucun champ, aucune migration,
-aucun réglage Stripe touché**.
+`session-de-compte.spec.ts` **61 fiches** · **auth-service 1 002 → 1 063 / 90 suites** ·
+**user-ui 1 860 → 1 861 / 114** (la phrase du refus) · typecheck **11/11** ·
+`smoke-services.sh` **6/6** · OpenAPI régénéré (**+2 schémas**, 426 au registre, les cinq documents
+rejoués) · **aucune dépendance, aucun champ, aucune migration, aucun réglage Stripe touché**.

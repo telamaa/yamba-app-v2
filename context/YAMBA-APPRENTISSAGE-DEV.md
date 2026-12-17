@@ -54722,3 +54722,46 @@ tout vérifié.
 · `apps/auth-service/src/utils/calendrier-de-versement.rules.ts` — la lecture en direct du
   calendrier, qui explique `edit_payout_schedule: true` ;
 · `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, **D341 § 1H → 1J** — les révisions datées.
+
+## 10. ⚠️ Post-scriptum — une fiche du SITE a rougi sur ce lot de SERVICE, et elle l'avait annoncé
+
+La CI a refusé la première tête du lot sur `Tests unitaires (user-ui)` :
+
+```
+● le contrat se vérifie dans les DEUX sens (D101/D102)
+  › tout code émis par ces routes est TRADUIT, ou nommé avec sa raison
+
+- Array []
++ Array [ "ACCOUNT_SESSION_USAGE_INVALID" ]
+```
+
+**Concept — un contrat se vérifie dans les deux sens.** Ce qu'un client sait *émettre* (D101) et ce
+qu'il sait *lire* (D102). Les cinq fiches de parité du dépôt comparaient des textes, des clés, un
+ordre — **jamais ce que le serveur peut envoyer que le client ne sait pas lire**. Un code de refus
+neuf rendait une phrase générique, et rien ne rougissait.
+
+```ts
+// la fiche lit le SOURCE du contrôleur, jamais par un import (D93 : ce serait une dépendance de BUILD)
+for (const m of src.matchAll(/code: "([A-Z][A-Z0-9_]+)"/g)) codes.add(m[1]);
+```
+
+**Et voici la partie qui vaut d'être retenue.** Son commentaire, écrit des mois plus tôt :
+
+> *« Pas de liste d'exceptions, et c'est délibéré. […] Si un code légitimement hors de portée
+> apparaît un jour, la fiche rougira — et c'est là, avec le cas réel sous les yeux, qu'on décidera
+> de le traduire ou de le nommer. »*
+
+**Concept — une fiche peut porter sa propre procédure de décision.** Celle-ci n'a pas seulement
+interdit : elle a dit *qui décide, quand, et avec quoi sous les yeux*. Le rouge est donc devenu une
+décision de dix minutes au lieu d'un arbitrage.
+
+> *Une fiche qui dit d'avance ce qu'on fera le jour où elle rougira vaut mieux qu'une fiche qui a
+> raison.*
+
+**La décision, et ses trois motifs** : on **traduit**. ① Le code *peut* atteindre un membre — page
+gardée en cache, version mobile publiée avant un renommage d'usage. ② La fiche avait **délibérément
+refusé** la liste d'exceptions, et *une échappatoire ouverte pour son premier cas devient la règle.*
+③ Deux lignes.
+
+La phrase dit **quoi faire** plutôt que ce qui s'est passé, et ne contient **aucun tiret bas** —
+défaut D83 : *un identifiant technique sous les yeux du membre.*

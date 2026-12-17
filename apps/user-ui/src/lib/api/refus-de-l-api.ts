@@ -290,6 +290,26 @@ const PHRASES_DE_VOYAGEUR: Record<string, Phrase> = {
     fr
       ? "Ton compte de paiement n'est pas encore créé. Reprends l'étape Stripe."
       : "Your payout account is not set up yet. Go back to the Stripe step.",
+  /**
+   * **R62 — ET CE CODE EST ARRIVÉ ICI PARCE QU'UNE FICHE L'AVAIT PRÉVU.**
+   *
+   * `refus-de-l-api.spec.ts` balaie les codes ÉMIS par les contrôleurs et exige que le site sache
+   * les dire. Son commentaire annonçait le jour où un code *« légitimement hors de portée »*
+   * apparaîtrait : *« c'est là, avec le cas réel sous les yeux, qu'on décidera de le traduire ou de
+   * le nommer »*. Le voici, et **on le TRADUIT**.
+   *
+   * Pourquoi pas une exception : ① le code **peut** atteindre un membre — une page gardée en cache,
+   * ou une version mobile publiée avant un renommage d'usage, enverrait un usage périmé ;
+   * ② la fiche a **délibérément refusé** de construire une liste d'exceptions, et *une échappatoire
+   * ouverte pour son premier cas devient la règle* ; ③ la phrase coûte deux lignes.
+   *
+   * Elle dit **quoi faire** plutôt que ce qui s'est passé : un usage invalide est un décalage de
+   * version, pas une faute du Voyageur.
+   */
+  ACCOUNT_SESSION_USAGE_INVALID: (fr) =>
+    fr
+      ? "Cette action n'est pas disponible ici. Recharge la page, puis réessaie."
+      : "This action is unavailable here. Reload the page and try again.",
 };
 
 /**
