@@ -8401,6 +8401,47 @@
           "DETOUR_BY_AGREEMENT"
         ]
       },
+      "CarrierAccountSessionRequest": {
+        "type": "object",
+        "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "rib",
+              "activation"
+            ]
+          }
+        },
+        "required": [
+          "usage"
+        ],
+        "additionalProperties": false,
+        "description": "Which embedded Connect surface the secret is for — never a component list"
+      },
+      "CarrierAccountSessionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "clientSecret": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "clientSecret",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "Short-lived AccountSession client secret for an embedded Connect component"
+      },
       "CarrierBankLeg": {
         "type": "object",
         "properties": {

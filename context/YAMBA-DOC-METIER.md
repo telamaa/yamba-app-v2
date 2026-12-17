@@ -22694,3 +22694,40 @@ produit n'en exige **aucune**. L'utilisateur a tranché : **une tuile.**
 | 4 | j'atteins le maximum | **plus aucune** tuile d'ajout |
 | 5 | je lis la ligne d'aide sous la zone | elle dit **combien** de photos sont acceptées, sur les **quatre** écrans |
 | 6 | je retire une photo après avoir atteint le maximum | la tuile d'ajout **revient** |
+
+---
+
+# R62 lot 1 — La clé qui ouvre les écrans Stripe de Yamba
+
+## Le besoin
+
+Le Voyageur devait **quitter Yamba** pour s'activer et pour voir son RIB : un lien vers un site
+Stripe, une page qui n'a ni les couleurs ni la langue du produit, et un retour en arrière qui perd
+le fil. Le propriétaire a demandé que **tout se passe dans Yamba**.
+
+Pour qu'un écran Stripe s'affiche **à l'intérieur** de Yamba, il faut une autorisation à durée de
+vie courte, délivrée par le serveur. **Ce lot livre cette autorisation.** Il n'affiche encore aucun
+écran : c'est la clé, pas la porte.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-ST-20** | Yamba délivre l'autorisation **pour un usage nommé** (« mon RIB », « m'activer »), jamais pour une liste d'écrans choisie par l'application. |
+| **RG-ST-21** | Un usage que Yamba ne connaît pas est **refusé**. Il n'est jamais remplacé par un usage voisin. |
+| **RG-ST-22** | L'autorisation « mon RIB » demande d'abord une **reconfirmation d'identité** (code e-mail, biométrie ou clé d'accès) : elle permet de **changer** le compte bancaire. |
+| **RG-ST-23** | L'autorisation « m'activer » n'en demande pas : c'est l'inscription, et le compte ne porte encore aucun argent. |
+| **RG-ST-24** | Un Voyageur qui n'a pas encore de compte Stripe reçoit **le même refus, dit du même mot** que lorsqu'il demande son tableau de bord. |
+| **RG-ST-25** | L'autorisation ne donne accès **qu'à l'écran demandé** — jamais aux cartes, aux comptes financiers ou aux justificatifs. |
+| **RG-ST-26** | ⛔ **En changeant son RIB, le Voyageur passera par une vérification de Stripe.** Ce n'est pas évitable sur ce type de compte, et ce n'est pas un défaut de Yamba. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je demande l'autorisation « mon RIB » sans avoir reconfirmé mon identité | un **refus** qui me demande de reconfirmer, puis l'action rejouée |
+| 2 | je demande « m'activer » | l'autorisation, **sans** reconfirmation |
+| 3 | je n'ai pas encore de compte Stripe | un refus **explicite** (« termine ton inscription Voyageur »), pas une erreur technique |
+| 4 | une application envoie un usage inventé | un **refus**, et aucun écran n'est autorisé |
+| 5 | je demande « mon RIB » | l'autorisation ne couvre **que** l'écran des virements |
+| 6 | je lis la réponse du serveur | elle ne contient **que** la clé et sa date d'expiration |

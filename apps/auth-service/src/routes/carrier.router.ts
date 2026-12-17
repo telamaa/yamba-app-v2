@@ -5,6 +5,7 @@ import {
   checkStripeStatus,
   completeCarrierOnboarding,
   createStripeDashboardLink,
+  createCarrierAccountSession,
 } from "../controller/carrier.controller";
 import isAuthenticated from "@packages/middleware/isAuthenticated";
 
@@ -22,5 +23,10 @@ router.post("/carrier/onboarding/complete", isAuthenticated, completeCarrierOnbo
 
 // Finances (A84) : tableau de bord Stripe Express (virements, RIB) — lien à usage unique
 router.post("/carrier/stripe/dashboard-link", isAuthenticated, createStripeDashboardLink);
+
+// R62 / D341 — le secret d'un composant Connect INTÉGRÉ. L'usage (`rib`, `activation`) est
+// validé côté serveur ; `rib` exige en plus la fenêtre sudo, parce qu'il autorise le CHANGEMENT
+// du compte bancaire. Le client n'envoie jamais une liste de composants.
+router.post("/carrier/account-session", isAuthenticated, createCarrierAccountSession);
 
 export default router;

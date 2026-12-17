@@ -154,6 +154,11 @@ export function buildOpenApiDocument() {
       "/carrier/onboarding/stripe/status": { get: member({ tags: ["carrier"], summary: "Stripe account status (charges / payouts)", operationId: "getStripeStatus", responses: memberResponses({ "200": ok("StripeStatusResponse", "Status") }) }) },
       "/carrier/onboarding/complete": { post: member({ tags: ["carrier"], summary: "Carrier onboarding — complete", description: "Grants the CARRIER role and sends the onboarding-complete email.", operationId: "completeCarrierOnboarding", responses: memberResponses({ "200": okBody, "400": r400 }) }) },
       "/carrier/stripe/dashboard-link": { post: member({ tags: ["carrier"], summary: "Stripe Express dashboard link (sudo, A84)", operationId: "createStripeDashboardLink", responses: memberResponses({ "200": ok("StripeLinkResponse", "Dashboard URL"), "403": r403, "409": jsonResponse("ErrorResponse", "No Stripe account yet") }) }) },
+      // R62 / D341 — le secret d'un composant Connect INTÉGRÉ. `usage: "rib"` exige la fenêtre
+      // sudo (il autorise le CHANGEMENT du compte bancaire) ; `usage: "activation"` non, c'est
+      // le parcours d'inscription. L'usage est validé AVANT sudo : *on ne demande pas une preuve
+      // d'identité pour une porte qu'on va refuser de toute façon.*
+      "/carrier/account-session": { post: member({ tags: ["carrier"], summary: "AccountSession client secret for an embedded Connect component (R62, sudo for `rib`)", description: "The client sends a USAGE, never a component list — the server decides which components a usage authorises.", operationId: "createCarrierAccountSession", requestBody: jsonBody("CarrierAccountSessionRequest"), responses: memberResponses({ "200": ok("CarrierAccountSessionResponse", "Client secret"), "400": r400, "403": r403, "409": jsonResponse("ErrorResponse", "No Stripe account yet") }) }) },
 
       /* ── saved routes ──────────────────────────────────────────────── */
       "/saved-routes": {

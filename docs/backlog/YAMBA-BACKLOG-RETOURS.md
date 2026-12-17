@@ -6203,12 +6203,37 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 >
 > | PR | contenu | état |
 > |---|---|---|
-> | **1** | `POST /carrier/account-session` — une session de compte **par composant demandé** | ▶︎ **en cours** |
+> | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
 > | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ⬜ |
 > | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ |
 > | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ |
 > | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
+>
+> ### ✅ LOT 1 LIVRÉ (17/12/2026) — ET LA MESURE A CORRIGÉ DEUX POINTS DE MON PROPRE AUDIT
+>
+> | # | la correction, mesurée en écrivant le code |
+> |---|---|
+> | ① | ⚠️ **L'audit disait qu'il fallait « activer `external_account_collection` ». Il était DÉJÀ à `true` par défaut** — *« The default value for this feature is `true` »*, types du SDK installé. **Ce qui manquait n'était pas le drapeau, c'était le COMPOSANT.** *Un audit qui nomme un drapeau à lever là où il manque un écran fait chercher au mauvais endroit* |
+> | ② | ⛔ **UNE SECONDE LIMITE DE « TOUT DANS YAMBA »**, que l'audit n'avait pas vue : `disable_stripe_user_authentication` ne peut valoir `true` que sur un compte dont la plateforme est responsable de la collecte (Custom). Le dépôt crée `type: "express"` → **le Voyageur passera par une authentification Stripe** en changeant son RIB. Même famille que le Contrat d'utilisation du service (D341 § 1E) : *une contrainte qu'on n'écrit pas se relira comme un oubli* |
+>
+> **La décision de forme qui porte tout le lot** : le client envoie un **USAGE** (`rib`,
+> `activation`), **jamais une liste de composants**. Sinon le serveur **signerait ce qu'on lui
+> demande**, et un écran négligent obtiendrait `financial_account` pour la page « mon RIB ».
+> *Un secret de session est une autorisation : elle se décide, elle ne se compose pas au fil de
+> l'appel.* Un usage inconnu est **refusé** (400), jamais rabattu sur une branche.
+>
+> **Et `rib` exige la fenêtre sudo** (D65 1A) parce qu'il autorise le **changement** du compte
+> bancaire ; `activation` non — *un garde placé avant qu'il y ait quelque chose à garder ne protège
+> rien et coûte un abandon*. **L'usage est validé AVANT sudo** : *on ne demande pas une preuve
+> d'identité pour un refus déjà acquis.*
+>
+> ⚠️ **Quatre contre-essais, quatre rougissements** : un composant de plus dans la session (**5
+> rouges**) · le garde sudo qui dit toujours non (**1**) · la route démontée (**2**, dont la garde
+> A145 « documentée mais inexistante ») · sudo demandé avant la validation de l'usage (**2**).
+>
+> **Chiffres** : `session-de-compte.spec.ts` **61 fiches** · auth-service **1 002 → 1 063 / 90
+> suites** · typecheck **11/11** · smoke **6/6** · OpenAPI régénéré (**+2 schémas**, 426 au registre).
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 
