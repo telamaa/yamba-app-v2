@@ -42,14 +42,14 @@ import { etatDuComptePaiement } from "@packages/api-contracts";
 import { constructStripeWebhookEvent, type PaymentWebhookEvent } from "@packages/payments";
 import type { DealLifecycleService } from "../services/deal-lifecycle.service";
 import type { DealSettlementService } from "../services/deal-settlement.service";
-import { notifyCarrierPayoutFailed } from "../services/ops-notify.service";
+import { notifyCarrierBankAccountChanged, notifyCarrierPayoutFailed } from "../services/ops-notify.service";
 import {
   estUnDoublon,
   faut_il_traiter,
   motifDuSaut,
   type Reclamation,
 } from "../services/webhook-deja-vu"; // R41.13 ①
-import { effetSurLeRib, estUnEvenementDeCompteExterne } from "../services/rib-du-webhook.rules"; // R62 lot 4
+import { effetSurLeRib, estUnEvenementDeCompteExterne, fautIlAlerterLeVoyageur } from "../services/rib-du-webhook.rules"; // R62 lots 3 et 4
 
 /**
  * **R41.13 ① — CLAIM-FIRST : on réclame l'événement AVANT de le traiter.**
@@ -284,8 +284,11 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
               },
             });
           }
+          // R62 lot 3 — et le Voyageur l'APPREND, avec de quoi réagir (D341 § 1F). La règle refuse
+          // la PREMIÈRE saisie : *une fausse alerte de sécurité apprend à ignorer les vraies.*
+          const alerte = fautIlAlerterLeVoyageur(effet) ? await notifyCarrierBankAccountChanged(page.userId, event.id) : false;
           logger.info(
-            { eventId: event.id, account: event.account, type: event.type, effet: effet.quoi, pourquoi: effet.pourquoi },
+            { eventId: event.id, account: event.account, type: event.type, effet: effet.quoi, pourquoi: effet.pourquoi, alerte },
             "Stripe webhook: external account event processed"
           );
         }

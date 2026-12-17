@@ -147,3 +147,28 @@ export function effetSurLeRib(
     pourquoi: enregistre === null ? "premier-compte-connu" : "compte-designe",
   };
 }
+
+/**
+ * **R62 LOT 3 — FAUT-IL PRÉVENIR LE VOYAGEUR ?** (D341 § 1F)
+ *
+ * ── LE REFUS QUI COMPTE : UNE PREMIÈRE SAISIE N'EST PAS UN CHANGEMENT ───────
+ * `premier-compte-connu` veut dire que Yamba ne connaissait **aucun** RIB avant : c'est une
+ * **saisie**, pas un remplacement. Écrire *« ton RIB a été modifié »* à quelqu'un qui vient de
+ * renseigner le sien pour la première fois serait **une fausse alerte de sécurité** — et *une
+ * fausse alerte de sécurité apprend à ignorer les vraies.*
+ *
+ * C'est exactement le refus que `ribAChange` porte déjà de l'autre côté (R58.1) : *« passer de
+ * « rien » à un premier RIB n'est pas un changement »*. **La même règle, au même endroit du
+ * raisonnement, des deux côtés du produit.**
+ *
+ * ── ET LE RESTE ALERTE, MÊME QUAND L'ÉCRAN NE CHANGE PAS ────────────────────
+ * Un second compte ajouté, un compte supprimé, un last4 qu'on ne sait pas lire : **quelqu'un a
+ * touché aux coordonnées bancaires d'un compte qui en avait déjà**. L'objet de l'e-mail n'est pas
+ * « ton affichage a changé », c'est *« quelqu'un a touché à ton argent — est-ce toi ? »*.
+ *
+ * > *Une protection qui doute doit se déclencher, pas se taire.*
+ */
+export function fautIlAlerterLeVoyageur(effet: EffetSurLeRib): boolean {
+  if (effet.quoi === "ignorer") return false;
+  return effet.pourquoi !== "premier-compte-connu";
+}

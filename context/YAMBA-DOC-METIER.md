@@ -22804,3 +22804,37 @@ sache*.
 | 4 | je supprime un **ancien** compte | l'affichage **ne se vide pas**, la date est posée |
 | 5 | je supprime **celui qui était affiché** | l'affichage se vide, la date est posée |
 | 6 | j'ajoute une **carte** | **rien** ne bouge — ni l'affichage, ni la date |
+
+---
+
+# R62 lot 3 — Être prévenu quand quelqu'un touche à son compte bancaire
+
+## Le besoin
+
+Changer un RIB détourne l'argent. Si quelqu'un prend la main sur un compte Voyageur, **le premier
+geste rentable est de remplacer les coordonnées bancaires** — et jusqu'ici, rien ne le disait à la
+personne concernée.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-ST-50** | Le Voyageur est **prévenu** quand les coordonnées bancaires de son compte de paiement changent. |
+| **RG-ST-51** | Il n'est **pas** prévenu lorsqu'il renseigne son **premier** RIB : ce n'est pas un changement. |
+| **RG-ST-52** | Il est prévenu **même si l'affichage ne change pas** — un second compte ajouté, un compte supprimé : quelqu'un a touché à ses coordonnées. |
+| **RG-ST-53** | L'e-mail **ne contient aucun chiffre de compte**, pas même les quatre derniers. |
+| **RG-ST-54** | Son bouton principal est **« Ce n'était pas moi »**. |
+| **RG-ST-55** | Il met en garde : Yamba ne demande **jamais** d'identifiants. |
+| **RG-ST-56** | **Un seul** e-mail par changement, même si notre prestataire nous prévient plusieurs fois. |
+| **RG-ST-57** | Un compte effacé ou une adresse supprimée ne reçoit **rien** — la trace, elle, est écrite. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je renseigne mon **premier** RIB | **aucun** e-mail |
+| 2 | je **remplace** mon RIB | un e-mail « tes coordonnées bancaires ont été modifiées » |
+| 3 | je lis l'e-mail | **aucun chiffre de compte**, un bouton **« Ce n'était pas moi »**, une mise en garde |
+| 4 | notre prestataire renvoie le même événement | **toujours un seul** e-mail |
+| 5 | j'ajoute un second compte sans le désigner | je suis **quand même** prévenu |
+| 6 | j'ai coupé mes e-mails après un rebond | rien ne part, mais la **notification dans l'app** existe |

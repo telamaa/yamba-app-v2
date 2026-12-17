@@ -55084,3 +55084,135 @@ rien : il **ne trouverait personne**, en silence, pour toujours.
 · `apps/auth-service/src/utils/rib-de-stripe.rules.ts` — la même question vue en **lecture**
   (`ribDeStripe`, `ribAChange`) ;
 · `packages/libs/payments/src/index.ts` — la projection qui porte les deux espèces sans trier.
+
+---
+
+# R62 lot 3 — Alerter sans crier, et le jour où `git checkout --` a mangé mon travail
+
+## 1. Une alerte de sécurité se juge sur ses FAUX positifs
+
+```ts
+export function fautIlAlerterLeVoyageur(effet: EffetSurLeRib): boolean {
+  if (effet.quoi === "ignorer") return false;
+  return effet.pourquoi !== "premier-compte-connu";
+}
+```
+
+Deux lignes, et toute la réflexion est dans la seconde.
+
+**Concept — une alerte de sécurité n'a pas le même coût d'erreur dans les deux sens.** Un e-mail
+manquant laisse une fraude passer ; un e-mail de trop **entraîne la personne à ne plus les lire**.
+
+> *Une fausse alerte de sécurité apprend à ignorer les vraies.*
+
+Écrire *« ton RIB a été modifié »* à quelqu'un qui vient de renseigner le sien **pour la première
+fois** est précisément cette erreur-là : factuellement vrai, pratiquement un bruit.
+
+Et le refus existait **déjà dans le dépôt**, de l'autre côté du produit :
+
+```ts
+// apps/auth-service/src/utils/rib-de-stripe.rules.ts
+if (avant === null) return false;   // « passer de rien à un premier RIB n'est pas un changement »
+```
+
+**Concept — quand deux côtés d'un produit posent la même question, ils doivent la refuser au même
+endroit du raisonnement.** Ce n'est pas une coïncidence : les deux descendent du même piège du
+`null` contre l'ABSENT.
+
+## 2. Une déduplication doit COMMANDER l'effet
+
+```ts
+try {
+  await prisma.notification.create({ data: { eventId: `bank-account-changed:${stripeEventId}`, … } });
+} catch (err) {
+  if (estUnDoublon(err)) return false;   // P2002 = « déjà prévenu »
+  throw err;
+}
+// …l'e-mail ne part QUE si on est arrivé ici
+```
+
+**Concept — `upsert` ne dit pas s'il a créé ou retrouvé.** Le défaut est mesuré **dans ce fichier
+même** : `notifyCarrierPayoutFailed` dédupliquait par `upsert`, la notification cessait de doubler,
+et **l'e-mail partait quand même deux fois**.
+
+> *Une déduplication qui ne commande pas l'effet ne déduplique que sa propre trace.*
+
+Et c'est **la base** qui arbitre, par son index unique : deux redélivrances simultanées passeraient
+entre un `findUnique` et un `create`. *L'unicité se demande à la base, qui sait sérialiser ; pas à
+notre code, qui ne sait pas.*
+
+## 3. Ce qu'un e-mail de sécurité ne doit pas contenir
+
+```ts
+export type BankAccountChangedParams = { firstName: string; financesUrl: string; supportEmail: string };
+//                                                                        ^ pas de last4, et c'est le TYPE qui l'interdit
+```
+
+**Concept — le meilleur endroit pour interdire une donnée est la signature.** Un commentaire
+« n'ajoutez pas le last4 ici » se contourne sans y penser ; un type qui ne le porte pas oblige à
+prendre la décision explicitement.
+
+> *Une boîte mail n'est pas une fenêtre sudo.*
+
+Le Voyageur voit ses quatre chiffres **dans Yamba, derrière une reconfirmation d'identité**. Les
+écrire dans un e-mail les sortirait de ce garde-fou **pour toujours** : une boîte mail se consulte
+sans reconfirmation, s'archive, se transfère, se sauvegarde chez un tiers.
+
+Et le bouton principal est **« Ce n'était pas moi »**, pas « Voir mes virements » : *une notification
+qui ne permet pas de réagir n'est qu'une trace.*
+
+## 4. ⛔️ Et `git checkout --` a mangé mon travail non commité
+
+Pour restaurer un sabotage de contre-essai :
+
+```sh
+cp "$SC/on.bak" apps/deal-service/src/services/ops-notify.service.ts   # ✅ les trois premiers
+git checkout -- apps/deal-service/src/emails/ops-emails.ts             # ⛔ le quatrième
+```
+
+Le fichier est revenu à `HEAD` — c'est-à-dire **sans les deux gabarits d'e-mail que je venais
+d'écrire et qui n'étaient pas commités**. Quatre fiches sont passées au rouge, et il a fallu tout
+réécrire.
+
+**Concept — `git checkout --` n'est pas une annulation, c'est un alignement sur le dépôt.** Ce qui
+n'est pas commité **n'existe pas** pour lui, et il ne prévient pas.
+
+> Un sabotage se restaure **par sa copie**, jamais par le dépôt.
+
+Et la vraie leçon est de méthode : **les trois premiers sabotages avaient la bonne méthode ; le
+quatrième en a changé en route.** *Une procédure qu'on suit trois fois sur quatre n'est pas une
+procédure.*
+
+## 5. ⚠️ Et une fiche coupait au premier `;`
+
+```ts
+type.slice(0, type.indexOf(";") + 1)     // ⛔ le `;` de `firstName: string;`, À L'INTÉRIEUR de l'objet
+type.slice(0, type.indexOf("\n"))        // ✅ la déclaration entière
+```
+
+**Concept — un séparateur générique ne borne pas une déclaration.** `;` apparaît à l'intérieur des
+littéraux de type, `,` à l'intérieur des tableaux, `}` à l'intérieur des objets imbriqués. Il faut
+viser une frontière qui n'existe **qu'au niveau où l'on coupe** — ici la fin de ligne.
+
+Troisième découpage mal ancré en deux lots (l'import du lot 4, puis celui-ci). *Un découpage de
+source est un parseur pauvre : il faut lui donner une ancre que sa pauvreté ne peut pas confondre.*
+
+## 6. Les trois contre-essais
+
+```
+① la première saisie alerte aussi              →  1 failed, 57 passed   ⛔
+② la déduplication redevient un upsert          →  1 failed, 57 passed   ⛔
+③ l'e-mail reçoit le last4                      →  1 failed, 57 passed   ⛔
+— restaurés, 58 passed —
+```
+
+③ est celui qui compte le plus : il garde une **absence dans un type**, c'est-à-dire la seule forme
+qui empêche une donnée sensible de revenir par distraction.
+
+## Pour aller plus loin
+
+· `apps/deal-service/src/services/rib-du-webhook.rules.ts` — `fautIlAlerterLeVoyageur` et son refus ;
+· `apps/deal-service/src/services/ops-notify.service.ts` — la déduplication claim-first, et le
+  commentaire qui raconte le défaut de l'`upsert` ;
+· `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, **D341 § 1F bis → 1F quater** — les trois
+  révisions datées.

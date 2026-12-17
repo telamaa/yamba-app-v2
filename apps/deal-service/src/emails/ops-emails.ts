@@ -21,6 +21,14 @@ import type { SupportedLocale } from "@packages/api-contracts";
 export type OpsEmail = { subject: string; content: EmailContent };
 
 export type PayoutFailedParams = { firstName: string; financesUrl: string };
+/**
+ * **R62 lot 3 — ET IL NE PORTE AUCUN CHIFFRE DE COMPTE, PAS MÊME LES QUATRE DERNIERS.**
+ *
+ * Le Voyageur les voit dans Yamba, derrière une reconfirmation d'identité. Les écrire dans un
+ * e-mail les sortirait de ce garde-fou pour toujours — *une boîte mail n'est pas une fenêtre sudo.*
+ * Et ils ne servent à rien ici : la question posée est « est-ce toi ? », pas « lequel ? ».
+ */
+export type BankAccountChangedParams = { firstName: string; financesUrl: string; supportEmail: string };
 /** A198 (d) — le montant et la date du deal concerné, jamais le motif interne de la décision. */
 export type ReversalWrittenOffParams = { firstName: string; amount: string; dealRef: string; supportEmail: string };
 export type OpsDigestLine = { label: string; amount: string; since: string; url: string };
@@ -29,6 +37,8 @@ export type OpsAlertsParams = { date: string; alerts: Array<{ title: string; det
 
 type Dictionary = {
   payoutFailedCarrier(p: PayoutFailedParams): OpsEmail;
+  /** R62 lot 3 (D341 § 1F) — quelqu'un a touché aux coordonnées bancaires. Il doit pouvoir RÉAGIR. */
+  bankAccountChangedCarrier(p: BankAccountChangedParams): OpsEmail;
   reversalWrittenOffCarrier(p: ReversalWrittenOffParams): OpsEmail;
   opsDigest(p: OpsDigestParams): OpsEmail;
   /** C-PR6b (D59 3A) — alertes de seuil nouvelles du jour, une par ligne avec le lien admin */
@@ -64,6 +74,21 @@ const fr: Dictionary = {
       notice: { tone: "warning", text: "Aucune action de notre côté n'est possible sans un RIB valide." },
       cta: { label: "Vérifier mon RIB", url: p.financesUrl },
       reason: "Tu reçois cet e-mail parce qu'un virement de tes gains Yamba a été refusé par ta banque.",
+    },
+  }),
+  bankAccountChangedCarrier: (p) => ({
+    subject: "Tes coordonnées bancaires ont été modifiées",
+    content: {
+      preheader: "Si ce n'est pas toi, préviens-nous tout de suite.",
+      title: "Tes coordonnées bancaires ont été modifiées",
+      greeting: `Bonjour ${p.firstName},`,
+      paragraphs: [
+        "Les coordonnées bancaires de ton compte de paiement Yamba viennent d'être modifiées. Si c'est toi, tu n'as rien à faire : tes prochains versements partiront vers ce compte.",
+        "Si ce n'est pas toi, écris-nous immédiatement : nous suspendons les versements le temps de vérifier.",
+      ],
+      notice: { tone: "warning", text: "Ne communique jamais tes identifiants Yamba ou Stripe, même à quelqu'un qui se présente comme notre équipe." },
+      cta: { label: "Ce n'était pas moi", url: `mailto:${p.supportEmail}?subject=${encodeURIComponent("Changement de RIB que je n'ai pas demandé")}` },
+      reason: "Tu reçois cet e-mail parce que les coordonnées bancaires de ton compte de paiement Yamba ont changé.",
     },
   }),
   opsDigest: (p) => {
@@ -128,6 +153,21 @@ const en: Dictionary = {
       notice: { tone: "warning", text: "Nothing can be done on our side without valid bank details." },
       cta: { label: "Check my bank details", url: p.financesUrl },
       reason: "You are receiving this email because a transfer of your Yamba earnings was refused by your bank.",
+    },
+  }),
+  bankAccountChangedCarrier: (p) => ({
+    subject: "Your bank details were changed",
+    content: {
+      preheader: "If this was not you, tell us right away.",
+      title: "Your bank details were changed",
+      greeting: `Hi ${p.firstName},`,
+      paragraphs: [
+        "The bank details of your Yamba payment account have just been changed. If this was you, there is nothing to do: your next payouts will go to that account.",
+        "If this was not you, write to us immediately: we will hold your payouts while we check.",
+      ],
+      notice: { tone: "warning", text: "Never share your Yamba or Stripe credentials, not even with someone claiming to be our team." },
+      cta: { label: "This was not me", url: `mailto:${p.supportEmail}?subject=${encodeURIComponent("Bank details changed without my consent")}` },
+      reason: "You are receiving this email because the bank details of your Yamba payment account have changed.",
     },
   }),
   opsDigest: (p) => {
