@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 17/12/2026 (88) — R41.6 LOTS ① ET ② EN VOL** sur
-`feat/r41-6-documents-juridiques` (**D342**). Tout le reste est fusionné jusqu'à **#780**
-(`e427c3e8`, D248 → **D341**), chaque lot avec **21/21 contextes requis verts, confrontés par nom**
-(23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
+**Dernière mise à jour : 18/12/2026 (89) — R41.6 LOT ③ EN VOL** sur
+`feat/r41-6-preuve-de-consentement` (**D343**). **Les lots ① et ② sont FUSIONNÉS** (#781, 21/21
+requis verts confrontés par nom, branche supprimée après avoir croisé les quatre signaux). Tout le
+reste est fusionné jusqu'à **#781** (`10d52d7f`, D248 → **D342**).
 
 ---
 
@@ -22,9 +22,9 @@
 
 | | |
 |---|---|
-| `dev` | `e427c3e8` (**#780**) — **une branche en vol** : `feat/r41-6-documents-juridiques` (R41.6 ① ②, D342) |
-| dernier commit de `dev` | `e427c3e8` — **#780** |
-| plateforme | **10 055 fiches / 565 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** |
+| `dev` | `10d52d7f` (**#781**) — **une branche en vol** : `feat/r41-6-preuve-de-consentement` (R41.6 ③, D343) |
+| dernier commit de `dev` | `10d52d7f` — **#781** |
+| plateforme | **10 094 fiches / 568 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -42,7 +42,7 @@ ne l'ai pas fait.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | ▶︎ **R41.6 — LES LOTS ① ET ② SONT ÉCRITS, PR À OUVRIR** (`feat/r41-6-documents-juridiques`, D342). Les trois documents existent (6 markdown, 1 239 lignes), les trois pages sont servies, la case dit ce qu'elle engage, le mobile ne renvoie plus au site. **Restent les lots ③** (la preuve de consentement : `ConsentType` + un `ConsentLog` par réservation, MÊME transaction) **et ④** (les sections dépliables) | backlog § R41.6, ligne ~3629 |
+| ① | ▶︎ **R41.6 — ① ② FUSIONNÉS (#781), ③ ÉCRIT ET EN VOL** (D343). Restent : **lot ④** (les sections dépliables, « sans perdre la saisie ») et surtout **lot ⑥ — TOUT LE CÔTÉ VOYAGEUR**, trouvé en ouvrant le ③ : sa charte est affichée, cochée, exigée par le contrat (RGP-03 cité) et **n'existe comme document nulle part**, avec des clés i18n mortes qui annoncent un Contrat de transport et des CGV que l'écran ne montre pas | backlog § R41.6, ligne ~3629 |
 | ② | **R55.1 ⑤** — *« une page spécifique chacune, créé en proposant le contenu »* : **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** — la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
@@ -92,7 +92,65 @@ ne l'ai pas fait.
 
 ---
 
-> ### ▶︎ R41.6 ① ② — LES TROIS DOCUMENTS QUE LA CASE FAISAIT ACCEPTER EXISTENT (PR à venir, D342)
+> ### ▶︎ R41.6 ③ — LA PREUVE DE CONSENTEMENT (PR à venir, D343)
+>
+> ⛔ **Le défaut n'était pas que le serveur ignore la case : c'est qu'il la REÇOIT et n'en écrit
+> rien.** `CreateBookingRequest` portait `charterAccepted: z.literal(true)` **et** `termsAccepted:
+> z.literal(true)` — exigés depuis toujours, conservés nulle part. *Un booléen qui ne peut valoir que
+> `true` ne prouve pas un consentement, il prouve qu'un client sait lire un schéma.* **Ma lecture du
+> constat était fausse sur un mot**, et *un constat juste dans sa conclusion peut être faux dans sa
+> cause — c'est la cause qui dit par où commencer.*
+>
+> ### LA DÉCISION CONTRE-INTUITIVE : LA VERSION VIENT DU CLIENT
+>
+> La règle maison dit l'inverse. **Le mobile tranche** : une app installée peut avoir des mois, et un
+> serveur qui écrirait SA version signerait un texte que le membre n'a pas vu. *Une preuve de
+> consentement qui nomme un texte que le membre n'a pas vu est pire qu'une absence de preuve : elle
+> est fausse, et elle est signée.* En échange le serveur **refuse** ce qu'il ne connaît pas
+> (`LEGAL_VERSION_OUTDATED`, `details.documents` nommant lesquels), faute d'historique des versions.
+>
+> ### CE QUI EST ÉCRIT, ET OÙ
+>
+> **Trois lignes de `ConsentLog`**, dans la **transaction qui crée le `Booking`**, entre sa création
+> et l'outbox, avec l'horodatage du **serveur**. Écrites par deal-service bien que la collection soit
+> « à » auth-service : *une preuve qui doit être atomique avec un fait appartient au service qui écrit
+> ce fait* — un appel inter-services ne vit pas dans une transaction Mongo.
+>
+> ### ⛔ ET LE CÔTÉ VOYAGEUR EST LE MÊME LOT ① ② ③ À REFAIRE — LOT ⑥
+>
+> | # | la mesure |
+> |---|---|
+> | ① | `AcceptDealRequest` exige `charterAccepted: z.literal(true)` pour une **« Charte Voyageur »**, en citant RGP-03, et le serveur **n'en écrit rien** |
+> | ② | cette charte **est affichée** (`DealCarrierCharter.tsx`, **six engagements**) et **n'existe comme document nulle part** : **quatrième document fantôme**, absent du constat de R41.6 |
+> | ③ | son dictionnaire annonce *« J'ai lu et j'accepte également le Contrat de transport et les CGV »* et **le composant ne rend pas ces clés** — des **clés mortes qui affirment une acceptation** |
+>
+> ⚠️ **Ma première raison d'écarter ce côté était FAUSSE** (D343 1G disait « aucun écran ne lui montre
+> le contrat » : vrai du contrat, faux de la charte). Révision écrite au registre en **1G bis** —
+> *une raison fausse dans une décision juste est plus coûteuse qu'une décision absente : elle se
+> recopie.*
+>
+> ### ⚠️ DEUX GARDES ONT MORDU, ET UN FAUX POSITIF ÉTAIT LE MIEN
+>
+> | # | |
+> |---|---|
+> | ① | **`TypeScript (fiches de test)`** a vu `charterAccepted` dans un gabarit de fiche existant, **Jest vert** — deuxième fois en deux lots que ce contrôle gagne sa place |
+> | ② | **`sections-datees.spec.ts`** a rougi parce que le chapitre de #781 portait encore « PR à venir » : *dater l'en-tête n'est pas la dernière étape du lot précédent, c'est la PREMIÈRE du suivant* |
+> | ③ | ⛔ **mon propre faux positif** : la garde `bookingId: null` rougissait sur deux **ÉCRITURES** de `Notification.bookingId` à `null` — la bonne pratique maison. *On vise un usage, jamais une orthographe*, **sixième fois ce mois-ci**, cette fois dans ma fiche |
+>
+> ### ⛔ DETTE NOMMÉE — AUCUN HISTORIQUE DES VERSIONS
+>
+> Une ligne citant `2026-12-17` ne permet pas de **retrouver** le texte accepté : il ne vit que dans
+> l'historique git. *Une preuve qui désigne un document introuvable est une demi-preuve.*
+>
+> **Chiffres** : `consentement-de-reservation` **15** · `preuve-dans-la-transaction` **11** ·
+> `consentement-parite` **8** · `documents-legaux` **40 → 45** · **deal 1 095 → 1 121 / 73** ·
+> user-ui **1 990 → 1 995** · mobile **4 762 → 4 770 / 201** · **contre-essai : 4 rougissements** ·
+> smoke **6/6** (le seul contrôle qui prouve que le nouvel alias webpack se résout) · OpenAPI
+> régénéré (**+150 / −50**).
+>
+> 🔵 **Jamais vu à l'écran.**
+
+> ### ▶︎ R41.6 ① ② — LES TROIS DOCUMENTS QUE LA CASE FAISAIT ACCEPTER EXISTENT (#781, D342)
 >
 > L'utilisateur a débloqué le point en refusant la question : *« non fait une proposition »*. **Et la
 > question avait déjà sa réponse dans le dépôt** — les CGU § 2 et § 6.1 plus D321 disent ce que Yamba

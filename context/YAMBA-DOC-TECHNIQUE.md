@@ -57038,7 +57038,7 @@ directe montée**, **1 contournement ajouté**, **0 ligne de produit**.
 
 ---
 
-# R41.6 lots ① et ② — Les trois documents que la case faisait accepter existent, et sont lisibles (PR à venir)
+# R41.6 lots ① et ② — Les trois documents que la case faisait accepter existent, et sont lisibles (#781)
 
 **Décision : D342.** Point du backlog : **R41.6**, bloqué depuis le 13/12/2026 sur une question
 juridique, **débloqué le 17/12 par l'utilisateur** : *« non fait une proposition »*.
@@ -57166,3 +57166,120 @@ bouge un curseur ne doit pas faire rougir une fiche.*
 `recensement-des-routes.spec.ts` **7 → 8** · **user-ui 1 949 → 1 990 / 119 suites** ·
 **mobile 4 759 → 4 762 / 200** · contenu légal **472 → 1 239 lignes** · **zéro dépendance**,
 **zéro champ de base**.
+
+---
+
+# R41.6 lot ③ — La preuve de consentement, et la version vient du client (PR à venir)
+
+**Décision : D343.** Point du backlog : **R41.6 lot ③**, demandé après la fusion de #781.
+
+## Ma lecture du constat était fausse sur un mot
+
+Le backlog disait *« la réservation n'écrit AUCUN consentement »*, ce qui laissait croire que la case
+restait dans le navigateur. **Mesuré dans le contrat** :
+
+```ts
+charterAccepted: z.literal(true).meta({ description: "Shipper charter (CNF-02) — must be true" }),
+termsAccepted: z.literal(true),
+```
+
+Le serveur les **exige** donc depuis toujours — et n'en écrit **rien**. *Un constat juste dans sa
+conclusion peut être faux dans sa cause, et c'est la cause qui dit par où commencer.*
+
+Et ces deux booléens ne prouvaient rien : **un booléen qui ne peut valoir que `true` ne prouve pas un
+consentement, il prouve qu'un client sait lire un schéma.** Ils étaient de surcroît **deux pour trois
+documents**, remplis par un seul geste — ce que le commentaire de `booking/charter.tsx` disait déjà.
+
+## La décision la plus contre-intuitive du lot : la version vient du CLIENT
+
+La règle maison est *« toute limite métier est appliquée côté serveur, le front ne fait que
+refléter »*. Ici le **mobile tranche contre** : une app installée peut avoir des mois.
+
+| qui écrit la version | ce qui se passe |
+|---|---|
+| le **serveur** (réflexe) | il écrit la version qu'IL connaît, pour un écran qui en affichait une autre → **une preuve fausse, et signée** |
+| le **client** (retenu) | il dit ce qu'il a **montré** ; le serveur **refuse** ce qu'il ne connaît pas |
+
+> *Une preuve de consentement qui nomme un texte que le membre n'a pas vu est pire qu'une absence de
+> preuve : elle est fausse, et elle est signée.*
+
+Le refus est `LEGAL_VERSION_OUTDATED`, avec `details.documents` nommant **lesquels** — pas le premier
+trouvé : *un refus qui ne dit pas tout ce qui cloche se paie en aller-retours.*
+
+**Pourquoi refuser plutôt que tolérer** : `LEGAL_VERSIONS` ne garde **aucun historique**. Il y a
+exactement une version connaissable par document. *On ne valide pas ce qu'on ne conserve pas.*
+
+## Ce qui a été construit
+
+| | |
+|---|---|
+| **schéma** | `ConsentType` +3 valeurs · `ConsentLog.bookingId` (facultatif, indexé) · `Booking.consents` |
+| **contrat** | `AcceptedLegalVersions` **remplace** les deux booléens · code `LEGAL_VERSION_OUTDATED` |
+| **règle pure** | `consentement-de-reservation.ts` — ce qui est refusé, et ce qui est écrit |
+| **l'écriture** | **dans la transaction** qui crée le `Booking`, entre sa création et l'outbox |
+| **les fronts** | les deux envoient les versions lues dans la table / `LEGAL_VERSIONS` ; le refus est traduit dans les quatre dictionnaires |
+
+## Pourquoi deal-service écrit dans une collection d'auth-service
+
+Un appel inter-services **ne peut pas vivre dans une transaction Mongo**. Exiger l'atomicité, c'est
+donc décider le propriétaire de l'écriture.
+
+> *Une preuve qui doit être atomique avec un fait appartient au service qui écrit ce fait.*
+
+Ce n'est pas une écriture inter-service déguisée : il n'y a **qu'une base**, et la règle qui l'interdit
+vise `User.accountStatus`, où une **lecture** suffisait.
+
+## Deux trouvailles, et la seconde ouvre un lot
+
+### ① La garde contre « hors transaction » n'existait pas pour ce fait
+
+`prisma.consentLog.create(...)` aurait compilé, passé tous les tests métier, et écrit la preuve
+**hors** de la transaction : une annulation laisserait une preuve orpheline, ou l'inverse. Une fiche
+compare désormais les **positions** (`$transaction` < `booking.create` < `consentLog.createMany` <
+`outboxEvent.create`) et interdit `prisma.consentLog` partout dans le service.
+
+⚠️ **Aucun découpage par `indexOf` sur une ancre ambiguë** : la fiche vérifie d'abord que ses quatre
+ancres n'apparaissent **qu'une fois** — trois erreurs de ce type en deux lots (#774, #775).
+
+### ② ⛔ Le côté Voyageur est le même lot ① ② ③ à refaire, et ma première raison était fausse
+
+D343 1G écartait le Voyageur au motif qu'*« aucun écran ne lui montre le contrat »*. **Mesuré une
+heure plus tard** : `AcceptDealRequest` exige `charterAccepted: z.literal(true)` pour une **« Charte
+Voyageur »** qui, elle, **EST affichée** — `DealCarrierCharter.tsx` en peint **six engagements**.
+
+> *Une raison fausse dans une décision juste est plus coûteuse qu'une décision absente : elle se
+> recopie.* La révision est écrite dans le registre (**D343 1G bis**), pas corrigée en silence.
+
+Et le vrai défaut est pire :
+
+| # | |
+|---|---|
+| ① | cette charte **n'existe comme document nulle part** — ni markdown, ni version, ni page : un **quatrième document fantôme**, que R41.6 n'avait pas recensé |
+| ② | le dictionnaire porte `acceptDescPrefix` / `acceptContractLabel` / `acceptCgvLabel` — *« J'ai lu et j'accepte également le Contrat de transport et les CGV »* — et **le composant ne les rend pas** : des **clés mortes qui affirment une acceptation** |
+
+**Lot ⑥**, nommé avec sa mesure.
+
+## Le faux positif que j'ai commis en écrivant la fiche
+
+Le premier jet cherchait `bookingId: null` dans tout le service et rougissait sur
+`ops-notify.service.ts` — où ces deux lignes sont des **ÉCRITURES** de `Notification.bookingId` à
+`null`, c'est-à-dire **exactement la bonne pratique maison**. *On vise un usage, jamais une
+orthographe* — **sixième fois ce mois-ci**, et cette fois dans ma propre fiche.
+
+La garde ne regarde plus que ce qui entoure un `consentLog`, et **porte son contre-essai** : aucune
+lecture de `ConsentLog` n'existe encore, donc elle était verte **parce qu'il n'y avait rien à voir**.
+*Une absence conclue sans contre-mesure est une absence de mesure.*
+
+## Une dette nommée, et elle est sérieuse
+
+**`LEGAL_VERSIONS` ne garde aucun historique.** Une ligne de consentement citant `2026-12-17` ne
+permet pas de **retrouver** le texte accepté : il ne vit que dans l'historique git. *Une preuve qui
+désigne un document introuvable est une demi-preuve.* Le remède (archiver chaque version du markdown
+sous sa date) est un lot à part.
+
+## Chiffres
+
+`consentement-de-reservation.spec.ts` **15** (nouvelle) · `preuve-dans-la-transaction.spec.ts` **11**
+(nouvelle) · `consentement-parite.spec.ts` **8** (nouvelle) · `documents-legaux.spec.ts` **40 → 45** ·
+**contre-essai joué : 4 fiches rougissent** quand l'écriture sort de la transaction · contrats OpenAPI
+régénérés (**+150 / −50**) · **zéro dépendance**.
