@@ -3463,7 +3463,7 @@ réservation).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | PR à venir | ✅ `familles-affichees.spec.ts` (8) + `familles-nommees.spec.ts` (10) · user-ui **1 508 / 94** · mobile **4 400 / 187** mesurés | **la recette humaine** : voir le repli à partir de **cinq** familles acceptées |
+| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | **#688 FUSIONNÉE** (`95bddde4`) | ✅ `familles-affichees.spec.ts` (8) + `familles-nommees.spec.ts` (10) · user-ui **1 508 / 94** · mobile **4 400 / 187** mesurés | **la recette humaine** : voir le repli à partir de **cinq** familles acceptées |
 
 > **L'énoncé d'origine :**
   « Le voyageur choisit ce qu'il accepte de transporter » → **« [Prénom] accepte de transporter : »**.
@@ -3571,7 +3571,7 @@ réservation).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | PR à venir | ✅ `prix-de-la-taille.spec.ts` (13) | **la recette humaine** : un colis d'1 kg, pour voir « facturée 6 kg minimum » sur L |
+| ✅ | ✅ | ✅ | ➖ aucune ligne serveur | **#701 FUSIONNÉE** (`10ebcf46`) | ✅ `prix-de-la-taille.spec.ts` (13) | **la recette humaine** : un colis d'1 kg, pour voir « facturée 6 kg minimum » sur L |
 
 > **L'énoncé d'origine :**
   Observé : « **L + 24,47 €** ». Expliquer **comment il est calculé** (classe L = ×1,25 sur le prix au
@@ -3618,7 +3618,7 @@ réservation).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ déjà juste | ➖ | ✅ pré-sélection alignée | ➖ D232 déjà en place | PR à venir | ✅ `lieux-du-rendez-vous.spec.ts` (10) · user-ui **1 555** | **la recette humaine** : un trajet à **deux** lieux de dépôt, pour voir que rien n'est coché d'avance |
+| ➖ déjà juste | ➖ | ✅ pré-sélection alignée | ➖ D232 déjà en place | **#700 FUSIONNÉE** (`1ed29d4f`) | ✅ `lieux-du-rendez-vous.spec.ts` (10) · user-ui **1 555** | **la recette humaine** : un trajet à **deux** lieux de dépôt, pour voir que rien n'est coché d'avance |
 
 > **L'énoncé d'origine :**
   « Tu peux remettre le colis » → **tous les lieux de dépôt** saisis à la création (principal +
@@ -4227,7 +4227,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🟡 **écran refait** | 🟡 **écran refait** | 🟡 **écran refait** | ✅ **refus aux deux portes** | PR à venir | ✅ deal **842 → 845** · mobile **4 371 → 4 401** (`protection-retiree.spec.ts`, 19) · i18n miroir · typecheck 11/11 | **la recette humaine** (rien n'a été vu à l'écran) · la décision ouverte « photos obligatoires pour tous ? » |
+| 🟡 **écran refait** | 🟡 **écran refait** | 🟡 **écran refait** | ✅ **refus aux deux portes** | **#682 FUSIONNÉE** (`d9556dce`) | ✅ deal **842 → 845** · mobile **4 371 → 4 401** (`protection-retiree.spec.ts`, 19) · i18n miroir · typecheck 11/11 | **la recette humaine** (rien n'a été vu à l'écran) · la décision ouverte « photos obligatoires pour tous ? » |
 
 > ### ⚠️ R41.12 → R41.15 — INSCRITS LE 13/12/2026 AU SOIR, APRÈS AVOIR ÉTÉ PERDUS UNE FOIS
 >
@@ -4379,7 +4379,7 @@ réessayable, et le cron des empreintes orphelines.)
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
 | 🔵 axe B à l'écran | 🔵 idem | 🔵 idem | ✅ ①②③⑤⑥ · ➖ ④ écarté (relevé fournisseur, A164) | **#683** ② · **#687** ⑤⑥ · **#689** ③ serveur · **#690** ① · **#702** ③ affichage | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · `etape-bancaire.spec.ts` (14) · deal **890 → 975** mesuré au lot | **R41.13 est CLOS, affichage compris** (#702). Reste **la recette humaine** : voir l'étape bancaire apparaître sur les deux fronts. ⚠️ `authorize` reste SANS clé d'idempotence, **exception nommée et mesurée** — *un rejeu rendrait la réponse d'origine, donc une empreinte annulée rendrait le paiement impossible jusqu'à 24 h* |
-| ⬜ | ⬜ | 🔵 | 🔵 **③ affiché** | **PR à venir** ③ | ✅ `etape-bancaire.spec.ts` (14) · deal **961 → 975** mesuré · mobile **4 420** et user-ui **1 568** inchangés | **③ AFFICHÉ** : l'axe B arrive à l'écran, un bloc **par Voyageur** (Stripe *agrège* les virements — une ligne par réservation mentirait) sur `FinancesSection` et `bilan.tsx`, sept états fermés, `bank: null` distinct de `bankNoAccount`. **Trois fiches ont rougi et chacune a dit quelque chose** : le `toEqual` du portefeuille a signalé le champ AJOUTÉ (les quinze `toMatchObject` voisins n'ont rien vu) · la parité a montré que `versements.json` est un **jumeau octet pour octet**, donc les libellés ont **déménagé** dans `bilan.json`, jumeau du `finances.json` du site, plutôt que d'être recopiés dans un parcours qui ne les affiche pas · et le recensement a déclaré mortes **neuf clés vivantes**, parce que son motif visait `t(` À LA LETTRE et ne voyait **aucun traducteur aliasé** (`tVersements(`) — *le défaut que son propre en-tête dénonce, dans l'outil chargé de l'éviter*, sixième balayage du mois à viser une orthographe plutôt qu'un usage. Motif élargi, **zéro exception ajoutée** ; et les deux clés réellement mortes côté natif (`lastPayoutAt`, `changedAt` — le bloc natif n'affiche pas de date) **supprimées**. 🔵 **jamais vu à l'écran** : `/dashboard` → Finances, et onglet **Bilan** sur le téléphone, en étant Voyageur |
+| ⬜ | ⬜ | 🔵 | 🔵 **③ affiché** | **#702 FUSIONNÉE** (`bdddd12a`, ③) | ✅ `etape-bancaire.spec.ts` (14) · deal **961 → 975** mesuré · mobile **4 420** et user-ui **1 568** inchangés | **③ AFFICHÉ** : l'axe B arrive à l'écran, un bloc **par Voyageur** (Stripe *agrège* les virements — une ligne par réservation mentirait) sur `FinancesSection` et `bilan.tsx`, sept états fermés, `bank: null` distinct de `bankNoAccount`. **Trois fiches ont rougi et chacune a dit quelque chose** : le `toEqual` du portefeuille a signalé le champ AJOUTÉ (les quinze `toMatchObject` voisins n'ont rien vu) · la parité a montré que `versements.json` est un **jumeau octet pour octet**, donc les libellés ont **déménagé** dans `bilan.json`, jumeau du `finances.json` du site, plutôt que d'être recopiés dans un parcours qui ne les affiche pas · et le recensement a déclaré mortes **neuf clés vivantes**, parce que son motif visait `t(` À LA LETTRE et ne voyait **aucun traducteur aliasé** (`tVersements(`) — *le défaut que son propre en-tête dénonce, dans l'outil chargé de l'éviter*, sixième balayage du mois à viser une orthographe plutôt qu'un usage. Motif élargi, **zéro exception ajoutée** ; et les deux clés réellement mortes côté natif (`lastPayoutAt`, `changedAt` — le bloc natif n'affiche pas de date) **supprimées**. 🔵 **jamais vu à l'écran** : `/dashboard` → Finances, et onglet **Bilan** sur le téléphone, en étant Voyageur |
 
 - **R41.15** 🔵 **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 
@@ -4473,7 +4473,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ pas de badge natif | ➖ | ✅ libellés + accueil | ✅ **un écrivain, deux appelants** | PR à venir | ✅ `compte-de-paiement.spec.ts` (11) + `badge-de-verification.spec.ts` (12) · deal **868 / 59** · user-ui **1 494 / 92** · auth **934 / 85**, mesurés | **la recette humaine** : voir le badge APPARAÎTRE, et vérifier la largeur des pastilles · le badge Expéditeur attend B5 |
+| ➖ pas de badge natif | ➖ | ✅ libellés + accueil | ✅ **un écrivain, deux appelants** | **#684 FUSIONNÉE** (`9f94cd79`) | ✅ `compte-de-paiement.spec.ts` (11) + `badge-de-verification.spec.ts` (12) · deal **868 / 59** · user-ui **1 494 / 92** · auth **934 / 85**, mesurés | **la recette humaine** : voir le badge APPARAÎTRE, et vérifier la largeur des pastilles · le badge Expéditeur attend B5 |
 
 - **R41.14** 🟡 **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
 
@@ -5989,7 +5989,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ *(aucun écran : c'est un e-mail)* | ➖ | ➖ | 🔵 **livré, jamais vu** | **PR à venir** | **+13** (`unread-reminder.service.spec` +11 · `unread-reminder.rules.spec` +1 · le mock complété) · **message-service 245 → 258 / 26** | la **recette** : attendre 15 min sur un fil direct non lu, et regarder Mailpit |
+| ➖ *(aucun écran : c'est un e-mail)* | ➖ | ➖ | 🔵 **livré, jamais vu** | **#768 FUSIONNÉE** (`9020984f`) | **+13** (`unread-reminder.service.spec` +11 · `unread-reminder.rules.spec` +1 · le mock complété) · **message-service 245 → 258 / 26** | la **recette** : attendre 15 min sur un fil direct non lu, et regarder Mailpit |
 
 > ### ✅ LIVRÉ — ET LA RÈGLE A ÉTÉ ÉLARGIE, JAMAIS DUPLIQUÉE
 >
@@ -6114,6 +6114,47 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
+## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
+
+> **R49 avait soldé le document technique. Personne n'avait regardé le BACKLOG.**
+> `grep -c "PR à venir"` y rendait **23**, dont **quinze lignes de SUIVI** — celles-là mêmes dont le
+> rôle est de dire *« où en est ce point »*.
+>
+> ⚠️ **Et neuf des quinze venaient de MOI, dans la même session** : R48.2 ②, R61.2, R63, l'audit R62
+> et ses cinq lots. Je les ai écrites « PR à venir » en toute connaissance de cause, et je ne suis
+> pas revenu les dater — *exactement le mécanisme que R49 § ③ décrit : « le dernier le reste jusqu'au
+> lot suivant »*, transposé d'un document à l'autre.
+>
+> ### ⚠️ ET LES SIX AUTRES ÉTAIENT « LA DETTE DES CINQ PR À VENIR PÉRIMÉS », RÉPUTÉE NON SOLDABLE
+>
+> Elle était nommée depuis le 15/12 comme à laisser en l'état. **Mesuré : elle était soldable en
+> trois minutes**, et c'est la méthode qui compte :
+>
+> | ⛔ ce qui ne marche pas | ✅ ce qui marche |
+> |---|---|
+> | `git log --grep="R41.2"` — **ambigu** : plusieurs commits CITENT un identifiant (un handoff, un audit, une correction de marqueurs) | `git log --diff-filter=A -- "**/<la fiche nommée dans la ligne>.spec.ts"` — **le commit qui a AJOUTÉ la fiche** |
+>
+> > *On identifie une livraison par ce qu'elle a AJOUTÉ, jamais par ce qui la mentionne.*
+>
+> Les six retrouvées : **#688** (R41.2) · **#701** (R41.4) · **#700** (R41.5) · **#682** (R41.11) ·
+> **#702** (R41.13 ③) · **#684** (R41.15).
+>
+> ### CE QUI RESTE, ET C'EST VOULU
+>
+> **Huit mentions**, toutes dans la **prose de R49** qui raconte le défaut. *Un texte qui décrit un
+> marqueur n'est pas un marqueur* — les confondre serait le faux positif que R49 § ③ avait déjà
+> écarté dans le document technique.
+>
+> ⛔ **CE QUE CE RANGEMENT N'A PAS FAIT, ET IL FAUT L'ÉCRIRE** : aucune garde ne surveille le
+> **backlog**, là où `sections-datees.spec.ts` surveille le document technique. *Dater à la main
+> n'est pas une correction* — R49.1 l'avait écrit, et c'est la raison pour laquelle quinze lignes
+> ont pu naître ici. **Lot à part** : la garde du backlog est plus délicate (ses lignes de suivi ont
+> un format libre, et « PR à venir » y est parfois légitime sur un lot réellement en vol).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** *(ce lot-ci — le seul marqueur légitime du fichier)* | ➖ *(rangement, aucune fiche)* | ⛔ la **garde du backlog**, lot à part |
+
 ## R63 — La passe `chore/deps` pour la critique `mongodb` (17/12/2026)
 
 > **Demande de l'utilisateur, 17/12/2026** : *« fais le lot chore/deps pour la critique mongodb »*,
@@ -6177,7 +6218,7 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | 🔵 | **PR à venir** | **19** (`contournements-de-dependances.spec.ts`, **trois** contre-essais joués) · user-ui **1 930 → 1 949 / 118** | la **migration** des trois familles majeures — lot à part |
+| ➖ | ➖ | ➖ | 🔵 | **#778 FUSIONNÉE** (`86c7bd42`) | **19** (`contournements-de-dependances.spec.ts`, **trois** contre-essais joués) · user-ui **1 930 → 1 949 / 118** | la **migration** des trois familles majeures — lot à part |
 
 > ### ✅ LIVRÉ (17/12/2026) — ET `npm audit fix` ANNONÇAIT UN CORRECTIF SANS L'APPLIQUER
 >
@@ -6271,7 +6312,7 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | **PR à venir** (l'audit) | ➖ *(un audit ne livre pas de fiche)* | l'**arbitrage** du propriétaire, puis les six PR du § 8 |
+| ⬜ | ⬜ | ⬜ | ⬜ | **#767 FUSIONNÉE** (`2375017a`, l'audit) | ➖ *(un audit ne livre pas de fiche)* | l'**arbitrage** du propriétaire, puis les six PR du § 8 |
 
 > ### ✅ L'AUDIT EST RENDU (16/12/2026) — ET SON VERDICT N'EST PAS CELUI QUE LE BRIEF SUPPOSAIT
 >
@@ -6316,10 +6357,10 @@ batterie verte).
 >
 > | PR | contenu | état |
 > |---|---|---|
-> | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
-> | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **LIVRÉ** (PR à venir) |
-> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ✅ **LIVRÉ** (PR à venir) |
-> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ✅ **LIVRÉ** (PR à venir) |
+> | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **#771** |
+> | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **#772** |
+> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ✅ **#775** |
+> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ✅ **#774** (il passe AVANT le 3) |
 
 > ### ⚠️ L'ORDRE 3 → 4 DE L'AUDIT EST FAUX, MESURÉ EN LIVRANT LE LOT 2
 >
@@ -6432,7 +6473,7 @@ batterie verte).
 > Le mobile demande un **development build** (`expo-dev-client` + EAS) **et** l'accès à l'**aperçu
 > privé** React Native. *Une contrainte d'outillage se paie une fois ; une contrainte d'accès
 > s'attend* — les deux appartiennent au propriétaire.
-> | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ✅ **LIVRÉ** (PR à venir) |
+> | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ✅ **#776** |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
 >
 > ### ✅ LOT 1 LIVRÉ (17/12/2026) — ET LA MESURE A CORRIGÉ DEUX POINTS DE MON PROPRE AUDIT
@@ -7605,7 +7646,7 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) · **② : PR à venir** | **19** → **42** (`tuile-dajout.spec.ts`, **huit** contre-essais joués) · user-ui **1 834 → 1 860 / 114** | ✅ **② LIVRÉ** (une seule tuile) · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) · **② : #769 FUSIONNÉE** (`21b57d5a`) | **19** → **42** (`tuile-dajout.spec.ts`, **huit** contre-essais joués) · user-ui **1 834 → 1 860 / 114** | ✅ **② LIVRÉ** (une seule tuile) · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
 
 > ### ✅ ② LIVRÉ (17/12/2026) — UNE SEULE TUILE, ET TROIS CHOSES TROUVÉES EN CHEMIN
 >
