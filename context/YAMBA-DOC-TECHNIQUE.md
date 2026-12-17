@@ -56854,3 +56854,184 @@ neufs suivent la convention du **fichier** plutôt que celle du dépôt. Le dép
 1 930 / 117 suites** (mesuré, cache ignoré) · typecheck **11/11** · `nx build user-ui` **vert** ·
 miroir i18n **parfait** · **aucune dépendance nouvelle** (les deux paquets du lot 2 suffisent),
 **aucun champ, aucune migration, aucun réglage Stripe touché**.
+
+---
+
+# R63 — La critique `mongodb` fermée, et `npm audit fix` annonçait un correctif sans l'appliquer (PR à venir)
+
+## Ce que ce lot livre
+
+`npm audit` **57 → 55** : **0 critique** (était 1), **8 hautes** (était 9), 47 modérées inchangées.
+**Aucune ligne de produit, aucun champ, aucune règle** — c'est une passe `chore/deps`, et le dépôt
+interdit de la mêler à une fonctionnalité.
+
+| # | ce qui a bougé |
+|---|---|
+| ✅ | **`mongodb` 7.5.0 → 7.10.1**, dans le caret existant (`^7.0.0`) : la **critique est fermée**, et ses **trois** avis avec elle |
+| ✅ | **`follow-redirects` 1.16.0 → 1.16.3** par un `override` — voir § 2, c'est la trouvaille du lot |
+| ➖ | `bson` 7.3.1 → 7.4.0, `@mongodb-js/saslprep` 1.4.12 → 1.6.5 (dépendances du pilote), `semver` 6.3.1 → 6.3.2 (sept emplacements nichés), `lilconfig` 3.1.3 → 3.1.5 |
+| ⛔ | **rien de majeur** : Nx reste en 23.2.0, Prisma en 6.19.3, `nodemailer` en 9.1.1 |
+
+## 1. ⚠️ Et j'avais sous-compté la critique en la rapportant
+
+Je l'ai annoncée au propriétaire avec **deux** avis. Elle en porte **trois**, et le troisième est
+**le seul qui ait un score CVSS** :
+
+| avis | ce qu'il dit | corrigé à partir de |
+|---|---|---|
+| `GHSA-qmhq-mh7j-xr7c` | la validation **SRV** peut rediriger le trafic de base de données **hors du domaine attendu** | 7.8.0 |
+| `GHSA-77w5-j825-v4qm` | un **délai d'attente** peut exposer **les réponses d'autres sessions** | 7.8.0 |
+| `GHSA-c5cf-gf4q-92vj` ⚠️ | confusion d'**`ENVIRONMENT` OIDC** : contourne `ALLOWED_HOSTS` et **fuit les jetons porteurs** du rappel humain — **CVSS 6,5** | **7.9.0** |
+
+> *Un défaut rapporté à moitié est un défaut qu'on croit connaître.*
+
+C'est le troisième qui fixe la cible réelle : **≥ 7.9.0**, et non 7.8.0.
+
+## 2. ⛔️ La trouvaille du lot : `npm audit fix` annonçait un correctif et n'en appliquait aucun
+
+Après la première passe : **critique fermée**, mais `follow-redirects` (HAUTE) toujours là, avec
+`fixAvailable: true`. **Une seconde passe n'a rien changé non plus.**
+
+Un outil qui dit « je peux » et ne fait rien pose une question précise : **qui l'en empêche ?**
+
+```sh
+# mesuré dans le verrou, pas supposé
+node_modules/axios        exige follow-redirects ^1.16.0
+node_modules/http-proxy   exige follow-redirects ^1.0.0
+node_modules/nx           exige follow-redirects 1.16.0      # ⛔ À L'EXACT, sans caret
+```
+
+**Un seul épinglage bloquait tout l'arbre.** Et la seule issue que npm proposait était `--force`,
+c'est-à-dire `@nx/js@22.7.12` — **le rétrogradage de Nx**, le piège que la gouvernance nomme depuis
+le 18/09.
+
+> *Quand un outil dit « je peux » et ne fait rien, on cherche QUI l'en empêche.*
+
+**Remède : le quatrième `override` du dépôt**, qui a déjà ce motif pour `uuid`, `deepmerge-ts` et
+`qs` :
+
+```json
+"overrides": { …, "follow-redirects": "^1.16.2" }
+```
+
+Résolu en **1.16.3 partout** (`overridden` sur `axios`, `deduped` sur `nx` et `@nx/web`), **sans
+toucher Nx**.
+
+## 3. ⚠️ Et les 20 modérées « non majeures » qui restent ne le sont pas
+
+`npm audit` les étiquette `fixAvailable: true`. **Mesuré : c'est faux, et l'erreur est de lecture.**
+
+Les vingt viennent toutes de **`glob`** (vulnérable `<= 14.0.5`), par les chaînes `test-exclude` et
+`jest-config`. Or :
+
+```sh
+node_modules/test-exclude   exige glob ^10.4.1
+node_modules/jest-config    exige glob ^13.0.6
+```
+
+La cible **≥ 14.0.6 est MAJEURE pour glob** (10 → 14, 13 → 14), donc hors de portée sans casser
+jest.
+
+> **L'étiquette `fixAvailable: true` de npm porte sur le PARENT, pas sur le remède.** *Un drapeau lu
+> sur le mauvais objet transforme une migration en liste de courses.*
+
+## 4. ⚠️ Et « majeur » ne veut pas dire « montée » — y compris pour Prisma
+
+| famille | ce que l'audit propose | ce que c'est vraiment |
+|---|---|---|
+| Nx (`axios`, `brace-expansion`, `nx`, `smol-toml`) | `@nx/js@22.7.12` | ⛔ **rétrogradage** depuis 23.2.0 |
+| Prisma (`prisma`, `@prisma/config`, `effect`) | `prisma@6.12.0` | ⛔ **rétrogradage** depuis 6.19.3 |
+| `nodemailer` | `nodemailer@10.6.7` | ↗︎ une vraie **majeure** |
+
+Le piège Nx est écrit dans `CLAUDE.md` depuis le 18/09. **Il vaut aussi pour Prisma, et ce n'était
+écrit nulle part.** Une fiche interdit désormais les trois rétrogradages.
+
+## 5. ⚠️ Deux fichiers de gouvernance n'étaient déclarés dans aucune entrée Nx — défaut R60 ④
+
+Trouvé en appliquant **la liste de contrôle que R60 avait écrite** (« ma fiche lit-elle quelque chose
+hors du projet ? »), et **plus large qu'annoncé** :
+
+| fichier | fiches qui le lisaient | déclaré ? |
+|---|---|---|
+| `package.json` / `package-lock.json` | **3** | ⛔ non → ✅ |
+| **`CLAUDE.md`** | **8** | ⛔ non → ✅ |
+
+⛔ **Et la pire des huit est `la-gouvernance-dit-vrai.spec.ts`** : tout son métier est de tenir
+`ci.yml` et le tableau des 21 contrôles de `CLAUDE.md` en phase. Non déclarée, **elle aurait été
+resservie verte depuis le cache le jour où ce tableau change** — *c'est-à-dire le seul jour où elle a
+quelque chose à dire.*
+
+**Le coût est assumé** : toute édition de `CLAUDE.md` invalide désormais le cache de tests des huit
+projets. *C'est exactement ce qu'on veut, puisque huit fiches en dépendent.*
+
+## 6. La fiche qui garde le contournement, et pourquoi elle garde sa RAISON
+
+`apps/user-ui/src/lib/gouvernance/contournements-de-dependances.spec.ts` (**19 fiches**). Elle ne
+garde pas la présence des entrées — elle garde **leur motif** :
+
+```ts
+it("`nx` l'épingle À L'EXACT, et c'est toute la raison du contournement", () => {
+  expect(exigenceDeNx()).toMatch(/^\d+\.\d+\.\d+$/);   // ni caret, ni tilde : un numéro nu
+});
+```
+
+**Le jour où Nx passe au caret, cette fiche rougit** — parce que ce jour-là le contournement devient
+un poids mort qui fige une version pour rien.
+
+> `CLAUDE.md` porte déjà la leçon, mot pour mot, à propos de `--legacy-peer-deps` : *un contournement
+> gardé après la disparition de sa raison est pire qu'un contournement qui n'a jamais marché : rien
+> ne rappelle qu'il est là.*
+
+Elle vérifie aussi que le contournement est **appliqué** et pas seulement déclaré (les versions
+réellement résolues dans le verrou) — *un contournement déclaré n'est pas un contournement appliqué.*
+
+## 7. ⚠️ Et j'ai refait, un lot après l'avoir écrite, la faute de `git checkout --`
+
+Pour restaurer le deuxième sabotage de contre-essai :
+
+```sh
+git checkout -- apps/user-ui/src/lib/gouvernance/contournements-de-dependances.spec.ts || true
+```
+
+Le fichier était **non suivi** (créé dans ce lot) : git n'avait **rien** à restaurer, la commande a
+échoué, et **le `|| true` a avalé l'erreur**. Le sabotage est resté dans la fiche, qui est repassée
+verte avec une raison tronquée.
+
+**#775 avait écrit cette leçon la veille.**
+
+> *Une leçon écrite n'est pas une leçon apprise.* Le remède n'est pas la mémoire : c'est de
+> **vérifier le retour en arrière**, jamais de le supposer.
+
+Les deux restaurations suivantes sont faites par `cp` **et contrôlées** — un `grep` sur la ligne
+attendue, puis une relecture de `nx.json` **en JSON** pour prouver que l'entrée est bien revenue.
+
+## ⚠️ Trois contre-essais, trois rougissements
+
+| sabotage | verdict |
+|---|---|
+| le **contournement retiré** du manifeste | **3 rouges** |
+| une **raison trop courte** (« parce que ») | **1 rouge** |
+| l'**entrée Nx retirée** de `fichiersLusParLesFiches` | **2 rouges** |
+
+## La batterie, jouée en entier (D226 et son « bis »)
+
+| # | contrôle | verdict |
+|---|---|---|
+| ① | `npm ci --dry-run` — *le seul qui dise ce que dira la CI* | **exit 0** |
+| ② | les **8** projets de tests | **10 011 fiches**, toutes vertes |
+| ③ | `typecheck --all` | **11/11** |
+| ④ | `smoke-services.sh` | **6/6** — *et son contrôle `mongo` est vert, donc le pilote 7.10.1 est réellement éprouvé contre la base* |
+| ⑤ | les **deux** builds de front | **2/2** (`next-env.d.ts` restaurés — piège de `CLAUDE.md`) |
+| ⑥ | les **six** bundles de services (webpack) | **6/6** |
+| ⑦ | `generate:openapi` + `git status` | **aucun écart** |
+
+⑦ est l'étape que la passe du 05/12 avait **omise** et que la CI avait rattrapée (D226 bis : `zod`
+avait changé le contrat de 16 455 lignes avec toute la batterie verte). *Un essai à blanc dit ce qui
+sera INSTALLÉ, jamais ce que le code va GÉNÉRER* — cette fois il ne génère rien de neuf, **et c'est
+vérifié plutôt que supposé.**
+
+## Chiffres
+
+`contournements-de-dependances.spec.ts` **19 fiches** · **user-ui 1 930 → 1 949 / 118 suites** ·
+plateforme **9 992 → 10 011** · `npm audit` **57 → 55** (**critique : 1 → 0**) · **1 dépendance
+directe montée**, **1 contournement ajouté**, **0 ligne de produit**.

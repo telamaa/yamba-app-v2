@@ -22872,3 +22872,41 @@ langue, et un retour en arrière qui perd le fil de l'inscription.
 | 5 | je termine | Yamba **relit** l'état de mon compte, et mon tableau de bord se met à jour |
 | 6 | l'écran ne peut pas s'ouvrir | une phrase me propose le parcours **sur le site de Stripe** |
 | 7 | je reviens plus tard | je peux **reprendre** là où j'en étais — rien n'est perdu |
+
+---
+
+# R63 — Fermer une faille critique sans casser la chaîne d'outils
+
+## Le besoin
+
+Une bibliothèque que Yamba utilise pour parler à sa base de données portait une faille **critique** :
+trois défauts, dont l'un permet de **détourner le trafic de la base vers un autre domaine**, un autre
+d'**exposer les réponses destinées à d'autres sessions**, et le troisième de **faire fuiter des jetons
+d'authentification**.
+
+Rien de visible pour un membre, et c'est précisément pourquoi cela se corrige **dans un lot à part** :
+*une correction de sécurité mêlée à une fonctionnalité est une correction qu'on n'ose plus publier
+seule.*
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-DEP-10** | Une passe de sécurité des dépendances vit dans **sa propre livraison**, jamais dans une livraison de fonctionnalité. |
+| **RG-DEP-11** | Elle n'applique **que** les correctifs qui ne changent pas de version majeure. |
+| **RG-DEP-12** | ⛔ **Un correctif annoncé « majeur » peut être un RETOUR EN ARRIÈRE.** On vérifie la version en place avant de l'appliquer. |
+| **RG-DEP-13** | Quand un correctif est bloqué par une seule dépendance qui fige une version, on pose un **contournement ciblé** plutôt que de rétrograder toute la chaîne. |
+| **RG-DEP-14** | Tout contournement porte **sa raison écrite**, et un contrôle automatique **signale le jour où cette raison disparaît**. |
+| **RG-DEP-15** | Après la passe : l'installation telle que l'intégration continue la fera, les **dix mille** contrôles automatiques, le démarrage des **six** services, les **deux** sites, et la régénération des contrats. |
+| **RG-DEP-16** | Ce qui ne peut pas être corrigé sans migration est **écrit noir sur blanc**, avec la raison — jamais passé sous silence. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je demande le relevé de sécurité | **zéro faille critique** |
+| 2 | je lance les services | ils démarrent, et le contrôle de la base est **vert** — la nouvelle version est réellement éprouvée |
+| 3 | je regarde la chaîne d'outils | elle n'a **pas** reculé : ni Nx, ni Prisma, ni la bibliothèque d'e-mails |
+| 4 | je lis la liste des contournements | chacun dit **pourquoi** il existe |
+| 5 | la raison d'un contournement disparaît | un contrôle automatique **le signale** |
+| 6 | je cherche ce qui reste | c'est **écrit**, avec la raison pour laquelle ça demande une migration |
