@@ -18,6 +18,7 @@ import {
   EVENEMENTS_DE_COMPTE_EXTERNE,
   effetSurLeRib,
   estUnEvenementDeCompteExterne,
+  fautIlAlerterLeVoyageur,
 } from "./rib-du-webhook.rules";
 
 const CREE = "account.external_account.created";
@@ -265,5 +266,119 @@ describe("⑥ les contre-essais : la fiche sait rougir", () => {
       ].map((e) => e.quoi),
     );
     expect([...atteintes].sort()).toEqual(["enregistrer", "ignorer", "noter-le-changement", "oublier"]);
+  });
+});
+
+/* ══ R62 LOT 3 — « QUELQU'UN A TOUCHÉ À TON ARGENT. EST-CE TOI ? » ════════════════════════════ */
+
+describe("⑦ faut-il prévenir le Voyageur ?", () => {
+  /**
+   * ⚠️ **LE REFUS QUI COMPTE : UNE PREMIÈRE SAISIE N'EST PAS UN CHANGEMENT.** Écrire *« ton RIB a
+   * été modifié »* à quelqu'un qui vient de renseigner le sien serait une **fausse alerte de
+   * sécurité** — et *une fausse alerte de sécurité apprend à ignorer les vraies.*
+   *
+   * C'est le refus que `ribAChange` porte **déjà** de l'autre côté (R58.1) : *« passer de « rien »
+   * à un premier RIB n'est pas un changement »*. **La même règle, au même endroit du raisonnement,
+   * des deux côtés du produit.**
+   */
+  it("une PREMIÈRE saisie n'alerte pas", () => {
+    const effet = effetSurLeRib(CREE, BANQUE, null);
+    expect(effet.quoi).toBe("enregistrer");
+    expect(fautIlAlerterLeVoyageur(effet)).toBe(false);
+  });
+
+  it("un REMPLACEMENT alerte", () => {
+    expect(fautIlAlerterLeVoyageur(effetSurLeRib(MAJ, BANQUE, "1111"))).toBe(true);
+  });
+
+  it("une SUPPRESSION du compte affiché alerte", () => {
+    expect(fautIlAlerterLeVoyageur(effetSurLeRib(SUPPR, BANQUE, "4242"))).toBe(true);
+  });
+
+  /** *L'objet de l'e-mail n'est pas « ton affichage a changé », c'est « quelqu'un a touché à ton argent ».* */
+  it.each([
+    ["un second compte non désigné", effetSurLeRib(CREE, { espece: "bank_account", last4: "9999", defaut: false }, "4242")],
+    ["un autre compte supprimé", effetSurLeRib(SUPPR, { espece: "bank_account", last4: "9999" }, "4242")],
+    ["un last4 illisible", effetSurLeRib(MAJ, { espece: "bank_account", last4: null }, "4242")],
+  ])("%s alerte, même si l'écran ne change pas", (_cas, effet) => {
+    expect(effet.quoi).toBe("noter-le-changement");
+    expect(fautIlAlerterLeVoyageur(effet)).toBe(true);
+  });
+
+  it.each([
+    ["une carte", effetSurLeRib(MAJ, { espece: "card", last4: "4242" }, "1111")],
+    ["un type étranger", effetSurLeRib("payout.paid", BANQUE, "1111")],
+  ])("%s n'alerte pas — il ne s'est rien passé", (_cas, effet) => {
+    expect(effet.quoi).toBe("ignorer");
+    expect(fautIlAlerterLeVoyageur(effet)).toBe(false);
+  });
+});
+
+describe("⑧ l'e-mail : ce qu'il porte, et surtout ce qu'il NE porte pas", () => {
+  const emails = lire("../emails/ops-emails.ts");
+  const notify = lire("./ops-notify.service.ts");
+
+  it("il existe dans les DEUX langues, et elles diffèrent", () => {
+    const sujets = [...emails.matchAll(/bankAccountChangedCarrier: \(p\) => \(\{\s*\n\s*subject: "([^"]+)"/g)].map((m) => m[1]);
+    expect(sujets).toHaveLength(2);
+    expect(sujets[0]).not.toBe(sujets[1]);
+  });
+
+  /**
+   * ⚠️ **AUCUN CHIFFRE DE COMPTE, PAS MÊME LES QUATRE DERNIERS.** Le Voyageur les voit dans Yamba,
+   * derrière une reconfirmation d'identité : les écrire dans un e-mail les sortirait de ce
+   * garde-fou **pour toujours**. *Une boîte mail n'est pas une fenêtre sudo.*
+   */
+  it("il ne reçoit AUCUN last4 — le type lui-même l'interdit", () => {
+    // ⚠️ Mon premier jet coupait au premier `;` — celui de `firstName: string;`, à l'INTÉRIEUR de
+    // l'objet. *Un découpage par séparateur doit viser la fin de la DÉCLARATION, pas le premier
+    // séparateur rencontré.* On coupe donc à la fin de la ligne, qui est la déclaration entière.
+    const type = emails.slice(emails.indexOf("export type BankAccountChangedParams"));
+    const ligne = type.slice(0, type.indexOf("\n"));
+    expect(ligne).toContain("firstName");
+    expect(ligne).toContain("supportEmail");
+    expect(ligne).not.toContain("last4");
+    expect(ligne).not.toContain("iban");
+  });
+
+  /** *Une notification qui ne permet pas de réagir n'est qu'une trace* (D341 § 1F). */
+  it("il porte un moyen de SIGNALER, et c'est son bouton principal", () => {
+    const bloc = emails.slice(emails.indexOf("bankAccountChangedCarrier"));
+    const fin = bloc.indexOf("opsDigest:");
+    const fr = bloc.slice(0, fin > 0 ? fin : undefined);
+    expect(fr).toContain("mailto:${p.supportEmail}");
+    expect(fr).toContain('label: "Ce n\'était pas moi"');
+  });
+
+  it("il met en garde contre l'hameçonnage", () => {
+    expect(emails).toContain("Ne communique jamais tes identifiants Yamba ou Stripe");
+    expect(emails).toContain("Never share your Yamba or Stripe credentials");
+  });
+
+  /**
+   * **LA DÉDUPLICATION COMMANDE L'EFFET, ELLE NE SE CONTENTE PAS DE SA PROPRE TRACE.** Le défaut
+   * est mesuré dans ce fichier même : un `upsert` faisait cesser le doublon de notification
+   * pendant que **l'e-mail partait deux fois**.
+   */
+  it("elle passe par un `create` + P2002, jamais par un `upsert`", () => {
+    const bloc = notify.slice(notify.indexOf("export async function notifyCarrierBankAccountChanged"));
+    expect(bloc).toContain("prisma.notification.create");
+    expect(bloc).not.toContain("upsert");
+    expect(bloc).toContain("estUnDoublon(err)");
+    expect(bloc).toContain("bank-account-changed:${stripeEventId}");
+  });
+
+  it("un compte effacé ou une adresse supprimée ne reçoit rien (D35 4A / D63 4A)", () => {
+    const bloc = notify.slice(notify.indexOf("export async function notifyCarrierBankAccountChanged"));
+    expect(bloc).toContain("!user.isDeleted");
+    expect(bloc).toContain("!user.emailSuppressedAt");
+  });
+
+  it("le contrôleur passe par la règle, et n'alerte pas de lui-même", () => {
+    const branche = brancheDuCompteExterne(lire("../controllers/stripe-webhook.controller.ts"));
+    expect(branche).toContain("fautIlAlerterLeVoyageur(effet)");
+    expect(branche).toContain("notifyCarrierBankAccountChanged(page.userId, event.id)");
+    // *La règle décide, le contrôleur exécute* — pas de condition recopiée ici.
+    expect(branche).not.toContain('pourquoi !== "premier-compte-connu"');
   });
 });

@@ -173,3 +173,63 @@ export async function sendOpsDigest(
   await sendTransactionalEmail({ to: SUPPORT_EMAIL, locale, subject: built.subject, content: built.content });
   return true;
 }
+
+/**
+ * **R62 LOT 3 (D341 § 1F) — « QUELQU'UN A TOUCHÉ À TON ARGENT. EST-CE TOI ? »**
+ *
+ * Le lot 4 apprend à Yamba qu'un compte bancaire a bougé ; celui-ci le **dit au Voyageur**, avec de
+ * quoi **réagir** — *une notification qui ne permet pas de réagir n'est qu'une trace.*
+ *
+ * ── CE QU'IL NE FAIT PAS, ET C'EST DÉLIBÉRÉ ─────────────────────────────────
+ * ① **Il ne porte aucun chiffre de compte, pas même les quatre derniers.** Le Voyageur les voit
+ *    dans Yamba, derrière une reconfirmation d'identité : les écrire dans un e-mail les sortirait
+ *    de ce garde-fou pour toujours — *une boîte mail n'est pas une fenêtre sudo.* Et ils ne servent
+ *    à rien ici : la question est « est-ce toi ? », pas « lequel ? ».
+ * ② **Il ne décide pas s'il faut alerter** : c'est `fautIlAlerterLeVoyageur` qui le dit, et elle
+ *    refuse la **première saisie** — *une fausse alerte de sécurité apprend à ignorer les vraies.*
+ * ③ **Il n'écrit pas de troisième trace.** D341 § 1F parlait d'« une ligne de journal » ; mesuré, le
+ *    dépôt en porte déjà **deux** pour ce fait : la ligne `Notification` (déterministe, lisible par
+ *    le membre, conservée) et `bankAccountChangedAt` (datée). *Une troisième copie d'un même fait
+ *    n'est pas une trace de plus, c'est une divergence de plus* — voir D341 § 1F bis.
+ *
+ * ── LA DÉDUPLICATION EST LA MÊME QUE CELLE DU VIREMENT REFUSÉ, ET POUR LA MÊME RAISON ──
+ * `create` puis lecture du **P2002**, jamais `upsert` : *une déduplication qui ne commande pas
+ * l'effet ne déduplique que sa propre trace* — le défaut mesuré dans ce fichier même, où l'e-mail
+ * partait deux fois pendant que la notification cessait de doubler. La clé est le `stripeEventId`,
+ * que Stripe garantit identique sur une redélivrance.
+ */
+export async function notifyCarrierBankAccountChanged(userId: string, stripeEventId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, firstName: true, preferredLocale: true, isDeleted: true, emailSuppressedAt: true },
+  });
+  if (!user) return false;
+  const locale = resolveLocale(user.preferredLocale);
+
+  try {
+    await prisma.notification.create({
+      data: {
+        userId: user.id,
+        eventId: `bank-account-changed:${stripeEventId}`,
+        type: "carrier.bank_account_changed",
+        bookingId: null,
+        payload: { stripeEventId },
+        readAt: null,
+      },
+    });
+  } catch (err) {
+    if (estUnDoublon(err)) return false; // déjà prévenu pour CET événement Stripe
+    throw err;
+  }
+
+  // D35 4A / D63 4A — un compte effacé ou une adresse supprimée ne reçoit rien.
+  if (user.email && !user.isDeleted && !user.emailSuppressedAt && isEmailConfigured()) {
+    const built = OPS_EMAILS[locale].bankAccountChangedCarrier({
+      firstName: user.firstName,
+      financesUrl: `${APP_URL}/${locale}/dashboard/finances`,
+      supportEmail: SUPPORT_EMAIL,
+    });
+    await sendTransactionalEmail({ to: user.email, locale, subject: built.subject, content: built.content });
+  }
+  return true;
+}

@@ -56443,7 +56443,7 @@ touché**.
 
 ---
 
-# R62 lot 4 — Yamba apprend que le RIB a changé, et une fiche a rougi sur son propre commentaire (PR à venir)
+# R62 lot 4 — Yamba apprend que le RIB a changé, et une fiche a rougi sur son propre commentaire (#774)
 
 ## Pourquoi ce lot passe avant le lot 3, contre mon propre audit
 
@@ -56569,3 +56569,139 @@ n'autorise pas le Dashboard* (D341 § 1G).
 `rib-du-webhook.spec.ts` **43 fiches** · **deal-service 1 037 → 1 080 / 71 suites** (mesuré, cache
 ignoré) · typecheck **11/11** · `smoke-services.sh` **6/6** · **aucun champ nouveau** (les deux
 colonnes existaient depuis R58.1), **aucune migration**, **aucun réglage Stripe touché**.
+
+---
+
+# R62 lot 3 — « Quelqu'un a touché à ton argent. Est-ce toi ? » (PR à venir)
+
+## Ce que ce lot livre
+
+Le lot 4 apprend à Yamba qu'un compte bancaire a bougé ; **celui-ci le dit au Voyageur**, avec de
+quoi **réagir**.
+
+> *Une notification qui ne permet pas de réagir n'est qu'une trace* (D341 § 1F).
+
+| fichier | ce qu'il porte |
+|---|---|
+| `services/rib-du-webhook.rules.ts` | `fautIlAlerterLeVoyageur` — **pur**, et il refuse la première saisie |
+| `services/ops-notify.service.ts` | `notifyCarrierBankAccountChanged` — déduplication claim-first, e-mail best effort |
+| `emails/ops-emails.ts` | `bankAccountChangedCarrier`, FR et EN |
+| `controllers/stripe-webhook.controller.ts` | l'appel, **après** la règle |
+
+## 1. ⚠️ Trois points de D341 § 1F étaient à réviser, mesurés en livrant
+
+### ① « Une ligne de journal » en était déjà deux
+
+Le § 1F annonçait que le changement de RIB *« écrit une ligne de journal »*. **Mesuré :** le dépôt en
+porte déjà **deux** pour ce fait — la ligne **`Notification`** (clé déterministe
+`bank-account-changed:<stripeEventId>`, lisible par le membre, conservée) et
+**`bankAccountChangedAt`** (datée, sur `CarrierPage`).
+
+Et le troisième candidat, `MemberAuthEvent`, est **un journal d'AUTHENTIFICATION** dont le propre
+commentaire dit que son genre *« nomme le MOYEN »* d'une connexion. Y ranger un changement bancaire
+serait une **erreur de catégorie**, et la colonne vaudrait la même valeur pour 100 % des lignes — *un
+signal toujours présent n'est pas un signal* (D158 1D).
+
+> *Une troisième copie d'un même fait n'est pas une trace de plus, c'est une divergence de plus*
+> (D110).
+
+### ② L'e-mail ne porte aucun chiffre de compte, pas même les quatre derniers
+
+Le Voyageur les voit **dans Yamba, derrière une reconfirmation d'identité** (lot 1). Les écrire dans
+un e-mail les sortirait de ce garde-fou **pour toujours**.
+
+> *Une boîte mail n'est pas une fenêtre sudo.*
+
+Et ils ne servent à rien ici : la question posée est *« est-ce toi ? »*, pas *« lequel ? »*. **Le
+type du gabarit l'interdit**, et une fiche lit ce type :
+
+```ts
+export type BankAccountChangedParams = { firstName: string; financesUrl: string; supportEmail: string };
+```
+
+### ③ L'alerte refuse la première saisie
+
+```ts
+export function fautIlAlerterLeVoyageur(effet: EffetSurLeRib): boolean {
+  if (effet.quoi === "ignorer") return false;
+  return effet.pourquoi !== "premier-compte-connu";
+}
+```
+
+Écrire *« ton RIB a été modifié »* à quelqu'un qui vient de renseigner le sien serait **une fausse
+alerte de sécurité**.
+
+> *Une fausse alerte de sécurité apprend à ignorer les vraies.*
+
+C'est **exactement** le refus que `ribAChange` porte déjà de l'autre côté (R58.1) : *« passer de
+« rien » à un premier RIB n'est pas un changement »*. **La même règle, au même endroit du
+raisonnement, des deux côtés du produit** — et ce n'est pas une coïncidence : les deux descendent du
+même piège du `null`.
+
+**En revanche tout le reste alerte, même quand l'écran ne change pas** (second compte ajouté,
+suppression d'un autre compte, last4 illisible) : l'objet de l'e-mail n'est pas « ton affichage a
+changé », c'est *« quelqu'un a touché à ton argent »*.
+
+## 2. La déduplication commande l'effet
+
+```ts
+try { await prisma.notification.create({ data: { eventId: `bank-account-changed:${stripeEventId}`, … } }); }
+catch (err) { if (estUnDoublon(err)) return false; throw err; }
+```
+
+`create` + lecture du **P2002**, jamais `upsert` — et le motif est **mesuré dans ce fichier même** :
+`notifyCarrierPayoutFailed` l'a payé, où l'`upsert` faisait cesser le doublon de notification
+pendant que **l'e-mail partait deux fois**.
+
+> *Une déduplication qui ne commande pas l'effet ne déduplique que sa propre trace.*
+
+La clé est le `stripeEventId`, que Stripe garantit identique sur une redélivrance. Et *c'est la base
+qui arbitre, pas une lecture préalable* — deux redélivrances simultanées passeraient entre un
+`findUnique` et un `create`.
+
+## 3. Ce que l'e-mail dit, et à qui il ne part pas
+
+Bouton principal : **« Ce n'était pas moi »**, un `mailto:` au support avec son sujet pré-rempli. Et
+une mise en garde contre l'hameçonnage — *le canal qui annonce une fraude est aussi celui qu'une
+fraude imite.*
+
+`!user.isDeleted && !user.emailSuppressedAt` (D35 4A / D63 4A) : un compte effacé ou une adresse
+supprimée **ne reçoit rien**. La ligne `Notification`, elle, est écrite quand même — *elle n'est pas
+un envoi, c'est une trace.*
+
+## 4. ⛔️ Et j'ai détruit mon propre travail avec `git checkout --`
+
+Pour restaurer un sabotage de contre-essai, j'ai lancé `git checkout -- ops-emails.ts` au lieu de
+recopier ma sauvegarde. **Le fichier est revenu à `HEAD`, donc sans les deux gabarits d'e-mail non
+commités** : quatre fiches sont passées au rouge et il a fallu les réécrire.
+
+> *`git checkout --` ne restaure pas un fichier, il l'aligne sur le dépôt — et ce qui n'est pas
+> commité n'existe pas pour lui.*
+
+Un sabotage se restaure **par sa copie** (`cp sauvegarde cible`), jamais par le dépôt. Les trois
+autres sabotages du lot l'ont fait correctement ; celui-là a changé de méthode en route, et c'est
+exactement là que ça casse.
+
+## 5. ⚠️ Et une fiche coupait au premier `;` au lieu de la fin de la déclaration
+
+```ts
+type.slice(0, type.indexOf(";") + 1)     // ⛔ le `;` de `firstName: string;`, À L'INTÉRIEUR
+type.slice(0, type.indexOf("\n"))        // ✅ la déclaration entière
+```
+
+> *Un découpage par séparateur doit viser la fin de la DÉCLARATION, pas le premier séparateur
+> rencontré.* Troisième découpage mal ancré en deux lots (l'import du lot 4, puis celui-ci).
+
+## ⚠️ Trois contre-essais, trois rougissements
+
+| sabotage | verdict |
+|---|---|
+| la **première saisie** alerte aussi (le refus retiré) | **1 rouge** |
+| la déduplication redevient un **`upsert`** | **1 rouge** |
+| l'e-mail **reçoit le last4** | **1 rouge** |
+
+## Chiffres
+
+`rib-du-webhook.spec.ts` **43 → 58 fiches** · **deal-service 1 080 → 1 095 / 71 suites** (mesuré,
+cache ignoré) · typecheck **11/11** · **aucun champ, aucune migration, aucun réglage Stripe
+touché**.

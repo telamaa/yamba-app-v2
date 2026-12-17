@@ -6205,7 +6205,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > |---|---|---|
 > | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
 > | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **LIVRÉ** (PR à venir) |
-> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ ⚠️ **l'ordre est faux, voir ci-dessous** |
+> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ✅ **LIVRÉ** (PR à venir) |
 > | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ✅ **LIVRÉ** (PR à venir) |
 
 > ### ⚠️ L'ORDRE 3 → 4 DE L'AUDIT EST FAUX, MESURÉ EN LIVRANT LE LOT 2
@@ -6264,6 +6264,32 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **Chiffres** : `rib-du-webhook.spec.ts` **43 fiches** · deal-service **1 037 → 1 080 / 71 suites**
 > · typecheck **11/11** · smoke **6/6** · **quatre contre-essais, quatre rougissements** (9 · 4 · 1 ·
 > 1) · aucun champ nouveau (les deux colonnes existaient), aucune migration.
+
+> ### ✅ LOT 3 LIVRÉ (17/12/2026) — « QUELQU'UN A TOUCHÉ À TON ARGENT. EST-CE TOI ? »
+>
+> | # | la décision, et trois d'entre elles RÉVISENT D341 § 1F |
+> |---|---|
+> | ① | ⚠️ **« une ligne de journal » en était déjà DEUX.** Mesuré : la ligne `Notification` (clé déterministe, lisible par le membre) **et** `bankAccountChangedAt` (datée). Le troisième candidat, `MemberAuthEvent`, est un journal d'**AUTHENTIFICATION** — y ranger un changement bancaire serait une erreur de catégorie, et la colonne vaudrait la même valeur pour 100 % des lignes (*un signal toujours présent n'est pas un signal*, D158 1D). **Aucune troisième trace** : *une troisième copie d'un même fait n'est pas une trace de plus, c'est une divergence de plus* (D341 § 1F bis) |
+> | ② | ⛔ **L'e-mail ne porte AUCUN chiffre de compte, pas même les quatre derniers.** Le Voyageur les voit dans Yamba, **derrière une reconfirmation d'identité** ; les écrire dans un e-mail les sortirait de ce garde-fou **pour toujours** — *une boîte mail n'est pas une fenêtre sudo.* Le **type** du gabarit l'interdit, et une fiche lit ce type (§ 1F ter) |
+> | ③ | ⚠️ **L'alerte REFUSE la première saisie.** *Une fausse alerte de sécurité apprend à ignorer les vraies.* C'est le refus que `ribAChange` porte **déjà** de l'autre côté (R58.1) — **la même règle, au même endroit du raisonnement, des deux côtés du produit**. Mais tout le reste alerte, **même quand l'écran ne change pas** (§ 1F quater) |
+> | ④ | **La déduplication COMMANDE l'effet** : `create` + lecture du **P2002**, jamais `upsert` — *une déduplication qui ne commande pas l'effet ne déduplique que sa propre trace*, le défaut mesuré dans ce fichier même, où l'e-mail partait deux fois pendant que la notification cessait de doubler |
+>
+> **Et le bouton principal de l'e-mail est « Ce n'était pas moi »** — *une notification qui ne permet
+> pas de réagir n'est qu'une trace* (D341 § 1F). Il met aussi en garde contre l'hameçonnage, dans les
+> deux langues.
+>
+> ### ⛔️ ET J'AI DÉTRUIT MON PROPRE TRAVAIL AVEC `git checkout --`
+>
+> Pour restaurer un sabotage de contre-essai, j'ai lancé `git checkout -- ops-emails.ts` au lieu de
+> recopier ma sauvegarde. **Le fichier est revenu à `HEAD`, donc SANS les deux gabarits d'e-mail non
+> commités** — quatre fiches sont passées au rouge et il a fallu les réécrire.
+>
+> > *`git checkout --` ne restaure pas un fichier, il l'aligne sur le dépôt — et ce qui n'est pas
+> > commité n'existe pas pour lui.* Un sabotage se restaure **par sa copie**, jamais par le dépôt.
+>
+> **Chiffres** : `rib-du-webhook.spec.ts` **43 → 58 fiches** · deal-service **1 080 → 1 095 / 71
+> suites** · typecheck **11/11** · **trois contre-essais, trois rougissements** · aucun champ,
+> aucune migration.
 > | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
 >
