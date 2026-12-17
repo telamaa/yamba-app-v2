@@ -6205,8 +6205,22 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > |---|---|---|
 > | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
 > | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **LIVRÉ** (PR à venir) |
-> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ |
-> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ |
+> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ ⚠️ **l'ordre est faux, voir ci-dessous** |
+> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ **passe AVANT le 3** |
+
+> ### ⚠️ L'ORDRE 3 → 4 DE L'AUDIT EST FAUX, MESURÉ EN LIVRANT LE LOT 2
+>
+> Le lot 3 promet un e-mail *« ton RIB a été modifié »*. **Yamba ne peut pas savoir qu'il a été
+> modifié avant le lot 4** : c'est le webhook `account.external_account.updated` qui l'apprend — le
+> changement se fait **chez Stripe**, dans le composant intégré, sans passer par une route de Yamba.
+>
+> Et la « confirmation » que le lot 3 annonçait est **déjà livrée** : le lot 1 exige la **fenêtre
+> sudo** pour l'usage `rib`.
+>
+> > *Un découpage se vérifie en demandant ce que chaque lot SAIT au moment où il s'exécute.*
+>
+> **Reste donc du lot 3** : l'e-mail avec son **lien de signalement**, et la **ligne de journal** —
+> pas la confirmation.
 > | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
 >
