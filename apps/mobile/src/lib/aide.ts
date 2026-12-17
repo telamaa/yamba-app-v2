@@ -7,9 +7,40 @@
 import { DOCUMENTS_LEGAUX } from '@packages/legal/documents';
 import { LEGAL_VERSIONS } from '@packages/legal/versions';
 
-/** Les documents que l'app sait montrer. Une union fermée : pas de surprise. */
-export const CLES_DE_DOCUMENT = ['terms', 'privacy'] as const;
+/**
+ * Les documents que l'app sait montrer. Une union fermée : pas de surprise.
+ *
+ * **Les trois derniers sont arrivés avec R41.6 (D342)**, et le téléphone en avait
+ * autant besoin que le site : l'écran de charte ouvrait
+ * `Linking.openURL('https://yamba.app/fr/legal/charte-expediteur')` — *une
+ * redirection vers le site*, interdite par la consigne permanente, **vers une
+ * adresse qui n'a jamais existé**, et seulement en français (l'anglais pointait
+ * un quatrième slug). *Une adresse écrite dans un dictionnaire de traduction est
+ * une adresse que personne ne vérifie : elle se fait traduire comme une phrase.*
+ *
+ * Les clés valent le PRÉFIXE du module généré, donc `snake_case` ; le slug de
+ * route, lui, s'écrit avec des tirets. `slugDuDocument` fait la conversion, en
+ * un seul endroit.
+ */
+export const CLES_DE_DOCUMENT = [
+  'terms',
+  'privacy',
+  'sales_terms',
+  'transport_contract',
+  'shipper_charter',
+] as const;
 export type CleDeDocument = (typeof CLES_DE_DOCUMENT)[number];
+
+/** Le slug de route (`shipper-charter`) depuis la clé (`shipper_charter`). */
+export function slugDuDocument(cle: CleDeDocument): string {
+  return cle.replace(/_/g, '-');
+}
+
+/** La clé depuis le slug de route, ou `undefined` si le slug est inconnu. */
+export function cleDepuisLeSlug(slug: string | undefined): CleDeDocument | undefined {
+  const cle = (slug ?? '').replace(/-/g, '_');
+  return CLES_DE_DOCUMENT.find((c) => c === cle);
+}
 
 /**
  * L'adresse du support.
@@ -49,7 +80,22 @@ export function versionDuDocument(cle: CleDeDocument): string {
   return LEGAL_VERSIONS[cle];
 }
 
-/** La clé i18n du titre — **littérale**, jamais interpolée (leçon D179 3a). */
+/**
+ * La clé i18n du titre — **littérale**, jamais interpolée (leçon D179 3a) : une
+ * clé calculée (`documents.${cle}`) se type toujours et manque au dictionnaire
+ * en silence, défaut mesuré par D83 (`payment-i18n.spec.ts`, 58 fiches).
+ */
 export function titreDuDocument(cle: CleDeDocument): string {
-  return cle === 'privacy' ? 'documents.confidentialite' : 'documents.cgu';
+  switch (cle) {
+    case 'privacy':
+      return 'documents.confidentialite';
+    case 'sales_terms':
+      return 'documents.cgv';
+    case 'transport_contract':
+      return 'documents.contratDeTransport';
+    case 'shipper_charter':
+      return 'documents.charteExpediteur';
+    default:
+      return 'documents.cgu';
+  }
 }

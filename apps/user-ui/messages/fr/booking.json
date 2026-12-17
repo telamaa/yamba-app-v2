@@ -153,9 +153,8 @@
       "title": "J''accepte la Charte Expéditeur, les CGV et le Contrat de transport.",
       "cgvLabel": "CGV",
       "contractLabel": "Contrat de transport",
-      "descPrefix": "Lire les ",
-      "descJoin": " et le ",
-      "descSuffix": "."
+      "engagement": "En cochant, tu certifies le contenu de ton colis, tu acceptes les conditions de vente de Yamba, et tu conclus le contrat de transport avec le Voyageur.",
+      "charterLabel": "Charte Expéditeur"
     }
   },
   "step4": {

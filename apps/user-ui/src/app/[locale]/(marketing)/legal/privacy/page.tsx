@@ -8,16 +8,26 @@
  * journée ailleurs dans ce dépôt), et surtout **le téléphone ne peut pas lire un
  * fichier au lancement** — Metro empaquette des modules.
  *
- * Les quatre markdown vivent donc dans `packages/libs/legal/content/`, et
+ * Les markdown vivent donc dans `packages/libs/legal/content/`, et
  * `npm run legal-content` en fait un module que les DEUX fronts lisent. *Un
  * texte juridique recopié d'un front à l'autre est un texte juridique qui
  * divergera.*
  *
+ * **R41.6 ② (D342)** : le titre et la version ne sont plus écrits ici. Trois
+ * pages sont nées le même jour, et une table qui ignore deux pages sur cinq
+ * n'est pas une table — *une source de vérité qu'on n'importe pas est un
+ * commentaire* (D110).
+ *
  * Le rendu, lui, ne change pas : `react-markdown` + `remark-gfm` côté site.
  */
 import LegalDocument from "@/components/legal/LegalDocument";
-import { DOCUMENTS_LEGAUX } from "@packages/legal/documents";
-import { LEGAL_VERSIONS } from "@packages/legal/versions";
+import {
+  texteDuDocument,
+  titreDuDocument,
+  versionDuDocument,
+} from "@/lib/legal/documents-legaux";
+
+const SLUG = "privacy" as const;
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -25,14 +35,14 @@ type Props = {
 
 export default async function PrivacyPage({ params }: Props) {
   const { locale } = await params;
-  const fr = locale === "fr";
+  const version = versionDuDocument(SLUG);
 
   return (
     <LegalDocument
-      title={fr ? "Politique de confidentialité" : "Privacy Policy"}
-      version={LEGAL_VERSIONS.privacy}
-      lastUpdated={LEGAL_VERSIONS.privacy}
-      content={fr ? DOCUMENTS_LEGAUX.privacy_fr : DOCUMENTS_LEGAUX.privacy_en}
+      title={titreDuDocument(SLUG, locale)}
+      version={version}
+      lastUpdated={version}
+      content={texteDuDocument(SLUG, locale)}
     />
   );
 }

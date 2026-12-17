@@ -22910,3 +22910,70 @@ seule.*
 | 4 | je lis la liste des contournements | chacun dit **pourquoi** il existe |
 | 5 | la raison d'un contournement disparaît | un contrôle automatique **le signale** |
 | 6 | je cherche ce qui reste | c'est **écrit**, avec la raison pour laquelle ça demande une migration |
+
+---
+
+# R41.6 lots ① et ② — Ce que la case fait accepter existe, et se lit
+
+## Le besoin
+
+Au dernier écran avant le paiement, l'Expéditeur coche une case qui dit : *« J'accepte la Charte
+Expéditeur, les CGV et le Contrat de transport. »*
+
+**Aucun de ces trois documents n'existait.** Les trois liens menaient à une page d'erreur, et la case
+n'en montrait que deux. Autrement dit : on demandait un engagement juridique sur des textes que
+personne ne pouvait lire — **ni l'Expéditeur, ni Yamba**.
+
+L'utilisateur a tranché la question en une phrase : *« non fait une proposition »*. Il ne veut pas
+qu'on lui demande si les documents existent ailleurs : il veut **le texte**, et savoir **ce que la
+case engage**.
+
+## Ce que chaque document dit, et pourquoi il ne pouvait pas dire autre chose
+
+| document | ce qu'il est |
+|---|---|
+| **Conditions Générales de Vente** | ce que l'Expéditeur **achète à Yamba** : la mise en relation, la conservation de l'argent jusqu'à la remise, la messagerie, le code de livraison, la médiation. Et ce qu'il **n'achète pas** : Yamba ne transporte pas, et **n'assure pas la valeur du colis** |
+| **Contrat de transport** | ce qui lie l'**Expéditeur au Voyageur** : emballage, déclaration exacte, vérification à la remise, soin pendant le trajet, remise contre code. **Yamba n'est pas partie à ce contrat** |
+| **Charte Expéditeur** | ce que l'Expéditeur **certifie sur l'honneur** : le contenu, le poids, la conformité douanière — avec la **liste des produits interdits** et celle des produits **sous conditions** |
+
+Ce découpage n'est pas un choix de rédaction : **c'est ce que le produit fait déjà**. Yamba tient
+l'argent et arbitre ; elle ne porte aucun colis. Si le contrat de transport faisait d'elle un
+transporteur, toute sa limitation de responsabilité s'effondrerait — et avec elle le modèle du
+séquestre et de la médiation.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-JUR-01** | Un document qu'une case fait accepter est **consultable** au moment où on le fait accepter. |
+| **RG-JUR-02** | La case dit **ce qu'elle engage**, en une phrase, en plus de nommer les documents. |
+| **RG-JUR-03** | **Une seule case** pour les trois documents — trois cases n'ajoutent aucun consentement, elles ajoutent trois occasions d'abandonner. C'est le **serveur** qui distingue, en enregistrant une ligne par document. |
+| **RG-JUR-04** | Lire un document **ne vaut pas l'accepter** : les liens sont hors de la zone qui coche. |
+| **RG-JUR-05** | Chaque document porte **sa version** et **sa date**, et c'est la version **acceptée au moment de la réservation** qui s'applique à cette réservation. |
+| **RG-JUR-06** | Un document est disponible dans **les deux langues** ; une langue inconnue rend le français plutôt que rien — *un document absent est pire qu'un document dans la mauvaise langue*. |
+| **RG-JUR-07** | Yamba **n'annonce aucune garantie sur la valeur du colis**. Ce qui est protégé est le **paiement** : remboursement jusqu'au montant payé (D321). |
+| **RG-JUR-08** | Les montants et délais cités dans les CGV sont ceux **affichés avant la validation** et **figés dans la réservation** ; le texte le dit, et un contrôle automatique compare les chiffres cités aux réglages de la plateforme. |
+| **RG-JUR-09** | Un texte **non validé par un juriste** porte l'avertissement correspondant, **dans le document lui-même** et pas seulement à l'écran. |
+| **RG-JUR-10** | Sur le téléphone, un document juridique s'ouvre **dans l'application**, jamais sur le site. |
+
+## Ce qui n'est pas fait, et qui est dû
+
+| # | |
+|---|---|
+| ① | **La preuve de consentement de la réservation** : rien n'est encore enregistré côté serveur. Les documents acceptés doivent être inscrits avec leur version et l'heure du serveur, **dans la même opération** que la création de la réservation. |
+| ② | **La lecture sans quitter la saisie** : les documents s'ouvrent dans un nouvel onglet. Des sections dépliables tiendraient mieux la promesse. |
+| ③ | **La relecture par un juriste** : les trois textes sont une proposition. Ils portent leur avertissement. |
+| ④ | **Le médiateur de la consommation** : l'adhésion à un médiateur est une **obligation légale** pour un professionnel qui vend à des consommateurs. Le nom manque, et aucun code ne le devinera. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je clique « CGV » dans la case du tunnel | **la page s'ouvre**, avec son titre, sa version et sa date |
+| 2 | je fais la même chose pour les deux autres | **elles s'ouvrent aussi** — plus aucune page d'erreur |
+| 3 | je clique un de ces liens | **la case ne se coche pas** |
+| 4 | je lis la case | elle me dit que je certifie un contenu, que j'achète un service et que je conclus un contrat avec le Voyageur |
+| 5 | je passe le site en anglais | les trois documents sont **en anglais** |
+| 6 | sur le téléphone, j'ouvre « la charte complète » | elle s'ouvre **dans l'application**, pas dans un navigateur |
+| 7 | je cherche une garantie sur la valeur de mon colis | il n'y en a **aucune** — le texte dit ce qui est protégé : le paiement |
+| 8 | je lis le haut d'un des trois documents | il **annonce** qu'il n'est pas encore validé juridiquement |

@@ -3626,7 +3626,7 @@ réservation).
   les lieux de retrait**, même chose. **Confidentialité** : zone approximative **avant** acceptation,
   adresse précise **seulement après** une réservation acceptée.
 
-- **R41.6** ⛔ **« Engagement » : liens et documents — BLOQUÉ sur une décision juridique (mesuré le 13/12).**
+- **R41.6** ▶︎ **« Engagement » : liens et documents — DÉBLOQUÉ le 17/12/2026 : l'utilisateur a refusé la question et demande une PROPOSITION.** *(Le constat du 13/12, et la raison du blocage, restent écrits plus bas — un point ne se réécrit pas, il s'augmente.)*
   Vérifier que **« Voir la charte complète et les produits interdits »** fonctionne sur les trois
   plateformes (bonne URL, bonne langue, ouverture native **sans perdre la saisie** du parcours).
   **Le bouton fait accepter des documents que l'utilisateur ne peut pas consulter** : seule la charte
@@ -3692,6 +3692,69 @@ réservation).
 > le tunnel — la demande autorise *« liens ou sections dépliables »*, et une **section dépliable** est
 > d'ailleurs la seule forme qui tienne l'autre exigence du point, *« sans perdre la saisie du
 > parcours »*, qu'un nouvel onglet ne garantit pas.
+
+
+> ### ▶︎ 17/12/2026 — **LE POINT EST DÉBLOQUÉ, ET PAS PARCE QU'ON A RÉPONDU À LA QUESTION**
+>
+> **Demande de l'utilisateur** : *« non fait une proposition »*. Il a **explicitement refusé** que la
+> question A/B ci-dessus lui soit posée une seconde fois. Ce qu'il attend n'est donc pas un
+> arbitrage juridique **de sa part** mais **un texte à relire** : les documents, et **ce que la case
+> engage**.
+>
+> *Une question reposée après un refus n'est pas de la prudence, c'est un transfert de charge.*
+>
+> ### ⚠️ ET LA QUESTION A UNE RÉPONSE QUE LE DÉPÔT PORTE DÉJÀ — mesurée, pas supposée
+>
+> Les CGU (`content/terms-fr.md`) **sont déjà les conditions de la PLATEFORME**, et elles le disent
+> noir sur blanc : § 2 *« Yamba ne réalise pas elle-même les transports. Elle agit uniquement comme
+> intermédiaire technique »*, § 6.1 exclut sa responsabilité *« en cas de perte, vol, ou
+> détérioration d'un colis »*. **D321** a retiré la « Garantie Yamba » pour cette raison exacte.
+>
+> Il s'ensuit, et ce n'est pas un choix de rédaction mais une **conséquence du modèle déjà codé** :
+>
+> | | |
+> |---|---|
+> | **les CGV** | ce sont les conditions de la **vente du SERVICE DE MISE EN RELATION** par Yamba à l'Expéditeur — prix, commission, **séquestre**, remboursement, annulation, médiation. Elles ne sont pas les CGU : les CGU disent *comment on utilise le site*, les CGV disent *ce qu'on achète et ce qu'on est remboursé*. Tout leur contenu est **déjà implémenté** (machine à 9 statuts, ANN-01/02, D321, litiges) |
+> | **le contrat de transport** | il lie l'**Expéditeur au Voyageur**, et **Yamba n'en est PAS partie** — elle le met à disposition. C'est la seule lecture compatible avec § 2 et § 6.1 des CGU : si Yamba était partie au contrat de transport, elle serait transporteur, et toute sa limitation de responsabilité tomberait |
+> | **la charte complète** | elle **existe déjà en substance** : son texte est affiché dans le tunnel (`booking.json` § `step3.charter`) et les produits interdits sont listés aux CGU § 5. *On ne rédige pas ce qu'on a déjà écrit ailleurs ; on lui donne un domicile* (D110) |
+>
+> ### ⛔ CE QUE LA PROPOSITION NE FAIT PAS, ET C'EST ÉCRIT POUR QUE PERSONNE NE LE CROIE
+>
+> Les trois documents portent le **même bandeau** que les deux existants — *« ⚠️ VERSION BÊTA —
+> Document non validé juridiquement »*. Proposer un texte **n'est pas** le valider ; la relecture par
+> un juriste reste due **avant la mise en production**, et elle porte désormais sur un texte qui
+> existe plutôt que sur une page blanche. *Un document à relire vaut mieux qu'un lien mort : le lien
+> mort ne se relit pas.*
+>
+> ### LES QUATRE LOTS, DANS L'ORDRE DE CE QUE CHACUN SAIT
+>
+> | lot | ce qu'il livre | pourquoi à cette place |
+> |---|---|---|
+> | **①** | **les trois documents existent** : six markdown, leurs versions, le module généré | rien n'est consultable ni enregistrable tant que le texte n'existe pas. *On ne peut pas enregistrer la version d'un document qui n'existe pas* |
+> | **②** | **ils sont consultables** : trois pages web, les clés du mobile, et **la case reformulée** pour dire ce qu'elle engage | les trois 404 tombent ici |
+> | **③** | **la preuve de consentement** : un `ConsentLog` par réservation, dans la **MÊME transaction** que sa création, avec la version et l'horodatage **serveur** | RGP-03. `ConsentType` ne connaît que quatre valeurs ; il en faut trois de plus, et elles n'ont de sens qu'une fois les documents nommés |
+> | **④** | **« sans perdre la saisie »** : sections dépliables dans le tunnel, sur les deux fronts | la demande autorise *« liens ou sections dépliables »*, et un nouvel onglet ne garantit pas la saisie |
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **les 3 documents consultables en natif** · la charte ne renvoie plus au site | 🔵 idem | 🔵 **3 pages servies** · la case dit ce qu'elle engage | ➖ **aucune ligne de service** (lot ③) | **PR à venir** (D342) | `documents-legaux.spec.ts` **40** (nouvelle) · `aide-natif` **17 → 20** · `recensement-des-routes` **7 → 8** · user-ui **1 949 → 1 990 / 119** · mobile **4 759 → 4 762 / 200** · typecheck **11/11** · contenu légal **472 → 1 239 lignes** | **lot ③** la preuve de consentement (`ConsentType` + un `ConsentLog` par réservation, MÊME transaction) · **lot ④** les sections dépliables · ⛔ la **relecture par un juriste** · ⛔ le **médiateur de la consommation** (obligation légale, nom manquant) · 🔵 **rien n'a été vu à l'écran** |
+
+> ### ⚠️ CE QUE LES LOTS ① ET ② ONT TROUVÉ, ET QUI N'ÉTAIT PAS DANS LE CONSTAT
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | **Le mobile renvoyait au SITE** — `Linking.openURL(t('charter.pledge.fullUrl'))`, interdit par la consigne permanente — **vers une adresse qui n'a jamais existé**, et **seulement en français** : rangée dans un dictionnaire de traduction, l'URL s'était fait **traduire** (`/legal/charte-expediteur` contre `/legal/shipper-charter`). *Une adresse rangée dans un dictionnaire de traduction est une adresse que personne ne vérifie.* **Le constat du 13/12 comptait trois 404 ; il y en avait quatre, et la quatrième n'était pas sur le web** |
+> | ② | **La garde qui interdisait déjà le renvoi au site avait DEUX trous** : son **périmètre** (2 fichiers sur 85) et sa **forme** (elle cherchait l'adresse dans l'appel, pas derrière un `t(…)`). Elle balaie désormais tout `src/app` et **n'autorise que `mailto:` et `tel:`** — *une garde d'autorisation est battue par rien, une garde d'interdiction est battue par ce à quoi on n'a pas pensé* |
+> | ③ | **Le balayage du module généré nommait ses quatre sources en dur** : il serait resté **vert** avec six documents non générés (#769, troisième fois). Il énumère le répertoire, et compte |
+> | ④ | **Une fiche épinglait un ternaire** (`document === 'privacy' ? … : 'terms'`) en croyant épingler une règle — et ce ternaire **était** le défaut : il servait les CGU pour toute autre valeur |
+> | ⑤ | **Le drapeau `contractual` du catalogue de réglages existait depuis D62** (*« Figure dans les CGU »*) et **rien ne le vérifiait** : quatre clés le portent, les CGU n'en citaient aucune |
+>
+> ### ⛔ DEUX DETTES NOMMÉES, NON CORRIGÉES — dont une qui n'appartient qu'au propriétaire
+>
+> | dette | mesure |
+> |---|---|
+> | **DEUX adresses de support, et DEUX domaines** | `support@yamba.app` (mentions légales, `.env.example`, le téléphone) contre `support@yamba.com` (les 4 markdown d'origine + **3 envois d'e-mail d'auth-service**) ; et **26 `https://yamba.app` contre 23 `https://yamba.com`**. Les trois documents neufs prennent celle des mentions légales. **Le domaine est un fait d'entreprise : seul le propriétaire le tranche** |
+> | **le bandeau bêta du composant est masqué EN PRODUCTION** | `LegalDocument` le rend sous `!isProduction` — *un avertissement qui disparaît là où il compte n'est pas un avertissement.* Celui du markdown reste, lui |
 
 - **R41.7** 🔵 **Après validation du paiement : retour en arrière interdit — FAIT et FUSIONNÉ (#677).**
   **Bug** : après validation, on peut revenir sur la page de paiement précédente. La pile de

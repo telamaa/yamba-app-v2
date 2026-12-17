@@ -153,9 +153,8 @@
       "title": "I accept the Shipper Charter, the Terms and the Transport Contract.",
       "cgvLabel": "Terms",
       "contractLabel": "Transport Contract",
-      "descPrefix": "Read the ",
-      "descJoin": " and the ",
-      "descSuffix": "."
+      "engagement": "By ticking, you certify the content of your parcel, you accept Yamba's terms of sale, and you enter into the transport contract with the Traveler.",
+      "charterLabel": "Shipper Charter"
     }
   },
   "step4": {

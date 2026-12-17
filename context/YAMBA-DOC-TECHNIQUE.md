@@ -57035,3 +57035,134 @@ vérifié plutôt que supposé.**
 `contournements-de-dependances.spec.ts` **19 fiches** · **user-ui 1 930 → 1 949 / 118 suites** ·
 plateforme **9 992 → 10 011** · `npm audit` **57 → 55** (**critique : 1 → 0**) · **1 dépendance
 directe montée**, **1 contournement ajouté**, **0 ligne de produit**.
+
+---
+
+# R41.6 lots ① et ② — Les trois documents que la case faisait accepter existent, et sont lisibles (PR à venir)
+
+**Décision : D342.** Point du backlog : **R41.6**, bloqué depuis le 13/12/2026 sur une question
+juridique, **débloqué le 17/12 par l'utilisateur** : *« non fait une proposition »*.
+
+## Le défaut, mesuré
+
+Le 13/12, dans Chrome, front lancé :
+
+```
+/fr/legal/shipper-charter      404      ← FULL_CHARTER_HREF
+/fr/legal/cgv                  404      ← CGV_HREF
+/fr/legal/transport-contract   404      ← TRANSPORT_CONTRACT_HREF
+```
+
+La case du tunnel dit *« J'accepte la Charte Expéditeur, les CGV et le Contrat de transport »* et
+**aucun des trois n'était consultable**. Pire, elle n'en affichait que **deux** : le troisième lien
+vivait dans le bloc du dessus.
+
+## Pourquoi le contenu n'était pas à inventer
+
+Le point s'était arrêté sur *« faut-il rédiger des CGV ? »* comme si c'était une page blanche. Ce
+n'en était pas une : **les CGU existantes disent déjà ce que Yamba est**, et donc ce que chaque
+document peut dire.
+
+| document | ce que le code impose |
+|---|---|
+| **CGV** | conditions de la vente du **service de mise en relation** — prix, commission, séquestre, remboursement, annulation, médiation. Tous ces mécanismes sont implémentés (machine à 9 statuts, ANN-01/02, D55, D321) |
+| **Contrat de transport** | lie l'**Expéditeur au Voyageur**, **Yamba n'en est pas partie**. Si elle l'était, elle serait transporteur, et § 6.1 des CGU — qui exclut sa responsabilité en cas de perte — tomberait |
+| **Charte Expéditeur** | **existait déjà en substance** : son texte est affiché dans le tunnel (`booking.json` § `step3.charter`) et les produits interdits sont listés aux CGU § 5 |
+
+*On ne rédige pas ce qu'on a déjà écrit ailleurs : on lui donne un domicile* (D110).
+
+## Ce qui a été construit
+
+| | |
+|---|---|
+| **six markdown** | `packages/libs/legal/content/{sales-terms,transport-contract,shipper-charter}-{fr,en}.md` — **1 239 lignes** au total pour le paquet, contre 472 avant |
+| **trois versions** | `LEGAL_VERSIONS` passe de 3 à 6 clés. Les nouvelles sont en `snake_case` parce qu'elles doivent valoir le **préfixe** de la clé générée (`sales-terms-fr.md` → `sales_terms_fr`) |
+| **une table** | `apps/user-ui/src/lib/legal/documents-legaux.ts` — slug, clé, version, titres. **Les cinq pages la consomment**, y compris les deux qui marchaient déjà |
+| **trois pages** | `/legal/sales-terms`, `/legal/transport-contract`, `/legal/shipper-charter` |
+| **la case** | elle dit **ce qu'elle engage** et liste **les trois** documents, chacun cliquable |
+| **le mobile** | `CLES_DE_DOCUMENT` passe de 2 à 5, l'écran natif les sert, et la charte ne renvoie plus au site |
+
+## Les quatre trouvailles, et la troisième est la pire
+
+### ① Le mobile renvoyait au SITE, vers une adresse qui n'a jamais existé
+
+`booking/charter.tsx` faisait `Linking.openURL(t('charter.pledge.fullUrl'))`. Deux fautes en une :
+
+- **une redirection hors de l'app**, interdite par la consigne permanente (*ni WebView, ni
+  redirection, ni renvoi textuel au site*) — alors que l'app a son écran natif depuis D179 3b ;
+- **l'adresse vivait dans le dictionnaire de traduction**, donc elle s'était fait **traduire** : le
+  français pointait `/legal/charte-expediteur`, l'anglais `/legal/shipper-charter`. Un **quatrième**
+  slug, dans une seule langue.
+
+> *Une adresse rangée dans un dictionnaire de traduction est une adresse que personne ne vérifie :
+> elle se fait traduire comme une phrase.*
+
+### ② La garde d'absence qui aurait dû parler avait DEUX trous
+
+`aide-natif.spec.ts` ④ interdisait déjà *« ni WebView, ni renvoi au site »*. Elle s'est tue :
+
+- **son périmètre** nommait **deux fichiers** (`aide.tsx`, `legal/[document].tsx`) sur **85** écrans,
+  et la violation était dans un troisième. *Une garde d'ABSENCE est très sensible à son périmètre* ;
+- **sa forme** cherchait `openURL('https://…')`, c'est-à-dire l'adresse **écrite dans l'appel**.
+  Celle-ci était derrière un `t(…)`.
+
+Elle balaie désormais **tout `src/app`** et exige que l'argument de tout `openURL` soit un `mailto:`
+ou un `tel:` littéral ; une seconde fiche interdit toute URL `yamba` **dans les dictionnaires**.
+
+### ③ Le balayage du module généré nommait ses quatre sources
+
+`aide-natif.spec.ts` ⑤ comparait le généré à `['terms-fr','terms-en','privacy-fr','privacy-en']`,
+**écrit en dur**. Avec six documents de plus non générés, **elle serait restée verte**.
+
+> *Un balayage qui voit moins n'est pas un balayage qui a moins à voir* — et c'est le sens le plus
+> dangereux d'un faux négatif : **celui qui rassure** (#769).
+
+Elle **énumère** le répertoire, et compte ce qu'elle a trouvé. Au passage, son `replace('-', '_')`
+sans drapeau global ne remplaçait **que le premier tiret** : juste tant qu'aucun nom n'en avait deux.
+
+### ④ Une fiche épinglait un ternaire au lieu d'une règle
+
+`legal/[document].tsx` faisait `document === 'privacy' ? 'privacy' : 'terms'`, et une fiche
+**épinglait cette écriture**. Or l'écriture ÉTAIT le défaut : elle servait les CGU pour **toute**
+autre valeur, donc pour les trois documents nés aujourd'hui, en silence.
+
+> *Une fiche qui épingle une écriture garde une écriture ; une fiche qui appelle la fonction garde
+> une règle.*
+
+## Deux gardes du dépôt ont mordu, et les deux avaient raison
+
+| garde | ce qu'elle a dit |
+|---|---|
+| `recensement-des-routes.spec.ts` | les trois pages étaient **orphelines** : aucun `href` littéral ne les cite, la table CONSTRUIT leur adresse. **C'est le faux positif que son propre en-tête raconte** (`dashboard/following`, D110) — elle lit donc la table, comme elle lisait déjà `NAV_GROUPS` |
+| `TypeScript (fiches de test)` | `'nom' is declared but its value is never read` dans la fiche neuve, **Jest vert** : le seul des neuf contrôles qui voie un `.spec.ts` |
+
+## Le drapeau `contractual` existait, et rien ne le vérifiait
+
+Le catalogue de réglages porte depuis D62 un champ dont le commentaire dit : *« Figure dans les CGU :
+la page prévient qu'il faut mettre le texte à jour »*. **Quatre clés le portent et les CGU n'en
+citaient aucune.** Une fiche compare désormais les chiffres écrits dans les CGV aux **défauts** du
+catalogue (12 %, 3 €, 48 h, 50 %) — au défaut, pas à la valeur en vigueur : *un administrateur qui
+bouge un curseur ne doit pas faire rougir une fiche.*
+
+## Deux dettes nommées, non corrigées
+
+| dette | mesure |
+|---|---|
+| **deux adresses de support** | `support@yamba.app` (mentions légales, `.env.example`, le téléphone) contre `support@yamba.com` (les quatre markdown d'origine, **trois envois d'e-mail d'auth-service**). Même partage sur le domaine : **26 `https://yamba.app` contre 23 `https://yamba.com`**. *Deux adresses de support valent moins qu'une* — et seul le propriétaire peut trancher le domaine |
+| **le bandeau bêta du composant est masqué en production** | `LegalDocument` rend l'avertissement sous `!isProduction`. Le markdown porte le sien, qui lui reste — *un avertissement qui disparaît là où il compte n'est pas un avertissement* |
+
+## Ce que ce lot ne fait pas
+
+- **la preuve de consentement** (lot ③) : `ConsentType` ne connaît que quatre valeurs, et le
+  `Booking` n'écrit aucun `ConsentLog` — **RGP-03 reste inappliquée pour la réservation** ;
+- **« sans perdre la saisie »** (lot ④) : les trois documents s'ouvrent dans un nouvel onglet, ce
+  que le point tolère (*« liens ou sections dépliables »*) sans que ce soit la meilleure forme ;
+- **la validation juridique** : les trois documents portent *« VERSION BÊTA — document non validé
+  juridiquement »*, comme les deux existants. **Proposer n'est pas valider.**
+
+## Chiffres
+
+`documents-legaux.spec.ts` **40 fiches** (nouvelle) · `aide-natif.spec.ts` **17 → 20** ·
+`recensement-des-routes.spec.ts` **7 → 8** · **user-ui 1 949 → 1 990 / 119 suites** ·
+**mobile 4 759 → 4 762 / 200** · contenu légal **472 → 1 239 lignes** · **zéro dépendance**,
+**zéro champ de base**.

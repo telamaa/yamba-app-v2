@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 17/12/2026 (87) — #779 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #779** (`49e84349`, D248 → **D341**). **Onze lots**, chacun avec **21/21 contextes requis
-verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR` et
-`Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+**Dernière mise à jour : 17/12/2026 (88) — R41.6 LOTS ① ET ② EN VOL** sur
+`feat/r41-6-documents-juridiques` (**D342**). Tout le reste est fusionné jusqu'à **#780**
+(`e427c3e8`, D248 → **D341**), chaque lot avec **21/21 contextes requis verts, confrontés par nom**
+(23 joués ; les deux non requis sont `Branches sans PR` et `Tests unitaires (api-gateway)`).
 
 ---
 
@@ -22,9 +22,13 @@ verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches san
 
 | | |
 |---|---|
-| `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `49e84349` — **#779** |
-| plateforme | **10 011 fiches / 564 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
+| `dev` | `e427c3e8` (**#780**) — **une branche en vol** : `feat/r41-6-documents-juridiques` (R41.6 ① ②, D342) |
+| dernier commit de `dev` | `e427c3e8` — **#780** |
+| plateforme | **10 055 fiches / 565 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** |
+
+> ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
+> seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
+> la CI joue chaque projet dans son propre job. *Un rouge se rejoue isolé avant d'être cru.*
 
 ⚠️ **`git status` montre huit entrées non suivies, et elles sont NORMALES** : les six
 `apps/*/AGENTS.md` et `apps/*/CLAUDE.md` (réécrits par `next dev`), `apps/yamba-logo-kit/` et
@@ -38,7 +42,7 @@ ne l'ai pas fait.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | **R41.6** — *« non fait une proposition »* : les **CGV** et le **contrat de transport** n'existent pas. Il faut **proposer le texte** de la case d'acceptation, et dire ce qu'elle engage. ⚠️ *Il a explicitement refusé que je lui pose la question* | backlog § R41.6, ligne ~3629 |
+| ① | ▶︎ **R41.6 — LES LOTS ① ET ② SONT ÉCRITS, PR À OUVRIR** (`feat/r41-6-documents-juridiques`, D342). Les trois documents existent (6 markdown, 1 239 lignes), les trois pages sont servies, la case dit ce qu'elle engage, le mobile ne renvoie plus au site. **Restent les lots ③** (la preuve de consentement : `ConsentType` + un `ConsentLog` par réservation, MÊME transaction) **et ④** (les sections dépliables) | backlog § R41.6, ligne ~3629 |
 | ② | **R55.1 ⑤** — *« une page spécifique chacune, créé en proposant le contenu »* : **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** — la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
@@ -87,6 +91,65 @@ ne l'ai pas fait.
 | ④ | ⚠️ **Un balayage de source DÉPOUILLE les commentaires**, et vise un **usage** et non une orthographe — sinon il rougit sur sa propre explication (sixième fois ce mois-ci) |
 
 ---
+
+> ### ▶︎ R41.6 ① ② — LES TROIS DOCUMENTS QUE LA CASE FAISAIT ACCEPTER EXISTENT (PR à venir, D342)
+>
+> L'utilisateur a débloqué le point en refusant la question : *« non fait une proposition »*. **Et la
+> question avait déjà sa réponse dans le dépôt** — les CGU § 2 et § 6.1 plus D321 disent ce que Yamba
+> est, donc ce que chaque document peut dire. *On ne rédige pas ce qu'on a déjà écrit ailleurs : on
+> lui donne un domicile* (D110).
+>
+> | | |
+> |---|---|
+> | **CGV** | la vente du **service de mise en relation** : prix, commission, séquestre, annulation, médiation, et **l'exclusion du droit de rétractation** (L. 221-28, transport à date déterminée) |
+> | **Contrat de transport** | Expéditeur ↔ Voyageur, **Yamba n'en est pas partie** — si elle l'était, elle serait transporteur et § 6.1 des CGU tomberait |
+> | **Charte Expéditeur** | les produits **interdits** (3 familles) et **sous conditions** (6 catégories), la douane, la remise, les conséquences |
+>
+> ⛔ **Les trois portent le bandeau *« VERSION BÊTA — document non validé juridiquement »***, comme
+> les deux existants. **Proposer n'est pas valider.**
+>
+> ### ⚠️ LA QUATRIÈME 404, ET ELLE N'ÉTAIT PAS SUR LE WEB
+>
+> Le constat du 13/12 comptait **trois** liens morts. Le mobile en portait un **quatrième** :
+> `Linking.openURL(t('charter.pledge.fullUrl'))` — un renvoi **au site**, interdit par la consigne
+> permanente, vers `/legal/charte-expediteur`, **qui n'a jamais existé nulle part**, et **seulement
+> en français** (l'anglais pointait un autre slug). L'adresse vivait dans un **dictionnaire de
+> traduction**, donc **elle s'était fait traduire**.
+>
+> > *Une adresse rangée dans un dictionnaire de traduction est une adresse que personne ne vérifie :
+> > elle se fait traduire comme une phrase.*
+>
+> ### ⛔️ TROIS GARDES EXISTAIENT POUR EMPÊCHER ÇA. LES TROIS SE SONT TUES.
+>
+> | # | |
+> |---|---|
+> | ① | **la garde « ni WebView, ni renvoi au site » avait DEUX trous** : son **périmètre** (2 fichiers sur **85**) et sa **forme** (elle cherchait l'adresse DANS l'appel). Elle balaie tout `src/app` et **n'autorise plus que `mailto:` et `tel:`** — *une garde d'autorisation est battue par rien ; une garde d'interdiction est battue par ce à quoi on n'a pas pensé* |
+> | ② | **le balayage du module généré nommait ses quatre sources en dur** : vert avec six documents non générés. **Troisième fois ce mois-ci** (#769) — *un balayage qui voit moins n'est pas un balayage qui a moins à voir* |
+> | ③ | **une fiche épinglait un TERNAIRE** en croyant épingler une règle, et ce ternaire **était** le défaut : il servait les CGU pour toute valeur inconnue, donc pour les trois documents neufs |
+>
+> ### ⚠️ ET UN DRAPEAU DU DÉPÔT ATTENDAIT DEPUIS D62
+>
+> `contractual?: boolean` dans le catalogue de réglages, commenté *« Figure dans les CGU : la page
+> prévient qu'il faut mettre le texte à jour »*. **Quatre clés le portent, les CGU n'en citaient
+> aucune.** Une fiche compare désormais les chiffres des CGV aux **défauts** du catalogue (12 %, 3 €,
+> 48 h, 50 %) — au défaut, pas à la valeur en vigueur : *un administrateur qui bouge un curseur ne
+> doit pas faire rougir une fiche.*
+>
+> ### ⛔ DEUX DETTES, DONT UNE QUI N'APPARTIENT QU'AU PROPRIÉTAIRE
+>
+> **① DEUX adresses de support et DEUX domaines** : `support@yamba.app` (mentions légales,
+> `.env.example`, le téléphone) contre `support@yamba.com` (les 4 markdown d'origine + **3 envois
+> d'e-mail d'auth-service**) ; **26 `https://yamba.app` contre 23 `https://yamba.com`**. Les trois
+> documents neufs prennent celle des mentions légales. **Le domaine est un fait d'entreprise.**
+>
+> **② Le bandeau bêta du composant est masqué EN PRODUCTION** (`!isProduction`) — *un avertissement
+> qui disparaît là où il compte n'est pas un avertissement.* Celui du markdown reste.
+>
+> **Chiffres** : `documents-legaux.spec.ts` **40** (nouvelle) · `aide-natif` **17 → 20** ·
+> `recensement-des-routes` **7 → 8** · user-ui **1 949 → 1 990 / 119** · mobile **4 759 → 4 762 /
+> 200** · contenu légal **472 → 1 239 lignes** · **zéro dépendance, zéro champ de base**.
+>
+> 🔵 **Jamais vu à l'écran** : les trois pages, la case reformulée, et l'écran natif du mobile.
 
 > ### ✅ R63 — LA VULNÉRABILITÉ CRITIQUE EST FERMÉE (#778)
 >

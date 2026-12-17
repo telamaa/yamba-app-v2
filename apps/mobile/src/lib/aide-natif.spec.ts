@@ -11,10 +11,18 @@
  * référence*, et **on ne porte pas une porte morte, on la retire là où elle
  * est.**
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { ADRESSE_DU_SUPPORT, CLES_DE_DOCUMENT, documentLegal, titreDuDocument, versionDuDocument } from '@/lib/aide';
+import {
+  ADRESSE_DU_SUPPORT,
+  CLES_DE_DOCUMENT,
+  cleDepuisLeSlug,
+  documentLegal,
+  slugDuDocument,
+  titreDuDocument,
+  versionDuDocument,
+} from '@/lib/aide';
 import { LEGAL_VERSIONS } from '@packages/legal/versions';
 
 const MOBILE = resolve(__dirname, '../..');
@@ -59,7 +67,11 @@ describe('① le document servi, et sa version', () => {
     // La leçon du lot 3a : une clé calculée est invisible à `tsc`, au contrôle
     // i18n ET au détecteur de textes morts.
     for (const cle of CLES_DE_DOCUMENT) {
-      expect(titreDuDocument(cle)).toMatch(/^documents\.[a-z]+$/);
+      // `[a-zA-Z]` et non `[a-z]` : les clés du dépôt sont en camelCase
+      // (`charterLabel`, `contratDeTransport`) et le premier jet rougissait sur
+      // une clé parfaitement littérale — *on vise un usage, jamais une
+      // orthographe.*
+      expect(titreDuDocument(cle)).toMatch(/^documents\.[a-zA-Z]+$/);
     }
     expect(nu(lire(MOBILE, 'src/lib/aide.ts'))).not.toMatch(/`documents\.\$\{/);
   });
@@ -131,17 +143,67 @@ describe('③ une seule adresse de support pour les deux fronts', () => {
 });
 
 describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
-  it('aucun des deux écrans n’ouvre une vue web ni une adresse du site', () => {
+  /** Tous les écrans, récursivement — plus deux noms écrits à la main. */
+  const ecrans = (): string[] => {
+    const trouves: string[] = [];
+    const parcourir = (dossier: string): void => {
+      for (const nom of readdirSync(dossier)) {
+        const chemin = join(dossier, nom);
+        if (statSync(chemin).isDirectory()) parcourir(chemin);
+        else if (nom.endsWith('.tsx')) trouves.push(chemin);
+      }
+    };
+    parcourir(join(MOBILE, 'src/app'));
+    return trouves;
+  };
+
+  it('le balayage VOIT les écrans — un balayage qui ne trouve rien est vert pour rien', () => {
+    expect(ecrans().length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('aucun écran n’ouvre une vue web ni une adresse du site', () => {
     /**
      * Consigne permanente du dépôt. Le `mailto:` de l'aide est une messagerie,
      * pas une page — c'est la seule sortie admise, et elle est nommée.
+     *
+     * ⛔ **CETTE GARDE AVAIT DEUX TROUS, et R41.6 est passé par les deux.**
+     *   ① son **périmètre** : elle ne lisait que `aide.tsx` et
+     *      `legal/[document].tsx`, alors que la violation vivait dans
+     *      `booking/charter.tsx` — *une garde d'ABSENCE est très sensible à son
+     *      périmètre*, et celui-ci nommait deux fichiers sur une quarantaine ;
+     *   ② sa **forme** : elle cherchait `openURL('https://…')`, c'est-à-dire
+     *      l'adresse ÉCRITE DANS L'APPEL. L'écran de charte faisait
+     *      `openURL(t('charter.pledge.fullUrl'))` : l'adresse vivait dans le
+     *      **dictionnaire de traduction**, donc hors de portée du motif — et
+     *      elle s'y était fait TRADUIRE, le français pointant
+     *      `/legal/charte-expediteur` et l'anglais `/legal/shipper-charter`.
+     *
+     * *Une adresse rangée dans un dictionnaire de traduction est une adresse que
+     * personne ne vérifie.* La garde porte donc désormais sur TOUT `openURL`
+     * dont l'argument n'est pas un `mailto:` ou un `tel:` littéral.
      */
-    for (const chemin of ['src/app/aide.tsx', 'src/app/legal/[document].tsx']) {
-      const s = nu(lire(MOBILE, chemin));
+    for (const chemin of ecrans()) {
+      const s = nu(readFileSync(chemin, 'utf8'));
       expect(s).not.toContain('WebView');
-      expect(s).not.toMatch(/openURL\(\s*['"`]https?:/);
-      expect(s).not.toContain('yamba.app/fr');
+      for (const appel of s.matchAll(/openURL\(([^)]*)\)/g)) {
+        expect(appel[1]).toMatch(/^\s*['"`](mailto:|tel:)/);
+      }
     }
+  });
+
+  it('et aucun dictionnaire du mobile ne range une adresse du site', () => {
+    // Le second trou, gardé à sa source : une URL n'est pas une phrase.
+    const MESSAGES = join(MOBILE, 'messages');
+    const fautifs: string[] = [];
+    for (const langue of readdirSync(MESSAGES)) {
+      const dossier = join(MESSAGES, langue);
+      if (!statSync(dossier).isDirectory()) continue;
+      for (const fichier of readdirSync(dossier)) {
+        const brut = readFileSync(join(dossier, fichier), 'utf8');
+        if (/https?:\/\/[^"']*yamba/.test(brut)) fautifs.push(`${langue}/${fichier}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
   });
 
   it('le document est rendu par le composant natif, depuis la source partagée', () => {
@@ -151,10 +213,29 @@ describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
   });
 
   it('une clé de document inconnue retombe sur les CGU, pas sur un écran blanc', () => {
-    // Un lien profond mal formé ne doit pas donner une page vide.
+    /**
+     * Un lien profond mal formé ne doit pas donner une page vide.
+     *
+     * ⚠️ **Cette fiche épinglait un TERNAIRE** —
+     * `document === 'privacy' ? 'privacy' : 'terms'` — donc la FORME de la
+     * réponse et non la réponse. Or cette forme était elle-même le défaut :
+     * elle servait les CGU pour **toute** autre valeur, donc pour les trois
+     * documents nés de R41.6, en silence. *Une fiche qui épingle une écriture
+     * garde une écriture ; une fiche qui appelle la fonction garde une règle.*
+     */
+    expect(cleDepuisLeSlug('n-importe-quoi')).toBeUndefined();
+    expect(cleDepuisLeSlug(undefined)).toBeUndefined();
     expect(nu(lire(MOBILE, 'src/app/legal/[document].tsx'))).toContain(
-      "document === 'privacy' ? 'privacy' : 'terms'"
+      "cleDepuisLeSlug(document) ?? 'terms'"
     );
+  });
+
+  it('et chaque slug déclaré se retrouve par son slug — aller-retour', () => {
+    for (const cle of CLES_DE_DOCUMENT) {
+      expect(cleDepuisLeSlug(slugDuDocument(cle))).toBe(cle);
+      // Un slug ne porte JAMAIS de tiret bas : c'est l'URL, pas la clé.
+      expect(slugDuDocument(cle)).not.toContain('_');
+    }
   });
 
   it('les deux routes sont déclarées dans la pile (D149)', () => {
@@ -174,10 +255,31 @@ describe('⑤ le module généré suit ses sources markdown', () => {
      */
     const PAQUET = resolve(MOBILE, '../../packages/libs/legal');
     const genere = readFileSync(join(PAQUET, 'documents.generated.ts'), 'utf8');
-    const sources = ['terms-fr', 'terms-en', 'privacy-fr', 'privacy-en'];
+    /**
+     * ⚠️ **CETTE LISTE ÉTAIT ÉCRITE EN DUR**, et c'est le défaut que R41.6 a
+     * révélé : elle nommait `['terms-fr','terms-en','privacy-fr','privacy-en']`,
+     * donc **elle serait restée verte avec six documents non générés**. Elle
+     * énumère désormais le répertoire.
+     *
+     * *Un balayage qui voit moins n'est pas un balayage qui a moins à voir* —
+     * et c'est le sens le plus dangereux d'un faux négatif : **celui qui
+     * rassure** (#769). Le compte ci-dessous est la contre-mesure : *un
+     * balayage qui ne trouve rien est vert pour rien.*
+     */
+    const sources = readdirSync(join(PAQUET, 'content'))
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => f.replace(/\.md$/, ''))
+      .sort();
+    expect(sources.length).toBeGreaterThanOrEqual(10);
     for (const nom of sources) {
       const md = readFileSync(join(PAQUET, 'content', `${nom}.md`), 'utf8');
-      expect(genere).toContain(`${nom.replace('-', '_')}: \``);
+      /**
+       * ⚠️ `replace('-', '_')` sans drapeau global ne remplace que le PREMIER
+       * tiret : il rendait `sales_terms-fr`, qui n'existe nulle part. Le défaut
+       * dormait tant que tous les noms n'avaient qu'un tiret — *un code juste
+       * par coïncidence est un code faux qui attend son cas.*
+       */
+      expect(genere).toContain(`${nom.replace(/-/g, '_')}: \``);
       /**
        * Une phrase significative du markdown doit se retrouver dans le généré.
        *
