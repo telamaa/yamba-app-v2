@@ -450,3 +450,61 @@ describe("⑧ le bloc d'acceptation du VOYAGEUR — R41.6 ⑥ (D344)", () => {
     expect(api).not.toMatch(/charterAccepted:\s*payload/);
   });
 });
+
+describe("⑨ « sans perdre la saisie » — R41.6 ④ (D345)", () => {
+  /**
+   * **Ce lot n'a rien construit, et c'est sa conclusion.** R41.6 autorisait
+   * *« liens ou sections dépliables »* ; les liens sont livrés, et la vraie
+   * question — *la saisie survit-elle ?* — a été **mesurée** : oui des deux
+   * côtés. Reste à **empêcher sa contradiction**.
+   *
+   * ⚠️ **Le champ qui ne survivrait pas.** `usePersistedFormState` exclut
+   * `photos` (des `File` ne sont pas sérialisables). Tant que les liens ouvrent
+   * un NOUVEL onglet, l'exposition est nulle. Le jour où quelqu'un retire
+   * `target="_blank"` pour « rester dans le tunnel », l'Expéditeur perd **ses
+   * photos, et elles seules** — en silence. *Un défaut qui n'emporte qu'un champ
+   * sur vingt est un défaut qu'on met des semaines à relier à sa cause.*
+   */
+  const blocs = [
+    { nom: "le tunnel Expéditeur", chemin: "components/booking/BookingFormUi.tsx" },
+    {
+      nom: "l'acceptation Voyageur",
+      chemin: "components/carrier/deal/views/request/DealCarrierCharter.tsx",
+    },
+  ] as const;
+
+  it.each(blocs)("$nom ouvre ses documents dans un NOUVEL onglet", ({ chemin }) => {
+    const source = sansCommentaires(lire(join(SRC, chemin)));
+    // On vise l'USAGE : un lien légal, et sa cible. Le dépouilleur a retiré les
+    // commentaires qui expliquent la règle — sinon la garde se lit elle-même.
+    expect(source).toContain('target="_blank"');
+    expect(source).toContain('rel="noopener noreferrer"');
+  });
+
+  it("et le brouillon survit même à une navigation de MÊME onglet, sauf les photos", () => {
+    /**
+     * La seconde moitié de la mesure : `useBookingDraft` persiste en
+     * `sessionStorage`, clé portée par le trajet — donc quitter la page ne perd
+     * rien **sauf** ce qui est explicitement exclu. La fiche épingle cette
+     * exclusion : le jour où `photos` devient sérialisable (des URLs plutôt que
+     * des `File`), cette garde doit être revue, pas contournée.
+     */
+    const hook = sansCommentaires(lire(join(SRC, "hooks/useBookingDraft.ts")));
+    expect(hook).toContain("usePersistedFormState");
+    expect(hook).toContain('exclude: ["photos"]');
+  });
+
+  it("le téléphone, lui, empile — l'écran de réservation reste monté dessous", () => {
+    const MOBILE = resolve(SRC, "../../mobile/src");
+    const brouillon = sansCommentaires(readFileSync(join(MOBILE, "lib/booking-draft.ts"), "utf8"));
+    // Mémoire de PROCESSUS + abonnement : un remontage relit le brouillon.
+    expect(brouillon).toContain("useSyncExternalStore");
+    for (const ecran of ["app/booking/charter.tsx", "app/deal/[id]/index.tsx"]) {
+      const source = sansCommentaires(readFileSync(join(MOBILE, ecran), "utf8"));
+      expect(source).toContain("router.push(`/legal/");
+      // `replace` remplacerait l'écran au lieu de l'empiler : la réservation
+      // serait démontée, et le retour reconstruirait tout.
+      expect(source).not.toContain("router.replace(`/legal/");
+    }
+  });
+});

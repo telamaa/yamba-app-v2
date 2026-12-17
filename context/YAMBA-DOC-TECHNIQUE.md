@@ -57286,7 +57286,7 @@ régénérés (**+150 / −50**) · **zéro dépendance**.
 
 ---
 
-# R41.6 lot ⑥ — Un Voyageur ne pouvait pas accepter depuis son téléphone (PR à venir)
+# R41.6 lot ⑥ — Un Voyageur ne pouvait pas accepter depuis son téléphone (#783)
 
 **Décision : D344.** Point du backlog : **R41.6 lot ⑥**, trouvé en ouvrant le lot ③ et **recensé
 nulle part**.
@@ -57379,3 +57379,78 @@ schémas de requête de ce dépôt sont dans ce cas.**
 `preuve-dans-la-transaction` **11 → 15** · `documents-legaux` **45 → 54** · **contre-essai : 2
 rougissements** · contenu légal **1 239 → ~1 450 lignes** · **sept clés i18n retirées** · **zéro
 dépendance**.
+
+---
+
+# R41.6 lot ④ — Une exigence déjà tenue, et la garde qui l'empêche de se perdre (PR à venir)
+
+**Décision : D345.** Point du backlog : **R41.6 lot ④**, le dernier. **Ce lot ne construit rien, et
+c'est sa conclusion.**
+
+## La phrase que j'avais écrite la veille était une supposition
+
+Le backlog disait, de ma main : *« un nouvel onglet ne garantit pas la saisie »*. **Mesuré : il la
+garantit.**
+
+| front | la mesure |
+|---|---|
+| **site** | les liens portent `target="_blank"` → la page du tunnel n'est **jamais quittée** ; et même en navigation de même onglet, `useBookingDraft` persiste en **`sessionStorage`**, clé portée par le trajet |
+| **téléphone** | le brouillon est un objet de **module** (`booking-draft.ts` + `useSyncExternalStore`) et les documents s'ouvrent par un `router.push` qui **empile** — l'écran de réservation reste monté dessous |
+
+> *Une exigence se vérifie avant d'être construite, sinon on livre une seconde fois ce qui marchait.*
+
+Et la demande autorisait explicitement les deux formes : *« liens ou sections dépliables »*. La
+question n'était donc jamais « faut-il un dépliant ? » mais **« la saisie survit-elle ? »** — une
+question qui se mesure.
+
+## ⚠️ Le seul champ qui ne survivrait pas
+
+`usePersistedFormState` **exclut `photos`** : des objets `File` ne sont pas sérialisables en JSON.
+
+Tant que les liens ouvrent un **nouvel onglet**, l'exposition est **nulle**. Le jour où quelqu'un
+retire `target="_blank"` pour « rester dans le tunnel », l'Expéditeur perd **ses photos, et elles
+seules** — en silence, puisque rien d'autre ne manquera.
+
+> *Un défaut qui n'emporte qu'un champ sur vingt est un défaut qu'on met des semaines à relier à sa
+> cause.*
+
+## La livraison est donc une fiche
+
+Elle exige `target="_blank"` **et** `rel="noopener noreferrer"` sur les liens légaux des **deux** blocs
+d'acceptation, épingle l'exclusion de `photos`, et vérifie côté mobile que l'on **empile** (`push`) et
+non que l'on **remplace** (`replace`).
+
+> *Une conclusion qu'on ne garde pas est une conclusion qui se périme.* C'est la forme de D105 (le
+> `BackButton` sans prop `size`) appliquée à une mesure : on ne note pas le résultat, on **empêche sa
+> contradiction**.
+
+**Contre-essai joué** : retirer un seul `target="_blank"` fait rougir la fiche ; restauration vérifiée
+à l'octet.
+
+## ⛔ Pourquoi le dépliant est écarté, et à quelle condition il reviendra
+
+| | |
+|---|---|
+| **coût** | il mettrait **plus de 1 400 lignes de markdown** (CGV + contrat + charte) dans la page la plus critique du produit, **juste avant un paiement** |
+| **confort** | il remplacerait une page qui se cite, se partage et s'imprime par un accordéon de plusieurs écrans de haut |
+| **retour** | **le jour où une recette montre un Expéditeur perdu**, il revient — sur une mesure, pas sur une intuition |
+
+> *Une exigence qui offre deux formes se tranche par ce que chacune COÛTE, pas par l'ordre où elle les
+> cite.*
+
+## R41.6, au complet
+
+| lot | état |
+|---|---|
+| ① les trois documents existent | ✅ **#781** |
+| ② ils sont consultables, la case dit ce qu'elle engage | ✅ **#781** |
+| ③ la preuve de consentement de l'Expéditeur | ✅ **#782** |
+| ⑥ tout le côté Voyageur, dont un parcours cassé | ✅ **#783** |
+| ④ « sans perdre la saisie » | ➖ **déjà tenu, mesuré et gardé** |
+
+🔵 **Rien n'a été vu à l'écran** — et c'est le seul reste du point.
+
+## Chiffres
+
+`documents-legaux.spec.ts` **54 → 58** · **contre-essai : 1 rougissement** · **zéro ligne de produit**,
+zéro dépendance.
