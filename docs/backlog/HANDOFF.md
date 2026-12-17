@@ -6,10 +6,66 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 17/12/2026 (85) — #776 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #776** (`d361d305`, D248 → **D341**). **Huit lots dans la nuit**, chacun avec **21/21
-contextes requis verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR`
-et `Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+**Dernière mise à jour : 17/12/2026 (86) — #778 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #778** (`86c7bd42`, D248 → **D341**). **Dix lots**, chacun avec **21/21 contextes requis
+verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR` et
+`Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+
+> ### ✅ R63 — LA VULNÉRABILITÉ CRITIQUE EST FERMÉE (#778)
+>
+> `npm audit` **57 → 55** : **0 critique** (était 1), **8 hautes** (était 9). `mongodb`
+> **7.5.0 → 7.10.1**, dans le caret existant. **Aucune ligne de produit.**
+>
+> ⚠️ **ET J'AVAIS SOUS-COMPTÉ LA CRITIQUE EN LA RAPPORTANT** : annoncée avec **deux** avis, elle en
+> portait **trois**, et le troisième était **le seul avec un score CVSS** (6,5 — confusion
+> d'`ENVIRONMENT` OIDC qui fuit les jetons porteurs). C'est lui qui fixait la cible réelle, **≥ 7.9.0
+> et non 7.8.0**. *Un défaut rapporté à moitié est un défaut qu'on croit connaître.*
+>
+> ### ⛔️ ET LA TROUVAILLE DU LOT : UN OUTIL QUI ANNONCE UN CORRECTIF ET N'EN APPLIQUE AUCUN
+>
+> `follow-redirects` (**haute**) restait vulnérable **après deux passes**, avec
+> `fixAvailable: true`. Mesuré **dans le verrou** : `axios` accepte `^1.16.0`, `http-proxy`
+> `^1.0.0`, et **`nx@23.2.0` l'épingle À L'EXACT** (`1.16.0`, sans caret). **Un seul épinglage
+> bloquait tout l'arbre**, et la seule issue proposée était `--force`, c'est-à-dire le
+> **rétrogradage de Nx**.
+>
+> > *Quand un outil dit « je peux » et ne fait rien, on cherche QUI l'en empêche.*
+>
+> Remède : le **quatrième `override`** du dépôt (`^1.16.2` → résolu en **1.16.3**), **sans toucher
+> Nx**. Une fiche (`gouvernance/contournements-de-dependances.spec.ts`, **19 fiches**) exige que
+> chaque `override` porte sa **raison écrite** et **rougit le jour où Nx cesse de l'épingler** —
+> *un contournement gardé après la disparition de sa raison est pire qu'un contournement qui n'a
+> jamais marché.*
+>
+> ### ⛔ CE QUI RESTE, ET POURQUOI C'EST UNE MIGRATION
+>
+> | # | |
+> |---|---|
+> | ① | **Les 20 modérées « non majeures » NE LE SONT PAS.** Elles viennent toutes de **`glob`** (`<= 14.0.5`), et `test-exclude` exige `^10.4.1`, `jest-config` `^13.0.6` : la cible ≥ 14.0.6 est **majeure pour glob**. **L'étiquette `fixAvailable: true` porte sur le PARENT, pas sur le remède** — *un drapeau lu sur le mauvais objet transforme une migration en liste de courses* |
+> | ② | **« Majeur » ne veut pas dire « montée », Y COMPRIS POUR PRISMA.** L'audit propose `@nx/js@22.7.12` contre **23.2.0** et `prisma@6.12.0` contre **6.19.3** : deux **rétrogradages**. Le piège Nx était écrit depuis le 18/09 ; **qu'il vaille aussi pour Prisma ne l'était nulle part.** Seul `nodemailer@10` est une vraie majeure |
+>
+> **Donc : la migration des trois familles est un lot à part, et une décision du propriétaire.**
+>
+> ### ⚠️ ET DEUX FICHIERS DE GOUVERNANCE N'ÉTAIENT DÉCLARÉS DANS AUCUNE ENTRÉE NX
+>
+> Défaut **R60 ④**, trouvé en appliquant **sa propre liste de contrôle**, et **plus large
+> qu'annoncé** : `package.json` / `package-lock.json` (**3** fiches) et **`CLAUDE.md`** (**8**).
+>
+> ⛔ **La pire est `la-gouvernance-dit-vrai.spec.ts`**, dont tout le métier est de tenir `ci.yml` et
+> le tableau des 21 contrôles en phase : non déclarée, **elle se taisait le jour où ce tableau
+> change** — le seul jour où elle a quelque chose à dire. **Coût assumé** : une édition de
+> `CLAUDE.md` invalide désormais le cache de tests des huit projets.
+>
+> ### ⛔️ ET J'AI REFAIT, UN LOT APRÈS L'AVOIR ÉCRITE, LA FAUTE DE `git checkout --`
+>
+> Sur un fichier **non suivi**, git n'a rien à restaurer : la commande a échoué, **le `|| true` a
+> avalé l'erreur**, et le sabotage est resté dans la fiche. **#775 avait écrit cette leçon la
+> veille.** *Une leçon écrite n'est pas une leçon apprise* — le remède est de **vérifier** le retour
+> en arrière, jamais de le supposer.
+>
+> **Chiffres** : plateforme **9 992 → 10 011 fiches / 564 suites** · batterie complète jouée, dont
+> `npm ci --dry-run` exit 0 et le smoke **6/6 avec son contrôle `mongo` vert** — *un build vert n'est
+> pas un service démarré, et c'est le seul contrôle qui prouve que le nouveau pilote parle à la base.*
 
 > ### ✅ LE PARCOURS STRIPE : **CINQ LOTS SUR SIX SONT LIVRÉS**
 >
@@ -39,7 +95,7 @@ et `Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les
 >
 > | # | la décision ou le geste |
 > |---|---|
-> | ① | ⛔ **UNE VULNÉRABILITÉ CRITIQUE AVEC UN CORRECTIF NON MAJEUR** : `mongodb` (validation SRV qui peut rediriger le trafic **hors du domaine attendu** ; un délai d'attente qui peut **exposer les réponses d'autres sessions**), `fixAvailable: true`, plus `follow-redirects` (haute). **Mesuré des deux côtés** : le lock de `dev` audité aujourd'hui donne **les mêmes 57** — aucun lot de la nuit n'y est pour quelque chose. **Lot `chore/deps` à part, jamais dans une PR de fonctionnalité.** |
+> | ① | ✅ **FAIT — R63 (#778)** : la critique `mongodb` et la haute `follow-redirects` sont fermées. Reste la **migration** des trois familles majeures (Nx, Prisma, `nodemailer@10`), **dont deux seraient des rétrogradages** — lot à part, décision du propriétaire |
 > | ② | **Le point de terminaison webhook du Dashboard Stripe doit écouter les COMPTES CONNECTÉS** et les trois `account.external_account.*`. **Sans ce réglage, le code du lot 4 est juste et ne reçoit rien** |
 > | ③ | **Les trois réglages du Dashboard** : image de marque, pays d'inscription, informations publiques. *« R62 ok » autorise le code, pas le Dashboard* |
 > | ④ | **La règle de protection des versements** après un changement de RIB récent — délai ? vérification ? *Le schéma porte déjà `bankAccountChangedAt`, il ne manque que la règle*, et **aucun code ne la devinera** |
