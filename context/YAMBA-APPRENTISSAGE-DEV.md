@@ -54507,3 +54507,261 @@ vu ce décalage : il fallait un balayage, et il fallait qu'il soit JOUÉ par un 
 · `apps/user-ui/src/lib/texte/plancher-de-lisibilite.spec.ts` — le second dépouilleur corrigé, et
   pourquoi sa dette « payée » ne l'était pas ;
 · `apps/user-ui/src/lib/gouvernance/sections-datees.spec.ts` — le quota d'en-têtes non datés.
+
+---
+
+# R62 lot 1 — Signer une autorisation, et pourquoi le client ne choisit jamais ce qu'on signe
+
+## 1. Le problème : un composant tiers dans votre page, sans votre clé secrète
+
+Stripe propose des **composants intégrés** (Connect embedded components) : un bout d'interface
+Stripe rendu **à l'intérieur** de votre page. La question évidente est : comment s'authentifie-t-il ?
+
+**Pas avec votre clé secrète.** Elle vivrait alors dans le navigateur, c'est-à-dire chez tout le
+monde. Le composant reçoit un `client_secret` d'**`AccountSession`** : un jeton de courte durée,
+émis par **votre serveur**, pour **un compte connecté** et **une liste de composants**.
+
+**Concept — un secret de session est une autorisation, pas une identité.** Il ne dit pas « je suis
+Yamba », il dit « le porteur de ceci peut ouvrir ces écrans-là, pour ce compte-là, pendant un
+moment ». Tout le dessin du lot découle de cette phrase.
+
+## 2. La décision qui en découle : le client envoie un USAGE
+
+Premier réflexe, et il est mauvais :
+
+```ts
+// ⛔ le client dit ce qu'il veut, le serveur signe
+const { components } = req.body;
+await stripe.accountSessions.create({ account, components });
+```
+
+Cela marche. Et cela fait du serveur **un notaire qui signe sans lire**. Un front compromis — ou
+simplement un futur écran écrit vite — demanderait `financial_account` ou `issuing_card` pour la
+page « mon RIB », et l'obtiendrait.
+
+```ts
+// ✅ le client dit POURQUOI, le serveur décide QUOI
+export const USAGES_DE_SESSION = ["rib", "activation"] as const;
+export function composantsDeLaSession(usage: UsageDeSession): ComposantsDeSession { … }
+```
+
+> *Un secret de session est une autorisation : elle se décide, elle ne se compose pas au fil de
+> l'appel.*
+
+**Concept — le principe du moindre privilège, appliqué à un jeton.** La bonne question n'est pas
+« de quoi cet écran a-t-il besoin ? » mais « que pourrait demander quelqu'un qui connaît ce
+point d'entrée ? ».
+
+**Et le refus fait partie de la règle :**
+
+```ts
+export function estUnUsageDeSession(valeur: unknown): valeur is UsageDeSession {
+  return typeof valeur === "string" && (USAGES_DE_SESSION as readonly string[]).includes(valeur);
+}
+```
+
+Sans lui, `"ribs"` ou un corps vide tomberaient dans la branche écrite en premier.
+
+> *Un aiguillage sans refus est un aiguillage qui choisit pour vous.*
+
+Remarquez le `valeur is UsageDeSession` : un **prédicat de type**. Après l'appel, TypeScript sait que
+`usage` est l'un des deux — pas besoin d'une conversion, et le compilateur refusera un troisième
+usage ajouté sans sa branche.
+
+## 3. L'ordre des gardes, et il n'est pas indifférent
+
+```ts
+if (!estUnUsageDeSession(usage)) return next(new ValidationError(…));   // ① d'abord
+if (exigeLaFenetreSudo(usage)) await requireSudo(req);                  // ② ensuite
+```
+
+Inversez, et un appel mal formé **ouvre une demande de code e-mail** pour une porte qu'on va refuser
+de toute façon.
+
+> *On ne demande pas une preuve d'identité pour un refus déjà acquis.*
+
+**Concept — un garde coûte quelque chose à l'utilisateur**, donc il se place après ce qui est
+gratuit. Une fiche garde cet ordre, parce qu'une relecture ne le verra pas :
+
+```ts
+expect(main.indexOf("estUnUsageDeSession")).toBeLessThan(main.indexOf("exigeLaFenetreSudo"));
+```
+
+## 4. Le garde suit le GESTE, pas l'écran
+
+```ts
+export function exigeLaFenetreSudo(usage: UsageDeSession): boolean {
+  return usage === "rib";
+}
+```
+
+· **`rib` : oui.** La session autorise le **changement** du compte bancaire — le geste qui détourne
+  l'argent. Et le dépôt exigeait **déjà** sudo pour ce geste, par une autre porte (le lien vers le
+  Dashboard Express). *Une seconde porte vers le même geste demande la même clé, sinon la première
+  n'était qu'un décor.*
+· **`activation` : non.** C'est l'inscription ; le compte ne porte encore **aucun argent**. *Un
+  garde placé avant qu'il y ait quelque chose à garder ne protège rien et coûte un abandon.*
+
+**Concept — la symétrie des portes.** Quand vous ajoutez un second chemin vers une action protégée,
+la première question est : *quel garde protège le chemin existant ?* Une fiche lit l'autre
+contrôleur pour s'en assurer — elle ne le suppose pas.
+
+## 5. ⚠️ Et la mesure a corrigé mon propre audit, le jour même
+
+### ① Le drapeau que j'avais dit d'activer était déjà levé
+
+J'avais écrit *« activer `external_account_collection` »*. Les types du SDK **installé** disent :
+
+> « *Whether external account collection is enabled. […] The default value for this feature is
+> `true`.* »
+
+**Ce qui manquait n'était pas le drapeau, c'était le COMPOSANT.**
+
+**Concept — lisez le SDK installé, pas seulement la documentation.** `node_modules/<pkg>/types/` est
+la vérité de **votre version**, et il porte les valeurs par défaut, les contraintes et les
+incompatibilités. C'est aussi ce que `tsc` lira.
+
+Je l'écris **quand même** explicitement, avec les quatre autres :
+
+> *Un défaut écrit des deux côtés d'un contrat dérive* (D100) — le jour où Stripe change une valeur
+> par défaut, un drapeau implicite change de sens **en silence**.
+
+### ② Une contrainte que je n'avais pas vue
+
+> « *`disable_stripe_user_authentication` […] can only be `true` for accounts where
+> `controller.requirement_collection` is `application`.* »
+
+Le dépôt crée `type: "express"` : **le drapeau est hors de portée**, et le Voyageur passera par une
+authentification Stripe en changeant son RIB. Elle est écrite `false` **explicitement** —
+
+> *Une contrainte qu'on n'écrit pas se relira comme un oubli.*
+
+**Concept — nommer une contrainte, c'est la différence entre une limite et un bug.** Non écrite,
+elle sera signalée comme un défaut au premier essai de recette, et quelqu'un passera une journée à
+chercher comment la contourner.
+
+## 6. Des types LARGES, et une conversion qui dit son nom
+
+La règle doit être éprouvable **sans charger le SDK** (frontière A223 : un harnais `node` ne doit pas
+avoir à résoudre des dépendances d'environnement). Elle rend donc :
+
+```ts
+export type ComposantsDeSession =
+  Readonly<Record<string, { enabled: boolean; features: Readonly<Record<string, boolean>> }>>;
+```
+
+Et le contrôleur convertit **explicitement** :
+
+```ts
+components: composantsDeLaSession(usage) as unknown as Stripe.AccountSessionCreateParams.Components,
+```
+
+⚠️ **Mon premier jet écrivait `as never`, et le typecheck était vert.**
+
+**Concept — `never` est assignable à TOUT**, parce que c'est le type vide : promettre « je rends une
+valeur d'un type dont aucune valeur n'existe » satisfait n'importe quelle attente. C'est donc un
+**interrupteur de vérification**, pas une conversion.
+
+> *Une conversion qui passe n'est pas une conversion qui dit vrai.*
+
+`as unknown as X` est plus honnête : il dit « je sais que le compilateur ne peut pas vérifier ce
+pont, et j'en prends la responsabilité ici ».
+
+## 7. Le balayage qui compte : ce que l'autorisation EXCLUT
+
+```ts
+const JAMAIS = ["financial_account", "issuing_card", "documents", "account_management", …];
+it.each(USAGES_DE_SESSION.flatMap((u) => JAMAIS.map((c) => [u, c] as const)))(
+  "`%s` n'ouvre jamais `%s`",
+  (usage, composant) => expect(composantsDeLaSession(usage)).not.toHaveProperty(composant),
+);
+```
+
+Quatorze composants × deux usages = vingt-huit fiches, pour une règle de deux branches. Pourquoi ?
+
+**Concept — on relit ce qui est présent, jamais ce qui pourrait s'ajouter.** Un composant ajouté
+« parce qu'on en avait besoin sur cet écran » passerait toute relecture. *Une autorisation se garde
+par ce qu'elle EXCLUT.*
+
+Le `flatMap` avec `as const` mérite un mot : il produit des paires **typées** `[UsageDeSession,
+string]`, donc un usage retiré de la liste fait **échouer la compilation** de la fiche, pas
+seulement son exécution.
+
+## 8. Les quatre contre-essais
+
+```
+① un composant de plus (documents) dans les deux sessions  →  5 failed, 56 passed   ⛔
+② le garde sudo qui dit toujours non                        →  1 failed, 60 passed   ⛔
+③ la route démontée                                         →  2 failed, 62 passed   ⛔
+④ sudo demandé AVANT la validation de l'usage               →  2 failed, 59 passed   ⛔
+— restaurés, 61 passed —
+```
+
+③ est le plus instructif : il a rougi **dans deux fiches**, dont `build-openapi.spec.ts`, qui exige
+qu'aucune route documentée n'ait disparu. *Un document qui décrit une route morte est pire qu'un
+document incomplet : il se croit à jour.*
+
+## 9. Et la fiche dit à quel ÉTAGE elle se trouve
+
+On ne peut pas *jouer* ce contrôleur sans monter Express et un faux Stripe. La partie câblage lit
+donc le **source** — et le dit :
+
+> Hiérarchie des gardes (D340) : « la chaîne figure » < « la structure est là » < **« la règle,
+> jouée »**. *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+
+**Concept — une fiche qui connaît sa propre force ne ment pas.** Ici la RÈGLE (le cœur) est jouée de
+bout en bout ; seul le câblage est gardé par sa forme. Écrire lequel est lequel évite de croire le
+tout vérifié.
+
+## Pour aller plus loin
+
+· `apps/auth-service/src/utils/session-de-compte.rules.ts` — la règle, et son en-tête qui porte les
+  deux corrections de l'audit ;
+· `apps/auth-service/src/utils/rib-de-stripe.rules.ts` — le refus des cartes, qui explique
+  `instant_payouts: false` ;
+· `apps/auth-service/src/utils/calendrier-de-versement.rules.ts` — la lecture en direct du
+  calendrier, qui explique `edit_payout_schedule: true` ;
+· `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, **D341 § 1H → 1J** — les révisions datées.
+
+## 10. ⚠️ Post-scriptum — une fiche du SITE a rougi sur ce lot de SERVICE, et elle l'avait annoncé
+
+La CI a refusé la première tête du lot sur `Tests unitaires (user-ui)` :
+
+```
+● le contrat se vérifie dans les DEUX sens (D101/D102)
+  › tout code émis par ces routes est TRADUIT, ou nommé avec sa raison
+
+- Array []
++ Array [ "ACCOUNT_SESSION_USAGE_INVALID" ]
+```
+
+**Concept — un contrat se vérifie dans les deux sens.** Ce qu'un client sait *émettre* (D101) et ce
+qu'il sait *lire* (D102). Les cinq fiches de parité du dépôt comparaient des textes, des clés, un
+ordre — **jamais ce que le serveur peut envoyer que le client ne sait pas lire**. Un code de refus
+neuf rendait une phrase générique, et rien ne rougissait.
+
+```ts
+// la fiche lit le SOURCE du contrôleur, jamais par un import (D93 : ce serait une dépendance de BUILD)
+for (const m of src.matchAll(/code: "([A-Z][A-Z0-9_]+)"/g)) codes.add(m[1]);
+```
+
+**Et voici la partie qui vaut d'être retenue.** Son commentaire, écrit des mois plus tôt :
+
+> *« Pas de liste d'exceptions, et c'est délibéré. […] Si un code légitimement hors de portée
+> apparaît un jour, la fiche rougira — et c'est là, avec le cas réel sous les yeux, qu'on décidera
+> de le traduire ou de le nommer. »*
+
+**Concept — une fiche peut porter sa propre procédure de décision.** Celle-ci n'a pas seulement
+interdit : elle a dit *qui décide, quand, et avec quoi sous les yeux*. Le rouge est donc devenu une
+décision de dix minutes au lieu d'un arbitrage.
+
+> *Une fiche qui dit d'avance ce qu'on fera le jour où elle rougira vaut mieux qu'une fiche qui a
+> raison.*
+
+**La décision, et ses trois motifs** : on **traduit**. ① Le code *peut* atteindre un membre — page
+gardée en cache, version mobile publiée avant un renommage d'usage. ② La fiche avait **délibérément
+refusé** la liste d'exceptions, et *une échappatoire ouverte pour son premier cas devient la règle.*
+③ Deux lignes.
+
+La phrase dit **quoi faire** plutôt que ce qui s'est passé, et ne contient **aucun tiret bas** —
+défaut D83 : *un identifiant technique sous les yeux du membre.*

@@ -399,6 +399,8 @@ describe("les refus de publication NOMMENT ce qui manque", () => {
     "COUNTRY_REQUIRED",
     "BIO_TOO_LONG",
     "STRIPE_ACCOUNT_MISSING",
+    // R62 — trouvé par le balayage à double sens le jour de sa naissance, pas par une relecture.
+    "ACCOUNT_SESSION_USAGE_INVALID",
   ] as const;
 
   it.each([...DU_TRAJET, ...DU_VOYAGEUR])(

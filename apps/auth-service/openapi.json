@@ -3504,6 +3504,96 @@
         }
       }
     },
+    "/carrier/account-session": {
+      "post": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "carrier"
+        ],
+        "summary": "AccountSession client secret for an embedded Connect component (R62, sudo for `rib`)",
+        "description": "The client sends a USAGE, never a component list — the server decides which components a usage authorises.",
+        "operationId": "createCarrierAccountSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierAccountSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Client secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccountSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (ValidationError — details.errors per field when available)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — details.code = SUDO_REQUIRED when the sudo window is closed (D65)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No Stripe account yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/saved-routes": {
       "post": {
         "security": [
@@ -16216,6 +16306,47 @@
           "DIRECT",
           "DETOUR_BY_AGREEMENT"
         ]
+      },
+      "CarrierAccountSessionRequest": {
+        "type": "object",
+        "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "rib",
+              "activation"
+            ]
+          }
+        },
+        "required": [
+          "usage"
+        ],
+        "additionalProperties": false,
+        "description": "Which embedded Connect surface the secret is for — never a component list"
+      },
+      "CarrierAccountSessionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "clientSecret": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "clientSecret",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "Short-lived AccountSession client secret for an embedded Connect component"
       },
       "CarrierBankLeg": {
         "type": "object",

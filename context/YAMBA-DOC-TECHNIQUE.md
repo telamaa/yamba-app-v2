@@ -55964,7 +55964,7 @@ deux*, D282 ③) · typecheck **11/11** · schéma **additif** (deux champs opti
 
 ---
 
-# R48.2 ② — Une seule tuile d'ajout, et un dépouilleur qui rassurait (PR à venir)
+# R48.2 ② — Une seule tuile d'ajout, et un dépouilleur qui rassurait (#769)
 
 ## Ce qui était demandé, et ce que le constat disait de travers
 
@@ -56105,3 +56105,184 @@ non daté — celui du lot en vol — et il y en avait deux.
 > *Une garde qui mord son auteur est une garde qui fonctionne.* R49.2 l'avait déjà vécu (§ R50.2) ;
 > la leçon est que **dater l'en-tête n'est pas la dernière étape du lot précédent, c'est la
 > PREMIÈRE du suivant** — et qu'aucune relecture ne l'aurait vu : il a fallu un balayage.
+
+---
+
+# R62 lot 1 — La session de compte Connect, et deux points de mon audit étaient faux (PR à venir)
+
+## Ce que ce lot livre
+
+`POST /carrier/account-session` : le `client_secret` d'une `AccountSession` Stripe, qui est **la
+pièce que tout composant Connect intégré réclame**. Sans elle, ni le RIB modifiable (lot 2) ni
+l'activation intégrée (lot 5) ne peuvent exister — un composant intégré ne reçoit **jamais**
+`STRIPE_SECRET_KEY`.
+
+| fichier | ce qu'il porte |
+|---|---|
+| `apps/auth-service/src/utils/session-de-compte.rules.ts` | **pur, zéro import** — l'usage fermé, les composants de chaque usage, les cinq drapeaux, et la question « cet usage exige-t-il sudo ? » |
+| `apps/auth-service/src/controller/carrier.controller.ts` | `createCarrierAccountSession` — trois refus, dans un ordre qui n'est pas indifférent |
+| `apps/auth-service/src/routes/carrier.router.ts` | la route, derrière `isAuthenticated` |
+| `packages/libs/api-contracts/src/auth/member-auth.schema.ts` | `CarrierAccountSessionRequest` / `…Response` |
+| `apps/auth-service/src/openapi/build-openapi.ts` | la description — *une route montée et non décrite est une dette qui grandit seule* (A145) |
+
+## 1. La décision de forme, et elle porte tout le lot
+
+**Le client envoie un USAGE, jamais une liste de composants.**
+
+```ts
+export const USAGES_DE_SESSION = ["rib", "activation"] as const;
+```
+
+Si le client choisissait les composants, le serveur **signerait ce qu'on lui demande** : un front
+compromis — ou simplement un futur écran négligent — obtiendrait `financial_account` ou
+`issuing_card` pour la page « mon RIB ».
+
+> *Un secret de session est une autorisation : elle se décide, elle ne se compose pas au fil de
+> l'appel.*
+
+Et **un usage inconnu est refusé** (400 `ACCOUNT_SESSION_USAGE_INVALID`), jamais rabattu sur une
+branche : *un aiguillage sans refus est un aiguillage qui choisit pour vous.* La fiche éprouve onze
+formes de refus, dont `"ribs"`, `"RIB"`, `" rib"` et `"payouts"` — *on vise un usage, jamais une
+orthographe*, et ici l'usage fautif est précisément « un nom de composant arrivé par le réseau ».
+
+## 2. Les trois refus du contrôleur, et leur ORDRE
+
+| # | refus | le motif |
+|---|---|---|
+| ① | usage inconnu → **400** | voir ci-dessus |
+| ② | pas de compte Stripe → **409 `STRIPE_ACCOUNT_MISSING`** | **le même code et la même forme** que `createStripeDashboardLink` — *deux refus de la même cause se disent du même mot, sinon le front en traite un et pas l'autre* |
+| ③ | `usage: "rib"` → **fenêtre sudo** (D65 1A / SES-03) | il autorise le **changement** du compte bancaire. Le lien Dashboard l'exige déjà pour ce geste : *une seconde porte vers le même geste demande la même clé, sinon la première n'était qu'un décor* |
+
+⚠️ **L'ordre est gardé par une fiche.** L'usage est validé **avant** la fenêtre sudo : autrement un
+appel mal formé ferait ouvrir une authentification pour une porte qu'on va refuser de toute façon.
+
+> *On ne demande pas une preuve d'identité pour un refus déjà acquis.*
+
+Et `activation` **n'exige pas** sudo : c'est le parcours d'inscription, le compte ne porte encore
+aucun argent, et un code e-mail y coûterait des abandons. *Un garde placé avant qu'il y ait quelque
+chose à garder ne protège rien.*
+
+## 3. ⚠️ Et la mesure a corrigé DEUX points de mon propre audit, le jour même
+
+### ① Le drapeau que l'audit disait d'activer était déjà levé
+
+L'audit (#767) annonçait qu'il fallait *« activer `external_account_collection` »*. Mesuré dans les
+types du SDK installé, `node_modules/stripe/types/AccountSessions.d.ts` :
+
+> « *Whether external account collection is enabled. […] **The default value for this feature is
+> `true`**.* »
+
+**Ce qui manquait n'était pas le drapeau : c'était le COMPOSANT.**
+
+> *Un audit qui nomme un drapeau à lever là où il manque un écran fait chercher au mauvais endroit.*
+
+Il est **quand même écrit explicitement**, avec les quatre autres — *un défaut écrit des deux côtés
+d'un contrat dérive* (D100) : le jour où Stripe change une valeur par défaut, un drapeau implicite
+change de sens **en silence**.
+
+### ② Une SECONDE limite de « tout dans Yamba », que l'audit n'avait pas vue
+
+> « *`disable_stripe_user_authentication` […] can only be `true` for accounts where
+> `controller.requirement_collection` is `application`.* »
+
+C'est-à-dire : seulement là où **la plateforme** est responsable de la collecte — Custom. Le dépôt
+crée `type: "express"` (`carrier.controller.ts`). **Le drapeau est donc hors de portée, et le
+Voyageur passera par une authentification Stripe en changeant son RIB dans le composant intégré.**
+
+Même famille que la limite déjà nommée par D341 § 1E (le Contrat d'utilisation du service s'accepte
+au dernier écran). Il est écrit `false` **explicitement**, pour que personne ne le lise comme un
+choix de Yamba :
+
+> *Une contrainte qu'on n'écrit pas se relira comme un oubli.*
+
+## 4. Deux drapeaux sont des DÉCISIONS, révisables dans des sens opposés
+
+| drapeau | valeur | le motif, et il est mesuré |
+|---|---|---|
+| `edit_payout_schedule` | **`true`** | le calendrier est **lu en direct** chez Stripe (D326) — le laisser modifier ne fait mentir aucun écran — et le Voyageur **peut déjà** le changer par le lien Dashboard que ce même service lui sert. *Interdire dans un composant ce que le produit sert déjà par une autre porte n'est pas une protection, c'est une incohérence* |
+| `instant_payouts` | **`false`** | un virement instantané exige une **carte** comme destination, et la lecture du RIB **refuse délibérément les cartes** (R58.1 ① : *une CARTE n'est pas un RIB*). L'activer laisserait ajouter une destination que le produit **ne sait pas afficher**. *On n'ouvre pas une porte vers un objet que l'écran d'en face ne sait pas nommer* |
+
+## 5. Deux détails de mise en œuvre qui méritent d'être su
+
+**① La règle rend des types LARGES, et la conversion est nommée.** Elle ne charge pas le SDK — le
+harnais de fiches doit pouvoir l'éprouver avec des objets nus (frontière A223). Le contrôleur
+convertit donc explicitement :
+
+```ts
+components: composantsDeLaSession(usage) as unknown as Stripe.AccountSessionCreateParams.Components,
+```
+
+⚠️ Mon premier jet écrivait `as never`. **Cela type-vérifie** — `never` est assignable à tout — **en
+désactivant toute vérification.** *Une conversion qui passe n'est pas une conversion qui dit vrai.*
+
+**② L'inscription progressive n'est PAS un paramètre de la session.** D341 § 1D annonce
+`currently_due` ; `collectionOptions` est une propriété du composant **côté client**. Le fichier le
+dit en toutes lettres, pour que le lot 5 ne conclue pas à un oubli :
+
+> *Une règle dit aussi où elle s'arrête, sinon la frontière se redécouvre.*
+
+## 6. ⚠️ Ce que les fiches gardent, et la limite assumée
+
+**La RÈGLE est jouée de bout en bout** (① à ④ : liste fermée, composants exclus, drapeaux, sudo).
+**Le CÂBLAGE est gardé par sa structure** (⑤) : on ne peut pas *jouer* le contrôleur sans monter
+Express et un faux Stripe.
+
+> Hiérarchie des gardes, de D340 : « la chaîne figure » < « la structure est là » < **« la règle,
+> jouée »**. La fiche DIT dans quel étage elle se trouve, parce que *vérifier qu'un appel est écrit
+> ne dit pas qu'il commande quoi que ce soit* (D283 ⑤).
+
+Le balayage qui compte le plus est celui des **exclusions** : quatorze composants Connect sont
+nommés et interdits aux deux usages (`financial_account`, `issuing_card`, `documents`,
+`account_management`…). *Une autorisation se garde par ce qu'elle EXCLUT* — les composants présents
+se relisent, ceux qui pourraient s'ajouter, non.
+
+## ⚠️ Quatre contre-essais, quatre rougissements
+
+| sabotage | verdict |
+|---|---|
+| un composant de plus (`documents`) dans les deux sessions | **5 rouges** |
+| le garde sudo qui dit **toujours non** | **1 rouge** |
+| la route **démontée** | **2 rouges**, dont la garde A145 « documentée mais inexistante » |
+| **sudo demandé AVANT** la validation de l'usage | **2 rouges** |
+
+## 7. ⚠️ Et une fiche du SITE a rougi sur ce lot de SERVICE — elle l'avait annoncé
+
+La CI a refusé la première tête sur `Tests unitaires (user-ui)`, et c'est la meilleure trouvaille du
+lot. `apps/user-ui/src/lib/api/refus-de-l-api.spec.ts` **balaie les codes de refus ÉMIS par les
+contrôleurs** (lus au `readFileSync`, jamais par un `import` — D93) et exige que le site sache les
+dire :
+
+```
+- Array []
++ Array [ "ACCOUNT_SESSION_USAGE_INVALID" ]
+```
+
+**C'est le sens « lecture » du contrat** (D102), appliqué aux refus : les cinq fiches de parité du
+dépôt comparaient des textes, des clés, un ordre — *jamais ce que le serveur peut envoyer que le
+client ne sait pas lire*.
+
+**Et la fiche avait écrit, d'avance, ce qu'il faudrait faire ce jour-là :**
+
+> *« Pas de liste d'exceptions, et c'est délibéré. […] Si un code légitimement hors de portée
+> apparaît un jour, la fiche rougira — et c'est là, avec le cas réel sous les yeux, qu'on décidera
+> de le traduire ou de le nommer. »*
+
+**Décision : on le TRADUIT**, pour trois raisons. ① Le code **peut** atteindre un membre — une page
+gardée en cache, ou une version mobile publiée avant un renommage d'usage, enverrait un usage
+périmé. ② La fiche a **délibérément refusé** de construire une liste d'exceptions, et *une
+échappatoire ouverte pour son premier cas devient la règle.* ③ La phrase coûte deux lignes.
+
+Elle dit **quoi faire** plutôt que ce qui s'est passé — un usage invalide est un décalage de version,
+pas une faute du Voyageur — et elle ne contient **aucun tiret bas** (défaut D83 : *un identifiant
+technique sous les yeux du membre*).
+
+> ⚠️ **Un garde écrit sur un front qui balaie un service est ce qui a manqué pendant vingt lots.**
+> *Une fiche qui dit d'avance ce qu'on fera le jour où elle rougira vaut mieux qu'une fiche qui a
+> raison* : celle-ci a transformé un rouge en décision de dix minutes au lieu d'un arbitrage.
+
+## Chiffres
+
+`session-de-compte.spec.ts` **61 fiches** · **auth-service 1 002 → 1 063 / 90 suites** ·
+**user-ui 1 860 → 1 861 / 114** (la phrase du refus) · typecheck **11/11** ·
+`smoke-services.sh` **6/6** · OpenAPI régénéré (**+2 schémas**, 426 au registre, les cinq documents
+rejoués) · **aucune dépendance, aucun champ, aucune migration, aucun réglage Stripe touché**.

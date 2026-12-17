@@ -13,6 +13,11 @@ import {
   type ComptesExternesStripe,
 } from "../utils/rib-de-stripe.rules"; // R58.1
 import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
+import {
+  composantsDeLaSession,
+  estUnUsageDeSession,
+  exigeLaFenetreSudo,
+} from "../utils/session-de-compte.rules"; // R62 / D341
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
 import { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
@@ -648,6 +653,89 @@ export const createStripeDashboardLink = async (
     }
     const link = await stripe.accounts.createLoginLink(carrierPage.stripeAccountId);
     return res.status(200).json({ success: true, url: link.url });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * POST /carrier/account-session — le `client_secret` d'un composant Connect intégré (R62, D341).
+ * ==============================================================================================
+ * **La pièce centrale du parcours Stripe intégré, et elle est serveur.** Un composant intégré
+ * ne reçoit jamais `STRIPE_SECRET_KEY` : il reçoit le secret d'une `AccountSession` créée ici,
+ * pour **un compte** et pour **une liste de composants**.
+ *
+ * ── TROIS REFUS, ET CHACUN A SON MOTIF ──────────────────────────────────────
+ * ① **un usage inconnu → 400.** Le client envoie un USAGE (`rib`, `activation`), jamais une
+ *    liste de composants : sinon le serveur signerait ce qu'on lui demande, et un écran
+ *    négligent obtiendrait `financial_account` pour la page « mon RIB ». *Un secret de session
+ *    est une autorisation : elle se décide, elle ne se compose pas au fil de l'appel.*
+ * ② **pas de compte Stripe → 409 `STRIPE_ACCOUNT_MISSING`**, le même code et la même forme que
+ *    `createStripeDashboardLink` — *deux refus de la même cause se disent du même mot, sinon le
+ *    front en traite un et pas l'autre.*
+ * ③ **l'usage `rib` exige la fenêtre sudo** (D65 1A / SES-03), parce qu'il autorise le
+ *    CHANGEMENT du compte bancaire. Le lien Dashboard l'exige déjà pour ce geste : *une seconde
+ *    porte vers le même geste demande la même clé, sinon la première n'était qu'un décor.*
+ *
+ * ── ⚠️ ET L'ORDRE DES TROIS N'EST PAS INDIFFÉRENT ───────────────────────────
+ * L'usage est validé **AVANT** la fenêtre sudo. Autrement un appel mal formé ferait ouvrir une
+ * fenêtre d'authentification pour un usage qui n'existe pas — *on ne demande pas une preuve
+ * d'identité pour une porte qu'on va refuser de toute façon.*
+ *
+ * ── CE QU'IL NE RETOURNE PAS ────────────────────────────────────────────────
+ * Ni `account`, ni `livemode`, ni l'objet de session : **le secret et son expiration**, et rien
+ * d'autre. *Une réponse qui sert ce qu'elle a sous la main apprend au client à s'en servir.*
+ */
+export const createCarrierAccountSession = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user) {
+      return next(new AuthError("Unauthorized", { code: "UNAUTHENTICATED" }));
+    }
+
+    const usage = (req.body as { usage?: unknown } | undefined)?.usage;
+    if (!estUnUsageDeSession(usage)) {
+      return next(
+        new ValidationError("Unknown account session usage.", {
+          type: "carrier",
+          code: "ACCOUNT_SESSION_USAGE_INVALID",
+        })
+      );
+    }
+
+    if (exigeLaFenetreSudo(usage)) {
+      await requireSudo(req); // D65 1A — la session autorise le CHANGEMENT du RIB (SES-03)
+    }
+
+    const carrierPage = await prisma.carrierPage.findUnique({
+      where: { userId: req.user.id },
+      select: { stripeAccountId: true },
+    });
+    if (!carrierPage?.stripeAccountId) {
+      return next(
+        new ConflictError("No Stripe account yet — finish the carrier onboarding first.", {
+          type: "carrier",
+          code: "STRIPE_ACCOUNT_MISSING",
+        })
+      );
+    }
+
+    const session = await stripe.accountSessions.create({
+      account: carrierPage.stripeAccountId,
+      // La règle rend des types LARGES (elle ne charge pas le SDK : le harnais de fiches doit
+      // pouvoir l'éprouver avec des objets nus). La conversion est donc explicite et NOMMÉE —
+      // `as never` aurait type-vérifié en désactivant toute vérification.
+      components: composantsDeLaSession(usage) as unknown as Stripe.AccountSessionCreateParams.Components,
+    });
+
+    return res.status(200).json({
+      success: true,
+      clientSecret: session.client_secret,
+      expiresAt: session.expires_at,
+    });
   } catch (error) {
     return next(error);
   }

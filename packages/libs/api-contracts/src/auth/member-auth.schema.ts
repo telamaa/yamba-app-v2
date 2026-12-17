@@ -191,6 +191,24 @@ export const CarrierPageDtoSchema = z
   .meta({ id: "CarrierPageDto" });
 export const CarrierProfileResponseSchema = z.object({ success: z.literal(true), message: z.string(), carrierPage: CarrierPageDtoSchema }).meta({ id: "CarrierProfileResponse" });
 export const StripeLinkResponseSchema = z.object({ success: z.literal(true), url: z.string().url() }).meta({ id: "StripeLinkResponse", description: "Single-use Stripe URL (onboarding or Express dashboard), never stored" });
+
+/**
+ * **R62 / D341 — la session d'un composant Connect INTÉGRÉ.**
+ *
+ * Le client envoie un **usage**, jamais une liste de composants : le serveur décide quels
+ * composants un usage autorise (`session-de-compte.rules.ts`). *Un secret de session est une
+ * autorisation : elle se décide, elle ne se compose pas au fil de l'appel.*
+ */
+export const CarrierAccountSessionRequestSchema = z
+  .object({ usage: z.enum(["rib", "activation"]) })
+  .meta({ id: "CarrierAccountSessionRequest", description: "Which embedded Connect surface the secret is for — never a component list" });
+/**
+ * ⚠️ **Le secret, son expiration, et RIEN D'AUTRE.** Ni `account`, ni `livemode`, ni l'objet de
+ * session — *une réponse qui sert ce qu'elle a sous la main apprend au client à s'en servir.*
+ */
+export const CarrierAccountSessionResponseSchema = z
+  .object({ success: z.literal(true), clientSecret: z.string(), expiresAt: z.number().int() })
+  .meta({ id: "CarrierAccountSessionResponse", description: "Short-lived AccountSession client secret for an embedded Connect component" });
 /**
  * **R43.1 / D333 — `banque` ENTRE AU CONTRAT, et le reste du retard est NOMMÉ.**
  *
