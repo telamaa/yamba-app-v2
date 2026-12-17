@@ -54765,3 +54765,168 @@ refusé** la liste d'exceptions, et *une échappatoire ouverte pour son premier 
 
 La phrase dit **quoi faire** plutôt que ce qui s'est passé, et ne contient **aucun tiret bas** —
 défaut D83 : *un identifiant technique sous les yeux du membre.*
+
+---
+
+# R62 lot 2 — Monter un composant tiers dans sa page sans lui céder la page
+
+## 1. La forme d'un composant tiers « intégré »
+
+```tsx
+const instance = loadConnectAndInitialize({ publishableKey, fetchClientSecret, appearance });
+<ConnectComponentsProvider connectInstance={instance}><ConnectPayouts /></ConnectComponentsProvider>
+```
+
+Trois choses seulement : **une clé publique**, **une fonction qui rend un secret**, **une
+apparence**. Tout le reste du lot consiste à choisir *qui* décide de chacune.
+
+**Concept — `fetchClientSecret` est une fonction, pas une valeur, et ce n'est pas un détail.**
+Stripe la **rappelle** quand la session expire. Elle doit donc rester appelable, et chaque appel
+repasse par votre route — avec ses gardes.
+
+> *Un secret qui se renouvelle renouvelle aussi sa condition.*
+
+Ici la route exige la fenêtre sudo : un membre resté plus de quinze minutes sur l'écran se verra
+redemander son code. **C'est voulu**, et c'est écrit dans le module — *un deuxième code e-mail
+surprend si personne ne l'a annoncé.*
+
+## 2. `useState` avec initialiseur paresseux, et pas `useMemo`
+
+```ts
+const [instance] = useState<StripeConnectInstance | null>(() => { … });
+```
+
+**Concept — `useMemo` est une optimisation, pas une garantie.** React documente qu'il *peut* jeter
+un memo (changement de clé, mode concurrent, rendu suspendu). Ici un second appel **recharge un
+script et ouvre une session** : le clignotement serait visible.
+
+L'initialiseur de `useState`, lui, est appelé **une fois par montage**, point.
+
+## 3. ⚠️ Et la condition d'affichage va DANS l'initialiseur, jamais au-dessus des crochets
+
+```ts
+// ⛔ ce que le réflexe dicte
+if (!peutMonterLesVirements(cle)) return null;
+const [instance] = useState(…);        // ← ce crochet n'est plus toujours appelé
+
+// ✅ ce qu'il faut écrire
+const [instance] = useState(() => { if (!peutMonterLesVirements(cle)) return null; … });
+if (!instance) return null;            // la sortie vient APRÈS tous les crochets
+```
+
+**Concept — React identifie les crochets par leur ORDRE d'appel, pas par leur nom.** Un `return`
+anticipé change ce nombre entre deux rendus et casse l'association état ↔ crochet. Ce dépôt a un
+balayage dédié (`hooks-avant-sortie.spec.ts`), né d'un défaut *arrivé jusqu'au simulateur*.
+
+> *React compte les crochets, pas les intentions.*
+
+## 4. ⚠️ `useIsDarkMode` vivait en privé — et le bon moment pour l'extraire, c'est MAINTENANT
+
+Il était déclaré **dans** `StepPayment.tsx`. Mesure avant d'écrire :
+
+```sh
+grep -rn 'classList.contains("dark")' apps/user-ui/src   # → UNE occurrence
+```
+
+**Concept — le bon moment pour extraire, c'est à la deuxième demande, pas à la deuxième copie.**
+
+> *Une seconde copie naît toujours le jour où la première suffisait encore.*
+
+Et le crochet observe plutôt qu'il ne lit :
+
+```ts
+const observer = new MutationObserver(update);
+observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+```
+
+**Concept — un composant tiers ne réagit pas à votre état.** Le thème de ce site est une classe sur
+`<html>`, basculée sans rechargement. Une lecture unique au montage laisserait le cadre de Stripe en
+clair dans une page passée en sombre : il faut **lui dire** (`instance.update({ appearance })`).
+
+Et il rend `false` au premier rendu, délibérément : *une lecture du DOM pendant le rendu est un
+écart d'hydratation*, et R60 a mesuré ce que coûte un écart d'hydratation (React régénère l'arbre
+entier côté client).
+
+## 5. ⛔️ Le recensement des couleurs a mordu, et la réponse n'était pas « deux lignes de plus »
+
+```
+● ④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison (D186)
+  #F8FAFC — src/lib/stripe/virements-integres.ts
+```
+
+Le réflexe : les ranger sous la dette voisine, *« slate-N dans un style en ligne — conversion = lot à
+part »*. **C'est faux**, et la nuance est le cœur de ce paragraphe.
+
+| | la dette voisine | ces deux-ci |
+|---|---|---|
+| nature | une classe Tailwind **existe** et n'est pas utilisée | **aucune classe ne peut** entrer dans `appearance.variables` |
+| avenir | convertible un jour | **rien à convertir, jamais** |
+| contrainte | la nôtre | **celle d'une interface tierce** |
+
+> *Une teinte imposée par une interface tierce n'est pas une dette, c'est une frontière.*
+
+**Concept — une liste d'exceptions ne vaut que par la justesse de ses motifs.** Deux entrées rangées
+sous un mauvais motif feront, dans six mois, qu'un lot de consolidation essaiera de les convertir et
+perdra une journée.
+
+Et la raison d'une entrée **existante** a été étendue : `#020617` ne nommait que la couleur de thème
+de la PWA, alors qu'elle sert désormais deux usages. *Une raison qui ne couvre plus son objet est un
+mensonge tranquille.*
+
+## 6. ⚠️ Et une de mes assertions ne pouvait pas échouer
+
+```ts
+expect(net).toContain("createStripeDashboardLink" in {} ? "" : "stripeCta");   // ⛔
+```
+
+`"x" in {}` est toujours `false`, donc la valeur est `"stripeCta"`… **aujourd'hui**. Écrite ainsi,
+l'assertion annonce qu'elle pourrait valoir `toContain("")` — c'est-à-dire **vrai quoi qu'il
+arrive**.
+
+**Concept — relisez vos assertions en vous demandant « quelle valeur la rendrait verte à tort ? ».**
+Les formes à suspecter : `toContain("")`, `toEqual(expect.any(X))`, `toBeDefined()` sur un objet
+construit juste avant, et tout ternaire dans un attendu.
+
+> *Une assertion qui ne peut pas échouer n'est pas une assertion, c'est un faux témoin au milieu
+> d'une garde.*
+
+## 7. ⚠️ L'audit `npm` a sauté de 48 à 57 — et la bonne réaction est de mesurer l'AUTRE côté
+
+Après l'installation des deux paquets, `npm audit` annonçait **57** dont **une critique**, là où la
+gouvernance écrit **48** (mesuré douze jours plus tôt). Tentation : expliquer. Réflexe juste :
+
+```sh
+git checkout dev -- package.json package-lock.json && npm audit   # → 57, dont 1 critique
+```
+
+**Le lock de `dev` donne exactement les mêmes 57.** Les deux paquets ajoutent **zéro**
+vulnérabilité.
+
+**Concept — une base d'avis de sécurité bouge sans que votre code bouge.** C'est pourquoi ce dépôt
+exige qu'un chiffre de gouvernance **porte sa date** (D225). Et la mesure de contrôle est la seule
+façon d'attribuer un écart : *un chiffre qui saute après une action n'a pas forcément été causé par
+elle.*
+
+Elle a aussi trouvé quelque chose de réel : **une critique `mongodb` avec un correctif NON majeur**,
+c'est-à-dire **un `npm audit fix` sans `--force`**. Lot `chore/deps` à part — jamais dans une PR de
+fonctionnalité.
+
+## 8. Les trois contre-essais
+
+```
+① l'apparence ne distingue plus le sombre      →  2 failed, 25 passed   ⛔
+② un libellé absent en anglais                  →  1 failed, 26 passed   ⛔
+③ la copie privée du crochet, remise            →  1 failed, 26 passed   ⛔
+— restaurés, 27 passed —
+```
+
+③ mérite un mot : il garde une **absence** (« il n'existe qu'une détection du thème »). Une garde
+d'absence est la seule qui empêche une copie de revenir — et c'est ce que D110 demande depuis
+`AppContainer`.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/stripe/virements-integres.ts` — la règle pure et ses bornes (celles du SDK) ;
+· `apps/user-ui/src/hooks/useIsDarkMode.ts` — le crochet extrait, et son en-tête qui dit pourquoi il
+  observe et pourquoi il ment au premier rendu ;
+· `apps/user-ui/src/lib/couleurs-nommees.spec.ts` § ④ — la frontière, à côté de la dette.

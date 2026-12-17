@@ -22731,3 +22731,39 @@ vie courte, délivrée par le serveur. **Ce lot livre cette autorisation.** Il n
 | 4 | une application envoie un usage inventé | un **refus**, et aucun écran n'est autorisé |
 | 5 | je demande « mon RIB » | l'autorisation ne couvre **que** l'écran des virements |
 | 6 | je lis la réponse du serveur | elle ne contient **que** la clé et sa date d'expiration |
+
+---
+
+# R62 lot 2 — Voir et changer son RIB sans quitter Yamba
+
+## Le besoin
+
+Le Voyageur voyait **les quatre derniers chiffres** de son compte bancaire (R58.1) et ne pouvait pas
+le **changer** : pour cela, un lien l'envoyait sur un site Stripe, aux couleurs d'un autre produit,
+d'où le retour en arrière perd le fil de la page.
+
+Changer de banque est un geste normal. Il doit se faire **là où le Voyageur suit son argent**.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-ST-30** | Le Voyageur **consulte et change** son compte bancaire depuis son **Portefeuille**, sans quitter Yamba. |
+| **RG-ST-31** | Avant d'y accéder, il **reconfirme son identité** (code e-mail, biométrie ou clé d'accès) : ce geste détourne l'argent. |
+| **RG-ST-32** | ⛔ **Stripe lui demandera en plus sa propre vérification.** Ce n'est pas évitable sur ce type de compte, et ce n'est pas un défaut de Yamba. |
+| **RG-ST-33** | Si l'écran intégré ne peut pas s'ouvrir, **le tableau de bord Stripe reste disponible** — avec une phrase qui le dit. Le Voyageur n'est jamais sans issue. |
+| **RG-ST-34** | Les deux chemins ne sont **jamais proposés ensemble** : un seul est montré à la fois. |
+| **RG-ST-35** | L'écran prend **les couleurs de Yamba**, en clair comme en sombre, et suit la bascule de thème. |
+| **RG-ST-36** | Un **Expéditeur** ne télécharge rien de tout cela : il n'a pas de RIB. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ouvre Portefeuille en tant que Voyageur | un bouton **« Voir et modifier mon RIB »** |
+| 2 | je clique | on me demande de **reconfirmer mon identité**, puis l'écran s'ouvre **dans la page** |
+| 3 | je change mon RIB | Stripe me demande **sa** vérification, puis l'enregistre |
+| 4 | je bascule le thème pendant que l'écran est ouvert | le cadre **suit** le thème |
+| 5 | l'écran ne peut pas s'ouvrir | une phrase me renvoie vers **mon tableau de bord Stripe** |
+| 6 | je reste plus de quinze minutes sur l'écran | on peut me **redemander** de confirmer : la fenêtre s'est refermée |
+| 7 | je suis Expéditeur | **aucun** bouton de RIB, et rien de Stripe n'est téléchargé |

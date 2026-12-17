@@ -34,6 +34,9 @@ import type { ConfirmPaymentFn } from "../useBookingCheckout";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
+// R62 lot 2 — le crochet vivait ICI, en privé, et une SECONDE surface tierce en a besoin.
+// *Une seconde copie naît toujours le jour où la première suffisait encore* (D110).
+import { useIsDarkMode } from "@/hooks/useIsDarkMode";
 
 type Props = {
   price: PriceBreakdown;
@@ -208,17 +211,4 @@ function PaymentForm({
       }}
     />
   );
-}
-
-function useIsDarkMode(): boolean {
-  const [isDark, setIsDark] = useState(false);
-  useEffect(() => {
-    const root = document.documentElement;
-    const update = () => setIsDark(root.classList.contains("dark"));
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-  return isDark;
 }

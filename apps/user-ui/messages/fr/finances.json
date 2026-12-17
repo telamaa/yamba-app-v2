@@ -45,7 +45,9 @@
       "SENT": "Parti le {date} · 2 à 7 jours",
       "HELD": "Retenue conservée · on te contacte",
       "REVERSED": "Sous examen · transfert renversé, on te contacte"
-    }
+    },
+    "ribCta": "Voir et modifier mon RIB",
+    "ribIndisponible": "L'écran de ton compte bancaire n'a pas pu s'ouvrir ici. Passe par ton tableau de bord Stripe."
   },
   "payments": {
     "stats": {
