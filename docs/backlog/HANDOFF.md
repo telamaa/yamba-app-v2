@@ -6,10 +6,75 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 16/12/2026 (82) — #764 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #764** (`451cec28`, D248 → **D340**). **Quatre lots dans la soirée**, chacun avec **21/21
-contextes requis verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR`
-et `Tests unitaires (api-gateway)`) :
+**Dernière mise à jour : 17/12/2026 (83) — #769 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #769** (`21b57d5a`, D248 → **D340**), branche supprimée après avoir croisé les **quatre
+signaux**. **21/21 contextes requis verts, confrontés par nom** (23 joués).
+
+> ### ✅ R48.2 ② — UNE SEULE TUILE D'AJOUT (#769), ET TROIS TROUVAILLES EN COMPTANT
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | **le constat nommait la mauvaise surface** : il annonçait « quatre tuiles sur la remise » ; mesuré, la remise en montrait **2**, la prise en charge **4**, le signalement **5** — le record. *Un constat qui nomme la mauvaise surface fait chercher au mauvais endroit* (D280 ①) |
+> | ② | **la QUATRIÈME surface avait raison depuis le 17/10** — `StepParcel` passait déjà `Math.min(photos.length + 1, MAX)`. L'arbitrage demandé était **déjà tranché sur une surface sur quatre, et personne ne l'avait regardée**. *Quand on arbitre, la première question n'est pas « que décider » mais « où est-ce déjà décidé »* (D110, A224 lot 4). **Mais sa règle vivait chez l'APPELANT** : `PhotoGrid`, le composant partagé, recevait le NOMBRE DE CASES — *un composant partagé qui accepte le résultat accepte aussi le mauvais résultat* (forme de D105 / D110). Il prend désormais le **plafond** ; le levier `maxSlots` n'existe plus |
+> | ③ | **ma propre note d'arbitrage supposait une information perdue qui ne l'était pas** : **3 libellés d'aide sur 4** annonçaient déjà le maximum. *On ne remplace pas une information qu'on n'a pas perdue* |
+>
+> ### ⛔️ ET LA VRAIE TROUVAILLE : UN DÉPOUILLEUR QUI RASSURAIT, DANS DEUX BALAYAGES
+>
+> `sansCommentaires` visait `/*` **partout** — y compris dans **`accept="image/*"`**. Tant qu'aucun
+> `*/` ne suivait, le motif non gourmand ne trouvait rien et **le défaut dormait** ; le premier
+> commentaire JSX ajouté après cette ligne l'a réveillé, et le dépouilleur a mangé la moitié d'un
+> composant. **`plancher-de-lisibilite.spec.ts` a alors annoncé une dette PAYÉE qui ne l'était pas.**
+>
+> > *Un balayage qui voit moins n'est pas un balayage qui a moins à voir* — et c'est le sens le plus
+> > dangereux d'un faux positif : **celui qui rassure.** *Un faux positif est inconfortable ; un faux
+> > négatif est pire, parce qu'il se tait.*
+>
+> ⚠️ **DETTE NOMMÉE, CHIFFRÉE : 40 fiches portent un dépouilleur de cette forme**, 38 non touchées
+> *aujourd'hui* (elles ne lisent aucun des 3 fichiers contenant `image/*`). Remède = un module pur
+> partagé, **lot à part** (40 fichiers, trois projets).
+>
+> ### ⚠️ ET LA GARDE DE GOUVERNANCE A MORDU CE LOT-CI
+>
+> `sections-datees.spec.ts` a rougi en nommant **R61.2**, dont l'en-tête portait encore
+> « PR à venir » alors que le lot avait fusionné en **#768** la veille. *Dater l'en-tête n'est pas la
+> dernière étape du lot précédent, c'est la PREMIÈRE du suivant.*
+>
+> **Chiffres** : `tuile-dajout.spec.ts` **19 → 42** · **user-ui 1 834 → 1 860 / 114 suites** ·
+> **quatre contre-essais, quatre rougissements** (9 · 5 · 2 · 2) · aucune dépendance, aucun champ.
+>
+> 🔵 **Jamais vu à l'écran** : les quatre zones de dépôt de photos.
+
+> ### ▶︎ CE QUI EST EN COURS — LE PARCOURS STRIPE (R62), VALIDÉ ET GRAVÉ
+>
+> L'utilisateur a dit **« en priorité le parcours Stripe »**, puis **« R62 ok »** : c'est **la
+> validation que son propre brief exigeait** (*« aucune modification de code ni de configuration
+> Stripe tant que je n'ai pas validé »*). Le code est engagé, **décision gravée AVANT** : **D341**.
+>
+> **Ordre A → B → C** (l'inverse du brief, et c'est l'apport de l'audit) : **le RIB d'abord** (seul
+> lot sans blocage), **l'activation sur le web** ensuite, **le mobile en dernier** — il demande un
+> *development build* **et** l'accès à un aperçu privé. *On ne fait pas dépendre un lot livrable de
+> deux autorisations.*
+>
+> | PR | contenu | état |
+> |---|---|---|
+> | **1** | `POST /carrier/account-session` — une session **par composant demandé** | ▶︎ **en cours** |
+> | **2** | le **RIB sur le web** (`ConnectPayouts` + `external_account_collection`) | ⬜ |
+> | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ |
+> | **4** | les **webhooks** `account.external_account.*` | ⬜ |
+> | **5** | l'**activation sur le web** (inscription **progressive** : `currently_due`) | ⬜ |
+> | **6** | le **mobile** | ⛔ **bloqué** (dev build + aperçu privé) |
+>
+> ⚠️ **LA VALIDATION SE LIT DANS SON PÉRIMÈTRE.** « R62 ok » autorise **le code** ; elle **ne vaut pas**
+> pour le **Dashboard Stripe** (image de marque, pays, informations publiques) ni pour la **demande
+> d'accès** à l'aperçu privé — deux gestes qui n'appartiennent qu'au propriétaire. *Une autorisation
+> se lit dans son périmètre, pas dans son enthousiasme.*
+>
+> ⛔ **ET UNE RÈGLE MANQUE ENCORE, QU'AUCUN CODE NE DEVINERA** : la **protection des versements** après
+> un changement de RIB récent (délai ? vérification ?). *Le schéma porte déjà `bankAccountChangedAt`,
+> il ne manque que la règle.*
+
+**Le lot précédent, #764** (`451cec28`) — **quatre lots dans la soirée du 16/12**, chacun avec
+**21/21 contextes requis verts, confrontés par nom** :
 
 | PR | lot | ce qu'il a trouvé |
 |---|---|---|
