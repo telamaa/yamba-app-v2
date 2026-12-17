@@ -6114,6 +6114,70 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
+## R63 — La passe `chore/deps` pour la critique `mongodb` (17/12/2026)
+
+> **Demande de l'utilisateur, 17/12/2026** : *« fais le lot chore/deps pour la critique mongodb »*,
+> après que le handoff 85 l'a nommée. **Ajoutée ici AVANT une ligne de code**, comme toute demande.
+
+- **R63.1** ⬜ **la CRITIQUE `mongodb` et la HAUTE `follow-redirects`** — les deux portent un
+  correctif **non majeur**, donc un `npm audit fix` **sans `--force`**.
+
+### ⛔️ CE QUI EST MESURÉ AVANT DE TOUCHER AU MOINDRE PAQUET
+
+`npm audit` : **57** — 47 modérées, **9 hautes**, **1 critique**, 0 basse.
+
+> ⚠️ **ET J'AI SOUS-COMPTÉ LA CRITIQUE EN LA RAPPORTANT.** Je l'ai annoncée avec **deux** avis ; elle
+> en porte **TROIS**, et le troisième est **le seul qui ait un score CVSS**. *Un défaut rapporté à
+> moitié est un défaut qu'on croit connaître.*
+
+| avis | ce qu'il dit | corrigé à partir de |
+|---|---|---|
+| `GHSA-qmhq-mh7j-xr7c` | **la validation SRV peut rediriger le trafic de base de données hors du domaine attendu** | **7.8.0** |
+| `GHSA-77w5-j825-v4qm` | **un délai d'attente peut exposer les réponses d'autres sessions** | **7.8.0** |
+| `GHSA-c5cf-gf4q-92vj` ⚠️ | **confusion d'`ENVIRONMENT` OIDC : contourne `ALLOWED_HOSTS` et fuit les jetons porteurs du rappel humain** — **CVSS 6,5** | **7.9.0** |
+
+`mongodb` est une dépendance **DIRECTE** (`^7.0.0`, installée **7.5.0**) : la cible **≥ 7.9.0** tient
+**dans le caret**, donc la passe automatique peut la poser. Dernière stable : **7.10.1**.
+
+`follow-redirects` est **transitive** (via `axios`, `nx`, `@nx/web` → `http-proxy`), installée
+**1.16.0**, vulnérable sur `1.16.0 – 1.16.1`, **corrigée en 1.16.2** (publiée jusqu'à 1.16.3). Trois
+avis, dont *« des tableaux `sensitiveHeaders` inter-domaines sont jetés et des identifiants
+personnalisés suivent la redirection »* (CVSS 5,9).
+
+### ⚠️ ET DEUX DES TROIS FAMILLES « MAJEURES » SONT DES RÉTROGRADAGES, PAS DES MONTÉES
+
+C'est le piège que `CLAUDE.md` nomme depuis le 18/09 pour Nx et `imagekit`, **et il vaut aussi pour
+Prisma** — ce qui n'était écrit nulle part :
+
+| famille | ce que l'audit propose | ce que c'est vraiment |
+|---|---|---|
+| Nx (`axios`, `brace-expansion`, `nx`, `smol-toml`) | `@nx/js@22.7.12` | ⛔ **rétrogradage** depuis **23.2.0** |
+| Prisma (`prisma`, `@prisma/config`, `effect`) | `prisma@6.12.0` | ⛔ **rétrogradage** depuis **6.19.3** |
+| `nodemailer` | `nodemailer@10.6.7` | ↗︎ une vraie **majeure** depuis 9.1.1 |
+
+> *Un correctif marqué « majeur » n'est pas forcément une montée : npm appelle « majeur » tout ce qui
+> sort de la plage déclarée, rétrogradage compris.* **Jamais `npm audit fix --force`.**
+
+### CE QUE LE LOT FAIT, ET CE QU'IL NE FAIT PAS
+
+| # | |
+|---|---|
+| ✅ | `npm audit fix` **sans `--force`** : la critique, la haute, et les **23 modérées** à correctif non majeur (familles `jest`, `@sentry`, `glob`, `babel-*`, `test-exclude`) |
+| ⛔ | **rien de majeur** : ni Nx, ni Prisma, ni `nodemailer@10` — *une migration n'est pas une passe d'audit*, et deux des trois seraient des rétrogradages |
+| ⛔ | **aucune fonctionnalité**, aucun champ, aucune règle — *jamais `audit fix` dans une PR de fonctionnalité*, et réciproquement |
+
+### LA BATTERIE EXIGÉE APRÈS LA PASSE (D226, et son « bis »)
+
+`npm ci --dry-run` **exit 0** (le seul qui dise ce que dira la CI) · les **8** projets de tests ·
+`typecheck` **11/11** · `smoke-services.sh` **6/6** · les **deux** builds de front · et
+**`npm run generate:openapi` + `git status`** — *un essai à blanc dit ce qui sera INSTALLÉ, jamais ce
+que le code va GÉNÉRER* (D226 bis : `zod` avait changé le contrat de 16 455 lignes avec toute la
+batterie verte).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | 🔵 | **PR à venir** | la batterie complète, jouée | la **migration** des trois familles majeures — lot à part |
+
 ## R62 — Activation Stripe et RIB du voyageur sans quitter Yamba (16/12/2026)
 
 > **Demande de l'utilisateur, 16/12/2026** — trois objectifs : *l'activation orchestrée dans Yamba*
