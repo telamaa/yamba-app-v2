@@ -56572,7 +56572,7 @@ colonnes existaient depuis R58.1), **aucune migration**, **aucun réglage Stripe
 
 ---
 
-# R62 lot 3 — « Quelqu'un a touché à ton argent. Est-ce toi ? » (PR à venir)
+# R62 lot 3 — « Quelqu'un a touché à ton argent. Est-ce toi ? » (#775)
 
 ## Ce que ce lot livre
 
@@ -56705,3 +56705,152 @@ type.slice(0, type.indexOf("\n"))        // ✅ la déclaration entière
 `rib-du-webhook.spec.ts` **43 → 58 fiches** · **deal-service 1 080 → 1 095 / 71 suites** (mesuré,
 cache ignoré) · typecheck **11/11** · **aucun champ, aucune migration, aucun réglage Stripe
 touché**.
+
+---
+
+# R62 lot 5 — L'activation dans Yamba, et le troisième déplacement de la même forme (PR à venir)
+
+## Ce que ce lot livre
+
+`ConnectAccountOnboarding` s'affiche **dans** l'étape Stripe du parcours « devenir Voyageur », en
+**collecte progressive**. Le Voyageur s'active sans quitter le produit, aux couleurs du produit, et
+**sans perdre le fil de sa page**.
+
+**Cinq des six lots de R62 sont faits** ; le sixième (mobile) reste bloqué par deux autorisations.
+
+| fichier | ce qu'il porte |
+|---|---|
+| `src/lib/stripe/connect-integre.ts` | **nouveau, pur** — l'apparence, la condition de montage, le renouvellement du secret : ce que **les deux** composants partagent |
+| `src/lib/stripe/activation-integree.ts` | **nouveau, pur** — l'usage, le composant, et la **collecte progressive** |
+| `src/components/carrier/ActivationIntegree.tsx` | le composant client |
+| `src/components/carrier/CarrierOnboardingWizard.tsx` | le montage, l'ordre de création, le repli |
+| `src/lib/stripe/virements-integres.ts` | **allégé** — il ne garde que ce qui lui appartient |
+
+## 1. ⚠️ Le compte Stripe doit exister AVANT la session
+
+`POST /carrier/account-session` répond **409 `STRIPE_ACCOUNT_MISSING`** tant qu'aucun compte n'est
+créé — et c'est `POST /carrier/onboarding/stripe` qui le crée **au premier appel**, en même temps
+qu'il rend l'URL hébergée.
+
+```ts
+await apiClient.post("/carrier/onboarding/stripe", {}, { requireAuth: true }); // ← crée le compte
+await demanderLeSecret();                                                       // ← puis la session
+```
+
+**On l'appelle donc d'abord, sans suivre son URL.**
+
+> *Un lot qui remplace une redirection ne remplace pas ce que la redirection CRÉAIT en chemin.*
+
+C'est le genre de dépendance qu'on ne voit pas en lisant le nouveau code : elle vit dans **ce que
+l'ancien faisait en passant**. Une fiche pin l'**ordre**, pas seulement la présence des deux appels.
+
+## 2. ⚠️ Troisième déplacement de la même forme en deux jours
+
+L'apparence (`apparenceDeConnect`) et la condition de montage vivaient dans `virements-integres.ts`,
+écrites pour **un** composant. Le lot 5 en monte un **second**. Mesuré avant d'écrire : **une** seule
+copie.
+
+> *Une seconde copie naît toujours le jour où la première suffisait encore* (D110).
+
+| lot | ce qui a été déplacé |
+|---|---|
+| R48.2 ② | `casesDeLaGrille` — quatre surfaces recalculaient la grille |
+| R62 lot 2 | `useIsDarkMode` — privé dans `StepPayment`, demandé par une seconde surface tierce |
+| **R62 lot 5** | `apparenceDeConnect` + `peutMonterUnComposantConnect` |
+
+> *Le bon moment pour extraire, c'est à la deuxième DEMANDE, pas à la deuxième copie.*
+
+### Et le prédicat n'a pas été « réutilisé » sous son ancien nom
+
+`peutMonterLesVirements` servant à l'activation serait un **mensonge de nommage** : le jour où
+quelqu'un lit l'appel dans `ActivationIntegree`, il croit lire une condition sur les virements. Il
+devient `peutMonterUnComposantConnect`, et **une fiche interdit l'ancien nom à son ancien domicile** :
+
+```ts
+expect(virements).not.toContain("peutMonterLesVirements");
+expect(virements).not.toContain("apparenceDeConnect");
+```
+
+*Une garde d'absence est ce qui empêche la copie de revenir* — rien n'oblige à se servir d'une source
+de vérité, sauf une fiche qui compte.
+
+## 3. La collecte progressive, et ce qu'elle coûte
+
+```ts
+export const COLLECTE_PROGRESSIVE = { fields: "currently_due", futureRequirements: "omit" } as const;
+```
+
+· `currently_due` — on ne demande que ce qui est dû **maintenant**, pas tout ce qui le sera
+  (`eventually_due`). **Le brief demandait la progressive**, et *le réglage existait, il n'était pas
+  choisi.*
+· `futureRequirements: "omit"` — *demander aujourd'hui un justificatif utile dans six mois est le
+  plus court chemin vers un abandon.*
+
+⚠️ **Et ce choix a un coût qu'il faut savoir payer** : Stripe redemandera des pièces plus tard, par
+`account.updated` → `currently_due`. Le dépôt **sait déjà lire** ces deux listes et les distingue
+depuis R41.15 / D322, et une fiche le vérifie.
+
+> *On ne choisit pas la collecte progressive sans vérifier qu'on sait écouter la suite.*
+
+**Et elle vit côté CLIENT**, pas dans l'`AccountSession` : le lot 1 l'avait écrit noir sur blanc
+(`OU_VIT_L_INSCRIPTION_PROGRESSIVE`) précisément pour qu'on ne conclue pas ici à un oubli serveur.
+*Une règle dit aussi où elle s'arrête, sinon la frontière se redécouvre.*
+
+## 4. Un seul bouton à la fois
+
+L'intégré quand il est possible ; l'hébergé **sinon** — pas de clé publiable, ou un échec de
+chargement.
+
+> *Deux portes vers le même geste, affichées ensemble, obligent le Voyageur à choisir sans savoir
+> sur quoi.* Et *un geste qui ne peut pas aboutir ne s'affiche pas* (A209) : l'une des deux est
+> **toujours** là.
+
+Mon premier jet affichait **les deux** — exactement ce que le lot 2 avait refusé trois heures plus
+tôt. *Une règle écrite dans un lot ne s'applique pas toute seule au suivant.*
+
+## 5. La sortie du composant fait RELIRE l'état
+
+```tsx
+onExitAction={() => { void queryClient.invalidateQueries({ queryKey: ["user"] }); setMontrerLActivation(false); }}
+```
+
+`onExit` dit que l'écran est terminé — **pas que le compte est actif**. On relit donc l'état côté
+serveur au lieu de le déduire : *seul le serveur sait si le compte est actif* (D341 § 1B, et la
+doctrine D99 3C sur les totaux).
+
+## 6. ⚠️ Ce que ce composant ne peut pas faire, et ce n'est pas un défaut
+
+Le **Contrat d'utilisation du service** et la **Politique de confidentialité** de Stripe s'acceptent
+**au dernier écran** : seules les plateformes responsables de la collecte (donc Custom) peuvent les
+recueillir elles-mêmes. Le brief demandait « tout dans Yamba » ; **ce point-là ne peut pas l'être**
+(D341 § 1E). Et sur un compte Express, le Voyageur passera par une authentification Stripe
+(§ 1H ②).
+
+## 7. ⚠️ Et le recensement des modules purs a mordu
+
+```
+● aucun module PUR ne reste hors du harnais › tout ce qui porte une règle est couvert, ou nommé
+```
+
+Les deux modules neufs n'avaient pas de fiche. *Un seuil de couverture reste silencieux sur le module
+qu'on vient d'ajouter ; une liste de modules oubliés, non* (A224 lot 5). Deux fiches ont été écrites
+plutôt qu'une exception.
+
+⚠️ **Dette nommée** : cet écran traduit en `isFr ? … : …` et non en next-intl ; les trois libellés
+neufs suivent la convention du **fichier** plutôt que celle du dépôt. Le déplacer est un lot à part
+(≈ 40 libellés) — *une exception écrite vaut mieux qu'une incohérence silencieuse.*
+
+## ⚠️ Trois contre-essais, trois rougissements
+
+| sabotage | verdict |
+|---|---|
+| la collecte redevient **en amont** (`eventually_due`) | **2 rouges** |
+| le compte **n'est plus créé** avant la session | **1 rouge** |
+| le composant **recopie l'apparence** au lieu de l'importer | **1 rouge** |
+
+## Chiffres
+
+`activation-integree.spec.ts` **20 fiches** + `connect-integre.spec.ts` **22** · **user-ui 1 888 →
+1 930 / 117 suites** (mesuré, cache ignoré) · typecheck **11/11** · `nx build user-ui` **vert** ·
+miroir i18n **parfait** · **aucune dépendance nouvelle** (les deux paquets du lot 2 suffisent),
+**aucun champ, aucune migration, aucun réglage Stripe touché**.

@@ -27,7 +27,8 @@ import { isSudoRequired } from "@/services/account.api";
 // R62 lot 2 / D341 — le composant Virements de Stripe, DANS Yamba. Chargé à la demande : le script
 // de Connect ne doit pas peser sur le portefeuille de l'Expéditeur, qui n'a pas de RIB.
 import dynamic from "next/dynamic";
-import { USAGE_DU_RIB, peutMonterLesVirements } from "@/lib/stripe/virements-integres";
+import { USAGE_DU_RIB } from "@/lib/stripe/virements-integres";
+import { peutMonterUnComposantConnect } from "@/lib/stripe/connect-integre";
 const VirementsIntegres = dynamic(() => import("@/components/dashboard/sections/VirementsIntegres"), { ssr: false });
 import { PaymentRow, PayoutRow, formatCents } from "@/components/dashboard/finances/WalletRows";
 
@@ -304,7 +305,7 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
           </p>
           {/* Le bouton du RIB intégré n'apparaît que si la clé publiable existe : *un geste qui ne
               peut pas aboutir ne s'affiche pas* (A209). Sinon seul le repli hébergé reste. */}
-          {peutMonterLesVirements(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDesVirements && (
+          {peutMonterUnComposantConnect(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDesVirements && (
             <button
               type="button"
               onClick={ouvrirLesVirements}

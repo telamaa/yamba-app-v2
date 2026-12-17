@@ -21,13 +21,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { COMPOSANT_DES_VIREMENTS, USAGE_DU_RIB } from "@/lib/stripe/virements-integres";
 import {
-  COMPOSANT_DES_VIREMENTS,
   LE_SECRET_SE_RENOUVELLE,
-  USAGE_DU_RIB,
   apparenceDeConnect,
-  peutMonterLesVirements,
-} from "@/lib/stripe/virements-integres";
+  peutMonterUnComposantConnect,
+} from "@/lib/stripe/connect-integre";
 
 const SRC = resolve(__dirname, "../..");
 const RACINE = resolve(__dirname, "../../../../..");
@@ -71,7 +70,7 @@ describe("① l'usage est celui que le serveur accepte", () => {
   /** *Un secret qui se renouvelle renouvelle aussi sa condition* — écrit, pour que le second code e-mail ne surprenne pas. */
   it("le renouvellement du secret est NOMMÉ, pas découvert en recette", () => {
     expect(LE_SECRET_SE_RENOUVELLE).toBe(true);
-    expect(lire(resolve(SRC, "lib/stripe/virements-integres.ts"))).toContain("fetchClientSecret");
+    expect(lire(resolve(SRC, "lib/stripe/connect-integre.ts"))).toContain("fetchClientSecret");
   });
 });
 
@@ -109,7 +108,7 @@ describe("② l'apparence vient de la charte, et respecte les bornes du SDK", ()
 
   /** *Une source de vérité qu'on n'importe pas est un commentaire* (D110). */
   it("le module importe la charte au lieu de recopier le mangue", () => {
-    const source = lire(resolve(SRC, "lib/stripe/virements-integres.ts"));
+    const source = lire(resolve(SRC, "lib/stripe/connect-integre.ts"));
     expect(source).toContain('from "@/lib/charte-de-couleurs"');
     expect(sansCommentaires(source)).not.toContain("#FF9900");
   });
@@ -122,11 +121,11 @@ describe("③ sans clé publiable, rien ne se monte", () => {
     ["vide", ""],
     ["des espaces", "   "],
   ])("%s : le composant ne se monte pas", (_cas, cle) => {
-    expect(peutMonterLesVirements(cle as string | null | undefined)).toBe(false);
+    expect(peutMonterUnComposantConnect(cle as string | null | undefined)).toBe(false);
   });
 
   it("une vraie clé le permet", () => {
-    expect(peutMonterLesVirements("pk_test_123")).toBe(true);
+    expect(peutMonterUnComposantConnect("pk_test_123")).toBe(true);
   });
 });
 

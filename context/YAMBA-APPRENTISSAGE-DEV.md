@@ -55216,3 +55216,140 @@ qui empêche une donnée sensible de revenir par distraction.
   commentaire qui raconte le défaut de l'`upsert` ;
 · `context/YAMBA-REGISTRE-DECISIONS-ROADMAP-v1.3.md`, **D341 § 1F bis → 1F quater** — les trois
   révisions datées.
+
+---
+
+# R62 lot 5 — Remplacer une redirection sans perdre ce qu'elle faisait en chemin
+
+## 1. ⚠️ Le piège central du lot : une redirection fait plus que rediriger
+
+L'ancien parcours faisait **un seul appel** :
+
+```ts
+const { url } = (await apiClient.post("/carrier/onboarding/stripe", {})).data;
+window.location.href = url;
+```
+
+Et cet appel **crée le compte Stripe au premier passage**, en même temps qu'il rend l'URL. Le
+remplacer par une session intégrée donnait, logiquement :
+
+```
+409 STRIPE_ACCOUNT_MISSING
+```
+
+**Concept — quand vous remplacez un appel, inventoriez ses EFFETS, pas sa valeur de retour.** Ici la
+valeur de retour (`url`) était devenue inutile ; l'effet (créer le compte) restait indispensable.
+
+```ts
+await apiClient.post("/carrier/onboarding/stripe", {}, { requireAuth: true }); // ← pour l'EFFET
+await demanderLeSecret();                                                      // ← puis la session
+```
+
+> *Un lot qui remplace une redirection ne remplace pas ce que la redirection CRÉAIT en chemin.*
+
+Et la fiche pin l'**ordre**, pas seulement la présence des deux appels :
+
+```ts
+expect(corps.indexOf('"/carrier/onboarding/stripe"')).toBeLessThan(corps.indexOf("demanderLeSecret()"));
+```
+
+## 2. Le troisième déplacement de la même forme en deux jours
+
+| lot | ce qui a été déplacé | pourquoi ce jour-là |
+|---|---|---|
+| R48.2 ② | `casesDeLaGrille` | quatre surfaces recalculaient la grille |
+| R62 lot 2 | `useIsDarkMode` | privé dans `StepPayment`, demandé par une **seconde** surface tierce |
+| R62 lot 5 | `apparenceDeConnect` | écrite pour **un** composant Connect, un **second** arrive |
+
+**Concept — le bon moment pour extraire, c'est à la deuxième DEMANDE, pas à la deuxième copie.** À la
+deuxième copie, il est déjà trop tard : les deux ont commencé à diverger, et l'extraction devient une
+fusion.
+
+### Et un prédicat ne se « réutilise » pas sous un nom devenu faux
+
+`peutMonterLesVirements` servant à l'activation serait un **mensonge de nommage**. Renommé
+`peutMonterUnComposantConnect`, et **une fiche interdit l'ancien nom à son ancien domicile** :
+
+```ts
+expect(virements).not.toContain("peutMonterLesVirements");
+expect(virements).not.toContain("apparenceDeConnect");
+```
+
+**Concept — une garde d'ABSENCE est la seule qui empêche une copie de revenir.** Une garde de présence
+(« le module partagé est importé ») reste verte le jour où quelqu'un ajoute une copie **à côté**.
+
+## 3. Un paramètre qui vit du côté qu'on n'attend pas
+
+```ts
+export const COLLECTE_PROGRESSIVE = { fields: "currently_due", futureRequirements: "omit" } as const;
+```
+
+`collectionOptions` est une propriété du **composant client**, pas de l'`AccountSession`. Le lot 1
+l'avait écrit dans sa propre règle :
+
+```ts
+export const OU_VIT_L_INSCRIPTION_PROGRESSIVE = "composant client (`collectionOptions`), pas la session";
+```
+
+**Concept — une règle doit dire où elle s'arrête.** Sans cette constante, le lot 5 aurait cherché un
+réglage serveur absent et conclu à un oubli. *Une frontière non écrite se redécouvre.*
+
+Et le choix a un **coût** qu'il faut savoir payer : Stripe redemandera des pièces plus tard
+(`account.updated` → `currently_due`). Une fiche vérifie que le dépôt **sait déjà lire** cette suite.
+
+> *On ne choisit pas la collecte progressive sans vérifier qu'on sait écouter la suite.*
+
+## 4. ⚠️ Et mon premier jet affichait les deux boutons
+
+Le lot 2, trois heures plus tôt, avait tranché : *deux portes vers le même geste, affichées
+ensemble, obligent le Voyageur à choisir sans savoir sur quoi.* Mon premier jet du lot 5 les
+affichait **toutes les deux**.
+
+> *Une règle écrite dans un lot ne s'applique pas toute seule au suivant.*
+
+**Concept — une doctrine n'est pas un mécanisme.** Ce qui empêche la répétition est une structure (un
+composant sans prop, une fiche qui compte), pas le souvenir du lot précédent. Ici la forme juste est
+un ternaire : l'un **ou** l'autre, et *un geste qui ne peut pas aboutir ne s'affiche pas* garantit
+qu'il y en a toujours un.
+
+## 5. `onExit` ne dit pas « c'est actif »
+
+```tsx
+onExitAction={() => { void queryClient.invalidateQueries({ queryKey: ["user"] }); … }}
+```
+
+**Concept — un composant tiers vous dit ce qu'il a FINI, pas ce qui en résulte.** `onExit` signifie
+« l'écran est terminé » — pas « le compte est vérifié ». On **relit** donc l'état au lieu de le
+déduire : *seul le serveur sait si le compte est actif.* C'est la doctrine D99 3C (les totaux
+serveur l'emportent sur la projection client), transposée à un état d'inscription.
+
+## 6. Et le recensement des modules purs a mordu
+
+```
+● aucun module PUR ne reste hors du harnais › tout ce qui porte une règle est couvert, ou nommé
+```
+
+Les deux modules neufs n'avaient pas de fiche.
+
+**Concept — un seuil de couverture et un recensement ne répondent pas à la même question.** *Un
+seuil dit « combien de code est couvert » ; un recensement dit « laquelle personne ne surveille »* —
+et un seuil à 80 % reste **silencieux** sur le fichier qu'on vient d'ajouter.
+
+## 7. Les trois contre-essais
+
+```
+① la collecte redevient en amont (eventually_due)   →  2 failed, 18 passed   ⛔
+② le compte n'est plus créé avant la session         →  1 failed, 19 passed   ⛔
+③ le composant recopie l'apparence                   →  1 failed, 21 passed   ⛔
+— restaurés, 69 passed (les trois fiches « integre ») —
+```
+
+② est le plus utile : il garde un **ordre**, c'est-à-dire la seule chose qu'une relecture ne voit
+jamais.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/stripe/connect-integre.ts` — ce que les deux composants partagent, et
+  pourquoi le fichier naît au lot 5 ;
+· `apps/user-ui/src/lib/stripe/activation-integree.ts` — la collecte progressive et son coût ;
+· `apps/auth-service/src/utils/session-de-compte.rules.ts` — la liste fermée des usages, côté serveur.

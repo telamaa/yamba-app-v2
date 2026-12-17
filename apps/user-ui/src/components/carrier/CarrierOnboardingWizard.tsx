@@ -1,6 +1,12 @@
 "use client";
 
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
+// R62 lot 5 / D341 — l'activation Stripe INTÉGRÉE. Chargée à la demande : le script de Connect ne
+// doit pas peser sur un écran que la plupart des visiteurs traversent sans s'activer.
+import dynamic from "next/dynamic";
+import { USAGE_DE_L_ACTIVATION } from "@/lib/stripe/activation-integree";
+import { peutMonterUnComposantConnect } from "@/lib/stripe/connect-integre";
+const ActivationIntegree = dynamic(() => import("@/components/carrier/ActivationIntegree"), { ssr: false });
 // D274 — les règles du profil Voyageur vivent dans un module PUR, dupliqué
 // octet pour octet avec le mobile et comparé par une fiche. Elles étaient en
 // ligne ici, et le téléphone n'avait pas d'écran : la première chose qu'un
@@ -121,6 +127,16 @@ function buildCopy(isFr: boolean) {
     stripeSkip: isFr ? "Configurer plus tard" : "Set up later",
     stripeSkipHint: isFr ? "Tu pourras connecter ton compte à tout moment. Tu ne pourras pas recevoir de paiements tant que Stripe n'est pas configuré." : "You can connect your account anytime. You won't be able to receive payments until Stripe is set up.",
     stripeSecure: isFr ? "Stripe est utilisé par des millions d'entreprises. Tes données bancaires ne transitent jamais par nos serveurs." : "Stripe is used by millions of businesses. Your banking data never passes through our servers.",
+    /* ── R62 lot 5 — l'activation INTÉGRÉE ────────────────────────────────────
+       ⚠️ DETTE NOMMÉE : cet écran porte sa traduction en `isFr ? … : …`, pas en
+       next-intl, et ces trois clés suivent la convention du FICHIER plutôt que
+       celle du dépôt. Le déplacer est un lot à part (≈ 40 libellés) — *une
+       exception écrite vaut mieux qu'une incohérence silencieuse.* */
+    stripeEmbeddedCta: isFr ? "M'activer ici" : "Activate here",
+    stripeEmbeddedOpening: isFr ? "Ouverture..." : "Opening...",
+    stripeEmbeddedUnavailable: isFr
+      ? "L'activation n'a pas pu s'ouvrir ici. Passe par Stripe, tu reviendras ensuite."
+      : "Activation could not open here. Use Stripe instead; you will come back afterwards.",
 
     continue: isFr ? "Continuer" : "Continue",
     back: isFr ? "Retour" : "Back",
@@ -340,6 +356,55 @@ export default function CarrierOnboardingWizard() {
       setError(messageDuRefus(isFr, err, copy.genericError));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  /**
+   * **R62 LOT 5 — L'ACTIVATION SE FAIT ICI, SANS QUITTER YAMBA.**
+   *
+   * `montrerLActivation` n'est vrai qu'APRÈS un premier secret obtenu : *un cadre qu'on affiche
+   * avant de savoir s'il peut se remplir est une boîte vide* — le défaut que `StepPayment` porte en
+   * commentaire depuis le premier jour. Tant qu'il est faux, **le parcours hébergé reste la
+   * porte** : *on ne retire une sortie que lorsque la nouvelle a été VUE fonctionner.*
+   */
+  const [montrerLActivation, setMontrerLActivation] = useState(false);
+  const [echecDeLActivation, setEchecDeLActivation] = useState(false);
+
+  /**
+   * ⚠️ **Stripe RAPPELLE cette fonction quand la session expire** — elle doit rester appelable.
+   * Cet usage n'exige pas la fenêtre sudo (c'est l'inscription), donc le renouvellement est muet.
+   */
+  const demanderLeSecret = async (): Promise<string> => {
+    const res = await apiClient.post<{ success: boolean; clientSecret: string }>(
+      "/carrier/account-session",
+      { usage: USAGE_DE_L_ACTIVATION },
+      { requireAuth: true },
+    );
+    return res.data.clientSecret;
+  };
+
+  const ouvrirLActivation = async () => {
+    if (isStripeLoading) return;
+    setError(null);
+    setIsStripeLoading(true);
+    try {
+      /**
+       * ⚠️ **LE COMPTE STRIPE DOIT EXISTER AVANT LA SESSION.** `POST /carrier/account-session`
+       * refuse par un 409 `STRIPE_ACCOUNT_MISSING` tant qu'aucun compte n'est créé, et c'est
+       * `POST /carrier/onboarding/stripe` qui le crée **au premier appel**. On l'appelle donc
+       * d'abord, **sans suivre son URL** : *un lot qui remplace une redirection ne remplace pas ce
+       * que la redirection CRÉAIT en chemin.*
+       */
+      await apiClient.post("/carrier/onboarding/stripe", {}, { requireAuth: true });
+      await demanderLeSecret();
+      setEchecDeLActivation(false);
+      setMontrerLActivation(true);
+    } catch (err: any) {
+      // Le repli hébergé reste disponible — on ne crie pas, on le propose.
+      setEchecDeLActivation(true);
+      setError(messageDuRefus(isFr, err, copy.genericError));
+    } finally {
+      setIsStripeLoading(false);
     }
   };
 
@@ -563,18 +628,53 @@ export default function CarrierOnboardingWizard() {
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{copy.stripeSubtitle}</p>
             </div>
 
+            {/* R62 lot 5 — l'activation INTÉGRÉE, une fois le secret obtenu. Elle REMPLACE le bloc
+                de redirection plutôt que de s'ajouter à côté : *deux portes vers le même geste,
+                affichées ensemble, obligent le Voyageur à choisir sans savoir sur quoi.* */}
+            {montrerLActivation ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+                <ActivationIntegree
+                  fetchClientSecretAction={demanderLeSecret}
+                  onExitAction={() => {
+                    // Stripe dit que l'écran est terminé : on relit l'état côté serveur plutôt que
+                    // de le DÉDUIRE — *seul le serveur sait si le compte est actif* (D341 § 1B).
+                    void queryClient.invalidateQueries({ queryKey: ["user"] });
+                    setMontrerLActivation(false);
+                  }}
+                  onLoadErrorAction={() => {
+                    // *Un échec silencieux est une boîte vide* : on retombe sur le parcours hébergé.
+                    setMontrerLActivation(false);
+                    setEchecDeLActivation(true);
+                  }}
+                />
+              </div>
+            ) : (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/50">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#635BFF]/10"><CreditCard size={24} className="text-[#635BFF]" /></div>
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">Stripe Connect</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{copy.stripeSecure}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{echecDeLActivation ? copy.stripeEmbeddedUnavailable : copy.stripeSecure}</p>
                 </div>
               </div>
-              <button type="button" onClick={handleStripeConnect} disabled={isStripeLoading} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5147E5] disabled:opacity-60">
-                {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{copy.stripeConnecting}</> : <>{copy.stripeConnect}<ExternalLink size={14} /></>}
-              </button>
+              {/**
+                * ⚠️ **UN SEUL BOUTON À LA FOIS, ET C'EST LA MÊME RÈGLE QU'AU LOT 2.** L'intégré
+                * quand il est possible ; l'hébergé **sinon** — pas de clé publiable, ou un échec
+                * de chargement. *Deux portes vers le même geste, affichées ensemble, obligent le
+                * Voyageur à choisir sans savoir sur quoi.* Et *un geste qui ne peut pas aboutir ne
+                * s'affiche pas* (A209) : l'une des deux est TOUJOURS là.
+                */}
+              {peutMonterUnComposantConnect(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDeLActivation ? (
+                <button type="button" onClick={ouvrirLActivation} disabled={isStripeLoading} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-semibold text-mango-ink transition-colors hover:bg-mango-hover disabled:opacity-60">
+                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{copy.stripeEmbeddedOpening}</> : copy.stripeEmbeddedCta}
+                </button>
+              ) : (
+                <button type="button" onClick={handleStripeConnect} disabled={isStripeLoading} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5147E5] disabled:opacity-60">
+                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{copy.stripeConnecting}</> : <>{copy.stripeConnect}<ExternalLink size={14} /></>}
+                </button>
+              )}
             </div>
+            )}
 
             <p className="text-xs text-slate-500 dark:text-slate-400">{copy.stripeSkipHint}</p>
 
