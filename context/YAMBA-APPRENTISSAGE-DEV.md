@@ -54930,3 +54930,157 @@ d'absence est la seule qui empêche une copie de revenir — et c'est ce que D11
 · `apps/user-ui/src/hooks/useIsDarkMode.ts` — le crochet extrait, et son en-tête qui dit pourquoi il
   observe et pourquoi il ment au premier rendu ;
 · `apps/user-ui/src/lib/couleurs-nommees.spec.ts` § ④ — la frontière, à côté de la dette.
+
+---
+
+# R62 lot 4 — Un retour qui a deux destinataires, et pourquoi on ne le code pas avec `null`
+
+## 1. Le point de départ : un découpage qui ne tenait pas
+
+Mon propre audit ordonnait les lots **3 puis 4** : d'abord l'e-mail *« ton RIB a été modifié »*,
+ensuite les webhooks. En livrant le lot 2, la mesure a dit l'inverse.
+
+**Concept — un découpage se vérifie en demandant ce que chaque lot SAIT au moment où il s'exécute.**
+Le lot 3 doit envoyer un e-mail quand le RIB change ; or depuis le lot 2, le changement se fait
+**chez Stripe**, dans le composant intégré, **sans traverser aucune route de Yamba**. Le lot 3
+n'avait donc **aucune source d'information**. Et sa « confirmation d'identité » était déjà livrée par
+le lot 1.
+
+C'est une forme de dépendance qu'aucun diagramme de modules ne montre : *une dépendance de
+CONNAISSANCE*, pas d'appel.
+
+## 2. ⚠️ Un retour qui a deux destinataires : la tentation du `null`
+
+L'événement doit produire **deux** effets indépendants :
+
+· poser `bankAccountChangedAt` — **la protection** ;
+· peut-être changer `bankAccountLast4` — **l'affichage**.
+
+Réflexe, et il est mauvais :
+
+```ts
+function nouveauLast4(…): string | null | undefined;
+// undefined = « ne touche pas », null = « efface », "4242" = « écris »
+```
+
+**Concept — trois significations sur un même axe de valeurs, c'est le piège du `null` contre
+l'ABSENT.** Ce dépôt l'a payé **six fois** côté Prisma (`field: null` ne matche pas un champ
+ABSENT) ; ici il reviendrait sous une autre forme — et avec un troisième effet implicite (le tampon)
+qui n'apparaîtrait nulle part dans le type.
+
+La forme juste est une **union discriminée** :
+
+```ts
+export type EffetSurLeRib =
+  | { quoi: "ignorer"; pourquoi: MotifDuRib }
+  | { quoi: "noter-le-changement"; pourquoi: MotifDuRib }   // le tampon SEUL
+  | { quoi: "enregistrer"; last4: string; pourquoi: MotifDuRib }
+  | { quoi: "oublier"; pourquoi: MotifDuRib };
+```
+
+Trois bénéfices concrets : l'appelant **ne peut pas** oublier un cas (TypeScript le lui dit), le
+`last4` n'existe **que** dans la branche qui en a un, et le `pourquoi` se journalise.
+
+```ts
+data: {
+  bankAccountChangedAt: new Date(),
+  ...(effet.quoi === "enregistrer" ? { bankAccountLast4: effet.last4 } : {}),
+  ...(effet.quoi === "oublier" ? { bankAccountLast4: null } : {}),
+}
+```
+
+**Concept — l'étalement conditionnel (`...(cond ? {x} : {})`) dit « ne touche pas à ce champ ».**
+Avec Prisma, un champ **absent** de `data` n'est pas écrit ; `null` l'écrit à vide. C'est exactement
+la distinction que l'union exprime au niveau du type.
+
+## 3. La décision de sécurité : le doute se déclenche
+
+> *Une protection qui doute doit se déclencher, pas se taire.*
+
+Le tampon se pose même quand l'écran ne change pas : last4 illisible, compte non désigné, suppression
+d'un autre compte. **Concept — un signal de protection et un signal d'affichage n'ont pas le même
+coût d'erreur.** Un tampon posé pour rien coûte une vérification de plus ; un tampon manquant laisse
+partir de l'argent vers un compte qu'on croit ancien.
+
+## 4. Une fiche qui prouve que les quatre branches sont ATTEIGNABLES
+
+```ts
+const atteintes = new Set([
+  effetSurLeRib("payout.paid", BANQUE, null),
+  effetSurLeRib(MAJ, { espece: "bank_account", last4: null }, null),
+  effetSurLeRib(MAJ, BANQUE, "1111"),
+  effetSurLeRib(SUPPR, BANQUE, "4242"),
+].map((e) => e.quoi));
+expect([...atteintes].sort()).toEqual(["enregistrer", "ignorer", "noter-le-changement", "oublier"]);
+```
+
+**Concept — une union discriminée invite à écrire une branche que rien n'atteint.** *Une branche
+morte est une règle qui ment* : elle documente un comportement qui n'arrive jamais, et quelqu'un
+s'appuiera dessus.
+
+## 5. ⚠️ Et la fiche a rougi sur son propre commentaire — sixième fois ce mois-ci
+
+```
+● la projection porte le compte externe, sans l'interpréter
+  Expected substring: not "effetSurLeRib"
+```
+
+La projection ne l'**appelle** pas ; elle le **nomme**, dans le commentaire qui explique qu'elle ne
+l'appelle pas.
+
+> *On vise le code, jamais la prose qui l'entoure.*
+
+**Concept — tout balayage de source doit dépouiller les commentaires**, et le dépouilleur doit viser
+un **usage** et non une orthographe (la correction de R48.2 ②, où `accept="image/*"` avait fait
+manger la moitié d'un composant).
+
+## 6. ⚠️ Et l'ancre de découpage était l'IMPORT
+
+```ts
+controleur.indexOf("estUnEvenementDeCompteExterne")   // ⛔ trouve la ligne d'import
+controleur.indexOf("estUnEvenementDeCompteExterne(event.type) && event.account")  // ✅
+```
+
+La tranche contenait **tout le contrôleur**, et trois gardes d'**absence** rougissaient sur le code
+des voisins — `throw`, `event.objectId`, tous parfaitement légitimes ailleurs.
+
+**Concept — une garde d'absence est très sensible à son périmètre.** Une garde de présence qui vise
+trop large reste verte ; une garde d'absence qui vise trop large rougit **à tort**, et on finit par
+la désactiver. *Un faux positif dans un balayage coûte autant qu'un trou.*
+
+Remède structurel : une aide nommée qui **vérifie qu'elle a trouvé**.
+
+```ts
+const debut = net.indexOf("…"); expect(debut).toBeGreaterThan(0);
+```
+
+> *Un découpage doit prouver qu'il a trouvé son bloc.*
+
+## 7. Chercher par la bonne clé
+
+```ts
+where: { stripeAccountId: event.account }     // ✅ l'enveloppe de l'événement
+// et non      event.objectId                  // ⛔ l'objet, c'est LE COMPTE BANCAIRE
+```
+
+**Concept — dans un webhook de plateforme, l'enveloppe et l'objet désignent deux choses.** L'objet
+est ce qui a changé (`bank_account`), l'enveloppe dit **chez qui** (`acct_…`). Le défaut ne lèverait
+rien : il **ne trouverait personne**, en silence, pour toujours.
+
+## 8. Les quatre contre-essais
+
+```
+① la règle accepte les cartes                       →  9 failed, 34 passed   ⛔
+② supprimer un autre compte vide l'écran             →  4 failed, 39 passed   ⛔
+③ le contrôleur cherche par event.objectId           →  1 failed, 42 passed   ⛔
+④ le tampon n'est plus posé                          →  1 failed, 42 passed   ⛔
+— restaurés, 43 passed —
+```
+
+## Pour aller plus loin
+
+· `apps/deal-service/src/services/rib-du-webhook.rules.ts` — la règle, ses cinq refus et la
+  distinction tampon/valeur ;
+· `apps/auth-service/src/utils/rib-de-stripe.rules.ts` — la même question vue en **lecture**
+  (`ribDeStripe`, `ribAChange`) ;
+· `packages/libs/payments/src/index.ts` — la projection qui porte les deux espèces sans trier.

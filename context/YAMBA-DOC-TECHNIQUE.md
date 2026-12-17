@@ -56289,7 +56289,7 @@ rejoués) · **aucune dépendance, aucun champ, aucune migration, aucun réglage
 
 ---
 
-# R62 lot 2 — Le RIB se change dans Yamba, et deux gardes du dépôt ont mordu (PR à venir)
+# R62 lot 2 — Le RIB se change dans Yamba, et deux gardes du dépôt ont mordu (#772)
 
 ## Ce que ce lot livre
 
@@ -56440,3 +56440,132 @@ ignoré) · typecheck **11/11** · `nx build user-ui` **vert** · miroir i18n FR
 **+2 dépendances** (`@stripe/connect-js` 3.5.1, `@stripe/react-connect-js` 3.5.2), **+19 lignes de
 lock**, `npm ci --dry-run` **exit 0** · **aucun champ, aucune migration, aucun réglage Stripe
 touché**.
+
+---
+
+# R62 lot 4 — Yamba apprend que le RIB a changé, et une fiche a rougi sur son propre commentaire (PR à venir)
+
+## Pourquoi ce lot passe avant le lot 3, contre mon propre audit
+
+Le lot 3 promet un e-mail *« ton RIB a été modifié »*. **Yamba ne peut pas savoir qu'il a été
+modifié** : depuis le lot 2, le changement se fait **dans le composant intégré**, c'est-à-dire
+**chez Stripe**, sans traverser aucune route de Yamba. Et la « confirmation » que le lot 3 annonçait
+est **déjà livrée** — le lot 1 exige la fenêtre sudo pour l'usage `rib`.
+
+> *Un découpage se vérifie en demandant ce que chaque lot SAIT au moment où il s'exécute.*
+
+Jusqu'ici, `bankAccountLast4` n'était rafraîchi qu'**en passant** : quand quelqu'un appelait
+`accounts.retrieve` (R58.1, puis D326). *Une donnée rafraîchie en passant est une donnée qui a l'âge
+de la dernière visite.*
+
+## 1. ⚠️ La décision qui porte la sécurité du lot
+
+**Le tampon et la valeur ne suivent pas la même règle, et les confondre serait un défaut de
+sécurité.**
+
+| | ce que c'est | quand ça bouge |
+|---|---|---|
+| `bankAccountChangedAt` | le **signal de protection des versements** (D341 § 1G) | dès qu'un compte **bancaire** de ce Voyageur bouge, **même si l'écran n'a rien à changer** |
+| `bankAccountLast4` | ce que **l'écran montre** | seulement si l'événement concerne le compte **montré**, ou s'il se **désigne** comme celui-là |
+
+> *Une protection qui doute doit se déclencher, pas se taire.*
+
+D'où une **union discriminée à quatre branches** :
+
+```ts
+export type EffetSurLeRib =
+  | { quoi: "ignorer"; pourquoi: MotifDuRib }
+  | { quoi: "noter-le-changement"; pourquoi: MotifDuRib }   // le tampon SEUL
+  | { quoi: "enregistrer"; last4: string; pourquoi: MotifDuRib }
+  | { quoi: "oublier"; pourquoi: MotifDuRib };               // tampon + null
+```
+
+**Et surtout pas un `string | null | undefined`** dont les trois valeurs voudraient dire « ne touche
+pas », « efface » et « écris » : *c'est exactement le piège du `null` contre l'ABSENT, payé six fois
+par ce dépôt sur Prisma*, transposé à une valeur de retour. Une fiche vérifie que **les quatre
+branches sont atteignables** — *une branche morte est une règle qui ment.*
+
+## 2. Les cinq refus, et chacun a son motif
+
+| # | refus | le motif |
+|---|---|---|
+| ① | une **carte** n'est pas un RIB | `external_accounts` mélange `bank_account` et `card`, et la lecture du RIB refuse déjà les cartes (R58.1 ①). *Afficher le last4 d'une carte sous « Ton compte bancaire » serait un mensonge poli* |
+| ② | un last4 **illisible** ne remplace rien | *« je ne sais plus » n'est pas « ça a changé »* — mais le tampon se pose quand même |
+| ③ | un compte **supprimé qui n'était pas celui affiché** ne vide pas l'écran | sans ce refus, supprimer un vieux compte **effacerait le RIB affiché** |
+| ④ | un compte qui se déclare **non désigné** ne remplace pas celui qu'on montre | un Voyageur peut en tenir plusieurs, et l'écran montre celui que Stripe **désigne** — la règle de `ribDeStripe`, vue de l'autre côté |
+| ⑤ | un **type d'événement étranger** ne décide de rien | *un aiguillage sans refus est un aiguillage qui choisit pour vous* |
+
+Et une espèce **absente** est refusée comme une carte : *un `object` absent n'est pas une preuve que
+c'en est un — on exige la valeur, on ne la suppose pas.*
+
+## 3. Le compte cherché par la bonne clé
+
+```ts
+where: { stripeAccountId: event.account }     // ✅ l'enveloppe
+// et non      event.objectId                  // ⛔ l'objet, c'est LE COMPTE BANCAIRE
+```
+
+L'objet de l'événement est **le compte bancaire** ; le compte **connecté** est sur l'enveloppe.
+*Confondre les deux chercherait un Voyageur par l'identifiant de son RIB* — et ne trouverait **jamais
+personne, en silence**. Une fiche l'exige, et un contre-essai l'a prouvée.
+
+Un compte inconnu **parle sans échouer** : *un 5xx ferait réessayer Stripe pour un compte qui
+n'existera jamais chez nous.*
+
+## 4. ⚠️ Et la fiche a rougi sur son PROPRE commentaire — sixième fois ce mois-ci
+
+```
+● la projection porte le compte externe, sans l'interpréter
+  Expected substring: not "effetSurLeRib"
+```
+
+La projection ne **l'appelle** pas ; elle le **nomme**, dans le commentaire qui explique justement
+que *« la règle `effetSurLeRib` décide »*.
+
+> *On vise le code, jamais la prose qui l'entoure* — A224 lot 5 dans son propre détecteur, D110,
+> R48.2 ②… et maintenant ici.
+
+⚠️ **Et l'ancre de découpage était l'IMPORT.** `controleur.indexOf("estUnEvenementDeCompteExterne")`
+trouvait la ligne `import { effetSurLeRib, estUnEvenementDeCompteExterne } from …` : la tranche
+contenait donc **tout le contrôleur**, et trois gardes d'absence rougissaient sur le code des
+voisins.
+
+> *Un découpage par `indexOf` doit viser une ancre qui n'existe qu'une fois* — ici la **condition de
+> la branche**, pas le nom de la fonction.
+
+Les deux corrections vivent dans deux aides nommées (`sansCommentaires`, `brancheDuCompteExterne`)
+qui **vérifient qu'elles ont trouvé** (`expect(debut).toBeGreaterThan(0)`) : *un découpage doit
+prouver qu'il a trouvé son bloc.*
+
+## 5. La projection ne trie pas à la place de la règle
+
+```ts
+externalAccount:
+  object?.object === "bank_account" || object?.object === "card"
+    ? { espece: object.object ?? null, last4: …, defaut: … }
+    : null,
+```
+
+Elle porte **les deux espèces**, et c'est délibéré : *une projection qui trie à la place de la règle
+cache la règle.* Une fiche interdit à la projection de connaître `effetSurLeRib`.
+
+## ⛔ Et il reste un geste pour le propriétaire
+
+Le point de terminaison webhook du **Dashboard Stripe** doit **écouter les comptes connectés** et ces
+trois types d'événement. **Sans ce réglage, le code est juste et ne reçoit rien** — et *« R62 ok »
+n'autorise pas le Dashboard* (D341 § 1G).
+
+## ⚠️ Quatre contre-essais, quatre rougissements
+
+| sabotage | verdict |
+|---|---|
+| la règle **accepte les cartes** | **9 rouges** |
+| supprimer un **autre** compte vide l'écran (refus ③ retiré) | **4 rouges** |
+| le contrôleur cherche par **`event.objectId`** | **1 rouge** |
+| le **tampon** n'est plus posé | **1 rouge** |
+
+## Chiffres
+
+`rib-du-webhook.spec.ts` **43 fiches** · **deal-service 1 037 → 1 080 / 71 suites** (mesuré, cache
+ignoré) · typecheck **11/11** · `smoke-services.sh` **6/6** · **aucun champ nouveau** (les deux
+colonnes existaient depuis R58.1), **aucune migration**, **aucun réglage Stripe touché**.

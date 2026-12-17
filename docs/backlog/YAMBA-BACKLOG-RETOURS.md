@@ -6206,7 +6206,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > | **1** | `POST /carrier/account-session` — une session de compte **par USAGE demandé** | ✅ **LIVRÉ** (PR à venir) |
 > | **2** | le **RIB sur le web** : `ConnectPayouts` + `external_account_collection` | ✅ **LIVRÉ** (PR à venir) |
 > | **3** | les **gardes de fraude** du changement de RIB (sudo D65, e-mail + lien de signalement, journal) | ⬜ ⚠️ **l'ordre est faux, voir ci-dessous** |
-> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ⬜ **passe AVANT le 3** |
+> | **4** | les **webhooks** `account.external_account.*` → `bankAccountLast4` / `bankAccountChangedAt` | ✅ **LIVRÉ** (PR à venir) |
 
 > ### ⚠️ L'ORDRE 3 → 4 DE L'AUDIT EST FAUX, MESURÉ EN LIVRANT LE LOT 2
 >
@@ -6221,6 +6221,49 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 >
 > **Reste donc du lot 3** : l'e-mail avec son **lien de signalement**, et la **ligne de journal** —
 > pas la confirmation.
+
+> ### ✅ LOT 4 LIVRÉ (17/12/2026) — YAMBA APPREND ENFIN QUE LE RIB A CHANGÉ
+>
+> Jusqu'ici `bankAccountLast4` n'était rafraîchi qu'**en passant**, quand quelqu'un appelait
+> `accounts.retrieve` (R58.1, puis D326). *Une donnée rafraîchie en passant est une donnée qui a
+> l'âge de la dernière visite* — et depuis le lot 2, le changement se fait **chez Stripe**, sans
+> traverser aucune route de Yamba.
+>
+> ### ⚠️ LA DÉCISION QUI PORTE LA SÉCURITÉ DU LOT : LE TAMPON ET LA VALEUR NE SUIVENT PAS LA MÊME RÈGLE
+>
+> | | ce que c'est | quand ça bouge |
+> |---|---|---|
+> | `bankAccountChangedAt` | le **signal de protection des versements** (D341 § 1G) | dès qu'un compte **bancaire** de ce Voyageur bouge, **même si l'écran ne change pas** |
+> | `bankAccountLast4` | ce que **l'écran montre** | seulement si l'événement concerne le compte **montré**, ou s'il se **désigne** comme celui-là |
+>
+> > *Une protection qui doute doit se déclencher, pas se taire.*
+>
+> D'où une **union discriminée à quatre branches** (`ignorer` · `noter-le-changement` ·
+> `enregistrer` · `oublier`), et **non** un `string | null | undefined` dont les trois valeurs
+> voudraient dire trois choses — *c'est exactement le piège du `null` contre l'ABSENT, payé six fois
+> par ce dépôt.* Une fiche vérifie que **les quatre branches sont atteignables** : *une branche morte
+> est une règle qui ment.*
+>
+> **Les cinq refus** : une **carte** n'est pas un RIB (R58.1 ①) · un last4 **illisible** ne remplace
+> rien · un compte **supprimé qui n'était pas celui affiché** ne vide pas l'écran · un compte qui se
+> déclare **non désigné** ne remplace pas celui qu'on montre · un **type étranger** ne décide de rien.
+>
+> ### ⚠️ ET LA FICHE A ROUGI SUR SON PROPRE COMMENTAIRE — SIXIÈME FOIS CE MOIS-CI
+>
+> Elle exigeait que la projection **ne contienne pas** `effetSurLeRib`, et elle a rougi sur le
+> commentaire qui explique *« la règle `effetSurLeRib` décide »*. *On vise le code, jamais la prose
+> qui l'entoure.* ⚠️ **Et son ancre de découpage était l'IMPORT** : `indexOf` trouvait la ligne
+> d'import, donc la tranche contenait **tout le contrôleur**, et trois gardes d'absence rougissaient
+> sur le code des voisins — *un découpage par `indexOf` doit viser une ancre qui n'existe qu'une
+> fois.*
+>
+> ⛔ **ET IL RESTE UN GESTE POUR LE PROPRIÉTAIRE** : le point de terminaison webhook du Dashboard
+> Stripe doit **écouter les comptes connectés** et ces trois types d'événement. **Sans ce réglage,
+> le code est juste et ne reçoit rien** — et `« R62 ok » n'autorise pas le Dashboard`.
+>
+> **Chiffres** : `rib-du-webhook.spec.ts` **43 fiches** · deal-service **1 037 → 1 080 / 71 suites**
+> · typecheck **11/11** · smoke **6/6** · **quatre contre-essais, quatre rougissements** (9 · 4 · 1 ·
+> 1) · aucun champ nouveau (les deux colonnes existaient), aucune migration.
 > | **5** | l'**activation sur le web** (`ConnectAccountOnboarding`, inscription **progressive**) | ⬜ |
 > | **6** | le **mobile** — ⛔ **bloqué** par le *dev build* **et** l'aperçu privé | ⬜ |
 >

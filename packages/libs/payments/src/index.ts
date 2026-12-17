@@ -620,6 +620,19 @@ export type PaymentWebhookEvent = {
    * où nous l'apprenons.*
    */
   payout: { arrivalAt: Date | null; last4: string | null } | null;
+  /**
+   * **R62 lot 4 — `account.external_account.created/updated/deleted` : le RIB du Voyageur.**
+   *
+   * Depuis R62 lot 2, le Voyageur change son compte bancaire **dans le composant intégré**,
+   * c'est-à-dire **chez Stripe** : aucune route de Yamba n'est traversée. Sans cet événement,
+   * `bankAccountLast4` n'est rafraîchi qu'**en passant**, quand quelqu'un appelle
+   * `accounts.retrieve` — *une donnée rafraîchie en passant est une donnée qui a l'âge de la
+   * dernière visite.*
+   *
+   * `espece` porte `object` tel quel (`bank_account`, `card`, ou autre un jour) : *une CARTE n'est
+   * pas un RIB* (R58.1 ①), et c'est la règle qui tranche, pas cette projection.
+   */
+  externalAccount: { espece: string | null; last4: string | null; defaut: boolean | null } | null;
 };
 
 // La vérification de signature n'appelle JAMAIS l'API : la clé de cette
@@ -649,6 +662,8 @@ export function constructStripeWebhookEvent(
     last_payment_error?: { message?: string | null } | null;
     arrival_date?: number | null;
     destination?: unknown;
+    last4?: string | null;
+    default_for_currency?: boolean | null;
   };
   return {
     id: event.id,
@@ -666,6 +681,16 @@ export function constructStripeWebhookEvent(
                 ? new Date(object.arrival_date * 1000)
                 : null,
             last4: null,
+          }
+        : null,
+    // R62 lot 4 — le compte externe, projeté SANS être interprété : `bank_account` ou `card`, la
+    // règle `effetSurLeRib` décide. *Une projection qui trie à la place de la règle cache la règle.*
+    externalAccount:
+      object?.object === "bank_account" || object?.object === "card"
+        ? {
+            espece: object.object ?? null,
+            last4: typeof object.last4 === "string" ? object.last4 : null,
+            defaut: typeof object.default_for_currency === "boolean" ? object.default_for_currency : null,
           }
         : null,
     accountFlags:
