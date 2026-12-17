@@ -36,6 +36,7 @@ import { join, resolve } from "node:path";
 const RACINE = resolve(__dirname, "../..");
 const APP = join(RACINE, "src/app/[locale]");
 const CONFIG = join(RACINE, "src/app/[locale]/dashboard/dashboard.config.ts");
+const DOCUMENTS = join(RACINE, "src/lib/legal/documents-legaux.ts");
 
 const lire = (chemin: string): string => readFileSync(chemin, "utf8");
 
@@ -72,6 +73,28 @@ function segmentsDeLaNavigation(): string[] {
   const source = lire(CONFIG);
   const items = [...source.matchAll(/\{\s*key:\s*"([a-zA-Z-]+)"([\s\S]*?)\}/g)];
   return items.map(([, cle, corps]) => /slug:\s*"([a-z-]+)"/.exec(corps)?.[1] ?? cle);
+}
+
+/**
+ * Les documents légaux atteints par la table, et non par un `href` littéral.
+ *
+ * **C'est exactement le faux positif que l'en-tête de ce fichier raconte** : son
+ * premier détecteur cherchait des `href` littéraux et déclarait
+ * `dashboard/following` orpheline, alors que la navigation FABRIQUE ses URL
+ * depuis `NAV_GROUPS`. La leçon écrite était *« il lit donc la CONFIGURATION,
+ * pas des chaînes »* — et R41.6 (D342) vient de produire une seconde
+ * configuration du même genre : `adresseDuDocument(slug)` construit
+ * `/legal/<slug>` depuis `SLUGS_DE_DOCUMENT`.
+ *
+ * *Une leçon écrite n'est pas une leçon apprise tant qu'elle n'est pas
+ * STRUCTURELLE* : le détecteur apprend la seconde source plutôt que d'inscrire
+ * trois exceptions — **trois exceptions auraient été fausses**, ces pages étant
+ * bel et bien atteignables depuis le tunnel de réservation.
+ */
+function segmentsDesDocumentsLegaux(): string[] {
+  const source = lire(DOCUMENTS);
+  const bloc = /SLUGS_DE_DOCUMENT = \[([\s\S]*?)\] as const;/.exec(source)?.[1] ?? "";
+  return [...bloc.matchAll(/"([a-z-]+)"/g)].map(([, slug]) => `legal/${slug}`);
 }
 
 /**
@@ -118,16 +141,25 @@ describe("recensement — toute route est atteignable ou nommée", () => {
     expect(segmentsDeLaNavigation().length).toBeGreaterThanOrEqual(10);
   });
 
+  it("la table des documents légaux est bien lue — contre-mesure du compte", () => {
+    // *Un balayage qui ne trouve rien est vert pour la pire des raisons*, et
+    // celui-ci rendrait l'autre garde muette sur cinq routes.
+    expect(segmentsDesDocumentsLegaux().length).toBeGreaterThanOrEqual(5);
+  });
+
   it("aucune route n’est à la fois orpheline et non nommée", () => {
     const nav = new Set(segmentsDeLaNavigation());
+    const documents = new Set(segmentsDesDocumentsLegaux());
     const orphelines = routes().filter((route) => {
       if (NON_ATTEIGNABLES[route] !== undefined) return false;
       // ① une section du tableau de bord, atteinte par la navigation
       const segment = route.startsWith("dashboard/") ? route.slice("dashboard/".length) : null;
       if (segment !== null && nav.has(segment)) return false;
-      // ② une route paramétrée : on y arrive depuis une liste, par construction
+      // ② un document légal, atteint par `adresseDuDocument` depuis la table
+      if (documents.has(route)) return false;
+      // ③ une route paramétrée : on y arrive depuis une liste, par construction
       if (route.includes("[")) return false;
-      // ③ une racine de section (dashboard, search, trips/create…) : citée ailleurs
+      // ④ une racine de section (dashboard, search, trips/create…) : citée ailleurs
       return !citeeQuelquePart(route);
     });
     expect(orphelines).toEqual([]);

@@ -192,11 +192,11 @@
       "matchDeclared": "matches exactly the category, weight and contents declared,",
       "customsCompliant": "complies with the customs obligations of the destination country.",
       "disclaimer": "Any false declaration engages your sole civil and criminal liability, excluding that of the Traveler and Yamba.",
-      "fullLink": "See the full charter and prohibited goods",
-      "fullUrl": "https://yamba.app/en/legal/shipper-charter"
+      "fullLink": "See the full charter and prohibited goods"
     },
     "accept": {
       "label": "I accept the Shipper Charter, the Terms and the Transport Contract.",
+      "engagement": "By ticking, you certify the content of your parcel, you accept Yamba's terms of sale, and you enter into the transport contract with the Traveler.",
       "error": "You must accept the charter to continue."
     }
   },

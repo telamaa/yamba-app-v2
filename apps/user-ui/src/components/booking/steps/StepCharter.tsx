@@ -9,6 +9,7 @@
 import { Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CharterBlock, CharterCheckbox, TipBlock } from "../BookingFormUi";
+import { adresseDuDocument } from "@/lib/legal/documents-legaux";
 import type { Draft, ValidationErrors } from "../booking.types";
 
 type Props = {
@@ -17,9 +18,16 @@ type Props = {
   errors: ValidationErrors;
 };
 
-const CGV_HREF = "/legal/cgv";
-const TRANSPORT_CONTRACT_HREF = "/legal/transport-contract";
-const FULL_CHARTER_HREF = "/legal/shipper-charter";
+/**
+ * Les trois adresses viennent de la table des documents (R41.6 ②, D342 1I) et ne
+ * sont plus écrites ici. **Les trois rendaient 404, mesuré le 13/12 dans
+ * Chrome** : elles étaient écrites dans ce composant, donc vraies nulle part
+ * ailleurs — *une règle écrite DANS le composant qui s'en sert ne protège qu'une
+ * page* (D93). `cgv` était en outre le seul acronyme français de l'espace d'URL.
+ */
+const CGV_HREF = adresseDuDocument("sales-terms");
+const TRANSPORT_CONTRACT_HREF = adresseDuDocument("transport-contract");
+const FULL_CHARTER_HREF = adresseDuDocument("shipper-charter");
 
 const HANDOVER_FLOW_KEYS = ["visualInspection", "refusalPossible", "crossPhotos"] as const;
 const CHARTER_ITEMS_KEYS = ["noIllicit", "matchDeclared", "customsCompliant"] as const;
@@ -76,13 +84,12 @@ export default function StepCharter({ draft, setDraftAction, errors }: Props) {
         checked={allAccepted}
         onChangeAction={handleToggle}
         title={t("step3.accept.title")}
-        descPrefix={t("step3.accept.descPrefix")}
-        cgvLabel={t("step3.accept.cgvLabel")}
-        cgvHref={CGV_HREF}
-        descJoin={t("step3.accept.descJoin")}
-        contractLabel={t("step3.accept.contractLabel")}
-        contractHref={TRANSPORT_CONTRACT_HREF}
-        descSuffix={t("step3.accept.descSuffix")}
+        engagement={t("step3.accept.engagement")}
+        documents={[
+          { label: t("step3.accept.charterLabel"), href: FULL_CHARTER_HREF },
+          { label: t("step3.accept.cgvLabel"), href: CGV_HREF },
+          { label: t("step3.accept.contractLabel"), href: TRANSPORT_CONTRACT_HREF },
+        ]}
         hasError={hasError}
       />
 

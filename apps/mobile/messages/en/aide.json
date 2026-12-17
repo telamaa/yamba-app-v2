@@ -13,6 +13,9 @@
     "titre": "Documents",
     "cgu": "Terms of Service",
     "confidentialite": "Privacy Policy",
+    "cgv": "Terms of Sale",
+    "contratDeTransport": "Transport Contract",
+    "charteExpediteur": "Shipper Charter",
     "aide": "The texts you accepted when signing up, in full."
   }
 }

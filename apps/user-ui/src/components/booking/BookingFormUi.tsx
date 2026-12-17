@@ -382,36 +382,48 @@ export function CharterBlock({
 // CHARTER ACCEPTANCE CHECKBOX
 // ============================================================
 
+type DocumentAccepte = { label: string; href: string };
+
 type CharterCheckboxProps = {
   checked: boolean;
   onChangeAction: (checked: boolean) => void;
   title: string;
-  descPrefix: string;
-  cgvLabel: string;
-  cgvHref: string;
-  descJoin: string;
-  contractLabel: string;
-  contractHref: string;
-  descSuffix: string;
+  /** Ce que cocher ENGAGE, en une phrase. */
+  engagement: string;
+  /** Les documents acceptés, chacun consultable. */
+  documents: readonly DocumentAccepte[];
   hasError?: boolean;
 };
 
+/**
+ * La case d'acceptation du tunnel — R41.6 ②, D342 1F.
+ *
+ * ⛔ **Ce qu'elle faisait, mesuré le 13/12** : elle faisait accepter trois
+ * documents dont **les trois liens rendaient 404**, et n'en montrait que deux.
+ * *Une case qui fait accepter ce qu'on ne peut pas lire n'est pas un
+ * consentement, c'est une signature à l'aveugle.*
+ *
+ * ── TROIS CHANGEMENTS, ET LE PREMIER EST LE PLUS IMPORTANT ───────────────────
+ *   ① elle dit **ce qu'elle engage** (`engagement`) : certifier un contenu,
+ *      acheter un service, conclure un contrat avec un tiers — trois actes, un
+ *      seul geste, et le membre a le droit de savoir lesquels ;
+ *   ② les documents sont une **liste**, plus des fragments de phrase. Le
+ *      gabarit `descPrefix` + lien + `descJoin` + lien + `descSuffix` tenait à
+ *      DEUX liens et imposait l'ordre des mots français au traducteur — *une
+ *      phrase découpée en fragments n'est pas traduisible, elle est recopiable* ;
+ *   ③ la case reste **unique** : trois cases pour un même geste n'ajoutent aucun
+ *      consentement, elles ajoutent trois occasions d'abandonner. C'est le
+ *      SERVEUR qui distingue, en enregistrant une ligne par document (lot ③).
+ */
 export function CharterCheckbox({
                                   checked,
                                   onChangeAction,
                                   title,
-                                  descPrefix,
-                                  cgvLabel,
-                                  cgvHref,
-                                  descJoin,
-                                  contractLabel,
-                                  contractHref,
-                                  descSuffix,
+                                  engagement,
+                                  documents,
                                   hasError,
                                 }: CharterCheckboxProps) {
   const id = useId();
-  const linkClass = "underline-offset-2 hover:underline";
-  const linkStyle = { color: TIP_TEXT };
 
   // Les liens vers les documents vivent HORS du <label> : cliqués à l'intérieur,
   // ils cochaient la case en même temps qu'ils ouvraient le document — lire les CGV
@@ -437,29 +449,24 @@ export function CharterCheckbox({
         />
         <span className="text-sm font-medium">{title}</span>
       </label>
-      <div className="mt-1 pl-[30px] text-xs leading-[1.5] text-slate-500 dark:text-slate-400">
-        {descPrefix}
-        <a
-          href={cgvHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={linkClass}
-          style={linkStyle}
-        >
-          {cgvLabel}
-        </a>
-        {descJoin}
-        <a
-          href={contractHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={linkClass}
-          style={linkStyle}
-        >
-          {contractLabel}
-        </a>
-        {descSuffix}
-      </div>
+      <p className="mt-1 pl-[30px] text-xs leading-[1.5] text-slate-500 dark:text-slate-400">
+        {engagement}
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-[30px] text-xs leading-[1.5]">
+        {documents.map((doc) => (
+          <li key={doc.href}>
+            <a
+              href={doc.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:no-underline"
+              style={{ color: TIP_TEXT }}
+            >
+              {doc.label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

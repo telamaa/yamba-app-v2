@@ -21,7 +21,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -38,9 +38,23 @@ import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft } from '@/lib/booking-rules';
 import { formatPrice } from '@/lib/trip-format';
 import { revenir } from '@/lib/revenir';
+import { slugDuDocument, titreDuDocument, type CleDeDocument } from '@/lib/aide';
 
 const HANDOVER_KEYS = ['visualInspection', 'refusalPossible', 'crossPhotos'] as const;
 const DECLARATION_KEYS = ['noIllicit', 'matchDeclared', 'customsCompliant'] as const;
+
+/**
+ * Les trois documents que la case fait accepter, dans l'ordre où elle les nomme.
+ *
+ * ⚠️ **L'ordre n'est pas décoratif** : D99 bis a mesuré que deux fronts corrigés
+ * dans la même passe avaient quand même divergé par l'ORDRE, parce que la fiche
+ * de parité comparait les règles et pas la séquence. Celle-ci la compare.
+ */
+const DOCUMENTS_ACCEPTES: readonly CleDeDocument[] = [
+  'shipper_charter',
+  'sales_terms',
+  'transport_contract',
+];
 
 export default function BookingCharterScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
@@ -168,9 +182,16 @@ export default function BookingCharterScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           {t('charter.pledge.disclaimer')}
         </ThemedText>
+        {/* R41.6 (D342) — **ce lien ouvrait le SITE** :
+            `Linking.openURL('https://yamba.app/fr/legal/charte-expediteur')`,
+            c'est-à-dire une redirection hors de l'app (consigne permanente :
+            *ni WebView, ni redirection, ni renvoi textuel au site*) vers une
+            adresse qui n'a jamais existé — et seulement en français, l'anglais
+            pointant un quatrième slug. L'app a son écran natif depuis D179 3b :
+            il suffisait de le pousser. */}
         <Pressable
           accessibilityRole="link"
-          onPress={() => void Linking.openURL(t('charter.pledge.fullUrl'))}
+          onPress={() => router.push(`/legal/${slugDuDocument('shipper_charter')}`)}
           style={styles.link}>
           <ThemedText type="small" style={{ color: Brand.mangoDark }}>
             {t('charter.pledge.fullLink')}
@@ -204,6 +225,29 @@ export default function BookingCharterScreen() {
         </ThemedText>
       </Pressable>
 
+      {/* CE QUE COCHER ENGAGE, puis les TROIS documents — R41.6 ② (D342 1F).
+          La case nommait trois documents et n'en rendait aucun consultable ;
+          le site avait le même défaut, avec en plus trois liens morts.
+          *Une case qui fait accepter ce qu'on ne peut pas lire n'est pas un
+          consentement, c'est une signature à l'aveugle.* Les liens sont HORS
+          de la zone tactile de la case : à l'intérieur, lire un document
+          reviendrait à l'accepter. */}
+      <ThemedText type="small" themeColor="textSecondary" style={styles.engagement}>
+        {t('charter.accept.engagement')}
+      </ThemedText>
+      <View style={styles.documents}>
+        {DOCUMENTS_ACCEPTES.map((cle) => (
+          <Pressable
+            key={cle}
+            accessibilityRole="link"
+            onPress={() => router.push(`/legal/${slugDuDocument(cle)}`)}>
+            <ThemedText type="small" style={{ color: Brand.mangoDark }}>
+              {t(titreDuDocument(cle))}
+            </ThemedText>
+          </Pressable>
+        ))}
+      </View>
+
       {showErrors && !accepted ? (
         <View style={styles.errorRow}>
           <Ionicons name="alert-circle-outline" size={15} color={Brand.mango} />
@@ -221,6 +265,18 @@ const styles = StyleSheet.create({
   centeredText: { textAlign: 'center' },
   flex: { flex: 1, minWidth: 0 },
   card: { borderRadius: 16, borderWidth: 1, padding: Spacing.four, gap: Spacing.three },
+  /**
+   * Aucun retrait horizontal : ces deux rangées sont SŒURS de `errorRow`, qui
+   * n'en a pas — le cadre de l'étape porte déjà la gouttière. Un retrait écrit
+   * ici décalerait de 24 px une ligne censée s'aligner sur la case.
+   */
+  engagement: {},
+  documents: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: Spacing.three,
+    rowGap: Spacing.one,
+  },
   charterCard: { borderColor: `${Brand.mango}55`, backgroundColor: `${Brand.mango}0D` },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
   bullet: { flexDirection: 'row', gap: Spacing.two },
