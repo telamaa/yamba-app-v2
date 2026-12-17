@@ -56088,3 +56088,97 @@ expect(acceptation()).not.toContain("_input: AcceptDealRequest");
 · `apps/mobile/src/lib/charte-voyageur.ts` — les six engagements, et pourquoi ils sont dupliqués ;
 · `apps/deal-service/src/services/consentement-de-reservation.ts` — les deux listes, et leur unique intersection ;
 · `packages/libs/api-contracts/src/booking/booking-lifecycle.schema.ts` — `strictObject`, et sa raison écrite.
+
+---
+
+# R41.6 ④ — Mesurer avant de construire, et garder la mesure
+
+## 1. Le lot qui n'écrit aucune ligne de produit
+
+La demande offrait **deux formes** : *« liens ou sections dépliables »*, avec une contrainte —
+*« sans perdre la saisie »*. Les liens étaient livrés. Le réflexe est de construire la seconde forme.
+
+Le bon geste est de **mesurer la contrainte** :
+
+| front | où vit la saisie | ce qui arrive quand on ouvre un document |
+|---|---|---|
+| site | `sessionStorage` via `usePersistedFormState`, clé par trajet | `target="_blank"` → **la page n'est pas quittée** |
+| mobile | objet de module + `useSyncExternalStore` | `router.push` → **empile**, l'écran reste monté |
+
+> **Une exigence se vérifie avant d'être construite, sinon on livre une seconde fois ce qui
+> marchait.**
+
+Et la note du backlog qui affirmait le contraire — *« un nouvel onglet ne garantit pas la saisie »* —
+avait été écrite **la veille, par moi**. Elle n'était pas le fruit d'une mesure : c'était une
+prudence, et une prudence non vérifiée coûte un lot entier.
+
+## 2. Deux manières de garder un état de formulaire, et ce que chacune perd
+
+```ts
+// web — survit au rechargement, mais pas aux objets non sérialisables
+usePersistedFormState<Draft>(scope, initial, { exclude: ["photos"], version: DRAFT_VERSION });
+
+// mobile — survit à la navigation, meurt avec le processus
+const abonnés = new Set<() => void>();
+useSyncExternalStore(subscribe, getSnapshot);
+```
+
+| | `sessionStorage` | objet de module |
+|---|---|---|
+| survit au **rechargement** | ✅ | ❌ |
+| survit à la **navigation** | ✅ | ✅ |
+| accepte un `File` | ❌ **non sérialisable** | ✅ |
+| meurt avec | l'onglet | le processus |
+
+Le `version: DRAFT_VERSION` mérite un mot : il **abandonne** les brouillons d'une structure
+antérieure plutôt que de tenter de les lire. *Un état persisté sans numéro de version est une bombe à
+retardement de migration* — ici, v3 a changé le moteur de prix, et lire un brouillon v2 aurait produit
+un devis faux.
+
+## 3. La garde vaut mieux que la note
+
+La conclusion « ça marche » tient tant que `target="_blank"` est là. On ne la **note** donc pas, on
+**empêche sa contradiction** :
+
+```ts
+it.each(blocs)("$nom ouvre ses documents dans un NOUVEL onglet", ({ chemin }) => {
+  const source = sansCommentaires(lire(join(SRC, chemin)));
+  expect(source).toContain('target="_blank"');
+  expect(source).toContain('rel="noopener noreferrer"');
+});
+```
+
+C'est la forme de **D105** (le `BackButton` sans prop `size`) appliquée à une mesure : ce qui protège
+n'est pas la mémoire, c'est la **structure**.
+
+Et côté mobile, la garde vise la distinction qui compte :
+
+```ts
+expect(source).toContain("router.push(`/legal/");
+expect(source).not.toContain("router.replace(`/legal/");
+```
+
+`push` **empile** — l'écran précédent reste monté. `replace` **remplace** — il est démonté, et le
+retour le reconstruit. Deux appels d'une lettre de différence, deux comportements opposés pour un
+brouillon.
+
+## 4. Écarter une option, c'est écrire son coût
+
+Le dépliant n'est pas refusé « parce que les liens suffisent ». Il est refusé avec un chiffre :
+
+- **plus de 1 400 lignes de markdown** (CGV + contrat + charte) **dans la page qui précède le
+  paiement** ;
+- une lecture qui se cite, se partage et s'imprime, remplacée par un accordéon de plusieurs écrans.
+
+> **Une exigence qui offre deux formes se tranche par ce que chacune COÛTE, pas par l'ordre où elle
+> les cite.**
+
+Et la condition de retour est écrite : *le jour où une recette montre un Expéditeur perdu*. Un refus
+sans condition de révision est un refus qu'on devra re-discuter de zéro.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/hooks/useBookingDraft.ts` — la persistance, et sa clé par trajet ;
+· `apps/user-ui/src/hooks/usePersistedFormState.ts` — ce qu'elle refuse de sérialiser, et pourquoi ;
+· `apps/mobile/src/lib/booking-draft.ts` — l'autre moitié, en mémoire de processus ;
+· `apps/user-ui/src/lib/legal/documents-legaux.spec.ts` ⑨ — la garde, et son contre-essai.

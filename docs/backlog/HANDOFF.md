@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (90) — R41.6 LOT ⑥ EN VOL** sur
-`feat/r41-6-cote-voyageur` (**D344**). **Les lots ① ② ③ sont FUSIONNÉS** (#781, #782 — chacun
-21/21 requis verts confrontés par nom, branche supprimée après avoir croisé les quatre signaux).
-Tout le reste est fusionné jusqu'à **#782** (`8b101a0e`, D248 → **D343**).
+**Dernière mise à jour : 18/12/2026 (91) — R41.6 EST COMPLET, LOT ④ EN VOL** sur
+`fix/r41-6-la-saisie-survit` (**D345**). **Les lots ① ② ③ ⑥ sont FUSIONNÉS** (#781, #782, #783 —
+chacun 21/21 requis verts confrontés par nom, branche supprimée après avoir croisé les quatre
+signaux). Tout le reste est fusionné jusqu'à **#783** (`99f0990e`, D248 → **D344**).
 
 ---
 
@@ -22,9 +22,9 @@ Tout le reste est fusionné jusqu'à **#782** (`8b101a0e`, D248 → **D343**).
 
 | | |
 |---|---|
-| `dev` | `8b101a0e` (**#782**) — **une branche en vol** : `feat/r41-6-cote-voyageur` (R41.6 ⑥, D344) |
-| dernier commit de `dev` | `8b101a0e` — **#782** |
-| plateforme | **10 130 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
+| `dev` | `99f0990e` (**#783**) — **une branche en vol** : `fix/r41-6-la-saisie-survit` (R41.6 ④, D345) |
+| dernier commit de `dev` | `99f0990e` — **#783** |
+| plateforme | **10 134 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -42,7 +42,7 @@ ne l'ai pas fait.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | ▶︎ **R41.6 — ① ② ③ FUSIONNÉS (#781, #782), ⑥ ÉCRIT ET EN VOL** (D344). **Ne reste que le lot ④** : les sections dépliables, « sans perdre la saisie » — les trois documents s'ouvrent dans un nouvel onglet, ce que le point tolère sans que ce soit la meilleure forme | backlog § R41.6, ligne ~3629 |
+| ① | 🔵 **R41.6 EST COMPLET** — ① ② (#781), ③ (#782), ⑥ (#783), et ④ **mesuré déjà tenu** (D345, en vol). **Il ne reste que la RECETTE** : rien de ces quatre lots n'a été vu à l'écran, et il y a un **parcours réparé** à regarder — accepter une demande depuis le téléphone | backlog § R41.6, ligne ~3629 |
 | ② | **R55.1 ⑤** — *« une page spécifique chacune, créé en proposant le contenu »* : **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** — la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
@@ -92,7 +92,42 @@ ne l'ai pas fait.
 
 ---
 
-> ### ⛔️ R41.6 ⑥ — UN VOYAGEUR NE POUVAIT PAS ACCEPTER DEPUIS SON TÉLÉPHONE (PR à venir, D344)
+> ### ➖ R41.6 ④ — L'EXIGENCE ÉTAIT DÉJÀ TENUE, ET MA NOTE DE LA VEILLE DISAIT L'INVERSE (PR à venir, D345)
+>
+> Le backlog portait, **de ma main et datée de la veille** : *« un nouvel onglet ne garantit pas la
+> saisie »*. **Mesuré : il la garantit.**
+>
+> | front | la mesure |
+> |---|---|
+> | **site** | `target="_blank"` → la page du tunnel n'est **jamais quittée** ; et même en navigation de même onglet, le brouillon vit en **`sessionStorage`** (clé portée par le trajet) |
+> | **téléphone** | brouillon en **mémoire de module** + `router.push` qui **empile** : l'écran de réservation reste monté dessous |
+>
+> *Une exigence se vérifie avant d'être construite, sinon on livre une seconde fois ce qui marchait.*
+> Et *une prudence non vérifiée coûte un lot entier.*
+>
+> ### ⚠️ LE SEUL CHAMP QUI NE SURVIVRAIT PAS
+>
+> `usePersistedFormState` **exclut `photos`** (des `File` ne sont pas sérialisables). Exposition
+> **nulle** tant que les liens ouvrent un nouvel onglet ; le jour où quelqu'un retire
+> `target="_blank"`, l'Expéditeur perd **ses photos, et elles seules**, en silence. *Un défaut qui
+> n'emporte qu'un champ sur vingt est un défaut qu'on met des semaines à relier à sa cause.*
+>
+> ### LA LIVRAISON EST UNE FICHE, ET C'EST VOULU
+>
+> `target="_blank"` + `rel="noopener noreferrer"` exigés sur les **deux** blocs d'acceptation ;
+> l'exclusion de `photos` épinglée ; et côté mobile, `push` exigé, `replace` interdit — *deux appels
+> d'une lettre de différence, deux comportements opposés pour un brouillon.* **Contre-essai : 1
+> rougissement.** *Une conclusion qu'on ne garde pas est une conclusion qui se périme.*
+>
+> ### ⛔ LE DÉPLIANT EST ÉCARTÉ AVEC SON CHIFFRE, ET SA CONDITION DE RETOUR
+>
+> Il mettrait **plus de 1 400 lignes de markdown** dans la page qui précède le paiement. *Une exigence
+> qui offre deux formes se tranche par ce que chacune COÛTE, pas par l'ordre où elle les cite.* **Il
+> revient le jour où une recette montre un Expéditeur perdu** — sur une observation, pas une intuition.
+>
+> **Chiffres** : `documents-legaux` **54 → 58** · **zéro ligne de produit**, zéro dépendance.
+
+> ### ⛔️ R41.6 ⑥ — UN VOYAGEUR NE POUVAIT PAS ACCEPTER DEPUIS SON TÉLÉPHONE (#783, D344)
 >
 > **La mesure passe avant tout le reste du lot, et elle n'est pas juridique :**
 >

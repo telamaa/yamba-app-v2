@@ -23082,3 +23082,55 @@ branché** : une mention qui ne dit pas vrai ne devient pas vraie parce qu'on l'
 | 6 | j'accepte | **deux lignes** de consentement sont enregistrées, rattachées au Deal |
 | 7 | mon application est en retard d'une version | l'acceptation est **refusée**, on me dit quoi relire, **et l'Expéditeur n'est pas débité** |
 | 8 | je cherche les CGV dans mon bloc d'acceptation | il n'y en a **pas** — elles ne me concernent pas |
+
+---
+
+# R41.6 lot ④ — « Sans perdre la saisie » : déjà tenu, et désormais gardé
+
+## Le besoin
+
+La demande disait : rendre les documents consultables **« liens ou sections dépliables »**, et
+**« sans perdre la saisie du parcours »**.
+
+Les lots précédents ont livré des **liens**. Restait une seule question, et elle se mesure : **un
+Expéditeur qui ouvre un document perd-il ce qu'il a saisi ?**
+
+## La réponse, mesurée
+
+**Non.** Sur le site, les documents s'ouvrent dans un **nouvel onglet** : la page du tunnel n'est
+jamais quittée. Et même si elle l'était, le brouillon est **conservé par le navigateur**, rattaché au
+trajet. Sur le téléphone, le document s'ouvre **par-dessus** l'écran de réservation, qui reste en
+place.
+
+Une note que j'avais écrite la veille affirmait l'inverse. Elle était fausse.
+
+## ⚠️ L'exception, et elle est précise
+
+**Les photos du colis** sont la seule chose que le navigateur ne peut pas conserver. Tant que les
+documents s'ouvrent dans un nouvel onglet, cela n'a aucune conséquence. Si un jour quelqu'un décide
+de les ouvrir « dans le tunnel », l'Expéditeur perdra **ses photos, et uniquement elles** — sans
+message, puisque tout le reste sera là.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-JUR-23** | Un document légal consulté depuis un parcours s'ouvre **sans interrompre ce parcours** : nouvel onglet sur le web, écran empilé sur le téléphone. |
+| **RG-JUR-24** | La saisie d'un parcours est **conservée** pendant toute sa durée, y compris si la page est quittée — à la seule exception des **photos**, que le navigateur ne sait pas conserver. |
+| **RG-JUR-25** | Toute évolution qui ferait quitter la page du tunnel doit d'abord régler le sort des **photos**. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ouvre les CGV depuis la case | un **nouvel onglet** s'ouvre, le tunnel reste intact derrière |
+| 2 | je reviens au tunnel | **tout est là** : poids, description, destinataire, photos |
+| 3 | sur le téléphone, j'ouvre la charte | elle s'ouvre **par-dessus**, et le retour me rend l'écran tel quel |
+| 4 | je recharge la page du tunnel | tout est là **sauf les photos**, qu'il faut rajouter |
+
+## Ce qui reste ouvert
+
+Le **dépliant** reste une option, écartée aujourd'hui parce qu'il mettrait plus de mille quatre cents
+lignes de texte juridique dans la page qui précède immédiatement le paiement. **Il reviendra si une
+recette montre un Expéditeur qui ne trouve pas les documents** — sur une observation, pas sur une
+intuition.

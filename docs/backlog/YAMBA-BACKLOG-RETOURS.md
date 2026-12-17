@@ -3626,7 +3626,7 @@ réservation).
   les lieux de retrait**, même chose. **Confidentialité** : zone approximative **avant** acceptation,
   adresse précise **seulement après** une réservation acceptée.
 
-- **R41.6** ▶︎ **« Engagement » : liens et documents — DÉBLOQUÉ le 17/12/2026 : l'utilisateur a refusé la question et demande une PROPOSITION.** *(Le constat du 13/12, et la raison du blocage, restent écrits plus bas — un point ne se réécrit pas, il s'augmente.)*
+- **R41.6** 🔵 **« Engagement » : liens et documents — LES QUATRE LOTS SONT LIVRÉS (#781, #782, #783, + le ④ mesuré), JAMAIS VUS À L'ÉCRAN.** *(Débloqué le 17/12 : l'utilisateur a refusé la question et demandé une PROPOSITION. Le constat du 13/12 et la raison du blocage restent écrits plus bas — un point ne se réécrit pas, il s'augmente.)*
   Vérifier que **« Voir la charte complète et les produits interdits »** fonctionne sur les trois
   plateformes (bonne URL, bonne langue, ouverture native **sans perdre la saisie** du parcours).
   **Le bouton fait accepter des documents que l'utilisateur ne peut pas consulter** : seule la charte
@@ -3832,6 +3832,42 @@ réservation).
 > l'historique git.** *Une preuve qui désigne un document introuvable est une demi-preuve.* Le remède
 > (archiver chaque version du markdown sous sa date) est un lot à part.
 > | **④** | **« sans perdre la saisie »** : sections dépliables dans le tunnel, sur les deux fronts | la demande autorise *« liens ou sections dépliables »*, et un nouvel onglet ne garantit pas la saisie |
+
+> ### ➖ 18/12/2026 — LOT ④ : L'EXIGENCE EST DÉJÀ TENUE, MESURÉE DES DEUX CÔTÉS (D345)
+>
+> ⚠️ **Et la phrase ci-dessus, écrite par moi la veille, était une supposition** : *« un nouvel onglet
+> ne garantit pas la saisie »*. **Mesuré :** il la garantit.
+>
+> | front | ce qui a été mesuré |
+> |---|---|
+> | **site** | les liens portent `target="_blank"` → la page du tunnel n'est **jamais quittée** ; et même en navigation de même onglet, le brouillon vit en **`sessionStorage`** (`usePersistedFormState`, clé portée par le trajet) |
+> | **téléphone** | le brouillon est un objet de **module** (`booking-draft.ts`, `useSyncExternalStore`) et les documents s'ouvrent par un `router.push` qui **empile** : l'écran de réservation reste monté dessous |
+>
+> *Une exigence se vérifie avant d'être construite, sinon on livre une seconde fois ce qui marchait.*
+>
+> ### ⚠️ LE SEUL CHAMP QUI NE SURVIVRAIT PAS, ET IL EST LE PLUS COÛTEUX À REFAIRE
+>
+> `usePersistedFormState` **exclut `photos`** (des `File` ne sont pas sérialisables en JSON). Tant que
+> les liens ouvrent un **nouvel onglet**, l'exposition est **nulle**. Le jour où quelqu'un retire
+> `target="_blank"` pour « rester dans le tunnel », l'Expéditeur perd **ses photos, et elles seules** —
+> en silence. *Un défaut qui n'emporte qu'un champ sur vingt est un défaut qu'on met des semaines à
+> relier à sa cause.*
+>
+> ### ⛔ LE DÉPLIANT EST ÉCARTÉ AVEC SA RAISON
+>
+> Il mettrait **plus de 1 400 lignes de markdown** dans la page la plus critique du produit, juste
+> avant un paiement, et remplacerait une lecture confortable par un accordéon de plusieurs écrans de
+> haut. *Une exigence qui offre deux formes se tranche par ce que chacune COÛTE, pas par l'ordre où
+> elle les cite.* **Le jour où une recette montre un Expéditeur perdu, le dépliant revient** — sur une
+> mesure, pas sur une intuition.
+>
+> **La livraison de ce lot est donc UNE FICHE** : `target="_blank"` + `rel="noopener noreferrer"`
+> exigés sur les liens légaux des **deux** blocs d'acceptation, avec leur raison écrite.
+> *Une conclusion qu'on ne garde pas est une conclusion qui se périme.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ **déjà tenu** (pile native + brouillon de module) | ➖ idem | ➖ **déjà tenu** (nouvel onglet + `sessionStorage`) | ➖ sans objet | **PR à venir** (D345) | `documents-legaux` **54 → 58** · **contre-essai : 1 rougissement** | ⚠️ le dépliant **si** une recette montre un Expéditeur perdu · 🔵 **R41.6 est COMPLET** sous réserve de la recette humaine |
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
