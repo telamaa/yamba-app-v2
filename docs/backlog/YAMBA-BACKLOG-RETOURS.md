@@ -3766,6 +3766,36 @@ réservation).
 > registre (**D343 1G bis**) plutôt que corrigée en silence — *une raison fausse dans une décision
 > juste est plus coûteuse qu'une décision absente : elle se recopie.*
 
+> ### ⛔️ 18/12/2026 — ET LE LOT ⑥ N'EST PAS UN DOCUMENT MANQUANT, C'EST UN PARCOURS CASSÉ
+>
+> En ouvrant le lot ⑥, une quatrième mesure, **plus grave que les trois autres réunies** :
+>
+> ```
+> contrat   POST /deals/:id/accept  exige  charterAccepted: z.literal(true)   (31/08/2026)
+> mobile    accepterLaDemande(id)   envoie AUCUN CORPS                         (27/11/2026)
+> ```
+>
+> Le contrôleur fait `AcceptDealRequestSchema.safeParse(req.body)` et **jette un 400** si ça rate.
+> Mesuré sur le schéma réel : `{}` → **REFUSÉ**, `undefined` → **REFUSÉ**, `{ charterAccepted: true }`
+> → accepté. `apiFetch` sans `body` n'envoie ni corps ni `content-type`.
+>
+> **⛔ UN VOYAGEUR NE PEUT PAS ACCEPTER UNE DEMANDE DEPUIS SON TÉLÉPHONE**, et ne l'a jamais pu : le
+> contrat exigeait ce champ **trois mois avant** que l'appel mobile soit écrit sans lui.
+>
+> *Un contrat se vérifie dans les DEUX sens — ce que chaque client peut ÉMETTRE et ce qu'il peut
+> LIRE* (D101, D102). Les deux lots de parité de novembre ont mesuré la lecture ; personne n'a
+> rejoué l'émission sur cette route. **Et aucune fiche ne joue les corps de requête du mobile contre
+> les schémas Zod du serveur** — dette nommée, plus large que ce lot.
+>
+> ⚠️ **Pourquoi aucune recette ne l'a vu** : la recette navigateur (`apps/e2e`) ne touche pas le
+> téléphone, et la recette iOS n'a jamais eu de demande en attente à accepter. *Un parcours qu'aucun
+> harnais ne joue est un parcours dont on ignore l'état.*
+>
+> **Le lot ⑥ couvre donc QUATRE choses, dans cet ordre de gravité** : ① le téléphone peut accepter ;
+> ② la charte Voyageur existe comme document (markdown, version, page) ; ③ les trois liens du bloc
+> d'acceptation sont branchés sur les deux fronts ; ④ la preuve de consentement du Voyageur, dans la
+> transaction d'acceptation (le crochet `within` existe déjà).
+
 > ### ⛔ DETTE NOMMÉE PAR LE LOT ③ — `LEGAL_VERSIONS` NE GARDE AUCUN HISTORIQUE
 >
 > Une ligne de consentement cite `2026-12-17` ; **le texte de cette version n'est retrouvable que dans
