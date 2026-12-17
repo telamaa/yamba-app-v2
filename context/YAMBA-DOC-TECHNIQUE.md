@@ -56708,7 +56708,7 @@ touché**.
 
 ---
 
-# R62 lot 5 — L'activation dans Yamba, et le troisième déplacement de la même forme (PR à venir)
+# R62 lot 5 — L'activation dans Yamba, et le troisième déplacement de la même forme (#776)
 
 ## Ce que ce lot livre
 

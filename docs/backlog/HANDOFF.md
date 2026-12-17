@@ -6,10 +6,68 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 17/12/2026 (84) — #772 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
-jusqu'à #772** (`20895b61`, D248 → **D341**). **Quatre lots**, chacun avec **21/21 contextes requis
-verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR` et
-`Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+**Dernière mise à jour : 17/12/2026 (85) — #776 FUSIONNÉE, RIEN EN VOL** — **TOUT EST FUSIONNÉ
+jusqu'à #776** (`d361d305`, D248 → **D341**). **Huit lots dans la nuit**, chacun avec **21/21
+contextes requis verts, confrontés par nom** (23 joués ; les deux non requis sont `Branches sans PR`
+et `Tests unitaires (api-gateway)`), branche supprimée après avoir croisé les **quatre signaux**.
+
+> ### ✅ LE PARCOURS STRIPE : **CINQ LOTS SUR SIX SONT LIVRÉS**
+>
+> | PR | lot | ce qu'il a trouvé |
+> |---|---|---|
+> | **#769** | R48.2 ② — une seule tuile | ⛔ un dépouilleur qui annonçait une **dette payée alors que le balayage voyait moins** |
+> | **#770** | **D341 gravée**, aucun code | la validation « R62 ok » **lue dans son périmètre** |
+> | **#771** | **R62 lot 1** — la session de compte | ⚠️ **deux points de mon audit étaient faux** · une fiche du **site** a rougi sur un lot de **service** |
+> | **#772** | **R62 lot 2** — le RIB dans Yamba | ⛔ **deux gardes du dépôt ont mordu**, dont le recensement des couleurs |
+> | **#773** | handoff 84 | ⚠️ **l'ordre 3 → 4 de mon audit était faux** |
+> | **#774** | **R62 lot 4** — les webhooks du RIB | ⚠️ la fiche a rougi **sur son propre commentaire** · son ancre de découpage était l'**import** |
+> | **#775** | **R62 lot 3** — l'alerte au Voyageur | ⚠️ **trois points de D341 § 1F révisés** · ⛔ **`git checkout --` a mangé mon travail non commité** |
+> | **#776** | **R62 lot 5** — l'activation dans Yamba | ⚠️ **une redirection faisait plus que rediriger** · troisième déplacement de la même forme en deux jours |
+>
+> ### ▶︎ CE QU'IL RESTE DU PARCOURS STRIPE, ET C'EST COURT
+>
+> | lot | état |
+> |---|---|
+> | 1 · la session de compte par usage | ✅ #771 |
+> | 2 · le RIB modifiable sur le web | ✅ #772 |
+> | 3 · l'alerte « ton RIB a changé » | ✅ #775 |
+> | 4 · les webhooks `account.external_account.*` | ✅ #774 |
+> | 5 · l'activation intégrée sur le web | ✅ #776 |
+> | **6 · le mobile** | ⛔ **BLOQUÉ** — *development build* **et** aperçu privé React Native |
+>
+> ### ⛔️ QUATRE CHOSES QUI N'APPARTIENNENT QU'AU PROPRIÉTAIRE
+>
+> | # | la décision ou le geste |
+> |---|---|
+> | ① | ⛔ **UNE VULNÉRABILITÉ CRITIQUE AVEC UN CORRECTIF NON MAJEUR** : `mongodb` (validation SRV qui peut rediriger le trafic **hors du domaine attendu** ; un délai d'attente qui peut **exposer les réponses d'autres sessions**), `fixAvailable: true`, plus `follow-redirects` (haute). **Mesuré des deux côtés** : le lock de `dev` audité aujourd'hui donne **les mêmes 57** — aucun lot de la nuit n'y est pour quelque chose. **Lot `chore/deps` à part, jamais dans une PR de fonctionnalité.** |
+> | ② | **Le point de terminaison webhook du Dashboard Stripe doit écouter les COMPTES CONNECTÉS** et les trois `account.external_account.*`. **Sans ce réglage, le code du lot 4 est juste et ne reçoit rien** |
+> | ③ | **Les trois réglages du Dashboard** : image de marque, pays d'inscription, informations publiques. *« R62 ok » autorise le code, pas le Dashboard* |
+> | ④ | **La règle de protection des versements** après un changement de RIB récent — délai ? vérification ? *Le schéma porte déjà `bankAccountChangedAt`, il ne manque que la règle*, et **aucun code ne la devinera** |
+>
+> ### ⚠️ ET LE CHIFFRE DE RÉFÉRENCE DES FICHES ÉTAIT COURT DE 1 402 EN QUATRE JOURS
+>
+> `CLAUDE.md` annonçait **8 590 / 494** (mesuré le 13/12). **Mesuré aujourd'hui, sans cache, les huit
+> projets : 9 992 fiches / 563 suites.** La ligne est corrigée, et sa ventilation dit **où le travail
+> est allé** : `trip-service` et `api-gateway` sont **inchangés à la fiche**, tout le reste a bougé.
+> *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225).
+>
+> ### ⚠️ LES SIX LEÇONS DE LA NUIT, ET ELLES SE RESSEMBLENT TOUTES
+>
+> | # | la leçon |
+> |---|---|
+> | ① | ⛔ **UN BALAYAGE QUI VOIT MOINS N'EST PAS UN BALAYAGE QUI A MOINS À VOIR** (#769). *Un faux positif est inconfortable ; un faux négatif est pire, parce qu'il se tait.* **Dette : 40 fiches portent ce dépouilleur** |
+> | ② | ⚠️ **QUAND ON ARBITRE, LA PREMIÈRE QUESTION EST « OÙ EST-CE DÉJÀ DÉCIDÉ »** (#769, puis #776). Trois fois dans ce dépôt |
+> | ③ | ⚠️ **LISEZ LE SDK INSTALLÉ, PAS SEULEMENT LA DOC** (#771). Le drapeau était déjà levé ; il manquait le composant |
+> | ④ | ⚠️ **UNE FICHE QUI DIT D'AVANCE CE QU'ON FERA LE JOUR OÙ ELLE ROUGIRA VAUT MIEUX QU'UNE FICHE QUI A RAISON** (#771) |
+> | ⑤ | ⚠️ **UN DÉCOUPAGE PAR `indexOf` DOIT VISER UNE ANCRE QUI N'EXISTE QU'UNE FOIS** (#774, #775). Trois fois en deux lots — et *une garde d'ABSENCE est très sensible à son périmètre* |
+> | ⑥ | ⛔ **`git checkout --` N'EST PAS UNE ANNULATION, C'EST UN ALIGNEMENT SUR LE DÉPÔT** (#775). Il a mangé deux gabarits d'e-mail non commités. *Une procédure qu'on suit trois fois sur quatre n'est pas une procédure* |
+>
+> ### 🔵 ET RIEN DE TOUT CELA N'A ÉTÉ VU À L'ÉCRAN
+>
+> Les cinq lots Stripe sont couverts par **des fiches**, pas par une recette. Il faut, pour les voir :
+> une **clé publiable Stripe** en local (lots 2 et 5), `stripe listen --forward-to
+> localhost:6003/webhooks/stripe` **et** un compte connecté de test (lots 3 et 4), **Mailpit** pour
+> lire l'e-mail (lot 3), et les **quatre zones de dépôt de photos** pour R48.2 ②.
 
 | PR | lot | ce qu'il a trouvé |
 |---|---|---|
