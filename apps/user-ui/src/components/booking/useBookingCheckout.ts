@@ -54,6 +54,11 @@ const KNOWN_CODES = new Set([
   "PAYMENT_PROCESSING", // D82 7A
   "PAYMENT_MISMATCH",
   "PAYMENT_ALREADY_USED",
+  // R41.6 ③ (D343) — la version d'un document acceptée n'est plus celle en
+  // vigueur. Inscrit ICI le jour même de sa traduction : *une liste blanche qui
+  // oublie un code rend sa traduction inatteignable* (le défaut A179, écrit
+  // trois lignes plus bas).
+  "LEGAL_VERSION_OUTDATED",
   "NEW_ACCOUNT_CAP", // D71
   // A179 — la clé `ACCOUNT_DELETED` est traduite depuis la même PR et ne
   // figurait PAS ici : le refus retombait sur GENERIC. Une liste blanche qui

@@ -97,6 +97,9 @@ const KNOWN_CODES = new Set([
   // R41.11 / D321 — un brouillon ouvert avant le retrait du palier payant peut
   // encore le demander : le refus doit se LIRE, pas retomber sur GENERIC.
   'PROTECTION_TIER_NOT_OFFERED',
+  // R41.6 ③ (D343) — un brouillon ouvert avant une mise à jour d'un document
+  // porte une version périmée : le refus doit se LIRE, pas retomber sur GENERIC.
+  'LEGAL_VERSION_OUTDATED',
 ]);
 
 /**

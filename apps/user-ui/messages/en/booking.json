@@ -187,7 +187,8 @@
       "UNAUTHENTICATED": "Sign in to send your request.",
       "QUOTE_UNAVAILABLE": "No quote is available for this parcel: check the weight and size.",
       "GENERIC": "Something went wrong. Nothing was charged — please try again.",
-      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover."
+      "PROTECTION_TIER_NOT_OFFERED": "This protection is no longer offered. Your booking switches to basic protection, included: your payment stays protected until handover.",
+      "LEGAL_VERSION_OUTDATED": "One of the documents to accept has been updated. Please read it again, then confirm."
     },
     "afterPayment": {
       "title": "After your payment",

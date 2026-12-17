@@ -19,6 +19,10 @@ module.exports = {
       "@packages/delivery-code": resolve(__dirname, "../../packages/libs/delivery-code/src"),
       "@packages/pricing": resolve(__dirname, "../../packages/libs/pricing/src"),
       "@packages/noms": resolve(__dirname, "../../packages/libs/noms/src"),
+      // R41.6 ③ (D343) — les versions des documents légaux. Un alias déclaré
+      // dans `tsconfig.base.json` NE SUFFIT PAS : `tsc` le résout, `nx serve`
+      // non (leçon D172, cinq endroits pour un même alias).
+      "@packages/legal/versions": resolve(__dirname, "../../packages/libs/legal/versions.ts"),
       "@packages/messaging": resolve(
         __dirname,
         "../../packages/libs/messaging/src"

@@ -2,6 +2,7 @@
  * booking-request.spec.ts — la naissance du deal, règle par règle (B2)
  */
 import { QuoteError } from "@packages/pricing";
+import { LEGAL_VERSIONS } from "@packages/legal/versions"; // R41.6 ③ (D343)
 import {
   ACCEPTANCE_WINDOW_HOURS,
   BookingRequestError,
@@ -71,8 +72,15 @@ const input = (over: Partial<CreateBookingRequest> = {}): CreateBookingRequest =
   recipient: { firstName: "Aminata", lastName: "N.", phoneE164: "+242061234567", email: "a@x.io" },
   pickupPlace: { kind: "AIRPORT", details: "CDG T2" },
   deliveryPlace: null,
-  charterAccepted: true,
-  termsAccepted: true,
+  // R41.6 ③ (D343) — les deux booléens `literal(true)` ont été REMPLACÉS par les
+  // trois versions acceptées. Jest restait vert (une propriété en trop ne gêne
+  // aucune fonction pure) ; `TypeScript (fiches de test)` l'a dit — *le seul des
+  // neuf contrôles qui voie un `.spec.ts`.*
+  acceptedLegalVersions: {
+    salesTerms: LEGAL_VERSIONS.sales_terms,
+    transportContract: LEGAL_VERSIONS.transport_contract,
+    shipperCharter: LEGAL_VERSIONS.shipper_charter,
+  },
   ...over,
 });
 

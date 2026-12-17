@@ -182,6 +182,18 @@ model ConsentLog {
   userAgent String?
   locale    String?
 
+  /**
+   * La réservation à laquelle ce consentement se rattache (R41.6 lot ③, D343).
+   *
+   * Facultatif : les lignes de l'inscription et des cookies n'en portent pas.
+   * ⚠️ Sur Mongo, **absent ≠ null**, et aucun filtre ne rattrape un champ absent
+   * (piège payé six fois dans ce dépôt). Les seules lectures sont donc des
+   * ÉGALITÉS sur une valeur présente (`bookingId: <id>`), jamais un `null` ni un
+   * `isSet` — et une fiche l'exige.
+   */
+  bookingId String?  @db.ObjectId
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
   revokedAt DateTime?
 
   createdAt DateTime @default(now())
@@ -191,6 +203,7 @@ model ConsentLog {
   @@index([userId, type])
   @@index([userId, type, acceptedAt])
   @@index([type, version])
+  @@index([bookingId])
 }
 
 // ─────────────────────────────────────────────
@@ -927,6 +940,10 @@ model Booking {
   refunds           BookingRefund[] // A166 — chaque remboursement émis, à sa date ; écrite en entier, créée [] (jamais absente)
   transferId        String?
 
+  // R41.6 lot ③ (D343) — les consentements donnés À CETTE réservation : une ligne
+  // par document accepté, écrite dans la MÊME transaction que la création.
+  consents ConsentLog[]
+
   // ─── Versement Voyageur (B4, D49) ───
   payoutStatus        PayoutStatus? // PENDING dès COMPLETED · SENT/FAILED après transfert · FROZEN sur DISPUTED (INV-5)
   payoutAmountCents   Int? // = pricing.transportCents (D50), figé à COMPLETED
@@ -1409,6 +1426,13 @@ enum ConsentType {
   PRIVACY
   COOKIES
   MARKETING
+
+  // R41.6 lot ③ (D343) — les trois documents que la case du tunnel fait accepter.
+  // Ils arrivent ensemble parce qu'un seul geste les accepte tous les trois ;
+  // le serveur, lui, écrit TROIS lignes — c'est lui qui distingue.
+  SALES_TERMS
+  TRANSPORT_CONTRACT
+  SHIPPER_CHARTER
 }
 
 enum Role {

@@ -3733,6 +3733,44 @@ réservation).
 > | **①** | **les trois documents existent** : six markdown, leurs versions, le module généré | rien n'est consultable ni enregistrable tant que le texte n'existe pas. *On ne peut pas enregistrer la version d'un document qui n'existe pas* |
 > | **②** | **ils sont consultables** : trois pages web, les clés du mobile, et **la case reformulée** pour dire ce qu'elle engage | les trois 404 tombent ici |
 > | **③** | **la preuve de consentement** : un `ConsentLog` par réservation, dans la **MÊME transaction** que sa création, avec la version et l'horodatage **serveur** | RGP-03. `ConsentType` ne connaît que quatre valeurs ; il en faut trois de plus, et elles n'ont de sens qu'une fois les documents nommés |
+>
+> ### ⚠️ MESURE DU 17/12 EN OUVRANT LE LOT ③ — ET MA LECTURE DU POINT ÉTAIT FAUSSE SUR UN MOT
+>
+> Le constat écrit disait *« la réservation n'écrit AUCUN consentement »*, ce qui laissait croire que
+> la case ne quittait pas le navigateur. **Mesuré dans le contrat** : `CreateBookingRequest` porte
+> `charterAccepted: z.literal(true)` **et** `termsAccepted: z.literal(true)` — **le serveur les EXIGE
+> et n'en écrit rien.** La nuance change le lot : il ne s'agit pas de faire remonter une case, mais de
+> **conserver** ce qui remonte déjà, et de le faire porter sur les trois documents au lieu de deux
+> drapeaux. *Un constat juste dans sa conclusion peut être faux dans sa cause, et c'est la cause qui
+> dit par où commencer.*
+>
+> Et un `literal(true)` ne prouve rien : *un booléen qui ne peut valoir que `true` ne prouve pas un
+> consentement, il prouve qu'un client sait lire un schéma.* **Décision : D343.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 envoie les 3 versions | 🔵 idem | 🔵 envoie les 3 versions | 🔵 **3 lignes de `ConsentLog` dans la MÊME transaction** · refus `LEGAL_VERSION_OUTDATED` | **PR à venir** (D343) | `consentement-de-reservation` **15** · `preuve-dans-la-transaction` **11** · `consentement-parite` **8** · `documents-legaux` **40 → 45** · contre-essai **4 rougissements** | **lot ④** les sections dépliables · **lot ⑥** tout le côté Voyageur (voir ci-dessous) · ⛔ **aucun historique des versions** · 🔵 rien n'a été vu à l'écran |
+
+> ### ⛔ R41.6 LOT ⑥ — LE CÔTÉ VOYAGEUR EST LE MÊME LOT ① ② ③ À REFAIRE (mesuré le 17/12)
+>
+> Trouvé en ouvrant le lot ③, et **il n'était recensé nulle part** :
+>
+> | # | la mesure |
+> |---|---|
+> | ① | `AcceptDealRequest` exige `charterAccepted: z.literal(true)` pour une **« Charte Voyageur »** — invoquant RGP-03 dans sa propre description — et le serveur **n'en écrit rien**, exactement comme côté Expéditeur |
+> | ② | cette charte **est affichée** (`DealCarrierCharter.tsx`, **six engagements** + avertissement) et **n'existe comme document nulle part** : ni markdown, ni version, ni page. **Quatrième document fantôme**, absent du constat de R41.6 |
+> | ③ | le dictionnaire du bloc porte `acceptDescPrefix` / `acceptContractLabel` / `acceptCgvLabel` — *« J'ai lu et j'accepte également le Contrat de transport et les CGV »* — et **le composant ne les rend pas** : des **clés mortes qui affirment une acceptation**. Son propre en-tête le dit : *« pourra être branché plus tard »* |
+>
+> ⚠️ **ET MA PREMIÈRE RAISON D'ÉCARTER CE CÔTÉ ÉTAIT FAUSSE.** D343 1G disait *« aucun écran ne lui
+> montre le contrat »* : vrai du seul contrat de transport, **faux de la charte**. Révision écrite au
+> registre (**D343 1G bis**) plutôt que corrigée en silence — *une raison fausse dans une décision
+> juste est plus coûteuse qu'une décision absente : elle se recopie.*
+
+> ### ⛔ DETTE NOMMÉE PAR LE LOT ③ — `LEGAL_VERSIONS` NE GARDE AUCUN HISTORIQUE
+>
+> Une ligne de consentement cite `2026-12-17` ; **le texte de cette version n'est retrouvable que dans
+> l'historique git.** *Une preuve qui désigne un document introuvable est une demi-preuve.* Le remède
+> (archiver chaque version du markdown sous sa date) est un lot à part.
 > | **④** | **« sans perdre la saisie »** : sections dépliables dans le tunnel, sur les deux fronts | la demande autorise *« liens ou sections dépliables »*, et un nouvel onglet ne garantit pas la saisie |
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |

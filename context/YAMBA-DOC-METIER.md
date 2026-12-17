@@ -22977,3 +22977,57 @@ séquestre et de la médiation.
 | 6 | sur le téléphone, j'ouvre « la charte complète » | elle s'ouvre **dans l'application**, pas dans un navigateur |
 | 7 | je cherche une garantie sur la valeur de mon colis | il n'y en a **aucune** — le texte dit ce qui est protégé : le paiement |
 | 8 | je lis le haut d'un des trois documents | il **annonce** qu'il n'est pas encore validé juridiquement |
+
+---
+
+# R41.6 lot ③ — La preuve de ce que l'Expéditeur a accepté
+
+## Le besoin
+
+Quand l'Expéditeur coche la case du tunnel, Yamba doit pouvoir **prouver**, plus tard et devant un
+tiers, **quoi** il a accepté, **dans quelle version**, et **quand**.
+
+Avant ce lot, le serveur recevait deux cases cochées — et n'en gardait **aucune trace**. La
+plateforme ne pouvait donc rien prouver du tout, alors que le mécanisme d'enregistrement existait
+déjà en base et servait pour l'inscription.
+
+## La décision qui demande une explication
+
+Normalement, **c'est le serveur qui décide**. Ici, c'est le **client** qui dit quelle version du
+document il a affichée — et c'est volontaire.
+
+La raison tient en une phrase : **une application installée sur un téléphone peut avoir plusieurs mois
+de retard.** Si le serveur inscrivait la version qu'il connaît, il écrirait que le membre a accepté un
+texte qu'il n'a jamais vu à l'écran. Une preuve fausse est pire qu'une preuve absente.
+
+En échange, le serveur **refuse** toute version qu'il ne reconnaît pas, et il dit **lesquels** des
+trois documents doivent être relus.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-JUR-11** | À chaque réservation, Yamba enregistre **une ligne par document accepté** : son type, sa version, la date, et le contexte de dépôt (adresse, appareil, langue). |
+| **RG-JUR-12** | Cette trace est écrite **en même temps que la réservation**. Si la réservation échoue, aucune trace ne subsiste ; si la trace échoue, la réservation n'existe pas. |
+| **RG-JUR-13** | La **date est celle du serveur** — la seule qu'aucune des deux parties ne puisse choisir. |
+| **RG-JUR-14** | La version enregistrée est celle que **l'écran a montrée**, jamais celle que le serveur préfère. |
+| **RG-JUR-15** | Une version que Yamba ne reconnaît pas fait **refuser** la réservation, avec le nom des documents à relire. Rien n'est débité : le refus intervient **avant** l'empreinte bancaire. |
+| **RG-JUR-16** | Un seul geste reste un seul geste à l'écran : **une case**, **trois traces**. C'est le serveur qui distingue. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je réserve en acceptant la case | **trois lignes** de consentement sont enregistrées, rattachées à ma réservation |
+| 2 | je regarde leurs dates | elles sont **identiques** : un geste, un instant |
+| 3 | je réserve depuis une application en retard d'une version | la réservation est **refusée**, et on me dit **quel** document relire |
+| 4 | ce refus survient | **rien n'a été débité**, pas même une empreinte |
+| 5 | la réservation échoue pour une autre raison (place perdue) | **aucune** trace de consentement ne reste |
+| 6 | je regarde ce qui est enregistré | la version est celle **affichée**, l'heure celle du **serveur** |
+
+## Ce qui reste dû
+
+| # | |
+|---|---|
+| ① | **Le côté Voyageur** : la « Charte Voyageur » est affichée et cochée depuis toujours, et **n'existe comme document nulle part** — ni texte, ni version, ni page. Son bloc d'acceptation annonce même, dans ses traductions, un Contrat de transport et des CGV **que l'écran n'affiche pas**. |
+| ② | **Retrouver un texte accepté** : une trace cite une version, mais Yamba ne conserve pas les versions anciennes. Une preuve qui désigne un document introuvable est une demi-preuve. |

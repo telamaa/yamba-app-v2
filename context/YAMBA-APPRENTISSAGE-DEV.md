@@ -55752,3 +55752,177 @@ dérivées au contenu du module généré — *quand on retire une garde au comp
 · `apps/user-ui/src/lib/legal/documents-legaux.spec.ts` — les six familles de gardes ;
 · `apps/mobile/src/lib/aide-natif.spec.ts` ④ et ⑤ — les deux faux négatifs corrigés ;
 · `scripts/build-legal-content.mjs` — du markdown à un module, et pourquoi.
+
+---
+
+# R41.6 ③ — Prouver *où* une écriture a lieu, et pourquoi la règle maison a cédé
+
+## 1. Le booléen qui ne peut valoir que `true`
+
+```ts
+charterAccepted: z.literal(true),
+termsAccepted: z.literal(true),
+```
+
+`z.literal(true)` veut dire : *« ce champ doit valoir exactement `true` »*. Un client qui enverrait
+`false` reçoit un 400. Le réflexe est de lire ça comme une garantie forte. C'en est l'inverse :
+
+> **Un booléen qui ne peut valoir que `true` ne prouve pas un consentement, il prouve qu'un client
+> sait lire un schéma.**
+
+Aucun client ne peut l'envoyer autrement, donc le champ ne **distingue** rien. Il porte zéro bit
+d'information. La leçon générale : **un champ dont une seule valeur est acceptée n'est pas une donnée,
+c'est une formalité** — et il faut se demander ce qu'on voulait vraiment savoir. Ici : *quelle
+version, et quand.*
+
+## 2. Quand la règle maison doit céder, et comment le justifier
+
+La règle de ce dépôt est explicite : *« toute limite métier est appliquée côté serveur ; le front ne
+fait que refléter »*. Elle est juste, et pourtant la version acceptée vient du **client**.
+
+Le raisonnement qui fait céder une règle doit nommer **ce que l'application stricte produirait** :
+
+| | le serveur écrit SA version | le client envoie CE QU'IL A MONTRÉ |
+|---|---|---|
+| app à jour | correct | correct |
+| **app installée, en retard** | **écrit un texte jamais vu → preuve fausse** | correct, et le serveur refuse |
+
+Une règle générale ne se discute pas dans l'abstrait : on cherche **le cas où elle produit le
+contraire de son intention**. Ici, le but de « le serveur décide » est de ne pas faire confiance au
+client ; appliqué à une preuve de lecture, il fabrique un faux témoignage.
+
+Et la concession est bornée : le serveur **refuse** ce qu'il ne connaît pas. Le client choisit *ce
+qu'il déclare avoir montré*, jamais *ce qui est acceptable*.
+
+## 3. Tester **où** une écriture a lieu
+
+Une fonction pure prouve **ce qui** est écrit :
+
+```ts
+expect(ecrites.find((l) => l.type === "SALES_TERMS")?.version).toBe("A");
+```
+
+Elle ne dit rien de l'**endroit**. Or `prisma.consentLog.create(...)` au lieu de
+`tx.consentLog.create(...)` compile, passe tous les tests métier, et casse l'atomicité : une
+transaction annulée laisse une preuve orpheline.
+
+Trois manières de garder ça, par coût croissant :
+
+| moyen | ce qu'il prouve | coût |
+|---|---|---|
+| fiche **pilotée** (A197) : un faux client Prisma qui journalise la provenance de chaque appel | le comportement réel | élevé, et écrite écrivain par écrivain |
+| **balayage de source** : positions relatives des appels | une propriété syntaxique | faible, et couvre **ce qui n'est pas encore écrit** |
+| revue humaine | rien de durable | — |
+
+Ici, le balayage :
+
+```ts
+const debutTransaction = s.indexOf("prisma.$transaction(async (tx) => {");
+const creationBooking  = s.indexOf("tx.booking.create(");
+const consentement     = s.indexOf("tx.consentLog.createMany(");
+const outbox           = s.indexOf("tx.outboxEvent.create(");
+
+expect(creationBooking).toBeGreaterThan(debutTransaction);
+expect(consentement).toBeGreaterThan(creationBooking);
+expect(outbox).toBeGreaterThan(consentement);
+```
+
+Plus faible qu'un comportement mesuré, **et il couvre le fichier de demain**. Les deux filets sont
+complémentaires ; aucun ne remplace l'autre.
+
+### Le détail qui rend ce balayage fiable
+
+```ts
+it.each([...ancres])("« %s » n'apparaît qu'une fois", (ancre) => {
+  expect(nu(source()).split(ancre)).toHaveLength(2);
+});
+```
+
+**On vérifie l'unicité des ancres AVANT de s'en servir.** `indexOf` rend la **première** occurrence :
+si l'ancre existe deux fois, les positions comparées ne sont pas celles qu'on croit, et la fiche est
+verte pour une raison fausse. Ce dépôt a payé ce défaut **trois fois en deux lots**.
+
+`split(ancre).length === 2` est l'idiome : une chaîne contenant une fois le séparateur se coupe en
+deux morceaux.
+
+## 4. Le faux positif que j'ai commis, et sa forme exacte
+
+Premier jet :
+
+```ts
+.filter((f) => /bookingId:\s*(null|\{\s*isSet)/.test(f.code))
+```
+
+Rouge sur `ops-notify.service.ts`, qui contient :
+
+```ts
+await prisma.notification.create({ data: { bookingId: null, ... } });
+```
+
+C'est une **écriture**, et c'est la bonne pratique maison (sur Mongo, *absent ≠ null* : les writers
+doivent écrire `null` explicitement). Le motif visait une **orthographe** là où la règle porte sur un
+**usage** : « ne pas FILTRER un consentement sur null ».
+
+```ts
+for (const trouve of f.code.matchAll(/consentLog\.(find\w*|count|aggregate)/g)) {
+  const apres = f.code.slice(trouve.index ?? 0, (trouve.index ?? 0) + 400);
+  if (/bookingId:\s*(null|\{\s*isSet)/.test(apres)) return true;
+}
+```
+
+`matchAll` + `index` donne la **position** de chaque occurrence, d'où une fenêtre de lecture autour.
+C'est la technique à retenir quand une règle porte sur *« X près de Y »* et non sur *« X »*.
+
+### Et la garde était verte pour la pire des raisons
+
+Aucune lecture de `ConsentLog` n'existe encore dans ce service. La garde ne pouvait donc **rien**
+trouver. D'où son contre-essai :
+
+```ts
+const faux = `await prisma.consentLog.findMany({ where: { bookingId: null } });`;
+expect(detecte).toBe(true);
+```
+
+> *Une absence conclue sans contre-mesure est une absence de mesure.*
+
+## 5. Le piège Prisma + Mongo, rappelé à sa source
+
+```prisma
+bookingId String?  @db.ObjectId
+```
+
+Un champ **facultatif** non renseigné est **absent** du document, et sur Mongo *absent ≠ null* :
+aucun filtre Prisma ne le rattrape, `not` compris. Deux conséquences pratiques :
+
+1. **le writer écrit la valeur explicitement** quand elle existe (ici, toujours) ;
+2. **les lectures sont des égalités sur une valeur présente** (`bookingId: <id>`), jamais un `null`.
+
+Ce dépôt a payé ce piège **six fois**. La parade n'est pas de s'en souvenir, c'est de le **garder par
+une fiche**.
+
+## 6. Un alias `@packages/*` vit à plusieurs endroits
+
+```
+apps/deal-service/src/services/consentement-de-reservation.ts(29,32):
+  error TS2307: Cannot find module '@packages/legal/versions'
+```
+
+`@packages/legal/*` n'était déclaré que dans les **deux fronts**. Il a fallu :
+
+| fichier | pour qui |
+|---|---|
+| `tsconfig.base.json` | `tsc` et les fiches |
+| `apps/deal-service/webpack.config.js` | **`nx serve` et `nx build`** |
+
+> **Un alias déclaré dans `tsconfig.base.json` NE SUFFIT PAS** : `tsc` le résout, webpack non. Un
+> typecheck vert avec un service qui ne démarre pas est le symptôme — et `bash scripts/smoke-services.sh`
+> est le seul contrôle qui le dise.
+
+D172 avait déjà compté **cinq** endroits pour un même alias.
+
+## Pour aller plus loin
+
+· `apps/deal-service/src/services/consentement-de-reservation.ts` — la règle pure ;
+· `apps/deal-service/src/services/preuve-dans-la-transaction.spec.ts` — le balayage et ses ancres ;
+· `apps/deal-service/src/services/d2-ecrivains-outbox.spec.ts` — le même filet, pour l'outbox ;
+· `apps/mobile/src/lib/consentement-parite.spec.ts` — les deux fronts, comparés sans import.

@@ -55,8 +55,22 @@ import {
   quoteForTrip,
   type TripForBooking,
 } from "./booking-request";
+import { documentsPerimes, lignesDeConsentement } from "./consentement-de-reservation"; // R41.6 ③ (D343)
 
-export type RequestingUser = { id: string; email?: string | null };
+/**
+ * ⚠️ `ip`, `userAgent` et `locale` sont arrivés avec R41.6 ③ (D343) : une ligne
+ * de consentement les porte, parce qu'une preuve sans contexte de dépôt vaut
+ * moins qu'une preuve avec. Ils sont **facultatifs** — un appel de test n'a pas
+ * de requête HTTP — et le contrôleur les passe depuis `req`, comme le fait déjà
+ * `deal-mediation.controller.ts`.
+ */
+export type RequestingUser = {
+  id: string;
+  email?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  locale?: string | null;
+};
 
 const TRIP_SELECT = {
   id: true,
@@ -211,6 +225,17 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
       await refuserSiBloques(user.id, trip.userId); // D244 / BLO-02
       await trust.assertWithinCaps(user.id, { declaredValueCents: input.declaredValueCents, weightKg: input.product === "PARCEL" ? input.weightKg ?? null : null }); // D71 — plafonds CNF-06 (valeur déclarée comprise)
       checkProtectionOfferte(input.protection); // R41.11 / D321 — la SECONDE porte
+      // R41.6 ③ (D343) — AVANT l'argent : refuser une acceptation portant sur une
+      // version périmée coûte un rafraîchissement ; l'accepter coûte une preuve
+      // fausse. *On ne demande pas une empreinte bancaire pour un refus déjà acquis.*
+      const perimes = documentsPerimes(input.acceptedLegalVersions);
+      if (perimes.length > 0) {
+        throw new BookingRequestError(
+          "LEGAL_VERSION_OUTDATED",
+          "One of the accepted legal documents has been updated — please read it again.",
+          { documents: perimes }
+        );
+      }
       const settingsNow = await settings.get();
       const quote = quoteOr400(trip, input, pricingParamsFromSettings(settingsNow)); // D62
       // A172 — les conditions d'annulation lues au MÊME instant que le prix, figées avec lui dans la réservation.
@@ -281,6 +306,32 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
               paymentProvider: auth.provider,
               cancellationTerms, // A172
             },
+          });
+
+          /**
+           * R41.6 ③ (D343) — **la preuve de consentement, dans CETTE transaction.**
+           *
+           * Trois lignes, une par document, avec la version que le client a
+           * AFFICHÉE et l'horodatage du SERVEUR. Jamais après la transaction,
+           * jamais « au mieux » (précédent `recordAdminAction`, D54) : *une
+           * preuve écrite en best effort est une preuve qu'on découvre absente
+           * le jour où elle sert.*
+           *
+           * Écrite par deal-service bien que `ConsentLog` soit « à »
+           * auth-service : un appel inter-services ne peut pas vivre dans une
+           * transaction Mongo, donc *une preuve qui doit être atomique avec un
+           * fait appartient au service qui écrit ce fait.*
+           */
+          await tx.consentLog.createMany({
+            data: lignesDeConsentement({
+              userId: user.id,
+              bookingId: created.id,
+              accepte: input.acceptedLegalVersions,
+              now,
+              ipAddress: user.ip ?? null,
+              userAgent: user.userAgent ?? null,
+              locale: user.locale ?? null,
+            }),
           });
 
           const base = {

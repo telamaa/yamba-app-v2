@@ -21,6 +21,7 @@
  * serveur voit, c'est-à-dire nulle part.
  */
 import type { PricingParams } from '@packages/pricing';
+import { LEGAL_VERSIONS } from '@packages/legal/versions'; // R41.6 ③ (D343)
 
 import type { BookingDraft } from '@/lib/booking-draft';
 import { parseWeight, quoteDraft } from '@/lib/booking-rules';
@@ -163,8 +164,30 @@ export async function createBooking(
       },
       pickupPlace: placeAt(trip.pickupLocations, draft.pickupIndex),
       deliveryPlace: placeAt(trip.deliveryLocations, draft.deliveryIndex),
-      charterAccepted: draft.charterAccepted,
-      termsAccepted: draft.termsAccepted,
+      // R41.6 ③ (D343) — LES VERSIONS AFFICHÉES, plus deux booléens. Le
+      // téléphone est la raison même pour laquelle la version vient du client :
+      // une app installée peut avoir des mois, et un serveur qui écrirait SA
+      // version signerait un texte que le membre n'a pas vu.
+      acceptedLegalVersions: versionsAcceptees(),
     },
   });
+}
+
+/**
+ * Les versions des trois documents que la case de l'engagement fait accepter.
+ *
+ * **Lues dans `LEGAL_VERSIONS`, jamais recopiées** : une valeur recopiée est une
+ * valeur qui dérive (D110), et ici elle ferait refuser la réservation par le
+ * serveur — la bonne conséquence, au mauvais moment.
+ */
+function versionsAcceptees(): {
+  salesTerms: string;
+  transportContract: string;
+  shipperCharter: string;
+} {
+  return {
+    shipperCharter: LEGAL_VERSIONS.shipper_charter,
+    salesTerms: LEGAL_VERSIONS.sales_terms,
+    transportContract: LEGAL_VERSIONS.transport_contract,
+  };
 }
