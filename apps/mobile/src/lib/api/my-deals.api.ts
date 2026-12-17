@@ -15,6 +15,7 @@
  * Un refus du serveur doit se voir.
  */
 import { apiFetch } from './client';
+import { LEGAL_VERSIONS } from '@packages/legal/versions'; // R41.6 ⑥ (D344)
 
 /** Une demande brute, telle que l'API la rend — projetée par `lib/mes-demandes.ts`. */
 export type DemandeBrute = Record<string, unknown>;
@@ -64,9 +65,29 @@ export async function laDemande(dealId: string): Promise<DemandeBrute> {
 /**
  * J'accepte. Le serveur vérifie la capacité restante, la porte D31 et
  * capture le paiement (D39) — tout cela dans sa transaction, jamais ici.
+ *
+ * ⛔ **CET APPEL N'ENVOYAIT AUCUN CORPS, et la route en exige un depuis le
+ * 31/08/2026** (`charterAccepted: z.literal(true)`, devenu les versions
+ * acceptées avec R41.6 ⑥). Le contrôleur fait `safeParse(req.body)` et jette un
+ * **400** : **un Voyageur ne pouvait pas accepter depuis son téléphone**, et ne
+ * l'a jamais pu — l'appel a été écrit le 27/11/2026, trois mois après le
+ * contrat. *Un contrat se vérifie dans les DEUX sens : ce que chaque client peut
+ * ÉMETTRE et ce qu'il peut LIRE* (D101/D102), et les deux lots de parité de
+ * novembre n'ont mesuré que la lecture.
+ *
+ * Les versions sont **lues dans `LEGAL_VERSIONS`**, jamais recopiées — et il y
+ * en a **deux**, pas trois : les CGV lient l'Expéditeur (D344 1G).
  */
 export function accepterLaDemande(dealId: string): Promise<unknown> {
-  return apiFetch(`/deals/${dealId}/accept`, { method: 'POST' });
+  return apiFetch(`/deals/${dealId}/accept`, {
+    method: 'POST',
+    body: {
+      acceptedLegalVersions: {
+        carrierCharter: LEGAL_VERSIONS.carrier_charter,
+        transportContract: LEGAL_VERSIONS.transport_contract,
+      },
+    },
+  });
 }
 
 /** Je refuse. La capacité est libérée et l'empreinte de paiement levée. */

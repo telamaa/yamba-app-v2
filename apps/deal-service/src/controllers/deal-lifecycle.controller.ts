@@ -36,7 +36,18 @@ export function makeDealLifecycleController(service: DealLifecycleService) {
         const dealId = parseDealId(req.params.id);
         const parsed = AcceptDealRequestSchema.safeParse(req.body);
         if (!parsed.success) throw new ValidationError("Invalid request", { errors: zodErrors(parsed.error.issues) });
-        const result = await service.accept({ id: req.user.id }, dealId, parsed.data);
+        // R41.6 ⑥ (D344) — le contexte de dépôt de la preuve (RGP-03) : seule
+        // cette couche connaît l'IP, l'agent et la langue de la requête.
+        const result = await service.accept(
+          {
+            id: req.user.id,
+            ip: req.ip ?? null,
+            userAgent: req.headers["user-agent"] ?? null,
+            locale: (req.headers["x-locale"] as string | undefined) ?? null,
+          },
+          dealId,
+          parsed.data
+        );
         res.status(200).json(result);
       } catch (e) {
         next(e);

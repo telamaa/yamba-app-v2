@@ -3766,6 +3766,66 @@ réservation).
 > registre (**D343 1G bis**) plutôt que corrigée en silence — *une raison fausse dans une décision
 > juste est plus coûteuse qu'une décision absente : elle se recopie.*
 
+> ### ⛔️ 18/12/2026 — ET LE LOT ⑥ N'EST PAS UN DOCUMENT MANQUANT, C'EST UN PARCOURS CASSÉ
+>
+> En ouvrant le lot ⑥, une quatrième mesure, **plus grave que les trois autres réunies** :
+>
+> ```
+> contrat   POST /deals/:id/accept  exige  charterAccepted: z.literal(true)   (31/08/2026)
+> mobile    accepterLaDemande(id)   envoie AUCUN CORPS                         (27/11/2026)
+> ```
+>
+> Le contrôleur fait `AcceptDealRequestSchema.safeParse(req.body)` et **jette un 400** si ça rate.
+> Mesuré sur le schéma réel : `{}` → **REFUSÉ**, `undefined` → **REFUSÉ**, `{ charterAccepted: true }`
+> → accepté. `apiFetch` sans `body` n'envoie ni corps ni `content-type`.
+>
+> **⛔ UN VOYAGEUR NE PEUT PAS ACCEPTER UNE DEMANDE DEPUIS SON TÉLÉPHONE**, et ne l'a jamais pu : le
+> contrat exigeait ce champ **trois mois avant** que l'appel mobile soit écrit sans lui.
+>
+> *Un contrat se vérifie dans les DEUX sens — ce que chaque client peut ÉMETTRE et ce qu'il peut
+> LIRE* (D101, D102). Les deux lots de parité de novembre ont mesuré la lecture ; personne n'a
+> rejoué l'émission sur cette route. **Et aucune fiche ne joue les corps de requête du mobile contre
+> les schémas Zod du serveur** — dette nommée, plus large que ce lot.
+>
+> ⚠️ **Pourquoi aucune recette ne l'a vu** : la recette navigateur (`apps/e2e`) ne touche pas le
+> téléphone, et la recette iOS n'a jamais eu de demande en attente à accepter. *Un parcours qu'aucun
+> harnais ne joue est un parcours dont on ignore l'état.*
+>
+> **Le lot ⑥ couvre donc QUATRE choses, dans cet ordre de gravité** : ① le téléphone peut accepter ;
+> ② la charte Voyageur existe comme document (markdown, version, page) ; ③ les trois liens du bloc
+> d'acceptation sont branchés sur les deux fronts ; ④ la preuve de consentement du Voyageur, dans la
+> transaction d'acceptation (le crochet `within` existe déjà).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **le téléphone peut ENFIN accepter** · charte native, case, 2 liens | 🔵 idem | 🔵 2 documents cliquables · **7 clés mortes retirées** | 🔵 refus **avant la capture** · 2 `ConsentLog` par le crochet `within` · schémas **stricts** | **PR à venir** (D344) | `charte-voyageur` **18** (nouvelle) · `consentement-de-reservation` **15 → 20** · `preuve-dans-la-transaction` **11 → 15** · `documents-legaux` **45 → 54** · contre-essai **2 rougissements** | **lot ④** les sections dépliables · ⛔ **tous les autres schémas de requête élaguent en silence** · ⛔ **aucun historique des versions** · 🔵 rien n'a été vu à l'écran |
+
+> ### ⚠️ CE QUE LE LOT ⑥ A TROUVÉ EN PLUS DE SON CONSTAT
+>
+> | # | la trouvaille |
+> |---|---|
+> | ① | ⛔ **`z.object` ÉLAGUE EN SILENCE, ET L'OPENAPI PUBLIE `additionalProperties: false`.** La fiche « le schéma refuse un champ `salesTerms` » est partie **rouge**. *Un contrat publié qui promet un refus que l'exécution n'applique pas est un contrat qui ment* — et sur un consentement, le silence est le pire des comportements. Les deux schémas passent en `strictObject`. **Dette : tous les autres schémas de requête du dépôt sont dans ce cas** |
+> | ② | **SEPT clés mortes, et j'en avais listé CINQ.** `blockTitle` et `subtitleShort` ont été trouvées par la garde de fond, pas par moi. **Le contrôle i18n de la CI ne pouvait pas les voir** : il compare FR et EN **entre eux**, donc une clé morte présente des deux côtés lui est invisible. *Un recensement répond « qu'est-ce que personne ne regarde » ; une liste répond « ai-je pensé à tout »* |
+> | ③ | **`_input: AcceptDealRequest`** — le souligné disait « délibérément inutilisé » pour un champ **exigé du client depuis trois mois**. *Un champ exigé et ignoré n'est pas une garantie, c'est une formalité.* Une fiche interdit son retour |
+> | ④ | **mon en-tête de commentaire se fermait tout seul** : `messages/*/…` contient `*` + `/`, qui **termine un bloc `/* */`**. Même famille que `accept="image/*"` (#769) |
+> | ⑤ | **une fiche visait `.object(`** et a rougi au passage en `.strictObject(`. *On vise un usage, jamais une orthographe* — **septième fois ce mois-ci**, et la mienne |
+
+> ### ✅ ET LE BALAYAGE DE CONTRÔLE : UNE SEULE ROUTE ÉTAIT CASSÉE
+>
+> *Une absence conclue sans contre-mesure est une absence de mesure* (R50.1). Avant de refermer le
+> lot, les appels d'écriture du mobile ont été recensés : **85 appels, dont 21 SANS corps**.
+>
+> | route appelée sans corps | son serveur |
+> |---|---|
+> | `/deals/:id/accept` | ⛔ **exigeait un corps** — le défaut de ce lot |
+> | `/deals/:id/decline` | ✅ `DeclineDealRequest` accepte `{}` (`reason` facultatif) |
+> | les **19 autres** (`/read`, `/pause`, `/resume`, `/restore`, `/favorite`, `/phone`, `/meetups/:id/accept`, suppressions…) | ✅ **aucun `safeParse(req.body)`** dans leurs contrôleurs (message-service et trip-service n'en déclarent aucun sur ces routes) |
+>
+> **Une seule route était cassée, et c'est celle de ce lot.** Le résultat est rassurant et ne referme
+> pas la dette : *rien n'empêche la prochaine* — ce qui manque reste **une fiche qui confronte
+> systématiquement les corps de requête du mobile aux schémas Zod**, celle de ce lot ne couvrant
+> qu'une route.
+
 > ### ⛔ DETTE NOMMÉE PAR LE LOT ③ — `LEGAL_VERSIONS` NE GARDE AUCUN HISTORIQUE
 >
 > Une ligne de consentement cite `2026-12-17` ; **le texte de cette version n'est retrouvable que dans

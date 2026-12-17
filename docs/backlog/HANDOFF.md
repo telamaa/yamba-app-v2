@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (89) — R41.6 LOT ③ EN VOL** sur
-`feat/r41-6-preuve-de-consentement` (**D343**). **Les lots ① et ② sont FUSIONNÉS** (#781, 21/21
-requis verts confrontés par nom, branche supprimée après avoir croisé les quatre signaux). Tout le
-reste est fusionné jusqu'à **#781** (`10d52d7f`, D248 → **D342**).
+**Dernière mise à jour : 18/12/2026 (90) — R41.6 LOT ⑥ EN VOL** sur
+`feat/r41-6-cote-voyageur` (**D344**). **Les lots ① ② ③ sont FUSIONNÉS** (#781, #782 — chacun
+21/21 requis verts confrontés par nom, branche supprimée après avoir croisé les quatre signaux).
+Tout le reste est fusionné jusqu'à **#782** (`8b101a0e`, D248 → **D343**).
 
 ---
 
@@ -22,9 +22,9 @@ reste est fusionné jusqu'à **#781** (`10d52d7f`, D248 → **D342**).
 
 | | |
 |---|---|
-| `dev` | `10d52d7f` (**#781**) — **une branche en vol** : `feat/r41-6-preuve-de-consentement` (R41.6 ③, D343) |
-| dernier commit de `dev` | `10d52d7f` — **#781** |
-| plateforme | **10 094 fiches / 568 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
+| `dev` | `8b101a0e` (**#782**) — **une branche en vol** : `feat/r41-6-cote-voyageur` (R41.6 ⑥, D344) |
+| dernier commit de `dev` | `8b101a0e` — **#782** |
+| plateforme | **10 130 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -42,7 +42,7 @@ ne l'ai pas fait.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | ▶︎ **R41.6 — ① ② FUSIONNÉS (#781), ③ ÉCRIT ET EN VOL** (D343). Restent : **lot ④** (les sections dépliables, « sans perdre la saisie ») et surtout **lot ⑥ — TOUT LE CÔTÉ VOYAGEUR**, trouvé en ouvrant le ③ : sa charte est affichée, cochée, exigée par le contrat (RGP-03 cité) et **n'existe comme document nulle part**, avec des clés i18n mortes qui annoncent un Contrat de transport et des CGV que l'écran ne montre pas | backlog § R41.6, ligne ~3629 |
+| ① | ▶︎ **R41.6 — ① ② ③ FUSIONNÉS (#781, #782), ⑥ ÉCRIT ET EN VOL** (D344). **Ne reste que le lot ④** : les sections dépliables, « sans perdre la saisie » — les trois documents s'ouvrent dans un nouvel onglet, ce que le point tolère sans que ce soit la meilleure forme | backlog § R41.6, ligne ~3629 |
 | ② | **R55.1 ⑤** — *« une page spécifique chacune, créé en proposant le contenu »* : **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** — la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
@@ -92,7 +92,76 @@ ne l'ai pas fait.
 
 ---
 
-> ### ▶︎ R41.6 ③ — LA PREUVE DE CONSENTEMENT (PR à venir, D343)
+> ### ⛔️ R41.6 ⑥ — UN VOYAGEUR NE POUVAIT PAS ACCEPTER DEPUIS SON TÉLÉPHONE (PR à venir, D344)
+>
+> **La mesure passe avant tout le reste du lot, et elle n'est pas juridique :**
+>
+> ```
+> contrat   POST /deals/:id/accept  exige  charterAccepted: z.literal(true)   31/08/2026
+> mobile    accepterLaDemande(id)   envoie AUCUN CORPS                        27/11/2026
+> ```
+>
+> `safeParse(req.body)` → **400**. Vérifié sur le schéma : `{}` refusé, `undefined` refusé. **Le
+> parcours était cassé depuis le jour de sa livraison**, et le serveur appelait son paramètre
+> **`_input`** — souligné, donc *délibérément inutilisé*. *Un champ exigé et ignoré n'est pas une
+> garantie, c'est une formalité.*
+>
+> ### ⚠️ POURQUOI AUCUN DES 21 CONTRÔLES NE POUVAIT LE DIRE
+>
+> | contrôle | pourquoi il s'est tu |
+> |---|---|
+> | `tsc` | le programme d'écran du mobile ne déclare PAS `@packages/api-contracts` (zod hors du bundle) : **il ne peut pas connaître le schéma** |
+> | les 8 suites | **aucune ne confrontait un corps de requête mobile à un schéma Zod** — dette nommée, ce lot en pose la première |
+> | `apps/e2e` | ne touche pas le téléphone |
+> | la recette iOS | n'a jamais eu de demande en attente à accepter |
+>
+> *Un parcours qu'aucun harnais ne joue est un parcours dont on ignore l'état.* Et la leçon D101/D102
+> n'avait été appliquée qu'à moitié : *un contrat se vérifie dans les DEUX sens* — les deux lots de
+> parité de novembre ont mesuré la LECTURE, jamais l'ÉMISSION.
+>
+> ### LES TROIS AUTRES DÉFAUTS DU MÊME BLOC
+>
+> | # | |
+> |---|---|
+> | ① | la **Charte Voyageur** — affichée, cochée, exigée par un contrat qui invoque RGP-03 — **n'existait comme document nulle part**. Elle existe : `carrier-charter-{fr,en}.md`, version, page, slug, clé mobile |
+> | ② | **SEPT clés i18n mortes** dans ce seul bloc, dont trois annonçant *« j'accepte également le Contrat de transport et les CGV »*. **J'en avais listé CINQ** : `blockTitle` et `subtitleShort` ont été trouvées par la garde de fond, et **le contrôle i18n de la CI ne pouvait pas les voir** (il compare FR et EN entre EUX) |
+> | ③ | aucune trace : deux lignes de `ConsentLog` sont désormais écrites par le crochet `within`, qui existait déjà |
+>
+> ### ⛔ LE REFUS GRAVÉ : LE VOYAGEUR N'ACCEPTE PAS LES CGV
+>
+> Elles régissent la vente du service de mise en relation **à l'Expéditeur**. Le libellé « CGV Yamba »
+> du dictionnaire est **retiré, pas branché** — *une clé morte ne se réveille pas par principe : on se
+> demande d'abord si elle disait vrai.* Le Voyageur accepte **deux** documents, l'Expéditeur **trois**,
+> et une fiche interdit que les deux listes se confondent (seul le contrat de transport est commun).
+>
+> ### ⛔️ LA TROUVAILLE TECHNIQUE : `z.object` ÉLAGUE EN SILENCE
+>
+> La fiche « le schéma refuse un champ `salesTerms` » est partie **rouge**. Un `z.object` ordinaire
+> **retire** les champs inconnus sans un mot, pendant que l'OpenAPI généré publie
+> `additionalProperties: false`.
+>
+> > *Un contrat publié qui promet un refus que l'exécution n'applique pas est un contrat qui ment* —
+> > et sur un consentement, le silence est le pire des comportements.
+>
+> Les deux schémas de consentement passent en **`strictObject`**. ⚠️ **Dette : tous les autres schémas
+> de requête du dépôt sont dans ce cas.**
+>
+> ### ⚠️ DEUX PIÈGES REPAYÉS, LES DEUX MIENS
+>
+> | # | |
+> |---|---|
+> | ① | **mon en-tête de commentaire se fermait tout seul** : `messages/*/…` contient `*` + `/`, qui **termine un bloc `/* */`**. Quatre erreurs de syntaxe. Même famille que `accept="image/*"` (#769) |
+> | ② | **une fiche visait `.object(`** et a rougi au passage en `.strictObject(`. *On vise un usage, jamais une orthographe* — **septième fois ce mois-ci** |
+>
+> **Chiffres** : `charte-voyageur` **18** (nouvelle) · `consentement-de-reservation` **15 → 20** ·
+> `preuve-dans-la-transaction` **11 → 15** · `documents-legaux` **45 → 54** · **deal 1 121 → 1 130** ·
+> user-ui **1 995 → 2 004** · mobile **4 770 → 4 788 / 202** · **contre-essai : 2 rougissements** ·
+> smoke **6/6** · **sept clés i18n retirées** · OpenAPI régénéré.
+>
+> 🔵 **Jamais vu à l'écran** — et cette fois il y a un parcours RÉPARÉ à regarder : accepter une
+> demande depuis le téléphone.
+
+> ### ▶︎ R41.6 ③ — LA PREUVE DE CONSENTEMENT (#782, D343)
 >
 > ⛔ **Le défaut n'était pas que le serveur ignore la case : c'est qu'il la REÇOIT et n'en écrit
 > rien.** `CreateBookingRequest` portait `charterAccepted: z.literal(true)` **et** `termsAccepted:

@@ -58,13 +58,27 @@ import {
   toBookingForWrite,
   type BookingForWrite,
 } from "./booking-write";
+import {
+  documentsPerimesVoyageur,
+  lignesDeConsentementVoyageur,
+} from "./consentement-de-reservation"; // R41.6 ⑥ (D344)
 import { recomputeBookingParties } from "./reputation.service";
 import { cancellationParamsForBooking, cancellationParamsFromSettings } from "./booking-lifecycle";
 import { platformSettings } from "@packages/libs/settings/default";
 import type { SettingsReader } from "@packages/libs/settings";
 import { refusPourAccepter } from "./garde-d-enrolement"; // R41.12 ④
 
-export type RequestingUser = { id: string };
+/**
+ * ⚠️ `ip`, `userAgent` et `locale` sont arrivés avec R41.6 ⑥ (D344) : la ligne
+ * de consentement du Voyageur les porte. **Facultatifs** — un appel de test n'a
+ * pas de requête HTTP — et le contrôleur les passe depuis `req`.
+ */
+export type RequestingUser = {
+  id: string;
+  ip?: string | null;
+  userAgent?: string | null;
+  locale?: string | null;
+};
 
 /* ══ Chargement / transaction : voir booking-write.ts (partagé avec
       deal-transport.service.ts depuis B3-PR1) ═══════════════════ */
@@ -132,7 +146,7 @@ export function makeDealLifecycleService(
 
   return {
     /* ── POST /deals/:id/accept ─────────────────────────────── */
-    async accept(user: RequestingUser, dealId: string, _input: AcceptDealRequest): Promise<DealTransitionResponse> {
+    async accept(user: RequestingUser, dealId: string, input: AcceptDealRequest): Promise<DealTransitionResponse> {
       const now = clock();
       const booking = await loadBooking(dealId);
       if (booking.carrierId !== user.id) {
@@ -175,6 +189,25 @@ export function makeDealLifecycleService(
             { reason: refus }
           );
         }
+      }
+
+      /**
+       * R41.6 ⑥ (D344) — **AVANT l'argent.** Le paramètre s'appelait `_input` :
+       * souligné, c'est-à-dire délibérément inutilisé, alors que le contrat
+       * exigeait `charterAccepted: z.literal(true)` depuis le 31/08/2026. *Un
+       * champ exigé et ignoré n'est pas une garantie, c'est une formalité.*
+       *
+       * Refuser une version périmée coûte un rafraîchissement ; l'accepter coûte
+       * une preuve fausse. Et refuser APRÈS la capture obligerait à rembourser
+       * pour un défaut de document.
+       */
+      const perimes = documentsPerimesVoyageur(input.acceptedLegalVersions);
+      if (perimes.length > 0) {
+        throw new BookingLifecycleError(
+          "LEGAL_VERSION_OUTDATED",
+          "One of the accepted legal documents has been updated — please read it again.",
+          { documents: perimes }
+        );
       }
 
       // ── L'empreinte est-elle toujours vivante ? (elle peut mourir seule)
@@ -223,6 +256,26 @@ export function makeDealLifecycleService(
             },
           ],
           now,
+          /**
+           * R41.6 ⑥ (D344) — **la preuve du Voyageur, dans CETTE transaction.**
+           *
+           * Le crochet existait déjà (il sert au dossier `Dispute`, B4/D51) : il
+           * ne manquait que l'écriture. *Une preuve qui doit être atomique avec
+           * un fait appartient au service qui écrit ce fait* (D343 1F).
+           */
+          within: async (tx) => {
+            await tx.consentLog.createMany({
+              data: lignesDeConsentementVoyageur({
+                userId: user.id,
+                bookingId: booking.id,
+                accepte: input.acceptedLegalVersions,
+                now,
+                ipAddress: user.ip ?? null,
+                userAgent: user.userAgent ?? null,
+                locale: user.locale ?? null,
+              }),
+            });
+          },
         });
       } catch (e) {
         // Capturé mais transition perdue (course decline/cancel/expire —

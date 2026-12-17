@@ -85,10 +85,8 @@
     "codeShort": "**Code à 6 chiffres** pour valider la livraison."
   },
   "charter": {
-    "blockTitle": "TON ENGAGEMENT",
     "title": "Charte Voyageur",
     "subtitle": "Engagement juridique — à lire attentivement",
-    "subtitleShort": "Engagement juridique",
     "intro": "En acceptant ce Deal, je m''engage à :",
     "verifyContent": "**Vérifier visuellement** le contenu du colis avant prise en charge",
     "refuseSuspicious": "**Refuser** tout colis non conforme à la déclaration ou paraissant suspect",
@@ -97,13 +95,8 @@
     "respectCustoms": "**Respecter les obligations douanières** applicables au trajet",
     "reportIncident": "**Signaler à Yamba sans délai** tout incident pendant le trajet",
     "disclaimer": "Je reconnais que ma seule responsabilité serait engagée en cas de transport d''un produit illicite, y compris en l''absence de vérification préalable.",
-    "viewFullLink": "Voir la Charte complète et le Contrat de transport",
     "acceptTitle": "J''accepte la Charte Voyageur",
-    "acceptDescPrefix": "J''ai lu et j''accepte également le ",
     "acceptContractLabel": "Contrat de transport",
-    "acceptDescJoin": " et les ",
-    "acceptCgvLabel": "CGV Yamba",
-    "acceptDescSuffix": ".",
     "acceptError": "Tu dois accepter la Charte pour confirmer ce Deal"
   },
   "actions": {

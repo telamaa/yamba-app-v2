@@ -1,18 +1,32 @@
 /**
- * DealCarrierCharter.tsx
- * ======================
- * Charte Voyageur — encart ambre listant les 6 engagements + disclaimer.
- * Case à cocher en bas (obligatoire pour accepter).
+ * DealCarrierCharter.tsx — R41.6 ⑥ (D344)
+ * ========================================
+ * Charte Voyageur — encart ambre listant les 6 engagements + avertissement, et
+ * **les documents consultables**.
  *
- * Utilise acceptTitle comme label simple de la checkbox (le pavé i18n
- * "acceptDescPrefix + Contract + Join + CGV + Suffix" pourra être branché
- * plus tard avec des liens cliquables).
+ * ⛔ **CE QUE CE FICHIER DISAIT DE LUI-MÊME, ET QUI ÉTAIT LE DÉFAUT** : *« le
+ * pavé i18n "acceptDescPrefix + Contract + Join + CGV + Suffix" pourra être
+ * branché plus tard avec des liens cliquables »*. Il ne l'a pas été, et les
+ * clés sont restées — annonçant au traducteur une acceptation que l'écran
+ * n'affichait pas. **Des clés mortes qui affirment une acceptation sont pires
+ * que des clés absentes** : elles font croire le travail fait.
+ *
+ * ⚠️ **ET LE LIBELLÉ « CGV » A ÉTÉ RETIRÉ, PAS BRANCHÉ** (D344 1G). Les CGV
+ * régissent la vente du service de mise en relation **à l'Expéditeur** : les
+ * faire accepter au Voyageur lui ferait signer un contrat auquel il n'est pas
+ * partie. *Une clé morte ne se réveille pas par principe : on se demande
+ * d'abord si elle disait vrai.*
+ *
+ * Les liens vivent **hors du `<label>`** — à l'intérieur, lire un document
+ * cocherait la case, c'est-à-dire que lire reviendrait à accepter (même défaut
+ * et même remède que `CharterCheckbox`, lot ①).
  */
 
 "use client";
 
 import { AlertTriangle, Check, ScrollText } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { adresseDuDocument } from "@/lib/legal/documents-legaux"; // R41.6 ⑥ (D344)
 import type { ReactNode } from "react";
 
 type Props = {
@@ -20,6 +34,25 @@ type Props = {
   onChangeAction: (checked: boolean) => void;
   hasError?: boolean;
   errorMessage?: string;
+};
+
+/**
+ * Les DEUX documents que le Voyageur accepte, dans l'ordre où la case les nomme.
+ * **Pas les CGV** : elles lient l'Expéditeur (D344 1G).
+ */
+const DOCUMENTS_ACCEPTES = ["carrier-charter", "transport-contract"] as const;
+
+/**
+ * La clé i18n du libellé — **littérale**, jamais interpolée sur le nom du slug
+ * (leçon D179 3a : une clé calculée se type toujours et manque au dictionnaire
+ * en silence).
+ *
+ * Un lien porte le NOM du document (« Charte Voyageur »), pas la phrase de la
+ * case (« J'accepte la Charte Voyageur ») : *un lien se lit hors de sa phrase.*
+ */
+const LIBELLE_DU_DOCUMENT: Record<(typeof DOCUMENTS_ACCEPTES)[number], string> = {
+  "carrier-charter": "title",
+  "transport-contract": "acceptContractLabel",
 };
 
 export default function DealCarrierCharter({
@@ -95,6 +128,22 @@ export default function DealCarrierCharter({
           className="sr-only"
         />
       </label>
+
+      {/* Les DEUX documents acceptés, consultables — hors du label. */}
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-[1.5]">
+        {DOCUMENTS_ACCEPTES.map((slug) => (
+          <li key={slug}>
+            <a
+              href={adresseDuDocument(slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-amber-900 underline underline-offset-2 hover:no-underline dark:text-amber-200"
+            >
+              {t(`charter.${LIBELLE_DU_DOCUMENT[slug]}`)}
+            </a>
+          </li>
+        ))}
+      </ul>
 
       {hasError && errorMessage && (
         <div className="mt-2.5 flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400">

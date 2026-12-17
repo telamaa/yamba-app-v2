@@ -10,12 +10,15 @@
  *      `LEGAL_VERSIONS`, et chaque champ dans le contrat.
  */
 import { LEGAL_VERSIONS } from "@packages/legal/versions";
-import { AcceptedLegalVersionsSchema } from "@packages/api-contracts";
+import { AcceptedCarrierVersionsSchema, AcceptedLegalVersionsSchema } from "@packages/api-contracts";
 
 import {
   DOCUMENTS_DE_LA_RESERVATION,
+  DOCUMENTS_DE_L_ACCEPTATION,
   documentsPerimes,
+  documentsPerimesVoyageur,
   lignesDeConsentement,
+  lignesDeConsentementVoyageur,
 } from "./consentement-de-reservation";
 
 /** Ce qu'un client à jour envoie. */
@@ -186,5 +189,79 @@ describe("⑤ la table ne ment pas", () => {
     // ici, une table vide ferait passer n'importe quelle version.
     expect(DOCUMENTS_DE_LA_RESERVATION).toHaveLength(3);
     expect(new Set(DOCUMENTS_DE_LA_RESERVATION.map((d) => d.type)).size).toBe(3);
+  });
+});
+
+describe("⑥ le Voyageur accepte DEUX documents, et pas les mêmes — R41.6 ⑥ (D344)", () => {
+  const aJourVoyageur = () => ({
+    carrierCharter: LEGAL_VERSIONS.carrier_charter,
+    transportContract: LEGAL_VERSIONS.transport_contract,
+  });
+
+  it("exactement deux documents, et jamais les CGV", () => {
+    /**
+     * D344 1G. Les CGV régissent la vente du service de mise en relation **à
+     * l'Expéditeur** : les faire accepter au Voyageur lui ferait signer un
+     * contrat auquel il n'est pas partie.
+     */
+    expect(DOCUMENTS_DE_L_ACCEPTATION).toHaveLength(2);
+    expect(DOCUMENTS_DE_L_ACCEPTATION.map((d) => d.type)).not.toContain("SALES_TERMS");
+  });
+
+  it("les DEUX listes ne se confondent pas, et aucune n'est incluse dans l'autre", () => {
+    /**
+     * **La garde qui compte** : deux listes qui se ressemblent finissent par se
+     * recopier. Celle de l'Expéditeur porte la charte Expéditeur et les CGV ;
+     * celle du Voyageur porte la charte Voyageur. Seul le contrat de transport
+     * est commun — ils en sont tous deux parties.
+     */
+    // `Set<string>` et non le type littéral : les deux unions sont DISJOINTES,
+    // donc `voyageur.has("SHIPPER_CHARTER")` ne compile pas sur un type étroit.
+    // Jest passait, `TypeScript (fiches de test)` a dit non — **troisième fois de
+    // la session** que ce contrôle voit ce que Jest ne voit pas.
+    const expediteur = new Set<string>(DOCUMENTS_DE_LA_RESERVATION.map((d) => d.type));
+    const voyageur = new Set<string>(DOCUMENTS_DE_L_ACCEPTATION.map((d) => d.type));
+    expect(expediteur.has("SHIPPER_CHARTER")).toBe(true);
+    expect(voyageur.has("SHIPPER_CHARTER")).toBe(false);
+    expect(voyageur.has("CARRIER_CHARTER")).toBe(true);
+    expect(expediteur.has("CARRIER_CHARTER")).toBe(false);
+    // Le seul document commun, et c'est voulu : les deux y sont parties.
+    const communs = [...expediteur].filter((t) => voyageur.has(t));
+    expect(communs).toEqual(["TRANSPORT_CONTRACT"]);
+  });
+
+  it("une version périmée du Voyageur est nommée", () => {
+    expect(documentsPerimesVoyageur(aJourVoyageur())).toEqual([]);
+    expect(documentsPerimesVoyageur({ ...aJourVoyageur(), carrierCharter: "2020-01-01" })).toEqual([
+      "carrierCharter",
+    ]);
+  });
+
+  it("deux lignes, leurs types, et la version ENVOYÉE", () => {
+    const inventees = { carrierCharter: "A", transportContract: "B" };
+    const lignes = lignesDeConsentementVoyageur({
+      userId: "v1",
+      bookingId: "b1",
+      accepte: inventees,
+      now: new Date("2026-12-18T09:00:00.000Z"),
+      ipAddress: null,
+      userAgent: null,
+      locale: null,
+    });
+    expect(lignes).toHaveLength(2);
+    expect(lignes.map((l) => l.type).sort()).toEqual(["CARRIER_CHARTER", "TRANSPORT_CONTRACT"]);
+    // Si la fonction lisait LEGAL_VERSIONS, elle écrirait les BONNES versions et
+    // cette fiche serait verte pour la pire des raisons.
+    expect(lignes.find((l) => l.type === "CARRIER_CHARTER")?.version).toBe("A");
+    expect(lignes.find((l) => l.type === "TRANSPORT_CONTRACT")?.version).toBe("B");
+    for (const l of lignes) expect(l.bookingId).toBe("b1");
+  });
+
+  it("chaque clé de version du Voyageur existe, et chaque champ est au contrat", () => {
+    for (const d of DOCUMENTS_DE_L_ACCEPTATION) {
+      expect(LEGAL_VERSIONS[d.cleDeVersion]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const champs = DOCUMENTS_DE_L_ACCEPTATION.map((d) => d.champ).sort();
+    expect(champs).toEqual(Object.keys(AcceptedCarrierVersionsSchema.shape).sort());
   });
 });

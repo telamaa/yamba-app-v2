@@ -25,6 +25,16 @@ export const LEGAL_VERSIONS = {
   sales_terms: "2026-12-17",
   transport_contract: "2026-12-17",
   shipper_charter: "2026-12-17",
+
+  /**
+   * La charte du Voyageur (R41.6 lot ⑥, D344).
+   *
+   * Elle était affichée, cochée et exigée par le contrat **depuis des mois**,
+   * sans exister comme document : *un engagement juridique qui ne vit que dans
+   * un fichier de traduction est un engagement qu'on ne peut ni citer, ni
+   * versionner, ni prouver.*
+   */
+  carrier_charter: "2026-12-18",
 } as const;
 
 export type LegalDocumentKey = keyof typeof LEGAL_VERSIONS;

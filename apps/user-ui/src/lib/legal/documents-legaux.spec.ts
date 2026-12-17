@@ -339,7 +339,10 @@ describe("⑦ ce que le tunnel ENVOIE au serveur — R41.6 ③ (D343)", () => {
      * lit donc le contrat avec `readFileSync`, **jamais par un import** : un
      * import à travers une frontière de projet est une dépendance de build (D93).
      */
-    const bloc = /AcceptedLegalVersionsSchema = z\s*\.object\(\{([\s\S]*?)\}\)/.exec(contrat)?.[1];
+    // ⚠️ Le premier jet visait `.object(` : il a rougi le jour où le schéma est
+    // passé en `.strictObject(`. *On vise un usage, jamais une orthographe* —
+    // septième fois ce mois-ci, et la mienne.
+    const bloc = /AcceptedLegalVersionsSchema = z[\s\S]*?\{([\s\S]*?)\}\)/.exec(contrat)?.[1];
     expect(bloc).toBeTruthy();
     const duContrat = [...(bloc as string).matchAll(/^\s*(\w+):/gm)].map(([, c]) => c).sort();
     expect(duContrat).toEqual(["salesTerms", "shipperCharter", "transportContract"]);
@@ -371,5 +374,79 @@ describe("⑦ ce que le tunnel ENVOIE au serveur — R41.6 ③ (D343)", () => {
   it("et le code est bien celui que le CONTRAT déclare", () => {
     // Un code inventé côté front serait traduit… et jamais reçu.
     expect(contrat).toContain('"LEGAL_VERSION_OUTDATED"');
+  });
+});
+
+describe("⑧ le bloc d'acceptation du VOYAGEUR — R41.6 ⑥ (D344)", () => {
+  const bloc = sansCommentaires(
+    lire(join(SRC, "components/carrier/deal/views/request/DealCarrierCharter.tsx"))
+  );
+  const api = sansCommentaires(lire(join(SRC, "components/carrier/deal/deal.api.ts")));
+
+  it("il rend enfin les documents, et ils passent par la table", () => {
+    /**
+     * Le fichier disait lui-même que le pavé i18n *« pourra être branché plus
+     * tard avec des liens cliquables »*. Il ne l'a pas été pendant des mois, et
+     * les clés sont restées. **Des clés mortes qui affirment une acceptation
+     * sont pires que des clés absentes** : elles font croire le travail fait.
+     */
+    expect(bloc).toContain("adresseDuDocument");
+    expect(bloc).toContain('"carrier-charter"');
+    expect(bloc).toContain('"transport-contract"');
+  });
+
+  it("et il ne nomme PAS les CGV — elles lient l'Expéditeur", () => {
+    // D344 1G : le libellé a été RETIRÉ, pas branché.
+    expect(bloc).not.toContain("acceptCgvLabel");
+    expect(bloc).not.toContain("sales-terms");
+  });
+
+  it("les SEPT clés mortes ont disparu des DEUX dictionnaires", () => {
+    /**
+     * Le miroir i18n de la CI compare FR et EN **entre eux** : une clé morte
+     * présente des deux côtés lui est invisible. Seule une fiche qui lit le
+     * COMPOSANT peut dire qu'elle ne sert à rien.
+     */
+    for (const langue of ["fr", "en"]) {
+      const dico = JSON.parse(lire(join(SRC, `../messages/${langue}/carrierDealRequest.json`)));
+      for (const morte of [
+        "viewFullLink",
+        "acceptDescPrefix",
+        "acceptDescJoin",
+        "acceptCgvLabel",
+        "acceptDescSuffix",
+        // ⚠️ Ces deux-là, c'est la garde de fond ci-dessous qui les a trouvées,
+        // pas moi : j'en avais listé cinq. *Un recensement répond « qu'est-ce
+        // que personne ne regarde », une liste répond « ai-je pensé à tout ».*
+        "blockTitle",
+        "subtitleShort",
+      ]) {
+        expect(dico.charter[morte]).toBeUndefined();
+      }
+    }
+  });
+
+  it("toute clé `charter.*` encore déclarée est RENDUE quelque part", () => {
+    /**
+     * La garde de fond, et elle vaut mieux que la liste ci-dessus : au lieu de
+     * nommer les cinq clés mortes d'hier, elle refuse la sixième de demain.
+     * *Un recensement répond « qu'est-ce que personne ne regarde », une liste
+     * répond « ai-je pensé à tout ».*
+     */
+    const vues = [
+      bloc,
+      sansCommentaires(lire(join(SRC, "components/carrier/deal/views/request/DealRequestDesktop.tsx"))),
+      sansCommentaires(lire(join(SRC, "components/carrier/deal/views/request/DealRequestMobile.tsx"))),
+    ].join("\n");
+    const dico = JSON.parse(lire(join(SRC, "../messages/fr/carrierDealRequest.json")));
+    const oubliees = Object.keys(dico.charter).filter((cle) => !vues.includes(cle));
+    expect(oubliees).toEqual([]);
+  });
+
+  it("l'appel d'acceptation envoie les DEUX versions, lues dans la table", () => {
+    expect(api).toContain("acceptedLegalVersions");
+    expect(api).toContain('versionDuDocument("carrier-charter")');
+    expect(api).toContain('versionDuDocument("transport-contract")');
+    expect(api).not.toMatch(/charterAccepted:\s*payload/);
   });
 });

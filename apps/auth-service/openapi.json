@@ -8117,16 +8117,35 @@
       "AcceptDealRequest": {
         "type": "object",
         "properties": {
-          "charterAccepted": {
-            "type": "boolean",
-            "const": true,
-            "description": "Carrier charter (verification, forbidden items, punctuality) — must be true (RGP-03)"
+          "acceptedLegalVersions": {
+            "$ref": "#/components/schemas/AcceptedCarrierVersions"
           }
         },
         "required": [
-          "charterAccepted"
+          "acceptedLegalVersions"
         ],
         "additionalProperties": false
+      },
+      "AcceptedCarrierVersions": {
+        "type": "object",
+        "properties": {
+          "carrierCharter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "transportContract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "carrierCharter",
+          "transportContract"
+        ],
+        "additionalProperties": false,
+        "description": "R41.6 (D344) — the version of each document the client DISPLAYED and the carrier accepted. TWO documents, not three: the Terms of Sale bind the shipper, not the carrier. The server stores one ConsentLog row per document, in the acceptance transaction."
       },
       "AcceptedLegalVersions": {
         "type": "object",

@@ -85,10 +85,8 @@
     "codeShort": "**6-digit code** to validate delivery."
   },
   "charter": {
-    "blockTitle": "YOUR COMMITMENT",
     "title": "Traveler Charter",
     "subtitle": "Legal commitment — read carefully",
-    "subtitleShort": "Legal commitment",
     "intro": "By accepting this Deal, I commit to:",
     "verifyContent": "**Visually inspect** the parcel content before pickup",
     "refuseSuspicious": "**Refuse** any parcel not matching the declaration or appearing suspicious",
@@ -97,13 +95,8 @@
     "respectCustoms": "**Respect customs obligations** applicable to the trip",
     "reportIncident": "**Report any incident** to Yamba without delay",
     "disclaimer": "I acknowledge that my sole responsibility would be engaged in case of transport of illicit goods, even without prior verification.",
-    "viewFullLink": "View full Charter and Transport Contract",
     "acceptTitle": "I accept the Traveler Charter",
-    "acceptDescPrefix": "I have read and accept the ",
     "acceptContractLabel": "Transport Contract",
-    "acceptDescJoin": " and the ",
-    "acceptCgvLabel": "Yamba T&Cs",
-    "acceptDescSuffix": ".",
     "acceptError": "You must accept the Charter to confirm this Deal"
   },
   "actions": {

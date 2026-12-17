@@ -38,6 +38,7 @@ export const SLUGS_DE_DOCUMENT = [
   "sales-terms",
   "transport-contract",
   "shipper-charter",
+  "carrier-charter",
 ] as const;
 
 export type SlugDeDocument = (typeof SLUGS_DE_DOCUMENT)[number];
@@ -55,6 +56,7 @@ const TITRES: Readonly<Record<SlugDeDocument, Titres>> = {
   "sales-terms": { fr: "Conditions générales de vente", en: "Terms of Sale" },
   "transport-contract": { fr: "Contrat de transport", en: "Transport Contract" },
   "shipper-charter": { fr: "Charte Expéditeur", en: "Shipper Charter" },
+  "carrier-charter": { fr: "Charte Voyageur", en: "Traveler Charter" },
 };
 
 /** Le titre du document, dans la langue du lecteur. */
