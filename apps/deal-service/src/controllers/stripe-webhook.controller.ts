@@ -49,6 +49,7 @@ import {
   motifDuSaut,
   type Reclamation,
 } from "../services/webhook-deja-vu"; // R41.13 ①
+import { effetSurLeRib, estUnEvenementDeCompteExterne } from "../services/rib-du-webhook.rules"; // R62 lot 4
 
 /**
  * **R41.13 ① — CLAIM-FIRST : on réclame l'événement AVANT de le traiter.**
@@ -245,6 +246,48 @@ export function makeStripeWebhookHandler(service: DealLifecycleService, logger: 
           logger.info({ eventId: event.id, account: event.objectId, ...flags, retried }, "Stripe webhook: account.updated processed");
         } else {
           logger.warn({ eventId: event.id, account: event.objectId }, "Stripe webhook: account.updated for an unknown carrier");
+        }
+      } else if (estUnEvenementDeCompteExterne(event.type) && event.account) {
+        /**
+         * **R62 LOT 4 — LE RIB CHANGE CHEZ STRIPE, ET YAMBA L'APPREND ENFIN.**
+         *
+         * Depuis R62 lot 2, le Voyageur change son compte bancaire **dans le composant intégré**,
+         * donc **sans traverser aucune route de Yamba**. Jusqu'ici `bankAccountLast4` n'était
+         * rafraîchi qu'en passant, quand quelqu'un appelait `accounts.retrieve` — *une donnée
+         * rafraîchie en passant est une donnée qui a l'âge de la dernière visite.*
+         *
+         * ⚠️ **Le tampon et la valeur ne suivent pas la même règle**, et les confondre serait un
+         * défaut de sécurité : `bankAccountChangedAt` est le signal de **protection des versements**
+         * (D341 § 1G) et se pose dès qu'un compte bancaire bouge, **même si l'écran n'a rien à
+         * changer** — *une protection qui doute doit se déclencher, pas se taire*. La règle rend
+         * donc une union à quatre branches, jamais un `string | null | undefined`.
+         *
+         * `event.account` et non `event.objectId` : l'objet de l'événement est **le compte
+         * bancaire**, le compte CONNECTÉ est sur l'enveloppe. *Confondre les deux chercherait un
+         * Voyageur par l'identifiant de son RIB.*
+         */
+        const page = await prisma.carrierPage.findFirst({
+          where: { stripeAccountId: event.account },
+          select: { userId: true, bankAccountLast4: true },
+        });
+        if (!page) {
+          logger.warn({ eventId: event.id, account: event.account, type: event.type }, "Stripe webhook: external account event for an unknown carrier");
+        } else {
+          const effet = effetSurLeRib(event.type, event.externalAccount, page.bankAccountLast4);
+          if (effet.quoi !== "ignorer") {
+            await prisma.carrierPage.update({
+              where: { userId: page.userId },
+              data: {
+                bankAccountChangedAt: new Date(),
+                ...(effet.quoi === "enregistrer" ? { bankAccountLast4: effet.last4 } : {}),
+                ...(effet.quoi === "oublier" ? { bankAccountLast4: null } : {}),
+              },
+            });
+          }
+          logger.info(
+            { eventId: event.id, account: event.account, type: event.type, effet: effet.quoi, pourquoi: effet.pourquoi },
+            "Stripe webhook: external account event processed"
+          );
         }
       } else if (event.type === "transfer.reversed" && event.objectId && settlement) {
         const marked = await settlement.markTransferReversed(event.objectId);

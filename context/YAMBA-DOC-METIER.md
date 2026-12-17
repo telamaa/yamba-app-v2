@@ -22767,3 +22767,40 @@ Changer de banque est un geste normal. Il doit se faire **là où le Voyageur su
 | 5 | l'écran ne peut pas s'ouvrir | une phrase me renvoie vers **mon tableau de bord Stripe** |
 | 6 | je reste plus de quinze minutes sur l'écran | on peut me **redemander** de confirmer : la fenêtre s'est refermée |
 | 7 | je suis Expéditeur | **aucun** bouton de RIB, et rien de Stripe n'est téléchargé |
+
+---
+
+# R62 lot 4 — Yamba sait quand un RIB a changé
+
+## Le besoin
+
+Depuis que le Voyageur change son compte bancaire **dans Yamba** (lot 2), le changement se fait en
+réalité **chez Stripe** : Yamba ne le voyait pas passer. Les quatre derniers chiffres affichés
+n'étaient remis à jour qu'**à l'occasion**, quand une autre action interrogeait Stripe.
+
+Or savoir **quand** un RIB a changé n'est pas un détail d'affichage : c'est la condition d'une
+protection — *l'argent ne doit pas partir vers un compte qui vient d'être remplacé sans qu'on le
+sache*.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-ST-40** | Yamba est **prévenue** quand un compte bancaire du Voyageur est ajouté, modifié ou supprimé. |
+| **RG-ST-41** | La **date du dernier changement** est enregistrée **dès qu'un compte bancaire bouge**, même si l'écran n'a rien à montrer de différent. |
+| **RG-ST-42** | Les **quatre derniers chiffres affichés** ne changent que si l'événement concerne le compte **montré**, ou si Stripe **le désigne** comme celui des versements. |
+| **RG-ST-43** | Supprimer un **autre** compte que celui affiché **ne vide pas** l'affichage. |
+| **RG-ST-44** | Une **carte** n'est jamais prise pour un compte bancaire. |
+| **RG-ST-45** | Si les quatre chiffres sont illisibles, Yamba **ne remplace rien** — « je ne sais plus » n'est pas « ça a changé » — mais **note quand même** le changement. |
+| **RG-ST-46** | Un compte inconnu de Yamba **ne fait échouer aucune livraison** : il est journalisé. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ajoute mon premier RIB | les quatre chiffres apparaissent, et la **date de changement** est posée |
+| 2 | je remplace mon RIB | les quatre chiffres **suivent**, la date est **remise à jour** |
+| 3 | j'ajoute un **second** compte non désigné | l'affichage **ne bouge pas**, la date **si** |
+| 4 | je supprime un **ancien** compte | l'affichage **ne se vide pas**, la date est posée |
+| 5 | je supprime **celui qui était affiché** | l'affichage se vide, la date est posée |
+| 6 | j'ajoute une **carte** | **rien** ne bouge — ni l'affichage, ni la date |
