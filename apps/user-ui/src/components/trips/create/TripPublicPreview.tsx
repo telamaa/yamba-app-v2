@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, Star, Plane, Train, Car, MapPin, Flag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import useUser from "@/hooks/useUser";
 import type {
   CreateTripCopy,
@@ -172,7 +173,9 @@ export default function TripPublicPreview({
   const avatarUrl = (user as any)?.avatar?.url as string | undefined;
 
   const TransportIcon = getTransportIcon(draft.transportMode);
-  const categoryOptions = getCategoryOptions(isFr);
+  // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
+  const tCreate = useTranslations("createTrip");
+  const categoryOptions = getCategoryOptions(tCreate);
 
   const displayName =
     carrierPage?.name || (user as any)?.firstName || (isFr ? "Voyageur" : "Carrier");
