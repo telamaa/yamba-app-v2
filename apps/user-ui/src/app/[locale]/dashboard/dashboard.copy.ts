@@ -1,3 +1,5 @@
+import type { useTranslations } from "next-intl";
+
 /**
  * Les textes de CONTENU du tableau de bord — D190.
  *
@@ -18,247 +20,200 @@
  * Reste ici ce qui est du CONTENU et non le nom d'un lieu : les sous-titres des
  * sections, les états vides, les libellés partagés. Le titre, lui, se résout
  * dans `SectionHeader`, qui n'accepte plus qu'une `SectionKey`.
+ *
+ * ── R72 ④ — LES 141 TERNAIRES `isFr` SONT DEVENUS 141 MESSAGES ─────────────
+ * **Même patron que R72 ③** (`create-trip.copy.ts`) et pour la même raison : cet
+ * objet est passé en **prop** à vingt écrans du tableau de bord ; les faire tous
+ * appeler `useTranslations` aurait réécrit vingt signatures. Ce module construit
+ * donc le MÊME objet, à partir d'un traducteur reçu — *on déplace la source des
+ * mots, pas la forme de l'écran.*
+ *
+ * ⛔ **Et ce qui compte n'est pas le déplacement, c'est l'ENTRÉE dans la zone
+ * gardée** : le contexte REQUIS `i18n messages (parse + miroir FR/EN)` compare
+ * les dictionnaires entre eux. Avant, les deux langues vivaient dans un ternaire
+ * que **rien ne confrontait** — et ce fichier a déjà payé ce défaut une fois
+ * (D190 : `copy.settings.title` disait « Paramètres » quand le dictionnaire
+ * disait « Préférences », à 400 px l'un de l'autre sur le même écran).
+ *
+ * Les messages rejoignent `messages/{fr,en}/dashboard.json`, où vivaient déjà
+ * `home`, `groups` et `sections` — **zéro collision de clé**, mesurée.
  */
-export function getDashboardCopy(isFr: boolean) {
+type Traducteur = ReturnType<typeof useTranslations>;
+
+export function buildDashboardCopy(t: Traducteur) {
   return {
     create: {
-      sub: isFr ? "Publie un nouveau trajet et reçois des demandes" : "Publish a new trip and receive requests",
+      sub: t("create.sub"),
     },
     messages: {
-      sub: isFr ? "Tes conversations" : "Your conversations",
+      sub: t("messages.sub"),
     },
     notifications: {
-      sub: isFr ? "Alertes et mises à jour" : "Alerts and updates",
+      sub: t("notifications.sub"),
     },
     profile: {
-      sub: isFr ? "Informations personnelles et vérifications" : "Personal info and verifications",
+      sub: t("profile.sub"),
     },
     yamber: {
-      sub: isFr ? "Rejoins la communauté des Voyageurs Yamba" : "Join the Yamba Travelers community",
+      sub: t("yamber.sub"),
     },
     security: {
-      sub: isFr ? "Mot de passe, sessions et confidentialité" : "Password, sessions and privacy",
+      sub: t("security.sub"),
     },
     settings: {
-      sub: isFr ? "Langue, thème et préférences" : "Language, theme and preferences",
+      sub: t("settings.sub"),
     },
-    /**
-     * D180 lot 4a — « Demandes reçues ». Le libellé de la PORTE vient du
-     * dictionnaire (`sections.deals`) ; ces trois-ci sont les textes de la page.
-     */
     deals: {
-      sub: isFr
-        ? "Ce que les Expéditeurs te demandent, sur tous tes trajets."
-        : "What Shippers are asking you, across all your trips.",
-      emptyTitle: isFr ? "Aucune demande" : "No request",
-      emptyBody: isFr
-        ? "Publie un trajet pour recevoir des demandes d'Expéditeurs."
-        : "Publish a trip to receive requests from Shippers.",
-      error: isFr
-        ? "Impossible de charger tes demandes, réessaie."
-        : "Could not load your requests, try again.",
+      sub: t("deals.sub"),
+      emptyTitle: t("deals.emptyTitle"),
+      emptyBody: t("deals.emptyBody"),
+      error: t("deals.error"),
     },
-
     help: {
-      sub: isFr ? "FAQ, guides et contact" : "FAQ, guides and contact",
+      sub: t("help.sub"),
     },
-
     profilePage: {
-      firstName: isFr ? "Prénom" : "First name",
-      lastName: isFr ? "Nom" : "Last name",
-      birthDate: isFr ? "Date de naissance" : "Date of birth",
-      birthDateHint: isFr ? "Jamais affichée ; sert à pré-remplir Stripe pour les Voyageurs." : "Never shown; pre-fills Stripe for Travelers.",
-      /**
-       * D178 — le lieu déclaré. **L'aide dit à quoi il sert ET ce qui est
-       * public**, parce que c'est la seule donnée de cette page que l'autre
-       * partie d'un deal verra. Pas de rue, pas de code postal : *la précision
-       * qu'on ne demande pas est la fuite qu'on n'aura pas.*
-       */
-      country: isFr ? "Pays" : "Country",
-      countryPlaceholder: isFr ? "Choisis ton pays" : "Choose your country",
-      city: isFr ? "Ville" : "City",
-      cityPlaceholder: isFr ? "Ta ville" : "Your city",
-      cityNeedsCountry: isFr ? "Choisis d'abord ton pays." : "Choose your country first.",
-      locationHint: isFr
-        ? "Sert à situer ton profil pour l'autre partie d'un deal. Seule la ville est visible, et seulement si tu l'autorises ci-dessous."
-        : "Used to situate your profile for the other party in a deal. Only the city is visible, and only if you allow it below.",
-      locationClearHint: isFr
-        ? "Vide le pays pour retirer ton lieu."
-        : "Clear the country to remove your location.",
-      displayName: isFr ? "Nom affiché sur ta page Voyageur" : "Name shown on your Traveler page",
-      bio: isFr ? "Présentation" : "About you",
-      save: isFr ? "Enregistrer" : "Save",
-      saved: isFr ? "Profil enregistré." : "Profile saved.",
-      nothingToSave: isFr ? "Rien à enregistrer." : "Nothing to save.",
-      fixFields: isFr ? "Corrige les champs signalés." : "Fix the highlighted fields.",
-      error: isFr ? "Impossible pour le moment, réessaie." : "Not possible right now, try again.",
-      avatarAdd: isFr ? "Ajouter une photo" : "Add a photo",
-      avatarChange: isFr ? "Changer la photo" : "Change the photo",
-      avatarRemove: isFr ? "Retirer" : "Remove",
-      avatarHint: isFr ? "JPEG, PNG ou WebP, 2 Mo au plus. Visible sur ta page publique et dans les deals." : "JPEG, PNG or WebP, up to 2 MB. Shown on your public page and in deals.",
-      avatarSaved: isFr ? "Photo enregistrée." : "Photo saved.",
-      avatarRemoved: isFr ? "Photo retirée." : "Photo removed.",
-      avatarTooLarge: isFr ? "Photo trop lourde (2 Mo au plus)." : "Photo too large (2 MB max).",
-      avatarBadType: isFr ? "Format non accepté (JPEG, PNG ou WebP)." : "Format not accepted (JPEG, PNG or WebP).",
-      viewPublic: isFr ? "Voir mon profil public" : "View my public profile",
-      publicProfileHint: isFr ? "Désactivé : ta page n'est plus visible des autres membres. Tes trajets publiés restent visibles avec ton prénom." : "Off: your page is no longer visible to other members. Your published trips stay visible with your first name.",
+      firstName: t("profilePage.firstName"),
+      lastName: t("profilePage.lastName"),
+      birthDate: t("profilePage.birthDate"),
+      birthDateHint: t("profilePage.birthDateHint"),
+      country: t("profilePage.country"),
+      countryPlaceholder: t("profilePage.countryPlaceholder"),
+      city: t("profilePage.city"),
+      cityPlaceholder: t("profilePage.cityPlaceholder"),
+      cityNeedsCountry: t("profilePage.cityNeedsCountry"),
+      locationHint: t("profilePage.locationHint"),
+      locationClearHint: t("profilePage.locationClearHint"),
+      displayName: t("profilePage.displayName"),
+      bio: t("profilePage.bio"),
+      save: t("profilePage.save"),
+      saved: t("profilePage.saved"),
+      nothingToSave: t("profilePage.nothingToSave"),
+      fixFields: t("profilePage.fixFields"),
+      error: t("profilePage.error"),
+      avatarAdd: t("profilePage.avatarAdd"),
+      avatarChange: t("profilePage.avatarChange"),
+      avatarRemove: t("profilePage.avatarRemove"),
+      avatarHint: t("profilePage.avatarHint"),
+      avatarSaved: t("profilePage.avatarSaved"),
+      avatarRemoved: t("profilePage.avatarRemoved"),
+      avatarTooLarge: t("profilePage.avatarTooLarge"),
+      avatarBadType: t("profilePage.avatarBadType"),
+      viewPublic: t("profilePage.viewPublic"),
+      publicProfileHint: t("profilePage.publicProfileHint"),
       errors: {
-        INVALID_DATE: isFr ? "Date invalide." : "Invalid date.",
-        IN_THE_FUTURE: isFr ? "La date est dans le futur." : "The date is in the future.",
-        TOO_YOUNG: isFr ? "Il faut avoir 16 ans au moins." : "You must be at least 16.",
-        NO_CARRIER_PAGE: isFr ? "Réservé aux Voyageurs." : "Travelers only.",
+        INVALID_DATE: t("profilePage.errors.INVALID_DATE"),
+        IN_THE_FUTURE: t("profilePage.errors.IN_THE_FUTURE"),
+        TOO_YOUNG: t("profilePage.errors.TOO_YOUNG"),
+        NO_CARRIER_PAGE: t("profilePage.errors.NO_CARRIER_PAGE"),
       } as Record<string, string>,
     },
-
     securityPage: {
-      change: isFr ? "Changer" : "Change",
-      cancel: isFr ? "Annuler" : "Cancel",
-      error: isFr ? "Impossible pour le moment, réessaie." : "Not possible right now, try again.",
-      passwordSub: isFr ? "Huit caractères au moins ; les autres appareils seront déconnectés" : "At least eight characters; other devices will be signed out",
-      passwordTitle: isFr ? "Nouveau mot de passe" : "New password",
-      passwordExplain: isFr ? "Après le changement, toutes tes autres sessions sont fermées et un email de confirmation t'est envoyé." : "After the change, all your other sessions are closed and a confirmation email is sent to you.",
-      newPassword: isFr ? "Nouveau mot de passe" : "New password",
-      confirmPassword: isFr ? "Confirme le mot de passe" : "Confirm the password",
-      passwordMismatch: isFr ? "Les deux mots de passe ne correspondent pas." : "The two passwords do not match.",
-      passwordConfirm: isFr ? "Changer le mot de passe" : "Change the password",
-      passwordDone: isFr ? "Mot de passe changé." : "Password changed.",
-      passwordDoneRevoked: isFr ? "Mot de passe changé, {n} autre(s) session(s) fermée(s)." : "Password changed, {n} other session(s) closed.",
-      email: isFr ? "Adresse email" : "Email address",
-      emailTitle: isFr ? "Nouvelle adresse email" : "New email address",
-      emailExplain: isFr ? "Un code est envoyé à la nouvelle adresse pour la confirmer ; l'ancienne est prévenue et tes autres sessions sont fermées." : "A code is sent to the new address to confirm it; the old one is notified and your other sessions are closed.",
-      newEmail: isFr ? "Nouvelle adresse" : "New address",
-      emailSendCode: isFr ? "Envoyer le code à cette adresse" : "Send the code to this address",
-      emailCodeSent: isFr ? "Code envoyé à {email}." : "Code sent to {email}.",
-      emailCodeLabel: isFr ? "Code reçu sur la nouvelle adresse" : "Code received on the new address",
-      emailConfirm: isFr ? "Confirmer la nouvelle adresse" : "Confirm the new address",
-      emailDone: isFr ? "Adresse changée : {email}." : "Address changed: {email}.",
-      /**
-       * R30.2 (D287) — la MÊME conséquence que le changement de mot de passe,
-       * dite de la même façon. `emailExplain` l'annonce AVANT ; sans cette
-       * phrase, rien ne la CONFIRMAIT après — et le serveur la compte
-       * (`revokedSessions`). *Une conséquence annoncée et jamais confirmée
-       * laisse croire qu'elle n'a pas eu lieu.*
-       */
-      emailDoneRevoked: isFr ? "Adresse changée : {email} — {n} autre(s) session(s) fermée(s)." : "Address changed: {email} — {n} other session(s) closed.",
-      sessionsSub: isFr ? "Les appareils connectés à ton compte ; déconnecte ceux que tu ne reconnais pas." : "The devices signed in to your account; sign out the ones you don't recognise.",
-      revokeOthers: isFr ? "Déconnecter les autres appareils" : "Sign out other devices",
-      revokeAll: isFr ? "Déconnecter tous les appareils" : "Sign out all devices",
-      revokeAllHint: isFr ? "Ferme toutes les sessions, celle-ci comprise : tu devras te reconnecter." : "Closes every session, including this one; you will need to sign back in.",
-      sessionsRevoked: isFr ? "{n} appareil(s) déconnecté(s)." : "{n} device(s) signed out.",
-      sessionRevoked: isFr ? "Appareil déconnecté." : "Device signed out.",
-      thisDevice: isFr ? "cet appareil" : "this device",
-      lastActivity: isFr ? "Dernière activité" : "Last activity",
-      remembered: isFr ? "connexion mémorisée" : "remembered sign-in",
-      revoke: isFr ? "Déconnecter" : "Sign out",
-      logoutHere: isFr ? "Me déconnecter ici" : "Sign me out here",
-      logoutHereConfirm: isFr ? "Te déconnecter de cet appareil ? Tu devras te reconnecter." : "Sign out of this device? You will need to sign back in.",
+      change: t("securityPage.change"),
+      cancel: t("securityPage.cancel"),
+      error: t("securityPage.error"),
+      passwordSub: t("securityPage.passwordSub"),
+      passwordTitle: t("securityPage.passwordTitle"),
+      passwordExplain: t("securityPage.passwordExplain"),
+      newPassword: t("securityPage.newPassword"),
+      confirmPassword: t("securityPage.confirmPassword"),
+      passwordMismatch: t("securityPage.passwordMismatch"),
+      passwordConfirm: t("securityPage.passwordConfirm"),
+      passwordDone: t("securityPage.passwordDone"),
+      passwordDoneRevoked: (n: number) => t("securityPage.passwordDoneRevoked", { n }),
+      email: t("securityPage.email"),
+      emailTitle: t("securityPage.emailTitle"),
+      emailExplain: t("securityPage.emailExplain"),
+      newEmail: t("securityPage.newEmail"),
+      emailSendCode: t("securityPage.emailSendCode"),
+      emailCodeSent: (email: string) => t("securityPage.emailCodeSent", { email }),
+      emailCodeLabel: t("securityPage.emailCodeLabel"),
+      emailConfirm: t("securityPage.emailConfirm"),
+      emailDone: (email: string) => t("securityPage.emailDone", { email }),
+      emailDoneRevoked: (email: string, n: number) => t("securityPage.emailDoneRevoked", { email, n }),
+      sessionsSub: t("securityPage.sessionsSub"),
+      revokeOthers: t("securityPage.revokeOthers"),
+      revokeAll: t("securityPage.revokeAll"),
+      revokeAllHint: t("securityPage.revokeAllHint"),
+      sessionsRevoked: (n: number) => t("securityPage.sessionsRevoked", { n }),
+      sessionRevoked: t("securityPage.sessionRevoked"),
+      thisDevice: t("securityPage.thisDevice"),
+      lastActivity: t("securityPage.lastActivity"),
+      remembered: t("securityPage.remembered"),
+      revoke: t("securityPage.revoke"),
+      logoutHere: t("securityPage.logoutHere"),
+      logoutHereConfirm: t("securityPage.logoutHereConfirm"),
     },
-
     privacy: {
-      title: isFr ? "Mes données" : "My data",
-      sub: isFr ? "Ce que Yamba garde, ce que tu peux télécharger ou supprimer" : "What Yamba keeps, what you can download or delete",
-      reminders: isFr ? "Relance par email des messages non lus" : "Email reminders for unread messages",
-      remindersSub: isFr ? "Un email si un message reste sans lecture 15 minutes, au plus un par heure" : "An email if a message stays unread for 15 minutes, at most one per hour",
-      analytics: isFr ? "Mesure d'audience" : "Audience measurement",
-      analyticsSub: isFr ? "Pages vues, recherches, étapes de réservation — pour améliorer Yamba, jamais pour la publicité" : "Page views, searches, booking steps — to improve Yamba, never for advertising",
-      export: isFr ? "Télécharger mes données" : "Download my data",
-      exportSub: isFr ? "Un fichier JSON avec ton profil, tes trajets, tes réservations, tes messages… Une fois par 24 h." : "A JSON file with your profile, trips, bookings, messages… Once per 24 hours.",
-      exportAction: isFr ? "Télécharger" : "Download",
-      exportConfirm: isFr ? "Télécharger le fichier" : "Download the file",
-      exportDone: isFr ? "Ton fichier est téléchargé." : "Your file has been downloaded.",
-      erase: isFr ? "Supprimer mon compte" : "Delete my account",
-      eraseSub: isFr ? "Immédiat et irréversible. Tes réservations et litiges restent, sans ton nom." : "Immediate and irreversible. Your bookings and disputes remain, without your name.",
-      eraseAction: isFr ? "Supprimer" : "Delete",
-      eraseConfirm: isFr ? "Supprimer définitivement mon compte" : "Permanently delete my account",
-      eraseExplain: isFr
-        ? "Ton identité, tes coordonnées, tes adresses, tes alertes, tes favoris et tes justificatifs seront effacés. L'historique de tes réservations et de tes litiges reste (obligations comptables), ainsi que les avis et les messages déjà échangés, sans ton nom. Ton compte Stripe n'est pas supprimé par Yamba."
-        : "Your identity, contact details, addresses, alerts, favourites and documents will be erased. Your booking and dispute history remains (accounting obligations), as do reviews and messages already exchanged, without your name. Your Stripe account is not deleted by Yamba.",
-      blocked: isFr ? "Impossible pour l'instant : termine d'abord ce qui est en cours." : "Not possible yet: finish what is in progress first.",
+      title: t("privacy.title"),
+      sub: t("privacy.sub"),
+      reminders: t("privacy.reminders"),
+      remindersSub: t("privacy.remindersSub"),
+      analytics: t("privacy.analytics"),
+      analyticsSub: t("privacy.analyticsSub"),
+      export: t("privacy.export"),
+      exportSub: t("privacy.exportSub"),
+      exportAction: t("privacy.exportAction"),
+      exportConfirm: t("privacy.exportConfirm"),
+      exportDone: t("privacy.exportDone"),
+      erase: t("privacy.erase"),
+      eraseSub: t("privacy.eraseSub"),
+      eraseAction: t("privacy.eraseAction"),
+      eraseConfirm: t("privacy.eraseConfirm"),
+      eraseExplain: t("privacy.eraseExplain"),
+      blocked: t("privacy.blocked"),
       blockers: {
-        ACTIVE_DEAL: isFr ? "Un deal est en cours (accepté, en transit, livré ou en litige)." : "A deal is in progress (accepted, in transit, delivered or disputed).",
-        PENDING_REQUEST: isFr ? "Une demande de réservation attend une réponse." : "A booking request is awaiting an answer.",
-        PAYOUT_PENDING: isFr ? "Un versement t'est encore dû ou a échoué." : "A payout is still owed to you or has failed.",
-        RETENTION_HELD: isFr ? "Une retenue d'annulation est en médiation." : "A cancellation retention is under mediation.",
-        PUBLISHED_TRIP: isFr ? "Un trajet est encore publié ou en pause : annule-le d'abord." : "A trip is still published or paused: cancel it first.",
-        ADMIN_ACCOUNT: isFr ? "Ce compte porte un profil administrateur : demande sa révocation." : "This account holds an admin profile: ask for it to be revoked.",
+        ACTIVE_DEAL: t("privacy.blockers.ACTIVE_DEAL"),
+        PENDING_REQUEST: t("privacy.blockers.PENDING_REQUEST"),
+        PAYOUT_PENDING: t("privacy.blockers.PAYOUT_PENDING"),
+        RETENTION_HELD: t("privacy.blockers.RETENTION_HELD"),
+        PUBLISHED_TRIP: t("privacy.blockers.PUBLISHED_TRIP"),
+        ADMIN_ACCOUNT: t("privacy.blockers.ADMIN_ACCOUNT"),
       } as Record<string, string>,
-      codeExplain: isFr ? "Par sécurité, on t'envoie un code à six chiffres par email." : "For security, we send you a six-digit code by email.",
-      codeSend: isFr ? "M'envoyer le code" : "Send me the code",
-      codeResend: isFr ? "Renvoyer le code" : "Resend the code",
-      codeSent: isFr ? "Code envoyé : regarde ta boîte mail (et les spams)." : "Code sent: check your inbox (and spam).",
-      codeLabel: isFr ? "Code reçu par email" : "Code received by email",
-      confirmLabel: isFr ? "Tape SUPPRIMER pour confirmer" : "Type SUPPRIMER to confirm",
-      // ANO-WEB-84 (recette 5.25) : le refus arrivait en ANGLAIS (le `message` brut du serveur) — un refus métier
-      // porte un `details.code`, et c'est le front qui le dit dans la langue du membre (A146).
-      /**
-       * R30.1 (D287) — **« demain » est parti, parce que le serveur dit QUAND.**
-       *
-       * Le plafond court 24 h depuis l'export, pas depuis minuit : un export à
-       * 23 h et une tentative à 8 h le lendemain, et la porte se rouvre « à
-       * 23 h » — **aujourd'hui**. L'écran lisait son horloge au lieu de lire
-       * `details.nextAt`, et se trompait d'un jour, **du mauvais côté**.
-       *
-       * Deux phrases parce qu'il y a deux situations, et **aucune des deux
-       * n'invente** : quand le serveur a servi l'instant, on l'annonce ; quand
-       * il ne l'a pas servi (ou qu'il est illisible), on dit le plafond et rien
-       * de plus. *Remplacer un délai inventé par un autre délai inventé n'aurait
-       * rien corrigé.*
-       */
-      exportRateLimited: isFr
-        ? "Un seul export par 24 heures : réessaie un peu plus tard."
-        : "One export per 24 hours: try again a little later.",
-      exportRateLimitedIn: isFr
-        ? "Un seul export par 24 heures : tu pourras en redemander un dans {delai}."
-        : "One export per 24 hours: you can request another one in {delai}.",
-      cancel: isFr ? "Annuler" : "Cancel",
-      error: isFr ? "Impossible pour le moment, réessaie." : "Not possible right now, try again.",
+      codeExplain: t("privacy.codeExplain"),
+      codeSend: t("privacy.codeSend"),
+      codeResend: t("privacy.codeResend"),
+      codeSent: t("privacy.codeSent"),
+      codeLabel: t("privacy.codeLabel"),
+      confirmLabel: t("privacy.confirmLabel"),
+      exportRateLimited: t("privacy.exportRateLimited"),
+      exportRateLimitedIn: (delai: string) => t("privacy.exportRateLimitedIn", { delai }),
+      cancel: t("privacy.cancel"),
+      error: t("privacy.error"),
     },
-
     sudo: {
-      title: isFr ? "Confirme que c'est bien toi" : "Confirm it's you",
-      explain: isFr ? "Pour ce geste sensible, on t'envoie un code à six chiffres par email. Il ouvre une fenêtre de 15 minutes sur cet appareil." : "For this sensitive action, we send you a six-digit code by email. It opens a 15-minute window on this device.",
-      send: isFr ? "M'envoyer le code" : "Send me the code",
-      resend: isFr ? "Renvoyer le code" : "Resend the code",
-      sent: isFr ? "Code envoyé : regarde ta boîte mail (et les spams)." : "Code sent: check your inbox (and spam).",
-      codeLabel: isFr ? "Code reçu par email" : "Code received by email",
-      confirm: isFr ? "Confirmer" : "Confirm",
-      cancel: isFr ? "Annuler" : "Cancel",
-      error: isFr ? "Code refusé ou expiré, réessaie." : "Code refused or expired, try again.",
+      title: t("sudo.title"),
+      explain: t("sudo.explain"),
+      send: t("sudo.send"),
+      resend: t("sudo.resend"),
+      sent: t("sudo.sent"),
+      codeLabel: t("sudo.codeLabel"),
+      confirm: t("sudo.confirm"),
+      cancel: t("sudo.cancel"),
+      error: t("sudo.error"),
     },
-
-    // Shared labels
-    active: isFr ? "Actif" : "Active",
-    edit: isFr ? "Modifier" : "Edit",
-    createTrip: isFr ? "Créer un trajet" : "Create a trip",
-    newTrip: isFr ? "Nouveau trajet" : "New trip",
-    newTripDesc: isFr
-      ? "Publie ton prochain voyage et gagne de l'argent en transportant des colis"
-      : "Publish your next trip and earn money carrying parcels",
-    password: isFr ? "Mot de passe" : "Password",
-    activeSessions: isFr ? "Sessions actives" : "Active sessions",
-    publicProfile: isFr ? "Profil public" : "Public profile",
-    showCity: isFr ? "Afficher ma ville" : "Show my city",
-    showCitySub: isFr ? "Ta ville apparaît sur ton profil" : "Your city appears on your profile",
-    language: isFr ? "Langue" : "Language",
-    theme: isFr ? "Thème" : "Theme",
-    // ANO-WEB-86 (recette 5.26) — l'écran promettait des réglages qui n'existaient pas. Les
-    // libellés disent maintenant ce que la plateforme sait faire : trois choix de thème, la
-    // seule préférence email réellement coupable (la relance des messages non lus, D61), et le
-    // push annoncé pour ce qu'il est — absent.
-    themeAuto: isFr ? "Automatique" : "Automatic",
-    themeLight: isFr ? "Clair" : "Light",
-    themeDark: isFr ? "Sombre" : "Dark",
-    themeAutoSub: isFr ? "Automatique — suit le réglage de ton appareil" : "Automatic — follows your device setting",
-    emailNotif: isFr ? "Notifications e-mail" : "Email notifications",
-    emailNotifSub: isFr
-      ? "Relance des messages non lus. Les e-mails d'un Deal en cours (demande, paiement, livraison) ne se coupent pas."
-      : "Unread message reminders. Emails about an ongoing deal (request, payment, delivery) can't be turned off.",
-    emailNotifError: isFr ? "Réglage non enregistré, réessaie." : "Setting not saved, try again.",
-    pushNotif: isFr ? "Notifications push" : "Push notifications",
-    pushNotifSub: isFr
-      ? "Indisponible pour l'instant : les alertes arrivent dans la cloche et par e-mail."
-      : "Not available yet: alerts arrive in the bell and by email.",
+    active: t("active"),
+    edit: t("edit"),
+    createTrip: t("createTrip"),
+    newTrip: t("newTrip"),
+    newTripDesc: t("newTripDesc"),
+    password: t("password"),
+    activeSessions: t("activeSessions"),
+    publicProfile: t("publicProfile"),
+    showCity: t("showCity"),
+    showCitySub: t("showCitySub"),
+    language: t("language"),
+    theme: t("theme"),
+    themeAuto: t("themeAuto"),
+    themeLight: t("themeLight"),
+    themeDark: t("themeDark"),
+    themeAutoSub: t("themeAutoSub"),
+    emailNotif: t("emailNotif"),
+    emailNotifSub: t("emailNotifSub"),
+    emailNotifError: t("emailNotifError"),
+    pushNotif: t("pushNotif"),
+    pushNotifSub: t("pushNotifSub"),
   };
 }
 
-export type DashboardCopy = ReturnType<typeof getDashboardCopy>;
+export type DashboardCopy = ReturnType<typeof buildDashboardCopy>;

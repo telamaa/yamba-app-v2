@@ -1,4 +1,5 @@
 import { bagLabelKey } from "@/lib/bag-products";
+import { useTranslations } from "next-intl";
 import { FileText, ShieldCheck } from "lucide-react";
 import type { CreateTripCopy, Draft, Step, TripDocumentDraft } from "../create-trip.types";
 import { getCategoryOptions } from "../create-trip.copy";
@@ -72,7 +73,9 @@ export default function StepReview({
         : draft.transportMode === "car"
           ? "CAR"
           : null;
-  const categoryOptions = getCategoryOptions(isFr);
+  // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
+  const tCreate = useTranslations("createTrip");
+  const categoryOptions = getCategoryOptions(tCreate);
 
   const refPlaceholder =
     draft.transportMode === "plane"

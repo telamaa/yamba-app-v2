@@ -67,6 +67,14 @@ type Trouvaille = { fichier: string; cle: string; valeur: string };
 const EXCEPTIONS: Record<string, string> = {
   'user-ui/auth.json › passkeys.namePlaceholder':
     "Un prénom français en exemple dans une phrase anglaise : l'accent est dans un NOM PROPRE, pas dans du texte oublié.",
+  // Deuxième exception, trouvée par R72 ③ le 18/12/2026, et de la MÊME famille :
+  // « café » est un emprunt entré dans l'anglais courant AVEC son accent (Oxford,
+  // Merriam-Webster), pas du français resté dans le fichier. La phrase migrée est
+  // « Details (e.g. T2E departures hall, café at the station…) », identique mot
+  // pour mot au ternaire `isFr` qu'elle remplace : le détecteur ne la voit que
+  // parce qu'elle a changé de FICHIER, pas parce qu'elle a changé de langue.
+  'user-ui/createTrip.json › locationDetailsPlaceholder':
+    "« café » est un emprunt lexicalisé en anglais, qui s'écrit avec son accent : l'accent n'est pas du français oublié.",
 };
 
 const clefDe = (t: Trouvaille) => `${t.fichier} › ${t.cle}`;
