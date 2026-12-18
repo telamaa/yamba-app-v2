@@ -24,6 +24,7 @@ import PickupRefuseDialog from "./PickupRefuseDialog";
 import PickupWarningBanner from "./PickupWarningBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 
 export default function DealPickupDesktop(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
@@ -143,7 +144,7 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
 function formatShortDate(iso: string, locale: string): string {
   const date = new Date(iso);
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
@@ -155,7 +156,7 @@ function formatHour(iso: string, locale: string): string {
 }
 
 function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 2,
   }).format(kg);

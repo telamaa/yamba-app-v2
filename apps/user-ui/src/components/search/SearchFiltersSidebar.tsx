@@ -17,6 +17,7 @@ import {
   type SortOption,
 } from "./search-results.types";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   // ── Sort ──
@@ -164,7 +165,7 @@ export default function SearchFiltersSidebar({
                                              }: Props) {
   const t = useTranslations("search");
   const locale = useLocale();
-  const localeTag = locale === "fr" ? "fr-FR" : "en-US";
+  const localeTag = intlTagFor(locale);
   /** Le colis SUPPOSÉ, tant que l'Expéditeur n'a rien choisi (D99 3C). */
   const exempleKg = PRICING_EXAMPLE_PARAMS.exampleWeightKg;
 

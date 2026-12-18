@@ -23728,3 +23728,203 @@ règles non négociables exigent des « migrations additives et réversibles ».
 - Le script n'écrit rien sans `--je-confirme`.
 
 ⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.
+
+## R72 ③ — Un nombre et un pourcentage s'écrivent dans la langue de celui qui les lit
+
+**Le besoin.** L'assistant de publication d'un trajet écrivait ses 147 phrases dans un ternaire
+`isFr ? "…" : "…"`. Le besoin n'est pas technique : ces phrases sont **les seules du produit que
+personne ne confronte**. Le contrôle d'intégration compare les dictionnaires français et anglais
+entre eux ; un ternaire n'est pas un dictionnaire, donc une phrase pouvait rester en français dans
+l'interface anglaise sans que rien ne le dise — et c'est arrivé.
+
+En faisant entrer ces 168 messages dans la zone contrôlée, **cinq règles déjà écrites se sont
+appliquées à eux pour la première fois**. Quatre ont trouvé quelque chose.
+
+### RG-R72-01 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+Le poids d'un colis, un nombre de documents, un nombre de familles, un rayon en kilomètres : tout
+nombre posé dans une phrase visible s'écrit **« 2,3 » en français et « 2.3 » en anglais**.
+
+⛔ **Le plancher de facturation vaut 2,3 kg** — un décimal. C'est précisément le cas par défaut,
+donc presque toutes les phrases : un poids rond ne porte pas de séparateur et le défaut ne se voit
+jamais sur un exemple arrondi.
+
+*Recette* : passer l'interface en anglais, ouvrir l'étape 2 de l'assistant, lire la phrase du
+plancher (« no shipment earns you less than **2.3 kg** × your rate ») ; repasser en français, la
+même phrase doit dire **2,3 kg**.
+
+### RG-R72-02 — L'espace avant « % » est français, l'anglais n'en met pas
+
+Une majoration s'écrit **« +15 % »** en français et **« +15% »** en anglais. Ce n'est pas un détail
+de typographie : c'est la différence entre un texte écrit dans une langue et un texte traduit à
+moitié.
+
+*Recette* : étape 2, choisir un forfait bagage qui déclenche une majoration, comparer l'étiquette
+courte dans les deux langues.
+
+### RG-R72-03 — Un montant est mis en forme UNE fois, à l'endroit qui connaît la devise
+
+Les montants (« 24,85 € ») arrivent dans les phrases **déjà écrits**, symbole compris, placé par la
+même règle que partout ailleurs dans le produit. Une phrase de l'assistant **n'écrit jamais « € »**
+elle-même et ne remet jamais un montant en forme.
+
+⚠️ *Conséquence vérifiée en test* : traiter un montant déjà écrit comme un nombre à mettre en forme
+afficherait **« NaN »** au membre. Les deux fautes — un nombre laissé brut, un montant remis en
+forme — sont épinglées **dans les deux sens**.
+
+### RG-R72-04 — « À la remise », jamais « Au pickup »
+
+Déjà posée (R44.1) et appliquée seize fois ; une dix-septième occurrence vivait **hors des
+dictionnaires** et n'a été vue qu'en y entrant.
+
+### RG-R72-05 — Un texte ne cite pas un délai qu'il ne peut pas suivre
+
+La phrase disait « versé à **J+4** ». Le délai de versement est un **réglage de plateforme** : un
+texte écrit en dur devient faux le jour où le réglage change, sans que personne le sache.
+Le nombre est **retiré** — *une phrase incomplète vaut mieux qu'une phrase fausse*.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Assistant, étape 2, interface **française** | « 2,3 kg », « +15 % », « À la remise » |
+| 2 | Même écran, interface **anglaise** | « 2.3 kg », « +15% », aucune phrase française |
+| 3 | Les deux langues, les trois étapes | Aucun chemin de clé affiché, aucun « NaN », aucun trou |
+| 4 | Étape 2, exemple de lieu d'échange (anglais) | « Details (e.g. T2E departures hall, café at the station…) » |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** Les 168 messages sont prouvés identiques à
+l'original, propriété par propriété et dans les deux langues — *ce qui n'est pas la même chose que
+d'avoir regardé l'assistant.*
+
+## R72 ④ — Le tableau de bord parle une seule langue à la fois, et on peut le vérifier
+
+**Le besoin.** Les 141 phrases du tableau de bord — sous-titres de section, états vides, textes de
+sécurité, confidentialité, suppression de compte — vivaient dans un ternaire `isFr ? … : …`.
+Le contrôle d'intégration qui compare le français et l'anglais **ne voit que les dictionnaires** :
+ces 141 couples étaient donc les seuls textes du tableau de bord que **rien ne confrontait**.
+
+Et ce fichier avait **déjà payé** ce défaut : « Paramètres » d'un côté, « Préférences » de l'autre,
+à 400 px l'un de l'autre sur le même écran (D190).
+
+### RG-R72-06 — Aucune phrase du produit ne reste hors du contrôle FR/EN
+
+Une phrase visible par un membre vit dans `messages/{fr,en}/<domaine>.json`, jamais dans une
+condition de code. Pas parce que c'est plus propre : parce que c'est **la seule façon qu'un
+contrôle automatique confronte les deux langues**.
+
+*Recette* : passer l'interface en anglais, ouvrir les vingt écrans du tableau de bord ; aucune
+phrase française ne doit subsister, aucun chemin de clé ne doit s'afficher à la place d'un texte.
+
+### RG-R72-07 — En français, le mot s'écrit « e-mail »
+
+**Neuf phrases écrivaient « email »** : « Adresse email », « Code reçu par email », « un email de
+confirmation t'est envoyé ». La règle existait et une garde la vérifiait — mais seulement sur les
+dictionnaires, et ces neuf-là n'y étaient pas.
+
+L'anglais, lui, écrit « email » : c'est le mot juste dans cette langue.
+
+*Recette* : étape « Sécurité » puis « Mes données », en français ; chercher le mot à l'œil.
+
+### RG-R72-08 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+« {n} autre(s) session(s) fermée(s) » reçoit un nombre **brut** : il s'annonce donc comme un nombre,
+sinon « 1 234 » s'écrirait « 1234 » dans les deux langues. Même règle que RG-R72-01.
+
+*Recette* : changer de mot de passe depuis un compte ayant plusieurs appareils connectés ; le
+message de confirmation doit nommer le nombre d'appareils déconnectés.
+
+### RG-R72-09 — Une conséquence annoncée est confirmée après coup
+
+Changer son adresse e-mail ferme les autres sessions. La phrase d'explication l'annonce **avant** ;
+la confirmation le redit **après**, avec le nombre réel servi par le serveur. *Une conséquence
+annoncée et jamais confirmée laisse croire qu'elle n'a pas eu lieu* (R30.2).
+
+### RG-R72-10 — Un texte du produit n'existe qu'à un seul endroit, ou son doublon est nommé
+
+**Douze phrases du tableau de bord sont écrites deux fois** (« Annuler » trois fois, « Impossible
+pour le moment, réessaie. » trois fois, les quatre textes du code e-mail deux fois chacun…).
+Elles ne sont **pas fusionnées** — « Annuler » est écrit dans quatorze dictionnaires du site, c'est
+un chantier à part — mais chacune est **déclarée avec sa raison**, et :
+
+- un doublon **de plus** fait échouer le contrôle, en étant nommé ;
+- un doublon **déclaré qui a disparu** le fait échouer aussi (sinon la liste ment) ;
+- ⛔ et **les deux langues doivent porter les mêmes doublons** : si une phrase est écrite deux fois
+  en français et une seule en anglais, c'est qu'une des deux a déjà été corrigée d'un seul côté —
+  le défaut de D190, et **celui que le miroir FR/EN ne peut pas voir** (il compare les clés).
+
+### RG-R72-11 — Un texte que personne ne lit est retiré, pas conservé
+
+`sections.becomeYamber` n'était lu par aucune des trois navigations. *Une chaîne morte n'est pas
+inerte : elle épelle un mot périmé à qui vient lire ce que le produit dit* (D190). Retirée.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Les vingt écrans du tableau de bord, en **anglais** | Aucune phrase française, aucun chemin de clé |
+| 2 | « Sécurité » et « Mes données », en **français** | « e-mail » partout, jamais « email » |
+| 3 | Changer de mot de passe avec 3 appareils connectés | « Mot de passe changé, 2 autre(s) session(s) fermée(s). » |
+| 4 | Changer d'adresse e-mail | Le code part à la **nouvelle** adresse, nommée dans le message |
+| 5 | Demander un second export de données dans les 24 h | Le délai annoncé vient du **serveur**, jamais d'une horloge locale |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran.** Les 141 messages sont prouvés identiques à
+l'original, chemin par chemin et dans les deux langues — *ce qui n'est pas la même chose que d'avoir
+ouvert le tableau de bord.*
+
+## R72 ⑤ — Le produit sert des langues, pas « français ou pas français »
+
+**Le besoin.** Il est invisible aujourd'hui et coûteux demain. Cinquante-deux endroits du site
+reconstruisaient la langue du lecteur à partir d'un **booléen** — « est-ce du français ? » — au
+lieu de la lire. Tant que le produit sert deux langues, cela fonctionne. **À la troisième, chacun
+de ces endroits sert de l'anglais sans qu'aucune erreur ne se produise.**
+
+Or ce projet a décidé le 03/09/2026 qu'il servirait **N langues**.
+
+### RG-R72-12 — La langue du lecteur se lit ; elle ne se déduit pas d'un oui/non
+
+Un écran qui a besoin de savoir **dans quelle langue** écrire une date, un nombre ou un montant
+lit la langue. Il ne part pas d'un « est-ce du français ? » pour en déduire laquelle : cette
+question a déjà jeté l'information.
+
+*Recette* : il n'y en a pas, et c'est la difficulté de cette règle — **le défaut ne se voit pas
+sur un écran tant qu'il n'y a que deux langues.** C'est pourquoi une garde automatique le tient à
+la place de l'œil.
+
+### RG-R72-13 — Les dates et les nombres s'écrivent partout de la même façon
+
+La conversion « langue → format d'affichage » a **un seul domicile** dans le produit. Cinquante
+et un écrans en avaient recopié la règle ; ils l'appellent désormais.
+
+**Conséquence concrète pour l'utilisateur** : le jour où le produit décide d'écrire les dates
+autrement (par exemple en anglais européen plutôt qu'américain), **un seul endroit change et les
+cinquante et un écrans suivent**. Avant ce lot, il aurait fallu les corriger un par un — et en
+oublier.
+
+### ⚠️ RG-R72-14 — Une question produit restée ouverte : « 18 Dec 2026 » ou « Dec 18, 2026 » ?
+
+Un écran sur cinquante-deux — **le bandeau de maintenance** — écrit les dates en **anglais
+britannique** quand tous les autres les écrivent en **anglais américain** :
+
+| | ce que l'utilisateur anglophone lit |
+|---|---|
+| anglais **britannique** (`en-GB`) | **18 Dec 2026, 23:45** — jour d'abord, horloge 24 h |
+| anglais **américain** (`en-US`) | **Dec 18, 2026, 11:45 PM** — mois d'abord, horloge 12 h |
+
+Les deux avis existent dans le projet, écrits noir sur blanc à deux endroits différents.
+**Ce lot ne tranche pas** : aligner l'écran aurait changé ce que lit un utilisateur, sans que
+personne l'ait demandé. La divergence est **nommée et gardée** en attendant l'arbitrage (R72 ⑥).
+
+> *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un remaniement,
+> c'est une décision prise en passant.*
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Interface **anglaise**, n'importe quel écran portant une date ou un montant | Format anglais cohérent, partout le même |
+| 2 | Interface **française**, les mêmes écrans | « 2,3 kg », « 24,85 € », dates en français |
+| 3 | Bandeau de maintenance en anglais | ⚠️ **écrit en anglais britannique** — écart connu, en attente d'arbitrage |
+| 4 | Recherche de ville, interface anglaise | Les suggestions arrivent dans la langue du lecteur |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** L'égalité des substitutions est prouvée
+par le typage — *ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.*

@@ -6509,6 +6509,139 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
 
+## R72 ② — Le cliquet sur `isFr` : la dette ne grandit plus (18/12/2026, autonomie)
+
+- **R72 ②** 🔵 **LIVRÉ — mais ce n'est PAS la migration, et c'est délibéré** (D366). R68 avait refusé
+  d'interdire `isFr` (« 35 exceptions »), ce qui laissait la dette **libre de grandir**. ⛔ **Entre
+  interdire et laisser faire, il y a ENREGISTRER** : la liste des **31 fichiers** est gravée, un fichier
+  **nouveau** rougit en étant **nommé**, un fichier **migré** reste vert — *une fiche ne punit pas le
+  progrès*. C'est une **LISTE, pas un total** (D164) : la garde nomme l'écart exact (`18 → 19`), et
+  **les deux moitiés ont été éprouvées par contre-essai**.
+  **Ce que la dette coûte, mesuré** : **464 ternaires** vivent **hors du contexte REQUIS** `i18n
+  messages (parse + miroir FR/EN)`, qui ne compare que les dictionnaires entre eux — 464 couples
+  qu'on peut faire diverger sans que rien ne le dise.
+  ⚠️ **Deux hypothèses testées avant de choisir** : ① code mort comme `booking.copy.ts` ? **Non**
+  (9 et 23 consommateurs) ; ② remplaçant déjà présent comme `booking.json` ? **Non** —
+  `dashboard.json` n'a que 26 clés contre 141 ternaires, **recouvrement de phrases : UNE**.
+- **R72 ③** 🔵 **LIVRÉ — 147 ternaires → 168 messages, et la migration est PROUVÉE fidèle** (D367).
+  Extraction **mécanique** (`ts.createSourceFile`), clés portant **le nom de la propriété** — une
+  interversion est impossible par construction, ce qui comptait : *le harnais ne rend aucun composant,
+  donc un `from` ↔ `to` interverti serait invisible.*
+  ⛔ **La vérification a trouvé que j'avais PARAPHRASÉ une phrase anglaise** (`otherCity`), plus une
+  **seconde fonction exportée** oubliée (12 catégories) et une **collision de noms** (`bags` écrasait
+  « Bagages entiers — forfait »). *Les trois par la comparaison, pas par la relecture.*
+  ⚠️ **Et faire entrer ces phrases dans la zone gardée a révélé DEUX défauts préexistants** : « Au
+  **pickup** » en français (R44.1 en avait corrigé seize ; celle-ci survivait hors dictionnaire) et
+  « versé à **J+4** », un délai de versement **écrit en dur**. Les deux corrigés **et déclarés comme des
+  corrections**.
+  ⛔ **Piège trouvé au passage** : `i18n/request.ts` destructure **35 imports PAR POSITION** — un rang
+  décalé servirait le mauvais dictionnaire **en silence**. Garde posée sur les 35 rangs.
+  Cliquet de D366 : **464 → 317**, arithmétique refermée à l'unité.
+  ⛔ **Et la CI a trouvé deux choses que toute cette vérification avait manquées — dans le MOBILE,
+  qui ne porte pas une ligne du lot.** `Tests unitaires (mobile)` rouge sur #809 : **deux fiches de
+  parité du téléphone balaient les dictionnaires des DEUX fronts** (`readFileSync`, D93).
+  ① **D108 refuse un gabarit de poids NU** et mes dix messages numériques en portaient — alors que le
+  fichier contenait déjà le commentaire expliquant D108 et appelait `formatParcelKg`. *Le remède était
+  au mauvais endroit* : la règle n'est pas « mettre le poids en forme », c'est **« le gabarit ANNONCE
+  un nombre »** (`{kg, number}`). Les dix sont annotés, le paramètre `langue` de `buildCreateTripCopy`
+  **disparaît** (il ne décidait plus rien), et une table de la fiche dit désormais, paramètre par
+  paramètre, **ce qu'il transporte** — ⚠️ annoncer `{value, number}` sur un montant **déjà mis en
+  forme** rendrait `NaN` : les **deux sens** sont contre-testés.
+  ⛔ Trouvé en corrigeant : `surchargeShort` ne passait **pas du tout** par un dictionnaire, et
+  **l'espace avant « % » est français** — l'anglais écrit « +15% ».
+  ② **« café » vu dans le dictionnaire anglais** : phrase identique mot pour mot au ternaire remplacé,
+  vue seulement parce qu'elle **a changé de fichier**. Emprunt lexicalisé → **exception NOMMÉE**.
+  **Leçon : une migration qui fait entrer des phrases dans la zone gardée se fait juger par les gardes
+  du front d'en face** — trois du site, puis deux du téléphone. Et `readFileSync` est **invisible au
+  graphe Nx** : toute correction touchant l'autre front se rejoue avec `--skip-nx-cache`.
+- **R72 ④** 🔵 **LIVRÉ — 141 ternaires rejoignent les 26 clés qui existaient déjà** (D368).
+  `dashboard.copy.ts` **141 → 0** · `dashboard.json` **26 → 167** · cliquet **317 → 176**.
+  **L'arithmétique se referme trois fois** (317 − 141 = 176), extraction **mécanique**
+  (`ts.createSourceFile`), clés portant le **chemin** de la propriété, et **zéro propriété
+  non migrée** — *tout ce que l'objet contenait était un ternaire.*
+  ✅ **Fidélité PROUVÉE** : un vérificateur relit l'original depuis git et confronte **141
+  contre 141**, chaque texte identique dans les deux langues. Les deux seuls écarts sont
+  **déclarés dans le vérificateur** (`{n, number}`, « e-mail »).
+  ⛔ **Neuf fois « email » en français**, là où le dépôt impose « e-mail » : elles vivaient hors
+  dictionnaire, donc hors de portée de la garde. *Troisième lot d'affilée où une règle se
+  découvre violée par ce qui vivait hors dictionnaire.*
+  ⚠️ **Et ma correction a cassé une CLÉ** (`securityPage.email` → `e-mail`), attrapée en une
+  ligne par le contrôle requis `i18n messages`. *Une clé n'est pas du texte* — refait sur
+  l'arbre analysé, valeurs seulement, ordre préservé.
+  ⛔ **Une clé MORTE trouvée par la fiche née de la mesure** : `sections.becomeYamber`, lue par
+  personne — ni `SectionKey`, ni `labelKey` d'aucune des **trois** navigations. **D190 avait
+  supprimé 146 clés mortes ; celle-ci avait survécu.** Retirée.
+  ⚠️ **Et la mesure a corrigé ma conclusion** : `sections.activity` déclarée morte à tort — une
+  **troisième** liste de navigation la produit. *On n'enterre une clé calculée qu'après avoir
+  énuméré TOUS ses producteurs.*
+  ✅ Nouvelle fiche `une-phrase-un-domicile.spec.ts` : les **12 doublons** du dictionnaire sont
+  **nommés avec leur raison**, un de plus rougit, un disparu rougit, et **les deux langues
+  doivent porter les mêmes** — ce que le miroir FR/EN de la CI ne voit pas (il compare les
+  clés, jamais les valeurs). Trois sens contre-testés.
+  ⛔ **Mon outil d'édition a emporté 480 lignes** d'une fiche (`slice` sans borne de fin, le
+  défaut de D98 commis dans l'outil) — restauré, refait avec une borne vérifiée AVANT d'écrire.
+- **R72 ⑤** 🔵 **LIVRÉ — et le balayage a trouvé un DÉFAUT là où on attendait une dette** (D369).
+  **Le classement par ce que les BRANCHES contiennent** (et non par fichier) coupe les 176 en
+  trois : **146** portent du texte, **19** sont des gabarits ou des données bilingues, et
+  **11 ne portent aucun texte** — ils **reconstruisent une locale**. *Un compte qui additionne
+  trois choses différentes ne mesure rien.*
+  ⛔ **Un aller-retour avec perte** : `locale → isFr → "fr"|"en" → intlTagFor(…)`. Un booléen
+  de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle » — et le dépôt a
+  écrit « N langues ». ⚠️ D367 5A en avait corrigé **deux** la veille, dans le même dossier ;
+  il en restait **onze**. *On COMPTE ses jumelles, on ne s'en souvient pas.*
+  ⛔⛔ **ET LA GARDE EN A TROUVÉ 51 DE PLUS, INVISIBLES AU CLIQUET** : le même défaut s'écrit
+  aussi `locale === "fr" ? "fr-FR" : "en-US"`, **51 fois dans 42 fichiers**. Le cliquet
+  compte l'orthographe `isFr` ; *un cliquet qui compte une orthographe ne mesure pas un
+  défaut, il mesure un mot.* **Et ces 51 lignes sont le corps de `intlTagFor` recopié** —
+  une fonction d'UNE ligne. Même maladie que D110 (`max-w-7xl`, 51 copies aussi).
+  ✅ **48 copies remplacées par l'appel, `tsc` vert du premier coup** — la preuve que la
+  substitution était une égalité. Trois dernières rétrécissaient le type à la main, dont une
+  qui l'avouait en commentaire : branchées sur le domicile (`UiPreferencesProvider`).
+  ⚠️ **Remède structurel essayé, mesuré, REFUSÉ avec son chiffre** : typer `useLocale()`
+  globalement rendrait le défaut impossible à écrire, mais **21 fichiers de plus rougissent**
+  (les `params.locale` sont `string`). Lot à part, **nommé** — voir R72 ⑥.
+  ⚠️ **Une divergence NOMMÉE, pas tranchée** : `MaintenanceBanner` rend `en-GB` quand 51
+  autres rendent `en-US`, et l'écart est visible. Deux avis coexistent dans le dépôt :
+  c'est un **arbitrage produit**, pas un remaniement. Exception nommée avec sa raison.
+  Cliquet **176 → 165**, porteurs **20 → 19**.
+- **R72 ⑥** ⬜ **deux lots nommés par R72 ⑤**, à prendre séparément :
+  ① **typer la locale globalement** (`AppConfig` de next-intl) — 21 fichiers à reprendre,
+  et le défaut devient impossible à écrire plutôt qu'interdit par une fiche (D126) ;
+  ② **arbitrer `en-US` contre `en-GB`** pour l'anglais du produit — question produit.
+- **R72 ⑦** ⬜ **la migration de texte continue** : **165** ternaires chez **19** porteurs,
+  `create-trip.config.ts` **32** en tête (ses messages de validation), `FinancesPreview.tsx`
+  **28**, `booking.config.ts` **18**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🔵 **③ et ④ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 ouvertes** | ✅ user-ui **2 128 / 127** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176** | ⬜ **R72 ⑤** : le balayage des **176** ternaires restants chez **20** porteurs. 🔵 **③ et ④ n'ont jamais été vus à l'écran** — l'assistant de publication et les vingt écrans du tableau de bord, dans les deux langues |
+
+## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
+
+> « donne moi dans un fichier .md le prompt pour refaire le design de cette page […] avec
+> chatgpt. explique ce quelle fait les différents status … visualiser l'état du users,
+> visualiser le rib, modifier le rib, controle format du rib »
+> — capture `context/captures/18-12/Screenshot 2026-12-18 at 19.03.00.png`
+
+- **R76.1** 🟡 **Livrable : le PROMPT, pas le code.** Un fichier de brief destiné à ChatGPT,
+  décrivant ce que l'écran fait, ses **six états globaux** et ses **sept états bancaires**,
+  et ce que l'utilisateur peut y faire. ⛔ **Aucune modification de l'écran n'est faite** tant
+  que le design n'est pas arbitré.
+- **R76.2** ⬜ ⚠️ **La demande porte une prémisse à corriger, et c'est le point le plus
+  important du brief** : « visualiser le RIB », « modifier le RIB » et « contrôle format du
+  RIB » **ne sont pas, et ne doivent pas être, des gestes de Yamba**. Le texte de l'écran le
+  dit déjà — *« Yamba ne voit jamais ton IBAN »*. Le serveur ne sert que **quatre chiffres**
+  (`last4`), l'IBAN se saisit et se change **chez Stripe**, et le contrôle de format est le
+  sien. Le brief demande donc de dessiner **l'accès** à ce geste, jamais un champ IBAN.
+- **R76.3** ⬜ **Défaut VU SUR LA CAPTURE, à corriger quel que soit le design retenu** : la
+  rangée du compte bancaire affiche « **Aucun…** » — c'est la phrase `bankUnknown` (« Aucun
+  virement bancaire pour l'instant », 44 caractères) rendue dans une fente de libellé prévue
+  pour un ou deux mots, à côté de « Compte se terminant par 2606 ». *Une phrase dans une
+  fente d'étiquette ne se tronque pas, elle disparaît.* Même famille que D83.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 **R76.1 livré** (`context/prompt/REDESIGN-COMPTE-DE-VERSEMENT.md`). ⬜ R76.2 et R76.3 attendent l'arbitrage du design |
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
