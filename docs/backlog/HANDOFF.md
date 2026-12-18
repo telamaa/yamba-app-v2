@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (98) — R69 EST LIVRÉ : `npm audit` 55 → 45, ET LE § ④ EST VIDE.**
+**Dernière mise à jour : 18/12/2026 (98) — R69 EST LIVRÉ (#796) : `npm audit` 55 → 45, ET LE § ④ EST VIDE.**
 **Les SIX dettes de code du § ④ sont soldées.** Et la dernière a trouvé ce que son propre énoncé
 cachait : **douze avis hauts sur `axios`**, le client HTTP de toutes les pages.
 
@@ -87,7 +87,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `863e5a1e` — **#795** · branche `chore/r69-la-passe-que-glob-cachait` en vol |
+| dernier commit | `93cec67c` — **#796** (R69), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | plateforme | **10 210 fiches / 573 suites** · scripts **31** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
@@ -167,7 +167,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R69 — LA PASSE QUE « LA CHAÎNE glob » CACHAIT (D351)
+> ### ✅ R69 — LA PASSE QUE « LA CHAÎNE glob » CACHAIT (#796, D351)
 >
 > | | l'écrit | la mesure |
 > |---|---|---|
