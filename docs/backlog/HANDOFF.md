@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (99) — R70 : LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE.**
+**Dernière mise à jour : 18/12/2026 (99) — R70 (#798) : LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE.**
 Trouvé **en autonomie**, en soldant la dette que R66 avait nommée le matin : `check-i18n-messages.mjs`
 — le contrôle **REQUIS** `i18n messages` — portait **déjà** la règle que R68 avait écrite huit heures
 plus tôt. La fiche est **supprimée**, l'affirmation **corrigée dans quatre documents**, et le script
@@ -101,7 +101,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `58b544df` — **#797** · branche `chore/r70-ce-que-r68-a-duplique` en vol |
+| dernier commit | `f70c171a` — **#798** (R70), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | plateforme | **10 203 fiches / 572 suites** (−7 : le doublon de R68) · scripts **31 → 42** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
@@ -181,7 +181,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ⛔️ R70 — LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE (D352, corrige D350)
+> ### ⛔️ R70 — LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE (#798, D352, corrige D350)
 >
 > | | |
 > |---|---|
