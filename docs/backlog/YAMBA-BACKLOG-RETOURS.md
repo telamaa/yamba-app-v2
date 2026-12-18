@@ -6488,7 +6488,7 @@ requête que personne ne compare. *On ne grossit pas le harnais pour une règle 
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | 🔵 **la requête partagée, les deux crons alignés** | **PR à venir** (D349) | ✅ `outbox-retention.spec.ts` **14** (nouvelle, les PREMIÈRES sur la requête) · deal **1 130 → 1 144 / 74** · les sept autres **inchangés** · typecheck **11/11** · **smoke 6/6** | ⛔ **la purge n'a jamais été vue tourner** : elle s'exécute à 3 h 55, et aucune recette ne l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer* |
+| ➖ | ➖ | ➖ | 🔵 **la requête partagée, les deux crons alignés** | **#792 FUSIONNÉE** (`64e2e8a0`, D349) | ✅ `outbox-retention.spec.ts` **14** (nouvelle, les PREMIÈRES sur la requête) · deal **1 130 → 1 144 / 74** · les sept autres **inchangés** · typecheck **11/11** · **smoke 6/6** | ⛔ **la purge n'a jamais été vue tourner** : elle s'exécute à 3 h 55, et aucune recette ne l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer* |
 
 ## R65 — `leaflet` : la dette était fausse, et elle était écrite dans cinq documents (18/12/2026)
 

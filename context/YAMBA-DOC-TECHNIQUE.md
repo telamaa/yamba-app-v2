@@ -57854,7 +57854,7 @@ de confort local.
 inchangés** (10 185 / 571) · typecheck **11/11** · `npm ci --dry-run` exit 0 · build des deux fronts
 vert · **−28 lignes** de CSS mort · **−2 dépendances**.
 
-# R67 — Une seule purge d'outbox, et la frontière du partage (PR à venir, D349)
+# R67 — Une seule purge d'outbox, et la frontière du partage (#792, D349)
 
 ## Le constat, mesuré par `diff`
 

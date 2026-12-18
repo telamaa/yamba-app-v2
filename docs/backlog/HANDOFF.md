@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (96) — R67 EST LIVRÉ : LA PURGE D'OUTBOX N'A PLUS QU'UN DOMICILE.**
+**Dernière mise à jour : 18/12/2026 (96) — R67 EST LIVRÉ (#792) : LA PURGE D'OUTBOX N'A PLUS QU'UN DOMICILE.**
 **Quatre dettes du § ④ soldées dans la journée** (le dépouilleur, `leaflet`, `scripts/`, les deux
 copies). Il reste **deux** dettes de code, et toutes deux sont des migrations.
 
@@ -63,7 +63,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `79cb800d` — **#791** · branche `chore/r67-une-seule-purge-doutbox` en vol |
+| dernier commit | `64e2e8a0` — **#792** (R67), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | plateforme | **10 199 fiches / 572 suites** (+14, deal-service seul) · scripts **31** · typecheck **11/11** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
@@ -143,7 +143,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R67 — LA REQUÊTE QUI PURGE L'OUTBOX N'A PLUS QU'UN DOMICILE (D349)
+> ### ✅ R67 — LA REQUÊTE QUI PURGE L'OUTBOX N'A PLUS QU'UN DOMICILE (#792, D349)
 >
 > | | |
 > |---|---|
