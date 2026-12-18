@@ -50,25 +50,20 @@ export type CauseDeNonService =
    */
   | "incomplete";
 
+/**
+ * ✅ **R55.1 ⑤ (D346) — TROIS ENTRÉES ONT ÉTÉ RETIRÉES D'ICI, et c'est le geste
+ * de rallumage.** `/about`, `/blog` et `/how-it-works` sont servies : leurs
+ * pages existent, avec un contenu proposé. *Masquer est réversible ; mentir au
+ * visiteur ne l'est pas* — et la réciproque vaut aussi : **laisser masqué un
+ * lien qui mène quelque part prive le visiteur d'une page qui existe.**
+ *
+ * La fiche qui confronte ce registre au disque **rougirait** si l'une d'elles y
+ * figurait encore : *une exception qui survit à son objet devient un mensonge.*
+ */
 export const DESTINATIONS_NON_SERVIES: Record<
   string,
   { cause: CauseDeNonService; raison: string }
 > = {
-  "/about": {
-    cause: "absente",
-    raison:
-      "Aucune page « À propos » n'existe, et son texte est une décision éditoriale du propriétaire : inventer une présentation de l'entreprise n'est pas un travail de développeur.",
-  },
-  "/blog": {
-    cause: "absente",
-    raison:
-      "Aucun blog n'existe — ni page, ni contenu, ni source. Le lien promettait une rubrique entière.",
-  },
-  "/how-it-works": {
-    cause: "absente",
-    raison:
-      "Le contenu existe en SECTION de la page d'accueil, mais cette section ne porte aucune ancre et il n'y a pas de page dédiée : rallumer ce lien demande de choisir entre les deux.",
-  },
   /**
    * ⚠️ **R57.1 — la page EXISTE désormais, et la cause a changé de nature.**
    * Elle n'est plus « absente » : elle est **incomplète**, et c'est la DONNÉE qui

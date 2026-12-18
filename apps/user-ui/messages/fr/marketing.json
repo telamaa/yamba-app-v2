@@ -1,0 +1,138 @@
+{
+  "howItWorks": {
+    "family": "Comment ça marche",
+    "title": "Un colis, un Voyageur, et de l'argent qui attend.",
+    "intro": "Yamba met en relation des particuliers qui envoient un colis avec des particuliers qui voyagent déjà. Voici le parcours complet, et surtout ce qui se passe quand ça ne se passe pas comme prévu.",
+    "faces": {
+      "send": "Si tu envoies un colis",
+      "travel": "Si tu voyages"
+    },
+    "money": {
+      "title": "Où est ton argent, à chaque instant",
+      "intro": "C'est la question qui revient le plus, et elle mérite une réponse précise. L'argent ne va jamais directement d'un membre à l'autre : il attend chez notre prestataire de paiement.",
+      "steps": {
+        "authorize": {
+          "title": "Tu demandes",
+          "description": "Une empreinte bancaire est posée sur ta carte. Rien n'est débité, et si le Voyageur refuse ou ne répond pas, l'empreinte est levée."
+        },
+        "capture": {
+          "title": "Le Voyageur accepte",
+          "description": "Ta carte est débitée à cet instant précis, et pas avant. C'est aussi à cet instant que la réservation existe vraiment."
+        },
+        "escrow": {
+          "title": "L'argent est bloqué",
+          "description": "Il reste chez le prestataire de paiement. Le Voyageur ne l'a pas, Yamba ne l'a pas : personne ne peut le dépenser."
+        },
+        "window": {
+          "title": "Le colis est remis",
+          "description": "Une fenêtre de vérification s'ouvre : pendant quelques jours, tu peux encore ouvrir un litige. Sa durée est affichée dans ta réservation."
+        },
+        "payout": {
+          "title": "Le Voyageur est payé",
+          "description": "À la fin de cette fenêtre, et seulement là, son gain part vers son compte bancaire."
+        }
+      }
+    },
+    "code": {
+      "title": "Le code de livraison",
+      "body": "À la prise en charge, un code à six chiffres t'est communiqué. Tu le transmets à ton destinataire, et le Voyageur le saisit au moment de la remise. C'est ce code — et rien d'autre — qui atteste que le colis est arrivé et qui déclenche la suite.",
+      "never": "Ce code ne circule jamais par e-mail ni dans une notification. Le Voyageur ne le voit à aucun moment avant que ton destinataire ne le lui donne."
+    },
+    "wrong": {
+      "title": "Et si ça se passe mal ?",
+      "cases": {
+        "refused": {
+          "question": "Le Voyageur refuse mon colis à la remise.",
+          "answer": "Il en a le droit, et il doit même le faire si le contenu ne correspond pas à ta déclaration. Tu es remboursé intégralement — mais le trajet est perdu, et il faut recommencer. C'est pour cela que la déclaration exacte compte autant."
+        },
+        "cancelled": {
+          "question": "J'annule, ou le Voyageur annule.",
+          "answer": "Avant son acceptation, tu es remboursé à 100 %. Après, tu l'es jusqu'à 48 h avant le départ ; en deçà, une part est retenue parce que le Voyageur a réservé sa capacité pour toi. Si c'est lui qui annule, tu es remboursé intégralement quel que soit le moment."
+        },
+        "disputed": {
+          "question": "Le colis n'arrive pas, ou arrive abîmé.",
+          "answer": "Tu ouvres un litige avant la fin de la fenêtre de vérification. Les deux versions sont examinées — déclaration, photos croisées, échanges, code de livraison — et Yamba tranche le sort du prix, jusqu'au remboursement intégral de ce que tu as payé."
+        }
+      }
+    },
+    "limits": {
+      "title": "Ce que Yamba ne fait pas",
+      "body": "Yamba ne transporte aucun colis et n'assure pas la valeur de son contenu : aucune garantie et aucun plafond d'indemnisation ne portent sur ce que vaut ton objet. Ce qui est protégé est ton paiement. Les objets qu'un remboursement ne compense pas — espèces, bijoux, objets de valeur — ne doivent pas voyager sur Yamba."
+    },
+    "documents": {
+      "title": "Les documents qui engagent",
+      "intro": "Tout ce qui précède est écrit, daté et versionné. Tu peux lire chaque document avant de réserver, et la version que tu acceptes est enregistrée avec ta réservation.",
+      "salesTerms": "Conditions générales de vente",
+      "transportContract": "Contrat de transport",
+      "shipperCharter": "Charte Expéditeur",
+      "carrierCharter": "Charte Voyageur"
+    }
+  },
+  "about": {
+    "family": "À propos",
+    "title": "Des gens voyagent déjà. Leurs valises ont de la place.",
+    "intro": "Yamba met en relation ceux qui ont un colis à envoyer et ceux qui partent de toute façon. Rien d'autre : nous ne transportons pas, nous ne possédons ni camion ni entrepôt.",
+    "why": {
+      "title": "Pourquoi Yamba existe",
+      "body": "Envoyer un colis entre deux pays coûte souvent plus cher que ce qu'il contient, met des semaines, et finit parfois dans un bureau de douane dont personne ne sait rien. Pendant ce temps, des gens font ce trajet-là chaque jour, avec de la place dans leur valise.",
+      "second": "Mettre les deux en relation est facile. Ce qui est difficile, c'est de rendre ça sûr pour les deux — et c'est à ça que sert à peu près tout ce que nous construisons."
+    },
+    "promise": {
+      "title": "Ce que nous garantissons vraiment",
+      "intro": "Trois mécanismes, et ils sont dans le produit, pas dans une promesse :",
+      "items": {
+        "escrow": {
+          "title": "L'argent attend",
+          "description": "Il est débité à l'acceptation, bloqué chez notre prestataire de paiement, et versé au Voyageur seulement après la remise confirmée. Ni lui ni nous ne pouvons y toucher entre-temps."
+        },
+        "code": {
+          "title": "Un code atteste la remise",
+          "description": "Six chiffres que toi seul connais, que ton destinataire donne au Voyageur. Pas de code, pas de remise — et pas de versement."
+        },
+        "mediation": {
+          "title": "Quelqu'un tranche",
+          "description": "En cas de désaccord, nous examinons les deux versions et décidons du sort du prix, jusqu'au remboursement intégral de ce qui a été payé."
+        }
+      },
+      "link": "Voir le parcours complet, étape par étape"
+    },
+    "notTitle": "Ce que Yamba n'est pas",
+    "not": {
+      "carrier": "Nous ne sommes pas une société de transport. Le colis est acheminé par un particulier qui faisait déjà le trajet, avec ses propres bagages, sous sa propre responsabilité.",
+      "insurer": "Nous ne couvrons pas la valeur du contenu : aucune garantie ne porte sur ce que vaut ton objet. Ce qui est protégé est le paiement — c'est beaucoup, et ce n'est pas la même chose.",
+      "courier": "Nous ne sommes pas un service express. Un trajet part quand son Voyageur part, et un retard d'avion est un retard d'avion."
+    },
+    "contact": {
+      "title": "Nous écrire",
+      "body": "Une question, un problème, un doute sur un colis : une seule adresse, lue par des humains.",
+      "email": "support@yamba.app"
+    }
+  },
+  "blog": {
+    "family": "Le journal",
+    "title": "Trois choses à savoir avant d'envoyer un colis.",
+    "intro": "Pas d'actualité ici : trois sujets qui restent vrais, qu'on les lise aujourd'hui ou dans deux ans.",
+    "readingTime": "{minutes} min de lecture",
+    "takeawayLabel": "À retenir :",
+    "articles": {
+      "emballer": {
+        "title": "Emballer un colis qui voyage en soute",
+        "lede": "Ton colis va passer un tapis roulant, une soute, une arrivée de bagages et un coffre de voiture. Il sera posé sur d'autres valises, et d'autres valises seront posées dessus.",
+        "body": "Un emballage « suffisant pour la poste » ne l'est pas toujours ici. Double les angles, cale le vide : un objet qui bouge dans sa boîte s'abîme tout seul. Les liquides voyagent dans un sac fermé, à l'intérieur de la boîte. Le fragile se protège par du mou, pas par du « Fragile » écrit au marqueur — personne ne le lira. Et surtout : ton colis doit pouvoir être OUVERT à la remise, parce que le Voyageur a l'obligation d'en vérifier le contenu. Un carton scotché sur quatre tours de ruban armé, c'est un colis qui sera refusé ou ouvert devant toi.",
+        "takeaway": "emballe pour un trajet dur, et scotche pour une ouverture facile."
+      },
+      "interdits": {
+        "title": "Ce qui ne peut pas voyager, et pourquoi",
+        "lede": "La liste des produits interdits n'est pas une formalité juridique : c'est ce que le Voyageur risque à ta place s'il la découvre après le départ.",
+        "body": "Il y a trois familles, et elles n'ont pas la même raison. Ce qui est interdit par la loi — armes, stupéfiants, contrefaçons — engage la responsabilité pénale de celui qui porte le sac, même s'il ne savait pas. Ce qui est dangereux — batteries au lithium seules, aérosols, gaz sous pression — est interdit par les compagnies aériennes elles-mêmes, et se découvre au portique. Et il y a une troisième famille, moins intuitive : les espèces, les bijoux, les objets de valeur. Ceux-là ne sont pas illégaux. Ils sont interdits parce que Yamba ne peut pas les protéger : notre médiation rend de l'argent, elle ne retrouve pas un objet.",
+        "takeaway": "si la perte de ton objet ne se compense pas par un remboursement, il ne doit pas voyager sur Yamba."
+      },
+      "argent": {
+        "title": "Où est ton argent pendant le voyage",
+        "lede": "Il n'est ni chez toi, ni chez le Voyageur. Et c'est volontaire.",
+        "body": "Quand tu envoies une demande, une empreinte est posée sur ta carte : rien n'est débité. Si le Voyageur refuse, l'empreinte tombe. S'il accepte, ta carte est débitée et la somme est bloquée chez notre prestataire de paiement — pas sur un compte Yamba, pas sur le sien. Elle y reste pendant tout le trajet. À la remise, ton destinataire donne le code à six chiffres, et une fenêtre de vérification s'ouvre : tant qu'elle dure, tu peux ouvrir un litige. C'est seulement à sa fermeture que le gain part chez le Voyageur. Autrement dit : entre ta réservation et la livraison confirmée, personne ne peut dépenser cet argent.",
+        "takeaway": "le séquestre n'est pas une promesse commerciale, c'est l'endroit où l'argent se trouve."
+      }
+    }
+  }
+}

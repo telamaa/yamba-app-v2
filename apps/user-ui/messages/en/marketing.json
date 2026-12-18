@@ -1,0 +1,138 @@
+{
+  "howItWorks": {
+    "family": "How it works",
+    "title": "A parcel, a Traveler, and money that waits.",
+    "intro": "Yamba connects people who want to send a parcel with people who are already travelling. Here is the full journey — and above all, what happens when things don't go as planned.",
+    "faces": {
+      "send": "If you're sending a parcel",
+      "travel": "If you're travelling"
+    },
+    "money": {
+      "title": "Where your money is, at every moment",
+      "intro": "It's the question that comes up most, and it deserves a precise answer. Money never goes straight from one member to another: it waits with our payment provider.",
+      "steps": {
+        "authorize": {
+          "title": "You send a request",
+          "description": "A card authorisation is placed on your card. Nothing is debited, and if the Traveler declines or doesn't answer, the authorisation is released."
+        },
+        "capture": {
+          "title": "The Traveler accepts",
+          "description": "Your card is debited at that precise moment, and not before. That is also when the booking truly exists."
+        },
+        "escrow": {
+          "title": "The money is held",
+          "description": "It stays with the payment provider. The Traveler doesn't have it, Yamba doesn't have it: nobody can spend it."
+        },
+        "window": {
+          "title": "The parcel is handed over",
+          "description": "A verification window opens: for a few days, you can still open a dispute. Its length is shown in your booking."
+        },
+        "payout": {
+          "title": "The Traveler gets paid",
+          "description": "At the end of that window, and only then, their earnings go to their bank account."
+        }
+      }
+    },
+    "code": {
+      "title": "The delivery code",
+      "body": "At pickup, a six-digit code is given to you. You pass it to your recipient, and the Traveler enters it at the moment of handover. That code — and nothing else — attests that the parcel arrived and triggers everything that follows.",
+      "never": "This code never travels by email or in a notification. The Traveler never sees it before your recipient gives it to them."
+    },
+    "wrong": {
+      "title": "And if things go wrong?",
+      "cases": {
+        "refused": {
+          "question": "The Traveler refuses my parcel at handover.",
+          "answer": "They have the right to, and they must if the content doesn't match your declaration. You are refunded in full — but the trip is lost, and you have to start again. That is why an accurate declaration matters so much."
+        },
+        "cancelled": {
+          "question": "I cancel, or the Traveler cancels.",
+          "answer": "Before they accept, you are refunded 100%. After that, you are refunded up to 48 h before departure; below that, a share is withheld because the Traveler reserved their capacity for you. If they are the one cancelling, you are refunded in full whenever it happens."
+        },
+        "disputed": {
+          "question": "The parcel doesn't arrive, or arrives damaged.",
+          "answer": "You open a dispute before the verification window closes. Both versions are examined — declaration, cross-referenced photos, messages, delivery code — and Yamba decides the fate of the price, up to a full refund of what you paid."
+        }
+      }
+    },
+    "limits": {
+      "title": "What Yamba does not do",
+      "body": "Yamba carries no parcel and does not insure the value of its content: no guarantee and no compensation cap applies to what your item is worth. What is protected is your payment. Items that a refund cannot make up for — cash, jewellery, valuables — must not travel through Yamba."
+    },
+    "documents": {
+      "title": "The documents that bind",
+      "intro": "Everything above is written, dated and versioned. You can read each document before booking, and the version you accept is recorded with your booking.",
+      "salesTerms": "Terms of Sale",
+      "transportContract": "Transport Contract",
+      "shipperCharter": "Shipper Charter",
+      "carrierCharter": "Traveler Charter"
+    }
+  },
+  "about": {
+    "family": "About",
+    "title": "People are already travelling. Their suitcases have room.",
+    "intro": "Yamba connects those with a parcel to send and those who are leaving anyway. Nothing else: we don't carry anything, and we own neither trucks nor warehouses.",
+    "why": {
+      "title": "Why Yamba exists",
+      "body": "Sending a parcel between two countries often costs more than what's inside, takes weeks, and sometimes ends up in a customs office nobody knows anything about. Meanwhile, people make that very trip every day, with room in their suitcase.",
+      "second": "Connecting the two is easy. What's hard is making it safe for both — and that is what nearly everything we build is for."
+    },
+    "promise": {
+      "title": "What we actually guarantee",
+      "intro": "Three mechanisms, and they are in the product, not in a promise:",
+      "items": {
+        "escrow": {
+          "title": "The money waits",
+          "description": "It is debited on acceptance, held by our payment provider, and paid out to the Traveler only after the confirmed handover. Neither they nor we can touch it in the meantime."
+        },
+        "code": {
+          "title": "A code attests the handover",
+          "description": "Six digits that only you know, which your recipient gives to the Traveler. No code, no handover — and no payout."
+        },
+        "mediation": {
+          "title": "Someone decides",
+          "description": "In case of disagreement, we examine both versions and decide the fate of the price, up to a full refund of what was paid."
+        }
+      },
+      "link": "See the full journey, step by step"
+    },
+    "notTitle": "What Yamba is not",
+    "not": {
+      "carrier": "We are not a transport company. The parcel is carried by a private individual who was already making the trip, with their own luggage, under their own responsibility.",
+      "insurer": "We do not cover the value of the content: no guarantee applies to what your item is worth. What is protected is the payment — that is a lot, and it is not the same thing.",
+      "courier": "We are not an express service. A trip leaves when its Traveler leaves, and a flight delay is a flight delay."
+    },
+    "contact": {
+      "title": "Write to us",
+      "body": "A question, a problem, a doubt about a parcel: one address, read by humans.",
+      "email": "support@yamba.app"
+    }
+  },
+  "blog": {
+    "family": "The journal",
+    "title": "Three things worth knowing before you send a parcel.",
+    "intro": "No news here: three subjects that stay true, whether you read them today or in two years.",
+    "readingTime": "{minutes} min read",
+    "takeawayLabel": "Takeaway:",
+    "articles": {
+      "emballer": {
+        "title": "Packing a parcel that travels in the hold",
+        "lede": "Your parcel will go through a conveyor belt, a hold, a baggage carousel and a car boot. It will be laid on other suitcases, and other suitcases will be laid on it.",
+        "body": "Packaging that is “good enough for the post” isn't always good enough here. Double the corners, fill the gaps: an item that moves inside its box damages itself. Liquids travel in a sealed bag, inside the box. Fragile things are protected by padding, not by “Fragile” written in marker — nobody will read it. And above all: your parcel must be able to be OPENED at handover, because the Traveler is required to check its content. A box wrapped in four rounds of reinforced tape is a parcel that will be refused, or opened in front of you.",
+        "takeaway": "pack for a rough trip, and tape for an easy opening."
+      },
+      "interdits": {
+        "title": "What cannot travel, and why",
+        "lede": "The list of prohibited items isn't a legal formality: it's what the Traveler risks on your behalf if they find out after departure.",
+        "body": "There are three families, and they don't share the same reason. What is prohibited by law — weapons, narcotics, counterfeits — engages the criminal liability of whoever carries the bag, even unknowingly. What is dangerous — lithium batteries on their own, aerosols, pressurised gases — is prohibited by the airlines themselves, and gets found at the gate. And there is a third family, less intuitive: cash, jewellery, valuables. Those are not illegal. They are prohibited because Yamba cannot protect them: our mediation returns money, it does not recover an object.",
+        "takeaway": "if losing your item cannot be made up for by a refund, it must not travel through Yamba."
+      },
+      "argent": {
+        "title": "Where your money is during the trip",
+        "lede": "It is neither with you nor with the Traveler. And that is deliberate.",
+        "body": "When you send a request, an authorisation is placed on your card: nothing is debited. If the Traveler declines, the authorisation falls away. If they accept, your card is debited and the amount is held by our payment provider — not on a Yamba account, not on theirs. It stays there for the whole trip. At handover, your recipient gives the six-digit code, and a verification window opens: as long as it lasts, you can open a dispute. Only when it closes do the earnings go to the Traveler. In other words: between your booking and the confirmed delivery, nobody can spend that money.",
+        "takeaway": "escrow is not a marketing promise, it is where the money actually is."
+      }
+    }
+  }
+}

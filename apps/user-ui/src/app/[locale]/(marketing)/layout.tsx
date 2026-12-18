@@ -6,11 +6,11 @@ import Footer from "@/components/layout/Footer";
  *
  * S'applique aux pages "marketing/contenu" :
  *  - / (home)
- *  - /how-it-works (futur)
+ *  - /how-it-works (R55.1 ⑤)
  *  - /become-yamber (futur)
  *  - /help
  *  - /legal/*
- *  - /about, /contact, /blog (futurs)
+ *  - /about, /blog (R55.1 ⑤) — /contact est un `mailto:`, jamais une page
  *
  * Pattern : sticky footer via flex-col. Le main occupe l'espace flexible,
  * le footer reste collé en bas même sur les pages courtes.

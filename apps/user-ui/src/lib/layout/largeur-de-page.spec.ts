@@ -204,6 +204,13 @@ describe("largeur-de-page — le balayage : aucun contournement", () => {
       "components/home/TrustSection.tsx",
       "components/layout/ConsentBanner.tsx",
       "components/legal/LegalDocument.tsx",
+      // R55.1 ⑤ (D346) — le gabarit des trois pages de contenu (« À propos »,
+      // « Comment ça marche », le blog). **Une seule entrée pour trois pages** :
+      // elles partagent `PageDeContenu`, précisément pour ne pas donner trois
+      // gouttières et trois échelles de titres. Sa colonne de lecture est
+      // `max-w-3xl`, la même que les documents juridiques — *un texte long se lit
+      // à la même largeur, qu'il soit juridique ou éditorial.*
+      "components/marketing/PageDeContenu.tsx",
       "components/trips/create/CreateTripWizard.tsx",
       "components/trips/detail/TripDetails.tsx",
       "components/users/profile/UserProfileSkeleton.tsx",
