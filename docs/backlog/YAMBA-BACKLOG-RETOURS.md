@@ -6408,6 +6408,85 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R68 — `CarrierOnboardingWizard` passe en next-intl (18/12/2026, dette du § ④)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur CarrierOnboardingWizard »*.
+> **Inscrit AVANT une ligne de code.**
+
+- **R68.1** ⬜ **L'ÉCRAN « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl, COMME LE RESTE DU SITE.**
+
+### ⛔️ LA DETTE EST RÉELLE, ET SON ÉTENDUE EST DOUZE FOIS CELLE QUI EST ÉCRITE
+
+Le § ④ du HANDOFF nomme **un** fichier (« ≈ 40 libellés »). Mesuré le 18/12 sur tout le site :
+
+| | mesure |
+|---|---|
+| fichiers portant `isFr` | **36** |
+| occurrences | **781** |
+| dont **ternaires de libellé** (`isFr ? "…"`) | **479** |
+
+| fichier | occurrences |
+|---|---|
+| `components/trips/create/create-trip.copy.ts` | **149** |
+| `app/[locale]/dashboard/dashboard.copy.ts` | **142** |
+| `components/booking/booking.copy.ts` | **111** |
+| **`components/carrier/CarrierOnboardingWizard.tsx`** | **56** |
+| `components/trips/create/create-trip.config.ts` | 41 |
+| `components/booking/booking.config.ts` | 28 |
+| *(30 autres fichiers)* | 154 |
+
+> **Quatrième dette de la journée dont l'énoncé écrit sous-estime son objet**, après « 40 fiches »
+> (R64 : 189), « `leaflet` importé par zéro fichier » (R65 : faux) et l'obstacle inexistant de R67.
+> *Une dette écrite se remesure avant d'être crue.*
+
+**Ce lot traite le fichier DEMANDÉ**, et nomme les 35 autres avec leur chiffre. Élargir à 479 libellés
+est une décision d'une autre taille, et elle appartient au propriétaire — *réduire le périmètre d'une
+demande est une faute ; l'élargir sans le dire en est une autre.*
+
+### ⛔️ TROIS CLÉS MORTES EXISTENT DÉJÀ, ET LEUR LIBELLÉ EST PÉRIMÉ
+
+`messages/{fr,en}/carrier.json` porte **trois clés** sous `onboarding.*` — `title`, `profileStep`,
+`stripeStep` — le domaine est **chargé** par `i18n/request.ts`, et **aucun composant ne le lit**.
+
+**Et leurs valeurs ne sont plus celles de l'écran** :
+
+| clé | la clé morte | l'écran vivant |
+|---|---|---|
+| `profileStep` | « Profil » | **« Ton profil »** |
+| `stripeStep` | « Paiements » | **« Paiement »** |
+
+> ⛔ **Une clé morte n'est pas une clé gratuite : elle porte un libellé périmé que la migration
+> adopterait en silence.** La migration part donc des chaînes **VIVANTES**, jamais des clés mortes —
+> et c'est la famille du défaut qu'A224 lot 5 a nommé : *une exception qui survit à son objet devient
+> un mensonge archivé.*
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **43 libellés** quittent `buildCopy(isFr)` pour `messages/{fr,en}/carrier.json`, sous
+   `onboarding.*`, **valeurs vivantes**, et le contrôle de CI vérifie le miroir FR/EN.
+2. **Trois libellés deviennent des clés à PARAMÈTRE ICU** (`nameTooShort`, `bioTooShort`,
+   `bioTooLong`) : les bornes viennent de `@/lib/profil-voyageur`, et le front **ne redéclare pas un
+   nombre que le module partagé possède** — *un front qui recopie une borne ment le jour où elle change.*
+3. **`bioLimit` et `bioMinLength` NE deviennent PAS des clés** : ce sont des **nombres consommés**
+   (`maxLength`, compteur de caractères), pas des libellés. *Un nombre dans un dictionnaire de langue
+   est un nombre qu'un traducteur peut casser.*
+4. **Les deux ternaires EN LIGNE** du mode « Stripe seul » (titre et sous-titre) deviennent des clés :
+   ils échappaient à `buildCopy` et donc à tout inventaire.
+5. **`isFr` NE disparaît PAS, et c'est écrit** — voir ci-dessous.
+
+### ⛔ CE QUE LE LOT NE FAIT PAS, ET POURQUOI
+
+| ce qui reste | la raison |
+|---|---|
+| `messageDuRefus(isFr, err, …)` **×4** | sa signature booléenne sert **dix autres fichiers** : la changer est un lot à part, et *une signature partagée ne se change pas depuis un appelant* |
+| `language={isFr ? "fr" : "en"}` | c'est une **valeur de langue** passée à Google Places, pas un libellé — elle lira `lang` directement |
+| **les 35 autres fichiers** (423 ternaires) | décision de périmètre, au propriétaire |
+| **aucune garde contre le retour d'`isFr`** | elle rougirait sur 35 fichiers et demanderait 35 exceptions — *un détecteur qui réclame 35 exceptions ne vise pas la bonne chose* (R67) |
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | tout |
+
 ## R67 — Deux copies divergentes d'`outbox-retention.cron.ts` (18/12/2026, dette du § ④)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les deux copies de
