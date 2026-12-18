@@ -58749,3 +58749,67 @@ dossier de sortie     : …/sauvegardes
 
 > **L'exercice de restauration reste à jouer par le propriétaire, et c'est le vrai livrable du
 > domaine.** *Tant qu'on n'a pas restauré, on ne sait pas si l'on a une sauvegarde.*
+
+
+---
+
+## R75.2 — Des vues en lecture seule, et pourquoi la liste est BLANCHE (D360, 18/12/2026)
+
+### Le mécanisme, vérifié sur la documentation officielle
+
+> *« To query a view, you must have the `find` privilege on the view namespace. **You don't need the
+> `find` privilege on the source collection** or any namespaces referenced in the view pipeline. »*
+> — documentation MongoDB, relevée le 18/12/2026
+
+Une vue est donc une **vraie frontière de contrôle d'accès**, pas une convention : l'utilisateur de
+l'outil décisionnel peut lire `vue_membres` **sans aucun accès** à la collection `User`.
+
+### ⛔ Liste BLANCHE, jamais noire — et c'est l'inverse de l'exemple officiel
+
+La documentation illustre l'exclusion (`$project: { ssn: 0 }`). Mesuré sur `prisma/schema.prisma` :
+**35 modèles, dont 28** portent au moins un champ de contact, d'identité ou de destinataire — et le
+schéma grossit à chaque lot.
+
+| | comportement le jour où un champ personnel est ajouté |
+|---|---|
+| **exclusion** | ⛔ échoue **OUVERTE** : le champ n'est dans aucune liste noire, donc il **coule dans la vue** |
+| **inclusion** | ✅ échoue **FERMÉE** : le champ est simplement absent, et quelqu'un doit le demander |
+
+> *Une barrière de confidentialité doit échouer du côté où l'erreur ne coûte rien.* C'est la doctrine
+> des **DTO en liste blanche stricte** — règle non négociable du dépôt — appliquée à la base.
+
+### Les quatre vues
+
+| vue | source | champs | ce qu'elle ne porte jamais |
+|---|---|---|---|
+| `vue_membres` | `User` | **18** | aucune identité : ni nom, ni e-mail, ni téléphone, ni date de naissance |
+| `vue_trajets` | `Trip` | **21** | le **pays**, jamais l'adresse, le document ni la référence de voyage |
+| `vue_deals` | `Booking` | **23** | ni destinataire, ni colis, ni code de livraison |
+| `vue_litiges` | `Dispute` | **11** | ni description ni déclaration — du texte libre saisi par un membre |
+
+### Ce qu'un accès direct contournerait
+
+① les DTO en liste blanche · ② la permission `exports.personal` (**PRIVACY ou SUPER_ADMIN**, motif
+**≥ 20 caractères**) · ③ la ligne de journal **`EXPORTED`**.
+
+> *Un outil en lecture seule n'est pas un outil sans conséquence.* **Et cela précise D356** : son refus
+> de « tout panneau qui introspecte la base » visait l'**écriture** ; la lecture a son propre risque.
+
+### ⛔ La fiche a attrapé une faute dans mes propres listes blanches
+
+Elle confronte chaque champ au **schéma Prisma réel**. Trouvé : `vue_trajets` nommait
+`departureDate` et `arrivalDate`, qui **n'existent pas** (`Trip` porte `departureAt` / `arrivalAt`),
+et `currency` au lieu de `currencyCode`.
+
+> **Un champ mal orthographié ne lève rien** : la vue le projette vide, et le tableau de bord affiche
+> une colonne de néant **qu'on croit juste**. *Une projection silencieuse est pire qu'une erreur.*
+
+La garde est **croisée** : on part de la liste pour vérifier l'existence, **et du schéma** pour
+vérifier qu'aucun champ personnel n'y a été laissé. **90 fiches** dans `scripts/` (51 le matin même).
+
+### ⚠️ Ce qui n'est PAS fait, et qui revient au propriétaire
+
+① l'**utilisateur Atlas en lecture seule** portant `find` sur **les vues seules** — jamais sur les
+sources, jamais le compte applicatif ; ② le **démarrage de Metabase** : ce poste plafonne Docker à
+2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé**. *On ne se contredit pas d'un lot à
+l'autre* — j'ai écrit qu'un service de plus aggrave les trous ouverts, cela vaut aussi pour celui-ci.

@@ -57699,3 +57699,64 @@ dépasse la fenêtre. *Une règle de ménage ne doit pas pouvoir vider le placar
 - `scripts/sauvegarde.test.mjs` — 24 fiches, dont celle qui interroge le `.gitignore` réel ;
 - D359 — la décision, et la nuance qu'elle apporte à l'absence mesurée par D355 ;
 - R67 / D158 1G — le patron « décision pure, effet injecté », dont ceci est la seconde application.
+
+
+---
+
+## Chapitre — Liste blanche contre liste noire, et pourquoi le sens de l'échec décide (R75.2, D360)
+
+### Le même code, deux sens d'échec
+
+```js
+// Liste NOIRE — ce que montre la documentation MongoDB
+db.createView("vue", "User", [{ $project: { email: 0, phoneNumber: 0 } }]);
+
+// Liste BLANCHE — ce que fait ce dépôt
+db.createView("vue", "User", [{ $project: { _id: 1, createdAt: 1, countryCode: 1 } }]);
+```
+
+Les deux « marchent » aujourd'hui. **Elles divergent le jour où quelqu'un ajoute un champ.**
+
+| | demain, `User.recipientEmail` est ajouté |
+|---|---|
+| liste noire | il n'est dans aucune exclusion → **il apparaît dans la vue** |
+| liste blanche | il n'est dans aucune inclusion → **il n'apparaît pas** |
+
+> *Une barrière de confidentialité doit échouer du côté où l'erreur ne coûte rien.*
+
+C'est exactement la raison pour laquelle ce dépôt impose des **DTO en liste blanche stricte** (« jamais
+spread+delete ») comme règle non négociable. La nouveauté n'est pas la doctrine, c'est son application
+à la **base** plutôt qu'à l'API.
+
+### La garde croisée : deux directions valent mieux qu'une
+
+```js
+// ① de la LISTE vers le schéma : le champ existe-t-il ?
+if (!champsDuModele(vue.source).includes(champ)) inconnus.push(…);
+
+// ② du SCHÉMA vers la liste : un champ personnel y a-t-il été laissé ?
+if (champEstPersonnel(champ) && vue.champs.includes(champ)) fuites.push(…);
+```
+
+La ① a trouvé un vrai défaut dès le premier passage : `departureDate` et `arrivalDate` n'existent pas
+sur `Trip` (ce sont `departureAt` et `arrivalAt`). **Et c'est le pire genre de défaut** : MongoDB ne
+proteste pas, la vue projette simplement un champ vide, et le tableau de bord affiche une colonne de
+néant qu'on prend pour une vérité. *Une projection silencieuse est pire qu'une erreur.*
+
+### Échouer fermé jusque dans le détail
+
+```js
+export function champEstPersonnel(nom) {
+  if (typeof nom !== "string" || nom === "") return true; // ← le doute profite à la FERMETURE
+  return MOTIFS_PERSONNELS.some((m) => m.test(nom));
+}
+```
+
+Un `undefined` rend `true`, donc « personnel », donc refusé. L'inverse — rendre `false` sur une entrée
+douteuse — ouvrirait la barrière exactement quand on ne comprend plus ce qui se passe.
+
+### Pour aller plus loin
+
+- `scripts/vues-decisionnelles.mjs` — les quatre vues, leurs raisons, et ce que le script refuse de faire seul ;
+- `scripts/vues-decisionnelles.test.mjs` — 30 fiches, dont la confrontation croisée au schéma Prisma ;
+- D360 — la décision ; D356 et D357 — le refus d'écriture et le verdict « garder et consolider » qu'elle précise.

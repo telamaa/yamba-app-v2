@@ -23706,3 +23706,25 @@ règles non négociables exigent des « migrations additives et réversibles ».
 
 ⛔ **Non joué** : la copie et la restauration elles-mêmes, les outils MongoDB étant absents du poste.
 **L'exercice de restauration appartient au propriétaire.**
+
+
+---
+
+## R75.2 — Poser une question nouvelle sans exposer une donnée personnelle
+
+| # | règle |
+|---|---|
+| **RG-VUE-1** | Un outil décisionnel ne lit **jamais** les collections sources : il lit des **vues en lecture seule**. |
+| **RG-VUE-2** | Une vue est définie en **liste BLANCHE** (inclusion). Une exclusion échoue ouverte : le champ personnel ajouté demain coulerait dans la vue. |
+| **RG-VUE-3** | Chaque vue **dit pourquoi elle existe**, en plus de vingt caractères. Une vue sans raison est un accès qu'on ne saura plus justifier. |
+| **RG-VUE-4** | Aucun champ de contact, d'identité, de destinataire, de secret ou de texte libre saisi par un membre n'entre dans une vue. |
+| **RG-VUE-5** | L'utilisateur de l'outil porte `find` sur **les vues seules** — jamais sur les sources, jamais le compte applicatif. |
+
+### Tests d'acceptation
+
+- Chaque champ d'une liste blanche **existe réellement** dans son modèle Prisma.
+- Aucun champ du modèle dont le nom évoque une donnée personnelle n'est présent dans la vue.
+- Un nom de champ vide, nul ou non textuel est **refusé** (le doute profite à la fermeture).
+- Le script n'écrit rien sans `--je-confirme`.
+
+⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.

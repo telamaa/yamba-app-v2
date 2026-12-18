@@ -6421,9 +6421,15 @@ importé par aucun écran, aucun service, aucun bundle.
   surface où l'on rembourse. *On n'ajoute pas du code inéprouvable à un projet dont le défaut est de
   n'être pas éprouvé.* La géométrie SORT dans `lib/graphiques.ts` (pur, zéro import) et le composant ne
   fait plus que **peindre**.
-- **R75.2** ⬜ **Metabase auto-hébergé, en LECTURE SEULE** — pour poser une question NOUVELLE sans PR.
-  ⛔ **Après R73.4 (la sauvegarde)**, par cohérence avec D357 : un service de plus à exploiter aggrave
-  les deux trous mesurés tant qu'ils sont ouverts.
+- **R75.2** 🟡 **LA BARRIÈRE EST POSÉE, L'OUTIL N'EST PAS DÉMARRÉ** (D360). `scripts/vues-decisionnelles.mjs`
+  définit **4 vues en lecture seule** (membres, trajets, deals, litiges — **73 champs**, tous
+  non personnels) et **30 fiches** les confrontent au schéma Prisma réel.
+  ⛔ **Liste BLANCHE, jamais noire** : une exclusion échoue *ouverte* (le champ personnel ajouté demain
+  coule dans la vue), une inclusion échoue *fermée*. Vérifié sur la documentation MongoDB : *« You don't
+  need the `find` privilege on the source collection »* — une vue est une **vraie frontière**.
+  ⚠️ **Deux gestes restent au propriétaire** : ① créer l'**utilisateur Atlas en lecture seule** portant
+  `find` sur **les vues seules** ; ② décider du démarrage de Metabase — ce poste plafonne Docker à
+  2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé** : *on ne se contredit pas d'un lot à l'autre.*
 
 ### ⛔ LE CONSTAT : `/pilotage` DESSINE SES COURBES EN SVG À LA MAIN
 
