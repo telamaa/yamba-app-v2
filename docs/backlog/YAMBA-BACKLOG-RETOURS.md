@@ -6408,6 +6408,152 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
+
+> **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
+> **« Back-office et supervision avec des outils éprouvés, au moindre coût »**, à traiter
+> *« en architecte logiciel senior et en expert métier de Yamba »*.
+> **Inscrit AVANT une ligne de code — et AVANT l'audit lui-même.**
+
+- **R73.1** ⬜ **PAS COMMENCÉ.** Ce qui suit est l'**ÉNONCÉ**, jamais un résultat. L'audit n'est pas lancé.
+
+### ⛔ ① L'IDENTIFIANT DEMANDÉ ÉTAIT « R20 », ET R20 EST PRIS
+
+La demande disait « R20 ». **R20 existe depuis le 11/12/2026** — « Les e-mails doivent suivre la
+langue du COMPTE, pas celle de l'appareil », ligne 203 de ce fichier. Le chantier prend donc
+**R73**, premier identifiant libre après R72.
+
+> *Ne jamais supprimer ni réattribuer un identifiant.* Un identifiant réutilisé met **deux chantiers
+> sous un seul nom**, et les commits de l'un finissent par citer l'autre. **L'écart est écrit ici
+> plutôt que corrigé en silence**, pour qu'un « R20 » prononcé en conversation renvoie encore au bon
+> chantier.
+
+### ⛔ ② L'ÉNONCÉ COMPLET N'EST PLUS RÉCUPÉRABLE — MESURÉ, PAS SUPPOSÉ
+
+La demande est arrivée dans une fenêtre de contexte **compactée depuis**. Cherché dans les
+**28 transcriptions** du projet : `BACKOFFICE-CIBLE`, `moindre coût` et `offres gratuites`
+n'apparaissent **que dans le résumé de compaction**, dans **aucun** message d'origine.
+
+> **D'où les trois régimes qui suivent, et c'est la raison d'être de cette section** : ce qui est
+> **cité mot pour mot**, ce qui est **rapporté** (la structure attendue, dans mes mots), et ce qui
+> **MANQUE** — nommé comme manquant. *Un énoncé reconstitué de mémoire et présenté comme une citation
+> est pire qu'un énoncé perdu : il se défend tout seul.* C'est la contrainte ③ du chantier appliquée
+> au chantier lui-même.
+
+### ③ CITÉ MOT POUR MOT — les contraintes, et elles priment sur le reste
+
+| # | contrainte, **verbatim** |
+|---|---|
+| ⛔ ① | « **Analyse et recommandations uniquement : aucune intégration, aucun compte créé, aucun abonnement, aucune suppression de code tant que je n'ai pas validé.** » |
+| ⛔ ② | « **Vérifie les fonctionnalités, les prix, les limites des offres gratuites et l'hébergement UE de chaque outil sur leur site officiel plutôt que de répondre de mémoire, et indique la date de vérification** » |
+| ⛔ ③ | « **Distingue ce que tu as vérifié de ce que tu supposes.** » |
+| ⛔ ④ | « **La sécurité n'est pas négociable pour économiser : SSO avec double authentification, rôles, journal d'audit et protection des données restent obligatoires.** » |
+| ⑤ | le PDF livré **« sans aucun secret »** |
+| ⑥ | « **Réponds en français, de façon structurée et concise.** » |
+
+**La ① est bloquante et vaut pour TOUT le chantier** : R73 ne produit **aucun code, aucun compte,
+aucun abonnement, aucune suppression** avant validation explicite. *Un lot de R73 qui modifie le
+produit est hors périmètre, quelle que soit sa qualité.*
+
+**La ② interdit de répondre de mémoire sur un prix.** Un tarif, une limite d'offre gratuite ou une
+région d'hébergement se lisent **sur le site officiel**, avec leur **date de vérification** — c'est
+la règle déjà transversale du backlog (« vérifier les API dans la doc officielle, pas de mémoire »)
+étendue au commercial, où elle mord plus fort : *un prix périme plus vite qu'une API, et sans rien
+casser qui le signale.*
+
+### ④ RAPPORTÉ — la structure attendue (dans mes mots, à confirmer)
+
+| # | attendu |
+|---|---|
+| ① | un **audit de l'existant maison**, **en citant les fichiers** |
+| ② | **12 domaines** à couvrir |
+| ③ | **2 à 3 outils éprouvés par domaine**, avec **tableau comparatif** |
+| ④ | une **architecture cible** + un **plan de migration** |
+| ⑤ | **deux scénarios de budget** : **0 €** et **payant minimum** |
+| ⑥ | livrable `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md` **+ un PDF** |
+| ⑦ | priorité des coûts : **déjà payé → offre gratuite SaaS → open source auto-hébergé → payant le moins cher en dernier recours** |
+
+### ⛔ ⑤ CE QUI MANQUE, ET QUI NE SERA PAS INVENTÉ
+
+**La LISTE des douze domaines n'a pas survécu** : le résumé en conserve le **nombre**, pas les noms.
+
+> *Douze noms inventés qui se lisent comme la demande du propriétaire sont exactement le défaut que
+> la contrainte ③ interdit.* La liste est donc **à confirmer avant de commencer** ; le § ⑦ en propose
+> une dérivation **mesurée sur le dépôt**, étiquetée comme **MA** dérivation.
+
+### ⚠️ ⑥ CHALLENGE D'EXPERT — LE BACK-OFFICE EXISTE DÉJÀ, ET ÇA CHANGE LA QUESTION
+
+Avant de comparer le moindre outil, un constat **compté ce jour** :
+
+| surface maison | mesure |
+|---|---|
+| pages du back-office (`apps/admin-ui/src/app/**/page.tsx`) | **25** |
+| services portant des routes `/admin` | **4** — auth, trip, deal, message |
+| crons (`apps/*/src/cron/*.cron.ts`) | **16** |
+| bibliothèques partagées (`packages/libs/*`) | **31** |
+
+Les 25 pages couvrent déjà : `admins` · `alerts` · `audit` · `conversations/[bookingId]` ·
+`deals/[id]` · `disputes` (+ fiche) · `finances` (+ `report`) · `pilotage` · `privacy` · `reports` ·
+`sessions` · `settings` (+ `docs`) · `status` · `tickets` · `trips` (+ fiche) · `users` (+ fiche) ·
+`invite` · `login`.
+
+> **La question n'est donc PAS « quels outils acheter » mais « quel domaine est DÉJÀ couvert, et à
+> quel coût d'entretien ».** Un outil qui double une page existante ne fait pas économiser : il ajoute
+> une seconde vérité, et le dépôt a déjà payé cinq fois le prix d'une vérité en double (D110 : *une
+> source de vérité que l'on n'importe pas est un commentaire*). **Chaque ligne du comparatif devra
+> conclure REMPLACE / COMPLÈTE / DOUBLONNE**, et un DOUBLONNE est un refus, pas une option.
+
+**Et l'inverse est vrai aussi** : une brique maison qui coûte plus cher à entretenir que son
+équivalent gratuit est une dette, pas un actif. *Le chantier tranche dans les deux sens.*
+
+### ⚠️ ⑦ DÉRIVATION PROPOSÉE DES DOUZE DOMAINES — mesurée sur le dépôt, À CONFIRMER
+
+⛔ **Ceci est MA dérivation, pas la liste du propriétaire** (§ ⑤). Chaque ligne cite ce qui existe.
+
+| # | domaine | ce qui existe déjà, **par fichier** |
+|---|---|---|
+| ① | **Authentification des opérateurs** | `packages/middleware/isAdminAuthenticated.ts`, `packages/libs/totp` — **2FA oui, SSO NON** |
+| ② | **Rôles et permissions** | `ADMIN_PERMISSIONS` dans `packages/libs/api-contracts/src/admin/admin-users.schema.ts`, `requireAdminPermission` |
+| ③ | **Journal d'audit** | `packages/libs/admin-audit` — écrit **dans la même transaction** que le geste, jamais best-effort |
+| ④ | **Supervision technique** | `packages/libs/health`, `packages/libs/redis/cron-heartbeat.ts`, page `/status`, sonde publique `GET /api/status` |
+| ⑤ | **Erreurs applicatives** | `packages/error-handler` + `initSentry` (inerte sans `SENTRY_DSN`) |
+| ⑥ | **Analytique produit** | `packages/libs/analytics` (PostHog, projection en liste blanche), `apps/user-ui/src/lib/analytics.ts` |
+| ⑦ | **Tableaux de bord métier** | `/admin/kpis`, `/admin/pilotage/*` (cache Redis 60 s), page `/pilotage` |
+| ⑧ | **Support et tickets** | `/admin/tickets` (trip-service), page `/tickets` |
+| ⑨ | **Modération et litiges** | `/admin/disputes/*` (deal-service), `/admin/conversations/*` (message-service), page `/reports` |
+| ⑩ | **Finances et rapprochement** | `/admin/finances`, `PaymentProvider.inspect`, `packages/libs/csv`, page `/finances/report` |
+| ⑪ | **Protection des données** | `privacy.service.ts` (export + effacement en UNE transaction), page `/privacy`, `packages/libs/retention` |
+| ⑫ | **Communication sortante** | `packages/libs/email`, webhooks Svix → `EmailDelivery`, `emailSuppressedAt` |
+
+### ⛔ LE SEUL MANQUE DE SÉCURITÉ MESURÉ — ET IL EST DANS LA CONTRAINTE ④
+
+La contrainte ④ exige **« SSO avec double authentification »**. Mesuré : **la double authentification
+existe** (TOTP RFC 6238, secret chiffré AES, codes de secours — `packages/libs/totp`, vecteurs RFC
+dans `apps/auth-service/src/utils/totp.spec.ts`), **le SSO n'existe pas**. La connexion admin est
+`mot de passe + TOTP`, pas un fournisseur d'identité.
+
+> **Trois des quatre exigences de sécurité sont déjà tenues** — rôles, journal d'audit, protection des
+> données — **et la quatrième est à moitié tenue.** C'est le premier résultat du chantier, et il est
+> acquis avant de l'avoir ouvert : *on mesure l'existant avant de budgéter le remplacement.*
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE, DANS L'ORDRE
+
+1. **Obtenir la liste des douze domaines** (§ ⑤) — ou la confirmation de la dérivation du § ⑦.
+2. **Auditer l'existant domaine par domaine**, en citant les fichiers, et conclure pour chacun :
+   **couvert / partiel / absent**, avec son coût d'entretien.
+3. **Pour les domaines non couverts seulement**, comparer **2 à 3 outils éprouvés** — chaque prix,
+   chaque limite d'offre gratuite et chaque région d'hébergement **lus sur le site officiel, datés**,
+   et chaque ligne concluant **REMPLACE / COMPLÈTE / DOUBLONNE**.
+4. **Architecture cible + plan de migration**, puis **deux budgets** (0 € et payant minimum).
+5. Écrire `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md`, **sans aucun secret**, puis le PDF.
+
+⛔ **Et rien d'autre.** Pas d'intégration, pas de compte, pas d'abonnement, pas de suppression de
+code : contrainte ①, et elle tient jusqu'à validation explicite.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — l'entrée au backlog seule* | ➖ *un audit ne porte pas de fiche* | ⬜ **tout** : la liste des douze domaines à confirmer, puis l'audit. **Aucun code tant que le propriétaire n'a pas validé** |
+
 ## R74 — L'heure d'un message, et la date de son groupe (18/12/2026, recette iPhone + web)
 
 > **Retour de l'utilisateur, 18/12/2026**, en testant sur iPhone physique et sur le web :

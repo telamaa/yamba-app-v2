@@ -125,10 +125,12 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `a9f4b3ff` — **#801** · branches `chore/r72-1-le-code-mort-du-tunnel` et `chore/r74-lheure-dun-message` en vol |
+| dernier commit | `b58b4564` — **#802 OUVERTE, 21/21 requis VERTS, confrontés par nom, en attente de FUSION** (le geste a été refusé à l'outil deux fois : il revient au propriétaire) |
 | plateforme | **10 244 fiches / 574 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
-| plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
+| les branches | `chore/r74-lheure-dun-message` **poussée, PR #802 ouverte** · `chore/r72-1-le-code-mort-du-tunnel` **jamais poussée — R74 la CONTIENT** (`merge-base --is-ancestor` le dit) · `chore/r73-backoffice-au-backlog` **locale, à rebaser après la fusion de #802** |
+
+> ⛔ **Deux lignes « plateforme » se contredisaient ici** — celle-ci disait « 10 185 / 571 » et « `npm audit` 55 » trois lignes sous « 10 244 / 574 » et « 45 ». *Deux chiffres contradictoires dans un même paragraphe coûtent plus qu'un chiffre absent : ils font douter des deux* (D225). La périmée est **remplacée**, pas doublée.
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -141,14 +143,16 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ## ① CE QUE L'UTILISATEUR A DEMANDÉ ET QUI N'EST TOUJOURS PAS LIVRÉ
 
-> ### ✅ 18/12/2026 — **IL N'Y A PLUS RIEN DANS CETTE COLONNE.** Les deux demandes qui l'occupaient
-> depuis des jours sont livrées : **R41.6** (#781 → #784) et **R55.1 ⑤** (#786). Ce qui reste n'est
-> plus du code mais **deux validations et une recette**, listées au § ② et au § ③.
+> ### ⚠️ 18/12/2026, SOIR — **LA COLONNE S'EST RE-REMPLIE, EXACTEMENT COMME SON AVERTISSEMENT LE DISAIT.**
+> Elle était vide ce matin (**R41.6** #781 → #784 et **R55.1 ⑤** #786 livrées). **R73 l'occupe
+> désormais** : le chantier back-office est **inscrit et pas commencé**.
 >
-> ⚠️ *Une colonne vide se re-remplit* : la première demande suivante revient ici, avant d'être codée.
+> *L'avertissement « une colonne vide se re-remplit » a tenu douze heures.* Il est gardé tel quel,
+> parce qu'il a eu raison : **c'est une prévision vérifiée, pas une formule.**
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
+| ⬜ | ⛔ **R73 — « Back-office et supervision avec des outils éprouvés, au moindre coût »**. **Inscrit, PAS COMMENCÉ.** Contrainte bloquante, verbatim : *« Analyse et recommandations uniquement : aucune intégration, aucun compte créé, aucun abonnement, aucune suppression de code tant que je n'ai pas validé. »* ⚠️ **Deux choses à savoir avant de l'ouvrir** : ① l'identifiant demandé était « R20 », **déjà pris** depuis le 11/12 ; ② **la liste des douze domaines n'a pas survécu à la compaction** — elle se DEMANDE, elle ne s'invente pas | backlog § R73 |
 | ① | ✅ **R41.6 EST COMPLET ET FUSIONNÉ** — ① ② (#781), ③ (#782), ⑥ (#783), ④ (#784). **Il ne reste que la RECETTE**, et elle a un enjeu : un **parcours réparé** à regarder — **accepter une demande depuis le téléphone**, qui rendait 400 depuis le 27/11 | backlog § R41.6 |
 | ② | ✅ **R55.1 ⑤ EST LIVRÉ (#786)** — les trois pages existent, les trois liens sont rallumés, et les huit étapes n'ont plus qu'un domicile. **Deux choses t'attendent** : ⛔ **valider le contenu** (*je propose, tu valides*) et ⛔ **décider du rythme du blog** — sans rythme, le libellé devient « Guides » en une ligne | backlog § R55.1 |
 
@@ -164,6 +168,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑥ | **la migration** Nx / Prisma / `nodemailer@10` | ⚠️ **deux des trois seraient des RÉTROGRADAGES** (`@nx/js@22.7.12` contre 23.2.0, `prisma@6.12.0` contre 6.19.3) — c'est une décision, pas une passe |
 | ⑦ | **cocher `Tests unitaires (api-gateway)`** dans la protection de branche | il est joué depuis A227 et ne bloque rien |
 | ⑧ | **cocher `Fiches des scripts (node --test)`** dans la protection de branche | joué depuis R66 (18/12) et ne bloque rien — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
+| ⑨ | **la LISTE des douze domaines de R73** | ⛔ **elle n'a pas survécu à la compaction** — cherché dans les **28 transcriptions** du projet, `BACKOFFICE-CIBLE` / `moindre coût` / `offres gratuites` n'apparaissent que dans le RÉSUMÉ. *Douze noms inventés qui se lisent comme la demande du propriétaire sont exactement ce que la contrainte « distingue ce que tu as vérifié de ce que tu supposes » interdit.* Une dérivation mesurée sur le dépôt est proposée au § ⑦ de R73, **à confirmer ou à remplacer** |
+| ⑩ | **la FUSION de #802** | le geste `gh pr merge --squash` a été **refusé à l'outil deux fois** ce soir. La PR est **verte (21/21 requis, par nom)** et `MERGEABLE · CLEAN` — il ne manque que le geste |
 
 ## ③ LA RECETTE — rien de la nuit du 16 au 17 n'a été vu à l'écran
 
