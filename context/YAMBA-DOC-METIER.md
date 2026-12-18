@@ -23134,3 +23134,57 @@ Le **dépliant** reste une option, écartée aujourd'hui parce qu'il mettrait pl
 lignes de texte juridique dans la page qui précède immédiatement le paiement. **Il reviendra si une
 recette montre un Expéditeur qui ne trouve pas les documents** — sur une observation, pas sur une
 intuition.
+
+---
+
+# R55.1 ⑤ — Trois pages qui ne promettent que ce qui existe
+
+## Le besoin
+
+Le pied de page annonçait « À propos », « Le blog » et « Comment ça marche ». Les trois liens menaient
+à une page d'erreur ; ils ont été **masqués** en attendant un contenu. L'utilisateur a tranché : **une
+page spécifique chacune, avec un contenu proposé.**
+
+## Ce que chaque page dit
+
+| page | son propos |
+|---|---|
+| **Comment ça marche** | le parcours complet des deux côtés, puis **ce qu'un résumé ne peut pas dire** : où est l'argent à chaque instant, à quoi sert le code de livraison, et ce qui se passe quand le colis est refusé, annulé ou contesté |
+| **À propos** | ce que Yamba **est**, ce qu'elle **n'est pas**, et pourquoi elle existe. Trois protections nommées : l'argent qui attend, le code qui atteste, et quelqu'un qui tranche |
+| **Le journal** | trois guides : emballer un colis pour une soute, ce qui ne peut pas voyager et pourquoi, où se trouve l'argent pendant le trajet |
+
+## Trois choses que ces pages ne font pas, et c'est délibéré
+
+| # | |
+|---|---|
+| ① | **Aucun chiffre d'activité.** Pas de colis livrés, pas de membres, pas de pays « couverts ». Un chiffre inventé est une publicité mensongère, et il ne se rattrape pas |
+| ② | **Aucune donnée d'entreprise.** Raison sociale, siège, capital, immatriculation : elles manquent encore, et les inventer serait exactement ce que les mentions légales ont refusé de faire |
+| ③ | **Aucune date sur les articles.** Un blog annonce un rythme ; les trois textes sont écrits pour rester vrais sans mise à jour |
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-WEB-100** | Un lien du pied de page ou du menu n'est montré **que si** sa destination existe. Le masquer est réversible ; promettre une page qui n'existe pas ne l'est pas. |
+| **RG-WEB-101** | Une explication du produit n'a **qu'un seul texte** : la page détaillée et la section d'accueil lisent la même source. |
+| **RG-WEB-102** | Les pages publiques **n'affirment aucun chiffre d'activité** et **aucune donnée d'entreprise** tant qu'elles ne sont pas fournies. |
+| **RG-WEB-103** | Ce qui n'est **pas** garanti se dit aussi visiblement que ce qui l'est : Yamba ne transporte pas, ne couvre pas la valeur du contenu, et n'est pas un service express. |
+| **RG-WEB-104** | Les articles du journal sont **intemporels** : pas de date, pas d'actualité, pas de chiffre qui vieillit. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je clique « Comment ça marche » dans le pied de page | **la page s'ouvre** — elle rendait une erreur |
+| 2 | je compare avec la section d'accueil | **les mêmes étapes, mot pour mot**, puis des explications que l'accueil n'a pas |
+| 3 | je cherche où va mon argent | **cinq étapes nommées**, de l'empreinte au versement |
+| 4 | je cherche ce qui se passe si le colis n'arrive pas | **une réponse**, avec le recours |
+| 5 | je lis « À propos » | je sais ce que Yamba ne fait pas, **aussi clairement** que ce qu'elle fait |
+| 6 | j'y cherche un chiffre d'activité | il n'y en a **aucun** |
+| 7 | j'ouvre le journal | trois guides utiles, **sans date** |
+| 8 | je passe le site en anglais | **les trois pages sont traduites** |
+
+## Ce qui reste
+
+Ces textes sont une **proposition**. Ils engagent le ton et les promesses du produit : *je propose, le
+propriétaire valide* — et rien n'est déployé.

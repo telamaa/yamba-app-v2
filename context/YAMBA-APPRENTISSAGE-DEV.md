@@ -56182,3 +56182,137 @@ sans condition de révision est un refus qu'on devra re-discuter de zéro.
 · `apps/user-ui/src/hooks/usePersistedFormState.ts` — ce qu'elle refuse de sérialiser, et pourquoi ;
 · `apps/mobile/src/lib/booking-draft.ts` — l'autre moitié, en mémoire de processus ;
 · `apps/user-ui/src/lib/legal/documents-legaux.spec.ts` ⑨ — la garde, et son contre-essai.
+
+---
+
+# R55.1 ⑤ — Quand une garde a raison contre vous, et quand elle a tort
+
+## 1. Quatre gardes ont mordu, et c'est le sujet du chapitre
+
+Écrire trois pages de contenu a déclenché **quatre** gardes du dépôt. Aucune n'était du bruit, et
+elles ne demandaient pas la même réponse :
+
+| garde | ce qu'elle dit | la bonne réponse |
+|---|---|---|
+| le **lexique i18n** | « assurance », « transporteur » sont des mots refusés | **reformuler** |
+| le **recensement des largeurs** | une colonne étroite se déclare | **déclarer** |
+| le **recensement des modules purs** | tout module pur est couvert ou nommé | **écrire la fiche** |
+| `destinations-du-pied` | les cinq liens morts restent masqués | ⛔ **corriger LA GARDE** |
+
+> **Quand une garde rougit, la première question n'est pas « comment la faire taire » mais « a-t-elle
+> raison ? ».** Trois fois sur quatre ici, oui.
+
+## 2. Reformuler plutôt qu'exempter
+
+Le lexique (`scripts/lexique-yamba.json`) refuse le **nom** « assurance » — parce qu'aucun contrat
+d'assureur n'est signé. Mes phrases l'employaient en **négation** (« aucune assurance »), ce qui est
+l'inverse d'une promesse. Le détecteur ne peut pas faire la différence.
+
+Deux issues : ajouter une exemption, ou reformuler.
+
+```
+aucune garantie, aucune assurance, aucun plafond   →   aucune garantie et aucun plafond
+Nous ne sommes pas un transporteur                 →   Nous ne sommes pas une société de transport
+```
+
+> **Une exception ajoutée à un lexique affaiblit le lexique.** Ici, la reformulation ne perd rien :
+> la phrase dit la même chose, et le garde-fou reste absolu — *un garde-fou avec dix exemptions ne
+> protège plus que de ce à quoi personne n'a pensé.*
+
+## 3. La garde qui avait tort, et comment on le reconnaît
+
+```ts
+it("les cinq destinations mesurées mortes le 15/12 sont masquées", () => {
+  for (const href of ["/about", "/blog", "/how-it-works", "/legal/notice", "/help"]) {
+    expect(destinationServie(href)).toBe(false);
+  }
+});
+```
+
+Cette fiche **interdisait de créer les pages**. Et son propre point de backlog écrit, trois
+paragraphes plus haut : *« retirer une entrée du registre rallume le lien »*.
+
+Le symptôme est reconnaissable : **elle rougit pour une bonne nouvelle.** Une fiche qui s'oppose à une
+amélioration ne garde pas une règle, elle garde un **état**.
+
+| | ce qu'elle épinglait | ce qu'elle épingle |
+|---|---|---|
+| avant | *les cinq liens du 15/12 sont masqués* | une photographie |
+| après | *au 18/12 : trois rallumées, deux masquées pour une raison hors du code* | un état **daté**, adossé à la garde de fond registre ↔ disque |
+
+> **Une fiche qui fige un état interdit le changement ; une fiche qui porte la règle le rend
+> vérifiable.** Et quand les deux coexistent, c'est la garde de fond qui fait le travail de vérité —
+> la fiche datée ne sert qu'à faire remarquer le changement.
+
+## 4. Mes deux fiches à moi, et elles étaient fausses pour deux raisons différentes
+
+### Le seuil arbitraire
+
+```ts
+expect((valeur as string).length).toBeGreaterThan(10);   // rouge sur « Réserve » (7)
+```
+
+Un titre d'étape **est** court : c'est sa fonction. Le seuil unique traitait un titre et une
+description comme la même chose.
+
+```ts
+for (const [cle, plancher] of [[cleDuTitre(…), 4], [cleDeLaDescription(…), 30]] as const) { … }
+```
+
+> **Un seuil arbitraire transforme une garde en obstacle** — et un obstacle finit désactivé.
+
+### Le motif qui visait un chiffre là où la règle porte sur une affirmation
+
+```ts
+expect(textes(langue)).not.toMatch(/\d[\d ]{3,}/);   // rouge sur « remboursé à 100 % »
+```
+
+« 100 % » est un **taux de remboursement** : un nombre qui **décrit** le produit et se vérifie dans le
+code. La règle, elle, interdit les **affirmations de traction**.
+
+> **Un nombre n'est pas une affirmation.** La garde vise donc un vocabulaire :
+> `colis livrés`, `membres actifs`, `pays couverts`, `depuis 20xx`.
+
+C'est la **septième** fois ce mois-ci qu'une garde de ce dépôt visait une orthographe au lieu d'un
+usage — et la première que j'écris moi-même en connaissant la leçon. *Une leçon écrite n'est pas une
+leçon apprise ; ce qui protège est la structure.*
+
+### Et le correctif portait un second défaut
+
+```ts
+// ❌ sur le JSON concaténé : `A.*B` traverse des phrases sans rapport
+expect(JSON.stringify(dico)).not.toMatch(/des milliers.*colis/i);
+```
+
+Le motif a trouvé « des milliers de personnes » dans une page et « colis » **trois paragraphes plus
+loin**, dans une autre.
+
+```ts
+// ✅ chaîne par chaîne
+const chaines = (langue) => { const t = []; parcourir(dico(langue)); return t; };
+expect(chaines(langue).length).toBeGreaterThanOrEqual(40);   // contre-mesure
+const fautives = chaines(langue).filter((p) => motifs.some((m) => m.test(p)));
+expect(fautives).toEqual([]);
+```
+
+> **Un `.*` sur un document entier ne mesure pas une phrase, il mesure un document.** Quand une règle
+> porte sur une phrase, le balayage doit itérer les phrases — et prouver qu'il en a vu.
+
+Le filtre + `toEqual([])` vaut mieux qu'un `not.toMatch` : en cas d'échec, **Jest imprime la phrase
+fautive** au lieu de dire seulement « ça correspond ».
+
+## 5. Et parfois la bonne réponse n'est pas dans le code
+
+« Des milliers de personnes font le même trajet » n'est pas une affirmation sur Yamba — c'est une
+affirmation sur le monde. Elle reste **invérifiable**.
+
+Elle a été **retirée**, pas défendue par une exemption : « des gens font ce trajet-là chaque jour ».
+
+> **Une quantité qu'on ne peut pas produire ne se défend pas, elle se retire.**
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/marketing/parcours.ts` — les huit étapes, et pourquoi elles ont déménagé ;
+· `apps/user-ui/src/lib/marketing/articles.ts` — le risque du blog, écrit dans l'en-tête ;
+· `apps/user-ui/src/lib/marketing/parcours.spec.ts` — les cinq familles de gardes, et leurs contre-essais ;
+· `scripts/lexique-yamba.json` — la source unique du vocabulaire, lue par la CI et par la recette.

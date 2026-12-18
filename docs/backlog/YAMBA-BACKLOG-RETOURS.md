@@ -7233,6 +7233,32 @@ batterie verte).
 > qu'ils mènent désormais quelque part — *laisser une proposition invisible, c'est demander un avis sur
 > un texte qu'on ne montre pas.*
 
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🔵 **3 pages servies** · 3 liens rallumés · la section gagne une ancre | ➖ | **PR à venir** (D346) | `parcours.spec.ts` **22** (nouvelle) · `destinations-du-pied` **12** (une fiche RÉÉCRITE) · user-ui **2 008 → 2 030 / 120** | ⛔ la **validation du contenu** par le propriétaire · ⛔ la **décision du rythme** du blog · 🔵 rien n'a été vu à l'écran |
+
+> ### ⚠️ QUATRE GARDES DU DÉPÔT ONT MORDU, ET LA QUATRIÈME AVAIT TORT
+>
+> | garde | ce qu'elle a dit | la réponse |
+> |---|---|---|
+> | le **lexique i18n** | « assurance » et « transporteur » sont des **mots refusés** (aucun contrat d'assureur ; A144) — mes phrases les employaient en **négation** | **reformuler**, jamais exempter : *une exception ajoutée à un lexique affaiblit le lexique* |
+> | le **recensement des largeurs** (D110) | une colonne plus étroite que le cadre se **déclare** | **une seule entrée pour trois pages** — elles partagent un gabarit |
+> | le **recensement des modules purs** (A224 lot 5) | tout module pur est **couvert ou nommé** | la fiche |
+> | ⛔ `destinations-du-pied.spec.ts` | *« les cinq destinations mortes le 15/12 restent masquées »* | **elle interdisait de créer les pages**, alors que R55.1 écrit que retirer une entrée rallume le lien. *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* |
+>
+> ### ⛔️ ET DEUX DE MES PROPRES FICHES ÉTAIENT FAUSSES
+>
+> | # | |
+> |---|---|
+> | ① | **un plancher arbitraire** : 10 caractères exigés pour toute clé d'étape, rouge sur « Réserve » (7). *Un titre d'étape EST court, c'est sa fonction* — le plancher est désormais par champ |
+> | ② | ⛔ **une garde qui visait des CHIFFRES là où la règle porte sur des AFFIRMATIONS** : `\d[\d ]{3,}` a rougi sur « remboursé à **100 %** », un taux qui DÉCRIT le produit. *Un nombre n'est pas une affirmation.* **Septième fois ce mois-ci**, et la mienne. Son premier correctif portait un second défaut : un `A.*B` sur le **JSON concaténé** traversait des phrases sans rapport — *un `.*` sur un document entier ne mesure pas une phrase, il mesure un document* |
+>
+> ### ⚠️ ET UNE PHRASE A ÉTÉ RETIRÉE PLUTÔT QUE DÉFENDUE
+>
+> « Des milliers de personnes font le même trajet » est **invérifiable**, même en parlant du marché.
+> Devenue « des gens font ce trajet-là chaque jour ». *Une quantité qu'on ne peut pas produire ne se
+> défend pas, elle se retire.*
+
 > **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
 > douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
 > Confidentialité**, et « Nous contacter » ouvre bien `mailto:support@yamba.app`.

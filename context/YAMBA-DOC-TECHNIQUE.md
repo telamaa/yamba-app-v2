@@ -57454,3 +57454,105 @@ non que l'on **remplace** (`replace`).
 
 `documents-legaux.spec.ts` **54 → 58** · **contre-essai : 1 rougissement** · **zéro ligne de produit**,
 zéro dépendance.
+
+---
+
+# R55.1 ⑤ — Trois pages, et ce que chacune peut dire sans l'inventer (PR à venir)
+
+**Décision : D346.** Point du backlog : **R55.1 ⑤**, arbitré par l'utilisateur le 16/12 — *« une page
+spécifique chacune, créé en proposant le contenu »*.
+
+## Le contexte : trois liens masqués depuis #746
+
+`/about`, `/blog` et `/how-it-works` rendaient **404** ; #746 les a **masqués** plutôt que servis,
+avec leur raison écrite dans un registre. Ce lot les **rallume**, et *retirer une entrée du registre
+EST le geste de rallumage.*
+
+## « Comment ça marche » : une source pour les étapes
+
+La section d'accueil portait **huit étapes** dans `HowItWorksSection.tsx`, c'est-à-dire **dans le
+composant qui s'en sert** (D93). Au moment où une page les affiche aussi, cette liste devient une
+source de vérité : elle passe dans `lib/marketing/parcours.ts`, que **la section ET la page**
+consomment, avec les **mêmes clés i18n**.
+
+> *Deux textes pour une même explication divergent* (D110) — et ici la divergence porterait sur ce que
+> le produit **promet**.
+
+La page n'en recopie donc **aucune phrase**. Ce qu'elle ajoute est ce qu'un bandeau ne peut pas
+porter :
+
+| bloc | contenu |
+|---|---|
+| **la chronologie de l'argent** | empreinte → capture → séquestre → fenêtre de vérification → versement |
+| **le code de livraison** | qui le connaît, qui le saisit, et par où il ne passe **jamais** |
+| **« et si ça se passe mal ? »** | refus à la remise, annulation (barème), litige |
+| **les limites** | aucune garantie sur la valeur du contenu (D321) |
+
+La section **gagne enfin une ancre** : elle n'en avait aucune, donc ni le pied de page ni le menu ne
+pouvaient la citer.
+
+## « À propos » n'est pas une page d'entreprise, et c'est une contrainte
+
+Les **neuf données société** sont `null` dans `MENTIONS_LEGALES` et attendent le propriétaire
+(**R57.1**). Raconter ici une entreprise, une équipe ou une histoire de fondation **inventerait
+exactement ce que R55.1 a refusé d'inventer pour les mentions légales**.
+
+La page dit donc ce que le produit **est**, ce qu'il **n'est pas** (ni société de transport, ni
+couverture de la valeur, ni service express) et **pourquoi il existe**. **Zéro chiffre de traction.**
+
+## ⚠️ Le blog porte un risque que les deux autres n'ont pas
+
+> *Un blog annonce un RYTHME ; une page annonce un CONTENU.*
+
+Trois articles datés d'aujourd'hui seront, dans six mois, **trois articles vieux de six mois** — et
+*un blog qu'on ne nourrit pas ne dit pas « nous écrivons », il dit « nous avons arrêté »*.
+
+Les trois sujets sont donc **intemporels par construction** (emballer, ce qui est interdit et
+pourquoi, où est l'argent) : ils restent vrais sans mise à jour, et la page **n'affiche aucune date**.
+**Le rythme appartient au propriétaire** ; s'il n'en veut pas, le libellé devient « Guides » et la
+route continue de servir le lien existant.
+
+## Quatre gardes du dépôt ont mordu, et toutes avaient raison
+
+| # | garde | ce qu'elle a dit |
+|---|---|---|
+| ① | **le lexique i18n** | « assurance » et « transporteur » sont des **mots refusés** (aucun contrat d'assureur signé ; A144). Mes phrases les employaient en **négation** — le détecteur ne peut pas le savoir, et **reformuler vaut mieux qu'une exemption** : *une exception ajoutée à un lexique affaiblit le lexique.* Et « voyageur » prend la majuscule |
+| ② | **le recensement des largeurs** (D110) | une colonne plus étroite que le cadre doit être **recensée**. **Une seule entrée pour trois pages**, parce qu'elles partagent un gabarit |
+| ③ | **le recensement des modules purs** (A224 lot 5) | mes deux modules devaient être **couverts par une fiche ou nommés** |
+| ④ | `destinations-du-pied.spec.ts` | elle a rougi **pour la bonne nouvelle** — voir ci-dessous |
+
+### ⚠️ Et la quatrième épinglait une photographie, pas une règle
+
+Elle exigeait que *« les cinq destinations mesurées mortes le 15/12 »* restent masquées — alors que
+R55.1 écrit, trois paragraphes plus haut, que *« retirer une entrée du registre rallume le lien »*.
+**Elle contredisait le mécanisme qu'elle gardait** : le jour où une page naît, elle rougit.
+
+> *Une fiche qui fige un état interdit le changement ; une fiche qui porte la règle le rend
+> vérifiable.* Elle énonce désormais l'état **daté** du registre, et la garde de fond
+> (registre ↔ disque) fait le travail de vérité.
+
+## Deux de mes propres fiches étaient fausses
+
+| # | |
+|---|---|
+| ① | **un plancher arbitraire** : j'exigeais 10 caractères pour toute clé d'étape, et elle a rougi sur « Réserve » (7). *Un titre d'étape EST court, c'est sa fonction* — le plancher est désormais **par champ** |
+| ② | ⛔ **une garde qui visait des CHIFFRES là où la règle porte sur des AFFIRMATIONS.** Mon motif `\d[\d ]{3,}` a rougi sur « remboursé à **100 %** » — un taux qui **décrit** le produit. *Un nombre n'est pas une affirmation* : la garde vise maintenant le **vocabulaire de la traction**. **Septième fois ce mois-ci**, et la mienne |
+
+Et son premier correctif portait un second défaut : un motif `A.*B` appliqué au **JSON concaténé**
+traversait des phrases sans rapport. *Un `.*` sur un document entier ne mesure pas une phrase, il
+mesure un document.* La garde parcourt désormais les chaînes **une par une**, avec sa contre-mesure du
+compte.
+
+## Une phrase a été adoucie plutôt que défendue
+
+« Des milliers de personnes font le même trajet » est **invérifiable**, même en parlant du marché.
+Devenu : « des gens font ce trajet-là chaque jour ». *Une quantité qu'on ne peut pas produire ne se
+défend pas, elle se retire.*
+
+## Chiffres
+
+`parcours.spec.ts` **22** (nouvelle) · `destinations-du-pied` **12** (une fiche réécrite) ·
+**user-ui 2 008 → 2 030 / 120 suites** · **trois pages**, **un gabarit**, **deux modules purs** ·
+**trois liens rallumés** · zéro dépendance.
+
+🔵 **Jamais vu à l'écran**, et c'est un contenu : *je propose, le propriétaire valide.*
