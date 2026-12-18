@@ -6408,6 +6408,73 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R72 — Les 35 fichiers en `isFr ? … : …` (18/12/2026, périmètre rendu par le propriétaire)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les 35 fichiers isFr »* — le périmètre que
+> R68 lui avait **explicitement réservé**. **Décision prise, je l'exécute.** Inscrit AVANT le code.
+
+- **R72.1** ⬜ **LE CODE MORT D'ABORD : `booking.copy.ts` N'A AUCUN CONSOMMATEUR.**
+- **R72.2** ⬜ **`create-trip` : la copie, la configuration et six composants.**
+- **R72.3** ⬜ **`dashboard` : la copie et dix-neuf composants.**
+- **R72.4** ⬜ **Le reste, et les règles pures qui portent leurs libellés.**
+
+### ⛔️ LA MESURE A ENCORE DÉPLACÉ LE SUJET — UN QUART DE LA DETTE EST DU CODE MORT
+
+| fichier | ternaires | consommateurs |
+|---|---|---|
+| `app/[locale]/dashboard/dashboard.copy.ts` | **141** | **19 composants** + 4 fiches |
+| `components/trips/create/create-trip.copy.ts` | **137** | 2 composants + 4 fiches |
+| ⛔ **`components/booking/booking.copy.ts`** | **104** | ⛔ **AUCUN** — `git grep 'BookingCopy\|booking.copy'` rend **zéro** hors du fichier lui-même |
+| `components/trips/create/create-trip.config.ts` | 30 | — |
+| les 31 autres | ~111 | — |
+
+**Et son remplaçant existe déjà** : `messages/{fr,en}/booking.json` porte **228 clés**, avec les mêmes
+racines (`back`, `backToTrip`, `pay`, `cancel`…), et c'est lui que le tunnel lit.
+
+> **La migration du tunnel a déjà eu lieu ; seul l'ancien fichier est resté.** *Un fichier remplacé
+> mais non supprimé n'est pas une dette de traduction, c'est un piège : il se lit comme la source de
+> vérité.* **Sixième fois de la journée que le dépôt avait déjà la réponse.**
+
+### ▶︎ LE DÉCOUPAGE, ET POURQUOI IL EST PAR DOMAINE
+
+Une branche par lot, comme l'exige le dépôt — et chaque lot est **reviewable** :
+
+| lot | périmètre | ternaires |
+|---|---|---|
+| **①** | le **code mort** : `booking.copy.ts` | **104** |
+| **②** | `create-trip` : la copie (137), la configuration (30), six composants (~43) | ~210 |
+| **③** | `dashboard` : la copie (141) et ses composants (49) | ~190 |
+| **④** | le reste : `LocationsCard` (7), `MobileSearchExperience` (3), `useFlashToast` (1) | ~11 |
+
+### ⚠️ ET LE LOT ④ N'EST PAS UNE MIGRATION DE CHAÎNES, C'EST UNE CORRECTION D'ARCHITECTURE
+
+`booking.config.ts` et `create-trip.config.ts` portent leurs libellés **dans une règle pure** :
+
+```ts
+export function validateStep1(…, isFr: boolean) {
+  errors.weightKg = isFr ? "Poids requis" : "Weight required";
+}
+```
+
+> *Une règle qui porte son libellé force sa traduction à vivre avec elle* (D274). Le remède n'est pas
+> de déplacer la chaîne : c'est que **la règle rende un CODE** et que le composant traduise — ce que
+> `profil-voyageur.ts` fait déjà (`FauteDeProfil` + `CHAMP_WEB_DE_LA_FAUTE`). **Le dépôt a le
+> gabarit.**
+
+Et `PHONE_PREFIXES` porte `labelFr` / `labelEn` : **une donnée à deux champs de langue**, pas un
+ternaire. Un troisième motif, qui se tranche séparément.
+
+### ⛔ CE QUE R72 NE FERA PAS
+
+Il **n'ajoute aucune garde interdisant `isFr`** tant que les quatre lots ne sont pas finis : elle
+rougirait sur les fichiers restants et demanderait autant d'exceptions. *Un détecteur qui réclame
+trente exceptions ne vise pas la bonne chose* (R67, R68). **Elle arrive au dernier lot, ou pas du
+tout.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | les quatre lots |
+
 ## R71 — `generate-openapi.ts` : un diff garde une transition, jamais un état (18/12/2026)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur generate-openapi »* — la **dernière**
