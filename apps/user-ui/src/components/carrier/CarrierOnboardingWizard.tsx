@@ -19,7 +19,8 @@ import {
   fautesDuProfil,
   type FauteDeProfil,
 } from "@/lib/profil-voyageur";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -83,76 +84,6 @@ const initialProfileDraft: ProfileDraft = {
 // Bump si la structure de ProfileDraft change
 const ONBOARDING_VERSION = 1;
 
-function buildCopy(isFr: boolean) {
-  return {
-    title: isFr ? "Devenir Voyageur" : "Become a Traveler",
-    subtitle: isFr ? "Configure ton espace pour publier tes premiers trajets." : "Set up your space to publish your first trips.",
-    stepProfile: isFr ? "Ton profil" : "Your profile",
-    stepStripe: isFr ? "Paiement" : "Payment",
-
-    profileTitle: isFr ? "Crée ton espace Voyageur" : "Create your Traveler space",
-    profileSubtitle: isFr ? "Ces informations seront visibles par les expéditeurs. Tous les champs sont obligatoires." : "This information will be visible to shippers. All fields are required.",
-
-    nameLabel: isFr ? "Nom de l'espace" : "Space name",
-    namePlaceholder: isFr ? "Ex : Marie D." : "Ex: Marie D.",
-    nameHint: isFr ? "Pré-rempli avec ton prénom. Modifiable à tout moment." : "Pre-filled with your first name. You can change it anytime.",
-    nameRequired: isFr ? "Le nom du profil est requis" : "Profile name is required",
-    nameTooShort: isFr ? `Le nom doit contenir au moins ${NOM_LONGUEUR_MINIMALE} caractères` : `Name must be at least ${NOM_LONGUEUR_MINIMALE} characters`,
-
-    bioLabel: isFr ? "Bio" : "Bio",
-    bioPlaceholder: isFr ? "Parle un peu de toi, de tes trajets habituels..." : "Tell us about yourself, your usual trips...",
-    bioLimit: BIO_LONGUEUR_MAXIMALE,
-    bioMinLength: BIO_LONGUEUR_MINIMALE,
-    bioRequired: isFr ? "Décris-toi en quelques mots" : "Describe yourself in a few words",
-    bioTooShort: isFr ? `La bio doit contenir au moins ${BIO_LONGUEUR_MINIMALE} caractères` : `Bio must be at least ${BIO_LONGUEUR_MINIMALE} characters`,
-    // D274 — ce message N'EXISTAIT PAS : le champ coupe à 500 caractères, donc la
-    // borne haute était inatteignable À LA FRAPPE. Elle le reste, et le message
-    // existe parce que la RÈGLE existe — un collage, lui, peut dépasser.
-    bioTooLong: isFr ? `La bio ne peut pas dépasser ${BIO_LONGUEUR_MAXIMALE} caractères` : `Bio cannot exceed ${BIO_LONGUEUR_MAXIMALE} characters`,
-
-    addressLabel: isFr ? "Adresse" : "Address",
-    addressPlaceholder: isFr ? "Rechercher une adresse, une ville..." : "Search an address, a city...",
-    addressHint: isFr ? "Seuls la ville et le pays seront visibles publiquement." : "Only the city and country will be publicly visible.",
-    addressRequired: isFr ? "Sélectionne une adresse dans la liste" : "Select an address from the list",
-
-    phoneLabel: isFr ? "Téléphone" : "Phone",
-    phoneHint: isFr ? "Utilisé uniquement pour la coordination des livraisons." : "Used only for delivery coordination.",
-    phoneRequired: isFr ? "Le téléphone est requis pour la coordination" : "Phone is required for coordination",
-    phoneInvalid: isFr ? "Numéro de téléphone invalide" : "Invalid phone number",
-
-    stripeTitle: isFr ? "Reçois tes paiements" : "Receive your payments",
-    stripeSubtitle: isFr ? "Connecte ton compte bancaire via Stripe pour recevoir les paiements des expéditeurs en toute sécurité." : "Connect your bank account via Stripe to securely receive payments from shippers.",
-    stripeConnect: isFr ? "Connecter avec Stripe" : "Connect with Stripe",
-    stripeConnecting: isFr ? "Redirection vers Stripe..." : "Redirecting to Stripe...",
-    stripeSkip: isFr ? "Configurer plus tard" : "Set up later",
-    stripeSkipHint: isFr ? "Tu pourras connecter ton compte à tout moment. Tu ne pourras pas recevoir de paiements tant que Stripe n'est pas configuré." : "You can connect your account anytime. You won't be able to receive payments until Stripe is set up.",
-    stripeSecure: isFr ? "Stripe est utilisé par des millions d'entreprises. Tes données bancaires ne transitent jamais par nos serveurs." : "Stripe is used by millions of businesses. Your banking data never passes through our servers.",
-    /* ── R62 lot 5 — l'activation INTÉGRÉE ────────────────────────────────────
-       ⚠️ DETTE NOMMÉE : cet écran porte sa traduction en `isFr ? … : …`, pas en
-       next-intl, et ces trois clés suivent la convention du FICHIER plutôt que
-       celle du dépôt. Le déplacer est un lot à part (≈ 40 libellés) — *une
-       exception écrite vaut mieux qu'une incohérence silencieuse.* */
-    stripeEmbeddedCta: isFr ? "M'activer ici" : "Activate here",
-    stripeEmbeddedOpening: isFr ? "Ouverture..." : "Opening...",
-    stripeEmbeddedUnavailable: isFr
-      ? "L'activation n'a pas pu s'ouvrir ici. Passe par Stripe, tu reviendras ensuite."
-      : "Activation could not open here. Use Stripe instead; you will come back afterwards.",
-
-    continue: isFr ? "Continuer" : "Continue",
-    back: isFr ? "Retour" : "Back",
-    finish: isFr ? "Terminer sans Stripe" : "Finish without Stripe",
-    finishLater: isFr ? "Configurer plus tard" : "Set up later",
-    saving: isFr ? "Enregistrement..." : "Saving...",
-
-    genericError: isFr ? "Une erreur est survenue. Réessaie." : "Something went wrong. Please try again.",
-
-    successTitle: isFr ? "Ton espace est prêt !" : "Your space is ready!",
-    successSubtitle: isFr ? "Tu peux maintenant publier ton premier trajet." : "You can now publish your first trip.",
-    publishTrip: isFr ? "Publier un trajet" : "Publish a trip",
-    goHome: isFr ? "Retour à l'accueil" : "Go to homepage",
-    goDashboard: isFr ? "Retour au dashboard" : "Back to dashboard",
-  };
-}
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -172,8 +103,12 @@ export default function CarrierOnboardingWizard() {
   const queryClient = useQueryClient();
   const { lang } = useUiPreferences();
   const { user, isLoading: userLoading } = useUser();
+  // R68 — les libellés viennent de `messages/{fr,en}/carrier.json`, comme le
+  // reste du site. `isFr` ne survit QUE pour `messageDuRefus`, dont la
+  // signature booléenne sert dix autres fichiers : *une signature partagée ne
+  // se change pas depuis un appelant.*
   const isFr = lang === "fr";
-  const copy = useMemo(() => buildCopy(isFr), [isFr]);
+  const t = useTranslations("carrier.onboarding");
 
   const requestedStep = searchParams.get("step");
   const isStripeOnlyMode = requestedStep === "stripe";
@@ -273,7 +208,7 @@ export default function CarrierOnboardingWizard() {
   // ── Field validation ──
   /**
    * D274 — **LES COMPARAISONS NE SONT PLUS ICI.** Elles vivaient en ligne (`< 2`,
-   * `< copy.bioMinLength`, `.startsWith("+")`, `.length < 8`) et le mobile n'avait
+   * `< BIO_LONGUEUR_MINIMALE`, `.startsWith("+")`, `.length < 8`) et le mobile n'avait
    * aucun écran : écrire le second front aurait recopié ces quatre lignes.
    *
    * Ce composant ne garde que la TRADUCTION des fautes — le module n'en porte
@@ -281,15 +216,15 @@ export default function CarrierOnboardingWizard() {
    * avec elle.
    */
   const MESSAGE_DE_LA_FAUTE: Record<FauteDeProfil, () => string> = {
-    nomManquant: () => copy.nameRequired,
-    nomTropCourt: () => copy.nameTooShort,
-    bioManquante: () => copy.bioRequired,
-    bioTropCourte: () => copy.bioTooShort,
-    bioTropLongue: () => copy.bioTooLong,
-    adresseManquante: () => copy.addressRequired,
-    adresseSansVille: () => copy.addressRequired,
-    telephoneManquant: () => copy.phoneRequired,
-    telephoneInvalide: () => copy.phoneInvalid,
+    nomManquant: () => t("nameRequired"),
+    nomTropCourt: () => t("nameTooShort", { min: NOM_LONGUEUR_MINIMALE }),
+    bioManquante: () => t("bioRequired"),
+    bioTropCourte: () => t("bioTooShort", { min: BIO_LONGUEUR_MINIMALE }),
+    bioTropLongue: () => t("bioTooLong", { max: BIO_LONGUEUR_MAXIMALE }),
+    adresseManquante: () => t("addressRequired"),
+    adresseSansVille: () => t("addressRequired"),
+    telephoneManquant: () => t("phoneRequired"),
+    telephoneInvalide: () => t("phoneInvalid"),
   };
 
   const validateFields = (): FieldErrors => {
@@ -353,7 +288,7 @@ export default function CarrierOnboardingWizard() {
       setCurrentStep("stripe");
       setShowErrors(false);
     } catch (err: any) {
-      setError(messageDuRefus(isFr, err, copy.genericError));
+      setError(messageDuRefus(isFr, err, t("genericError")));
     } finally {
       setIsSaving(false);
     }
@@ -402,7 +337,7 @@ export default function CarrierOnboardingWizard() {
     } catch (err: any) {
       // Le repli hébergé reste disponible — on ne crie pas, on le propose.
       setEchecDeLActivation(true);
-      setError(messageDuRefus(isFr, err, copy.genericError));
+      setError(messageDuRefus(isFr, err, t("genericError")));
     } finally {
       setIsStripeLoading(false);
     }
@@ -415,9 +350,9 @@ export default function CarrierOnboardingWizard() {
       const response = await apiClient.post("/carrier/onboarding/stripe", {}, { requireAuth: true });
       const { url } = response.data;
       if (url) window.location.href = url;
-      else setError(copy.genericError);
+      else setError(t("genericError"));
     } catch (err: any) {
-      setError(messageDuRefus(isFr, err, copy.genericError));
+      setError(messageDuRefus(isFr, err, t("genericError")));
     } finally {
       setIsStripeLoading(false);
     }
@@ -436,7 +371,7 @@ export default function CarrierOnboardingWizard() {
       clearProfile();
       setIsComplete(true);
     } catch (err: any) {
-      setError(messageDuRefus(isFr, err, copy.genericError));
+      setError(messageDuRefus(isFr, err, t("genericError")));
     } finally {
       setIsSaving(false);
     }
@@ -453,11 +388,11 @@ export default function CarrierOnboardingWizard() {
             <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
               <Check size={40} className="text-green-600 dark:text-green-400" />
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">{copy.successTitle}</h1>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{copy.successSubtitle}</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">{t("successTitle")}</h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{t("successSubtitle")}</p>
             <div className="mt-8 flex flex-col gap-3">
-              <button type="button" onClick={() => router.push("/trips/create")} className="w-full rounded-lg bg-mango px-4 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover">{copy.publishTrip}</button>
-              <button type="button" onClick={() => router.push(isStripeOnlyMode ? "/dashboard/yamber" : "/")} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900">{isStripeOnlyMode ? copy.goDashboard : copy.goHome}</button>
+              <button type="button" onClick={() => router.push("/trips/create")} className="w-full rounded-lg bg-mango px-4 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover">{t("publishTrip")}</button>
+              <button type="button" onClick={() => router.push(isStripeOnlyMode ? "/dashboard/yamber" : "/")} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900">{isStripeOnlyMode ? t("goDashboard") : t("goHome")}</button>
             </div>
           </div>
         </div>
@@ -466,8 +401,8 @@ export default function CarrierOnboardingWizard() {
   }
 
   const steps = [
-    { key: "profile" as const, label: copy.stepProfile, icon: UserIcon },
-    { key: "stripe" as const, label: copy.stepStripe, icon: CreditCard },
+    { key: "profile" as const, label: t("stepProfile"), icon: UserIcon },
+    { key: "stripe" as const, label: t("stepStripe"), icon: CreditCard },
   ];
   const currentIndex = steps.findIndex((s) => s.key === currentStep);
 
@@ -482,10 +417,10 @@ export default function CarrierOnboardingWizard() {
     <main className="px-4">
       <div className="mx-auto max-w-lg py-10 pt-[100px]">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          {isStripeOnlyMode ? (isFr ? "Configurer Stripe" : "Configure Stripe") : copy.title}
+          {isStripeOnlyMode ? t("stripeOnlyTitle") : t("title")}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {isStripeOnlyMode ? (isFr ? "Connecte ton compte bancaire pour recevoir tes paiements." : "Connect your bank account to receive payments.") : copy.subtitle}
+          {isStripeOnlyMode ? t("stripeOnlySubtitle") : t("subtitle")}
         </p>
 
         {!isStripeOnlyMode && (
@@ -517,46 +452,46 @@ export default function CarrierOnboardingWizard() {
         {currentStep === "profile" && (
           <div className="mt-8 space-y-5">
             <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{copy.profileTitle}</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{copy.profileSubtitle}</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t("profileTitle")}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("profileSubtitle")}</p>
             </div>
 
             {/* Name */}
             <div data-field-error={!!errors.name}>
               <label htmlFor="carrier-name" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.nameLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
+                {t("nameLabel")} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <input
                 id="carrier-name" type="text" value={profile.name}
                 onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
-                placeholder={copy.namePlaceholder}
+                placeholder={t("namePlaceholder")}
                 className={fieldCls(!!errors.name)}
               />
               {errors.name
                 ? <FieldError message={errors.name} />
-                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.nameHint}</p>}
+                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("nameHint")}</p>}
             </div>
 
             {/* Bio */}
             <div data-field-error={!!errors.bio}>
               <label htmlFor="carrier-bio" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.bioLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
+                {t("bioLabel")} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <div className="relative mt-2">
                 <textarea
                   id="carrier-bio" value={profile.bio}
-                  onChange={(e) => { if (e.target.value.length <= copy.bioLimit) setProfile((p) => ({ ...p, bio: e.target.value })); }}
-                  placeholder={copy.bioPlaceholder}
+                  onChange={(e) => { if (e.target.value.length <= BIO_LONGUEUR_MAXIMALE) setProfile((p) => ({ ...p, bio: e.target.value })); }}
+                  placeholder={t("bioPlaceholder")}
                   rows={4}
-                  maxLength={copy.bioLimit}
+                  maxLength={BIO_LONGUEUR_MAXIMALE}
                   className={`w-full resize-none rounded-lg border px-4 py-2.5 pb-8 text-sm text-slate-900 outline-none transition-colors focus:ring-4 dark:bg-slate-950 dark:text-white ${
                     errors.bio
                       ? "border-mango focus:border-mango focus:ring-mango/25"
                       : "border-slate-200 focus:border-mango/80 focus:ring-mango/25 dark:border-slate-800 dark:focus:border-mango-focus-dark/70"
                   }`}
                 />
-                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-700 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"].join(" ")}>
-                  {profile.bio.length}/{copy.bioLimit}
+                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > BIO_LONGUEUR_MAXIMALE * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > BIO_LONGUEUR_MAXIMALE * 0.75 ? "text-amber-700 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"].join(" ")}>
+                  {profile.bio.length}/{BIO_LONGUEUR_MAXIMALE}
                 </span>
               </div>
               <FieldError message={errors.bio} />
@@ -565,7 +500,7 @@ export default function CarrierOnboardingWizard() {
             {/* Address */}
             <div data-field-error={!!errors.address}>
               <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.addressLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
+                {t("addressLabel")} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <div className={`relative z-[50] mt-2 rounded-lg border px-4 py-2.5 dark:bg-slate-950 ${
                 errors.address ? "border-mango" : "border-slate-200 dark:border-slate-800 bg-white"
@@ -586,15 +521,15 @@ export default function CarrierOnboardingWizard() {
                       addressDetails: details,
                     }));
                   }}
-                  placeholder={copy.addressPlaceholder}
-                  language={isFr ? "fr" : "en"}
+                  placeholder={t("addressPlaceholder")}
+                  language={lang}
                   inputClassName="text-sm"
                   dropdownInline
                 />
               </div>
               {errors.address
                 ? <FieldError message={errors.address} />
-                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.addressHint}</p>}
+                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("addressHint")}</p>}
             </div>
 
             {/* Phone */}
@@ -603,18 +538,18 @@ export default function CarrierOnboardingWizard() {
                 value={profile.phone}
                 action={(v) => setProfile((p) => ({ ...p, phone: v }))}
                 defaultCountry={profile.addressDetails?.countryCode ?? "FR"}
-                label={`${copy.phoneLabel} *`}
-                hint={errors.phone ? undefined : copy.phoneHint}
+                label={`${t("phoneLabel")} *`}
+                hint={errors.phone ? undefined : t("phoneHint")}
               />
               <FieldError message={errors.phone} />
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-4">
               <button type="button" onClick={revenir} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
-                <ArrowLeft size={16} className="mr-2" />{copy.back}
+                <ArrowLeft size={16} className="mr-2" />{t("back")}
               </button>
               <button type="button" onClick={handleSaveProfile} disabled={isSaving} className="inline-flex h-12 items-center justify-center rounded-2xl bg-mango px-6 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">
-                {isSaving ? <><Loader2 size={16} className="mr-2 animate-spin" />{copy.saving}</> : <>{copy.continue}<ArrowRight size={16} className="ml-2" /></>}
+                {isSaving ? <><Loader2 size={16} className="mr-2 animate-spin" />{t("saving")}</> : <>{t("continue")}<ArrowRight size={16} className="ml-2" /></>}
               </button>
             </div>
           </div>
@@ -624,8 +559,8 @@ export default function CarrierOnboardingWizard() {
         {currentStep === "stripe" && (
           <div className="mt-8 space-y-5">
             <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{copy.stripeTitle}</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{copy.stripeSubtitle}</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t("stripeTitle")}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("stripeSubtitle")}</p>
             </div>
 
             {/* R62 lot 5 — l'activation INTÉGRÉE, une fois le secret obtenu. Elle REMPLACE le bloc
@@ -654,7 +589,7 @@ export default function CarrierOnboardingWizard() {
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#635BFF]/10"><CreditCard size={24} className="text-[#635BFF]" /></div>
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">Stripe Connect</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{echecDeLActivation ? copy.stripeEmbeddedUnavailable : copy.stripeSecure}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{echecDeLActivation ? t("stripeEmbeddedUnavailable") : t("stripeSecure")}</p>
                 </div>
               </div>
               {/**
@@ -666,24 +601,24 @@ export default function CarrierOnboardingWizard() {
                 */}
               {peutMonterUnComposantConnect(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDeLActivation ? (
                 <button type="button" onClick={ouvrirLActivation} disabled={isStripeLoading} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-semibold text-mango-ink transition-colors hover:bg-mango-hover disabled:opacity-60">
-                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{copy.stripeEmbeddedOpening}</> : copy.stripeEmbeddedCta}
+                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{t("stripeEmbeddedOpening")}</> : t("stripeEmbeddedCta")}
                 </button>
               ) : (
                 <button type="button" onClick={handleStripeConnect} disabled={isStripeLoading} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5147E5] disabled:opacity-60">
-                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{copy.stripeConnecting}</> : <>{copy.stripeConnect}<ExternalLink size={14} /></>}
+                  {isStripeLoading ? <><Loader2 size={16} className="animate-spin" />{t("stripeConnecting")}</> : <>{t("stripeConnect")}<ExternalLink size={14} /></>}
                 </button>
               )}
             </div>
             )}
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">{copy.stripeSkipHint}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t("stripeSkipHint")}</p>
 
             <div className="flex items-center justify-between gap-3 pt-4">
               <button type="button" onClick={() => setCurrentStep("profile")} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
-                <ArrowLeft size={16} className="mr-2" />{copy.back}
+                <ArrowLeft size={16} className="mr-2" />{t("back")}
               </button>
               <button type="button" onClick={handleSkipStripe} disabled={isSaving} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 disabled:opacity-50">
-                {isSaving ? <Loader2 size={16} className="animate-spin" /> : (isStripeOnlyMode ? copy.finishLater : copy.finish)}
+                {isSaving ? <Loader2 size={16} className="animate-spin" /> : (isStripeOnlyMode ? t("finishLater") : t("finish"))}
               </button>
             </div>
           </div>
