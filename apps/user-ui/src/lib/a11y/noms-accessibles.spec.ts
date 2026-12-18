@@ -95,10 +95,25 @@ describe("② les clés partagées existent, dans les DEUX langues", () => {
     expect(dicos.fr.datePicker.prevMonth).not.toBe(dicos.en.datePicker.prevMonth);
   });
 
-  it("le libellé recopié dans la copie du tunnel est MOT POUR MOT celui du dictionnaire", () => {
-    const copie = lire(resolve(SRC, "components/trips/create/create-trip.copy.ts"));
-    expect(copie).toContain(`"${dicos.fr.actions.swap}"`);
-    expect(copie).toContain(`"${dicos.en.actions.swap}"`);
+  /**
+   * ⚠️ **R72 ③ — CETTE FICHE A CHANGÉ DE SOURCE, ET ELLE Y GAGNE.**
+   *
+   * Elle lisait le FICHIER `create-trip.copy.ts` et y cherchait le littéral,
+   * parce que le libellé y était recopié dans un ternaire `isFr`. Depuis R72 ③
+   * il vit dans `messages/{fr,en}/createTrip.json` : la fiche confronte
+   * désormais **deux dictionnaires**, c'est-à-dire **ce que le lecteur reçoit**
+   * — et non ce qu'un fichier source contient. Même transformation que R68 sur
+   * l'embarquement du Voyageur.
+   */
+  it("le libellé du tunnel est MOT POUR MOT celui du dictionnaire partagé", () => {
+    const createTrip = {
+      fr: JSON.parse(lire(resolve(SRC, "../messages/fr/createTrip.json"))) as Record<string, string>,
+      en: JSON.parse(lire(resolve(SRC, "../messages/en/createTrip.json"))) as Record<string, string>,
+    };
+    expect(createTrip.fr.swapAriaLabel).toBe(dicos.fr.actions.swap);
+    expect(createTrip.en.swapAriaLabel).toBe(dicos.en.actions.swap);
+    // Et le libellé n'est pas vide : une égalité entre deux vides passerait.
+    expect(createTrip.fr.swapAriaLabel.trim().length).toBeGreaterThan(5);
   });
 });
 

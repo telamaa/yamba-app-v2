@@ -58893,3 +58893,766 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R72 ② — Entre interdire et laisser faire, il y a enregistrer (D366, 18/12/2026)
+
+### R68 avait raison de refuser l'interdiction — et cela laissait la dette libre de grandir
+
+Son entrée disait : *« aucune garde n'interdit le retour d'`isFr`. Elle rougirait sur 35 fichiers et
+demanderait 35 exceptions. »* C'est **juste**. Mais entre la garde impossible et l'absence de garde,
+il existe une **troisième forme**.
+
+| | comportement |
+|---|---|
+| un fichier **nouveau** gagne un `isFr` | ⛔ **rouge, et il est NOMMÉ** |
+| un fichier connu en gagne **davantage** | ⛔ **rouge, avec l'écart exact** (`18 → 19`) |
+| un fichier **migré** disparaît de la liste | ✅ **vert** — *une fiche ne punit pas le progrès* |
+
+Et c'est une **LISTE, pas un total** : *on compare deux LISTES, jamais deux totaux* (D164). Un plafond
+global autoriserait d'ajouter dix ternaires ici en en retirant dix là-bas.
+
+**Les deux moitiés ont été éprouvées par contre-essai** — un fichier neuf injecté, puis un ternaire de
+trop dans un fichier connu : les deux ont rougi en nommant la cause, puis les fichiers ont été
+restaurés à l'identique. *Une garde qui n'a rien attrapé est verte pour la pire des raisons.*
+
+### Ce que cette dette coûte, et il se mesure
+
+Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les dictionnaires
+`messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est dans aucun dictionnaire :
+
+> ⛔ **464 couples de chaînes vivent hors du seul contrôle qui confronte le français à l'anglais** —
+> 464 occasions de faire diverger les deux langues sans que rien ne le dise.
+
+Mesuré ce jour : **31 fichiers, 612 occurrences, 464 ternaires**. Les deux plus gros porteurs sont
+**nommés dans la fiche** (`create-trip.copy.ts` **147**, `dashboard.copy.ts` **141**) — *une dette
+anonyme ne se solde pas.*
+
+⚠️ **Et le chiffre de R68 était périmé** (« 36 fichiers, 781 occurrences, 479 ternaires »). L'écart
+s'explique **entièrement** par les deux lots livrés depuis : R68 lui-même et **R72 ①**
+(`booking.copy.ts` supprimé — du code mort). *Un chiffre de gouvernance porte sa date, ou il ment*
+(D225) — et celui-ci portait la sienne, ce qui a rendu l'écart **lisible au lieu de silencieux**.
+
+### ⛔ Et la migration elle-même n'est pas faite, délibérément
+
+**Deux hypothèses testées avant de choisir**, et la mesure a répondu non aux deux :
+
+| hypothèse | réponse |
+|---|---|
+| du **code mort**, comme `booking.copy.ts` ? | ⛔ **non** — **9** et **23** consommateurs |
+| le remplaçant existe **déjà**, comme `booking.json` ? | ⛔ **non** — `dashboard.json` n'a que **26 clés** contre 141 ternaires, et le recouvrement de phrases est de **UNE** (« Créer un trajet ») |
+
+> *Mon hypothèse des « deux vérités » sur le tableau de bord était donc largement fausse, et c'est la
+> mesure qui l'a dit — pas une relecture.*
+
+La migration demande de réécrire **neuf composants** d'un assistant qui crée des trajets, selon le
+patron de R68 (`useTranslations` au point d'emploi, **sans objet intermédiaire**). C'est un lot à part
+entière — **et le cliquet garantit qu'il n'aura pas à courir après une dette qui grandit.**
+
+**Batterie** : `user-ui` **2 102 → 2 108 / 125 suites** · typecheck **12/12**.
+
+
+---
+
+## R72 ③ — 147 ternaires deviennent 168 messages, et la migration est PROUVÉE fidèle (D367, 18/12/2026)
+
+### L'extraction est mécanique, et ce n'est pas du confort
+
+Pas une ligne recopiée à la main : `ts.createSourceFile` repère chaque `isFr ? "…" : "…"` et le
+remplace par un `t("clé")` portant **le nom de la propriété**. Correspondance **1 pour 1**, donc
+**une interversion de clés est impossible par construction**.
+
+> C'était la vraie peur du lot : **le harnais ne rend aucun composant**, donc un `from` ↔ `to`
+> interverti serait **invisible** — ni `tsc`, ni le miroir FR/EN, ni une fiche ne le verraient.
+
+### ⛔ Et la vérification a trouvé que j'avais paraphrasé une phrase anglaise
+
+Une fiche **temporaire** a reconstruit l'objet depuis les dictionnaires et l'a comparé, **propriété par
+propriété, dans les deux langues**, à l'original. Un seul écart :
+
+| | |
+|---|---|
+| original | *« That may be on purpose — an airport is often in another town. »* |
+| ⛔ le mien | *« It may be intended — … »* |
+
+**J'avais réécrit un texte destiné aux membres pendant une migration.** La phrase exacte est restaurée,
+la fiche temporaire retirée après usage.
+
+> ***Une migration qu'on ne compare pas à ce qu'elle remplace est une réécriture qui s'ignore.***
+
+### Et l'extraction avait deux trous, tous deux attrapés par la comparaison
+
+| # | |
+|---|---|
+| ① | une **seconde fonction exportée** (`getCategoryOptions`, **12 libellés**) retournait un TABLEAU d'objets — mon visiteur ne voyait que le premier objet retourné |
+| ② | ⛔ une **COLLISION DE NOMS** : l'original portait `bags: "Bagages entiers — forfait"`, et j'avais nommé `bags` la carte des huit libellés de bagage — **la carte a écrasé la chaîne**. Renommée `bagLabels` |
+
+### ⚠️ Faire entrer des phrases dans la zone gardée a révélé deux défauts préexistants
+
+Trois gardes du site ont rougi, **les trois à raison** :
+
+| garde | ce qu'elle a trouvé |
+|---|---|
+| `un-seul-mot-pour-la-remise` (R44.1) | ⛔ **« Au pickup »** dans du français. R44.1 avait corrigé **seize** occurrences — *celle-ci avait survécu parce qu'elle vivait hors des dictionnaires* |
+| `delais-en-prose` | ⛔ **« versé à J+4 »** — un délai de versement **écrit en dur**, alors que c'est un réglage de plateforme |
+| `noms-accessibles` | le littéral qu'elle cherchait **dans le fichier source** n'y est plus |
+
+Pour le délai : *un texte qui ne peut pas suivre le réglage ne cite pas le réglage.* Le nombre est
+**retiré** plutôt que documenté comme dette — l'assistant n'a pas accès au réglage (il vient d'une prop
+du deal), et **une phrase fausse vaut moins qu'une phrase incomplète** (D100).
+
+⛔ **Les deux corrections sont déclarées comme des CORRECTIONS**, pas glissées dans la migration : la
+comparaison, elle, a porté sur l'original.
+
+Et la troisième garde **a changé de source en y gagnant** : elle confronte désormais **deux
+dictionnaires** — *ce que le lecteur reçoit, et non ce qu'un fichier contient.*
+
+### ⛔ Le piège le plus dangereux n'était pas dans la migration
+
+`i18n/request.ts` fait :
+
+```ts
+const [common, home, …, tripDetail, createTrip, …] = await Promise.all([
+  import(`../../messages/${locale}/common.json`),
+  …
+]);
+```
+
+**Le lien entre un nom et son fichier n'est que le RANG.** Insérer un import sans insérer le nom au
+même rang **servirait silencieusement le mauvais dictionnaire à tous les domaines suivants** — et
+**rien** ne le dirait : ni `tsc` (tous les modules ont la même forme), ni le miroir FR/EN (les fichiers
+seraient intacts), ni le harnais (aucun rendu).
+
+> *Un couplage par position sur trente-cinq entrées est une bombe à retardement silencieuse.*
+
+Une garde confronte désormais **les 35 rangs**, et exige que chaque nom figure aux **trois** endroits
+(destructuration, import, retour).
+
+### Le cliquet de D366 a fait son travail dans les deux sens
+
+Il descend de **464 à 317** ternaires, et **l'arithmétique se referme à l'unité** : 464 − 147 = 317.
+*C'est elle qui prouve que la migration a retiré ce qu'elle annonçait **et n'a rien ajouté ailleurs**.*
+
+⚠️ Au premier compte elle ne fermait pas — **319** — parce que mon propre recâblage avait ajouté deux
+`isFr ? "fr" : "en"` pour reconstruire une locale, alors qu'`intlTagFor` prend **une locale** et que
+`lang` était déjà là. *Le dépôt avait déjà la bonne entrée.*
+
+**Batterie** : `user-ui` **2 108 → 2 117 / 126 suites** · typecheck **12/12** · i18n **36 namespaces,
+miroir parfait** · builds des fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : l'assistant de création de trajet n'a pas été ouvert. Les 168 messages sont
+prouvés identiques à l'original, ce qui n'est pas la même chose que d'avoir regardé l'écran.
+
+### ⛔ Et la CI a trouvé deux choses que toute cette vérification avait manquées
+
+`Tests unitaires (mobile)` est rouge sur #809. **Le lot ne touche pas une ligne du téléphone.**
+
+L'explication est la raison d'être de deux fiches : **elles balaient les dictionnaires des DEUX
+fronts**, lus par `readFileSync` et jamais par un `import` — une arête vers `user-ui` ferait
+construire le site avant les tests du mobile (D93, 53,6 s mesurées).
+
+```
+FAILURE  Tests unitaires (mobile)
+  ● le gabarit : un poids s’annonce comme un nombre
+      › aucun dictionnaire des deux fronts ne garde un {kg} nu
+    + "/apps/user-ui/messages/en/createTrip.json",
+    + "/apps/user-ui/messages/fr/createTrip.json",
+  ● le dictionnaire ANGLAIS ne contient pas de français
+      › user-ui — aucune valeur ne porte de marqueur français
+    + "user-ui/createTrip.json › locationDetailsPlaceholder = « Details (e.g. T2E departures hall, café… »",
+```
+
+#### ① Le remède de D108 était appliqué au mauvais endroit
+
+Le fichier portait **déjà** un commentaire de dix lignes expliquant D108, et appelait
+`formatParcelKg(kg, langue)` avant de poser le résultat dans un gabarit `{kg}` **nu**.
+
+À l'écran, c'était juste. En structure, c'était faux — et la clé suivante serait repartie nue.
+
+> **La règle de D108 n'est pas « mettre le poids en forme », c'est « le gabarit ANNONCE un
+> nombre ».** `{kg}` est un *argument simple* ICU : il n'est **jamais** mis en forme, dans aucune
+> langue. `{kg, number}` délègue à `Intl.NumberFormat`, donc à la locale.
+
+```jsonc
+// apps/user-ui/messages/fr/createTrip.json — les dix gabarits numériques
+"availableKg":      "{kg, number} kg dispo",
+"bagConsumes":      "consomme {kg, number} kg de ta capacité",
+"docLimitReached":  "{n, number} documents maximum par trajet — …",
+"familiesAllAccepted": "Tu acceptes les {count, number} familles autorisées.",
+"flexRadius":       "Rayon {km, number} km",
+```
+
+Conséquence en chaîne, et elle est bonne : `formatParcelKg` n'a plus rien à faire ici, donc le
+**second paramètre `langue` de `buildCreateTripCopy` disparaît** — il n'existait que pour lui.
+*Un paramètre qui ne décide rien laisse croire qu'il décide* (même famille que le `weightKg ?? 2`
+de D99 3C). Huit appels mis à jour, dont deux écrans et quatre fiches.
+
+#### ⚠️ L'erreur symétrique serait pire, et silencieuse
+
+Annoncer `{value, number}` sur un montant qui arrive **déjà mis en forme** (« 24,85 € », placé par
+`Intl` en amont) rendrait `NaN`. Les deux fautes sont donc nommées dans **une seule table**, qui dit
+pour chaque paramètre **ce qu'il transporte** :
+
+```ts
+// apps/user-ui/src/lib/i18n/createtrip-dit-tout.spec.ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],   ["total", false]],   // un nombre, un montant
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],                   // déjà mis en forme
+  flexRadius:       [["km", true]],
+  …
+};
+```
+
+**Les deux sens sont contre-testés** (mutation du dictionnaire, fiche rejouée, dictionnaire
+restauré) : un nombre brut rendu nu rougit en nommant la clé, une chaîne annoncée `number` aussi.
+
+#### ⛔ Trouvé en corrigeant : un pourcentage hors dictionnaire
+
+```ts
+surchargeShort: (pct: number) => `+${pct} %`,   // avant
+surchargeShort: (pct: number) => t("surchargeShort", { pct }),  // après
+```
+
+Celui-ci ne passait **pas du tout** par un dictionnaire — et **l'espace avant « % » est une
+convention française** : l'anglais écrit « +15% ». Un gabarit par langue le dit maintenant
+(`"+{pct, number} %"` / `"+{pct, number}%"`).
+
+#### ② « café » dans le dictionnaire anglais
+
+La phrase est **identique mot pour mot** au ternaire qu'elle remplace :
+`"Details (e.g. T2E departures hall, café at the station…)"`. Le détecteur ne la voit que parce
+qu'elle **a changé de fichier**, pas parce qu'elle a changé de langue.
+
+« café » est un emprunt lexicalisé en anglais, accent compris. Donc **exception nommée avec sa
+raison** — la seconde du dépôt, même famille que « Joséphine » — et **pas** un détecteur émoussé :
+l'émousser (ignorer les accents) raterait « Réessaie plus tard ».
+
+#### Le piège de méthode, écrit dans la fiche elle-même
+
+> `readFileSync` est **invisible au graphe Nx**. Les fichiers du site ne sont pas des *entrées* du
+> projet mobile : casser une clé de `apps/user-ui/messages/` **ne réinvalide pas le cache**.
+> `nx test` rejoue un vert enregistré pendant que `npx jest` du même instant compte deux échecs.
+
+Toute correction touchant l'autre front se rejoue donc avec `--skip-nx-cache`, ou par `npx jest`
+lancé depuis `apps/mobile`. *Un contre-test qui ne rougit pas n'a pas prouvé que la règle tient — il
+a prouvé que rien n'a tourné.*
+
+**Batterie après correction** : mobile **4 790 / 202** · user-ui **2 119 / 126** · typecheck
+**12/12** · `i18n messages` miroir parfait (36 domaines, 72 fichiers) · **zéro dépendance nouvelle**.
+
+> **La leçon du lot, en une phrase : une migration qui fait ENTRER des phrases dans la zone gardée
+> se fait juger par les gardes du front d'en face.** Trois gardes du site avaient déjà rougi, toutes
+> à raison ; deux gardes du téléphone l'ont fait ensuite, toutes à raison aussi. *Une règle écrite
+> dans un balayage protège l'autre front — y compris contre celui qui l'a écrite.*
+
+## R72 ④ — 141 ternaires rejoignent 26 clés qui existaient déjà (D368, 18/12/2026)
+
+`dashboard.copy.ts` portait **141 ternaires `isFr`**, passés en **prop** à vingt écrans du
+tableau de bord. C'était le plus gros porteur de la dette après `create-trip.copy.ts` (R72 ③),
+et sa particularité change tout le lot : **son dictionnaire existait déjà**.
+
+```
+dashboard.copy.ts   141 ternaires → 0
+dashboard.json       26 messages  → 167
+cliquet (R72 ②)     317          → 176      (317 − 141 = 176)
+```
+
+**L'arithmétique se referme trois fois, et c'est elle qui prouve la migration** : elle a retiré
+ce qu'elle annonçait **et n'a rien ajouté ailleurs**.
+
+### L'extraction est mécanique, et le visiteur dit ce qu'il n'a PAS vu
+
+Pas une ligne recopiée. `ts.createSourceFile` parcourt l'objet rendu, construit le **chemin** de
+chaque propriété (`privacy.blockers.ACTIVE_DEAL`) et remplace chaque `isFr ? "A" : "B"` par un
+`t("<chemin>")`. Une interversion de clés est **impossible par construction**.
+
+Le détail qui compte : le visiteur accumule aussi **ce qui n'est pas un ternaire**, et il en a
+trouvé **zéro**.
+
+```
+ternaires isFr extraits : 141
+CE QUI N'EST PAS UN TERNAIRE isFr (0) :
+```
+
+*Un extracteur qui ne liste que ce qu'il a pris ne dit pas ce qu'il a laissé.* C'est ce compteur
+qui avait trouvé la seconde fonction exportée oubliée de R72 ③.
+
+### La fidélité est prouvée, pas affirmée
+
+Un vérificateur relit **l'original depuis git**, reparse les deux fichiers, et confronte :
+
+```
+chemins avant : 141 · après : 141
+clés paramétrées : 6
+✅ AUCUN ÉCART — la migration est fidèle, chemin par chemin, dans les deux langues
+```
+
+Il vérifie quatre choses : aucun chemin **perdu**, aucun chemin **inventé**, chaque chemin visant
+une clé qui **existe** dans les deux dictionnaires, et chaque texte **identique**. Les deux seuls
+écarts voulus sont **déclarés dans le vérificateur lui-même** — jamais tolérés en silence :
+
+```js
+// ① `{n, number}` là où l'original avait `{n}` — D108 : un nombre s'annonce ;
+// ② « email » → « e-mail » en FRANÇAIS, la règle du dépôt que ces phrases
+//    violaient depuis toujours en vivant hors dictionnaire.
+const normalise = (s) => s
+  .replace(/\{(\w+), number\}/g, "{$1}")
+  .replace(/e-mail/g, "email");
+```
+
+### Les six clés paramétrées cessent d'être substituées à la main
+
+Six messages portaient `{n}`, `{email}`, `{delai}` — substitués par les **consommateurs** :
+
+```tsx
+s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions))   // avant
+s.passwordDoneRevoked(r.revokedSessions)                           // après
+```
+
+Avec next-intl, laisser un gabarit non résolu ne « ne fait rien » : ICU attend une valeur. Les six
+deviennent donc des fonctions, et le nombre de sessions est annoncé **`{n, number}`** — la leçon de
+D367 6A payée la même journée.
+
+### ⛔ Faire entrer ces phrases dans la zone gardée a révélé neuf « email » en français
+
+Le dépôt impose « e-mail » et une garde le vérifie — **sur les dictionnaires**. Ces neuf-là vivaient
+dans un ternaire, donc hors de sa portée :
+
+```
+dashboard.json:securityPage.email      → Adresse email
+dashboard.json:privacy.codeLabel       → Code reçu par email
+dashboard.json:securityPage.passwordExplain → … un email de confirmation t'est envoyé.
+  (+ 6 autres)
+```
+
+**Troisième lot d'affilée où une règle du dépôt se découvre violée par ce qui vivait hors
+dictionnaire** (« Au pickup » et « J+4 » en R72 ③). *Une règle ne s'applique qu'à ce qu'elle peut
+voir* — et la migration est ce qui la rend voyante. Corrigé en français seul : l'anglais écrit
+« email », et c'est juste.
+
+### ⚠️ Et cette correction a cassé une CLÉ
+
+Le remplacement a été fait **sur le texte du JSON**. Il a touché une clé :
+
+```
+- [en/dashboard.json] clé manquante : securityPage.e-mail
+- [en/dashboard.json] clé orpheline : securityPage.email (absente de fr)
+```
+
+Le contrôle **requis** `i18n messages (parse + miroir FR/EN)` l'a dit en une ligne. **Une clé n'est
+pas du texte** : refait sur l'arbre analysé, **valeurs seulement**, en préservant l'**ordre** des
+clés — une clé déplacée en fin de fichier rendrait le diff illisible et masquerait la vraie
+modification.
+
+### Deux gardes changent de source, et leurs propres commentaires disaient pourquoi
+
+`profil-pays-et-ville.spec.ts` portait écrit :
+
+> *« Les textes du tableau de bord ne vivent pas dans les dictionnaires JSON mais dans
+> `dashboard.copy.ts` »*
+
+Vrai la veille, faux désormais. Elle lisait la **syntaxe** d'un fichier — et son en-tête raconte
+**deux faux départs** payés pour cela, *« un repère choisi par sa FORME, deux fois de suite »*.
+`plafond-de-l-export.spec.ts`, lui, comptait **deux** occurrences de chaque gabarit (une par branche
+du ternaire). Les deux confrontent maintenant les deux dictionnaires :
+
+```ts
+const dico = (langue: "fr" | "en") =>
+  JSON.parse(readFileSync(resolve(SRC, "..", `messages/${langue}/dashboard.json`), "utf8"));
+```
+
+*On vérifie ce que le lecteur REÇOIT, pas ce qu'un fichier contient.*
+
+### ⛔ Et mon outil d'édition a emporté 480 lignes
+
+Le premier jet a fait `s.slice(0, debut) + nouveau` sur un `describe` **qui n'était pas le dernier
+du fichier** : 683 lignes → 63. *Un `slice` sans borne de fin ne coupe pas, il tronque* — le défaut
+de D98, commis dans l'outil au lieu de la fiche. Restauré depuis git, refait avec une borne
+**vérifiée avant d'écrire**, et la trace du contrôle imprimée :
+
+```js
+const apres = s.indexOf('describe("', debut + 10);
+if (apres < 0) { console.error("⛔ describe suivant introuvable — refus d'écrire"); process.exit(1); }
+…
+console.log(`  lignes ${avantLignes} → ${apresLignes}`);   // → lignes 684 → 705
+```
+
+*Un outil d'édition qui ne dit pas combien il a retiré est un outil qui efface.*
+
+### ✅ La fiche née de la mesure a trouvé une clé morte
+
+Le comptage des doublons a nommé **neuf phrases écrites deux fois**, *les mêmes neuf dans les deux
+langues* — ce qui est précisément ce qui prouve qu'elles sont réelles. La fiche posée pour les
+recenser (`une-phrase-un-domicile.spec.ts`) compare le dictionnaire **entier**, donc aussi les 26
+clés préexistantes entre elles, et en a trouvé **trois de plus** :
+
+```
+« Suivi »            → groups.activity, sections.activity
+« Créer un trajet »  → sections.create, createTrip
+« Devenir Voyageur » → sections.yamber, sections.becomeYamber
+```
+
+La dernière est **lue par personne**. `sections.*` se lit par clé **calculée**
+(`` t(`sections.${section}`) ``), et « becomeYamber » n'est **ni une `SectionKey`, ni un `labelKey`**
+d'aucune des **trois** navigations (barre latérale, en-tête, barre mobile). **D190 avait supprimé
+146 clés mortes ; celle-ci avait survécu au nettoyage.** Retirée des deux dictionnaires.
+
+> ⚠️ **Et la mesure a corrigé ma conclusion en chemin.** Mon premier verdict déclarait
+> `sections.activity` morte elle aussi. **Faux** : la barre du mobile la produit. *Une clé lue par
+> une clé calculée ne se déclare morte qu'après avoir énuméré TOUS ses producteurs* — il y en avait
+> trois là où j'en avais lu deux.
+
+### La fiche nomme, elle ne déduplique pas — et la raison est mesurée
+
+Aligner de force signifierait réécrire les chemins lus par vingt écrans pour un gain cosmétique,
+alors que la mesure dit que le motif **dépasse largement ce domaine** : « Annuler » est écrit dans
+**quatorze** dictionnaires du site, `common.json` compris. *Un balayage qui réclame une refonte n'est
+pas une garde, c'est une pétition.*
+
+Chaque doublon est donc **déclaré avec sa raison** (patron du recensement d'A224 lot 5). Et la
+quatrième assertion est celle qui vaut le lot :
+
+```ts
+it("⛔ les deux langues portent les MÊMES doublons — sinon l'une des deux a déjà divergé", …)
+```
+
+Si « Annuler » est écrit deux fois en français et une seule en anglais, c'est qu'une des deux clés a
+**déjà été corrigée d'un seul côté** — exactement le défaut de D190, et **le miroir FR/EN de la CI ne
+le voit pas** : il compare les clés, jamais les valeurs. Les trois sens sont contre-testés.
+
+### Ce qui reste n'est plus un lot, c'est un balayage
+
+La fiche du cliquet « les deux plus gros porteurs sont NOMMÉS » **a rougi en réclamant 141**, parce
+qu'elle épinglait un **classement**, c'est-à-dire un instant, que les deux lots du jour avaient vidé.
+Elle exige désormais que le sommet soit **écrit, quel qu'il soit** :
+
+| ternaires | fichier |
+|---|---|
+| **32** | `components/trips/create/create-trip.config.ts` |
+| **28** | `components/dashboard/finances/FinancesPreview.tsx` |
+| **18** | `components/booking/booking.config.ts` |
+
+**176 ternaires chez 20 porteurs.** ⚠️ Et le premier n'est pas un hasard : c'est le **voisin** du
+fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses jumeaux* (D97, A224 lot 4).
+
+**Batterie** : user-ui **2 128 / 127 suites** · mobile **4 790 / 202** (rejoué par `npx jest` — le
+cache Nx ne voit pas `readFileSync`) · typecheck **12/12** · `i18n messages` miroir parfait · build du
+site **87 pages** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : les vingt écrans du tableau de bord n'ont pas été ouverts.
+
+## R72 ⑤ — Une locale se lit ; un booléen de langue est une projection avec perte (D369, 18/12/2026)
+
+Le lot devait être « la suite de la migration ». **Le classement a dit autre chose.**
+
+### Classer avant de totaliser
+
+Le cliquet suivait **176 ternaires `isFr`**, présentés comme « du texte à migrer ». En les
+classant **par ce que leurs branches contiennent** — et non par fichier — ils se révèlent être
+**trois problèmes distincts** :
+
+```
+TEXTE        : 146   ← la vraie dette R72, à migrer domaine par domaine
+NON LITTÉRAL :  19   ← gabarits interpolés et données bilingues (labelFr/labelEn)
+LOCALE       :  11   ← ne portent AUCUN texte : ils reconstruisent une locale
+```
+
+*Un compte qui additionne trois choses différentes ne mesure rien.*
+
+### ⛔ Ce que faisaient ces onze lignes : un aller-retour avec perte
+
+`intlTagFor` prend **une locale**. Cinq appels partaient de la locale, la réduisaient à un
+booléen, puis **réinventaient la locale** pour la lui rendre :
+
+```
+locale ──▶ isFr (booléen) ──▶ "fr" | "en" ──▶ intlTagFor(…)
+           ^^^^^^^^^^^^^^ l'information est perdue ICI
+                           ^^^^^^^^^^^^^^^ et réinventée LÀ
+```
+
+Et dans `MobileSearchExperience.tsx`, les deux lignes étaient **côte à côte** :
+
+```ts
+const locale = useLocale();
+const isFr = locale === "fr";
+const localeTag = isFr ? "fr-FR" : "en-US";   // ⛔ deux lignes sous la source
+```
+
+*Un booléen de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle ».* Avec une
+troisième langue, chacune de ces lignes sert de l'anglais **sans qu'aucune erreur ne se
+produise** — et le dépôt a écrit « N langues » dans ses décisions de recette.
+
+> ⚠️ **D367 5A avait déjà corrigé deux de ces lignes la veille**, dans le même dossier, en notant
+> « le dépôt avait déjà la bonne entrée ». Il en restait **onze**. *Après avoir corrigé une ligne,
+> on COMPTE ses jumelles* (D97, A224 lot 4) — un comptage vaut mieux qu'un souvenir, et le
+> souvenir disait « deux ».
+
+### ⛔⛔ Et la garde en a trouvé 51 de plus, invisibles au cliquet
+
+La fiche posée pour interdire la reconstruction cherche, **par l'analyseur**, un ternaire dont les
+deux branches sont des étiquettes de locale — **quel que soit le nom de la condition** :
+
+```ts
+if (ts.isConditionalExpression(n)) {
+  const a = litteral(n.whenTrue);
+  const b = litteral(n.whenFalse);
+  if (a !== null && b !== null && a !== b &&
+      EN_FORME_DE_LOCALE.test(a) && EN_FORME_DE_LOCALE.test(b)) { … }
+}
+```
+
+Elle en a trouvé **52**, là où le cliquet en voyait 11. Les autres s'écrivent
+`locale === "fr" ? "fr-FR" : "en-US"` — **51 fois, dans 42 fichiers.**
+
+> **Le cliquet de D366 compte l'orthographe `isFr` ; le défaut a une seconde orthographe, et elle
+> est quatre fois plus répandue.** *Un cliquet qui compte une orthographe ne mesure pas un défaut,
+> il mesure un mot.*
+
+### Et ces 51 lignes sont le corps d'une fonction d'une ligne, recopié
+
+```ts
+// apps/user-ui/src/lib/number-format.ts
+export function intlTagFor(locale: string): string {
+  return locale === 'fr' ? 'fr-FR' : 'en-US';
+}
+```
+
+Quarante et un fichiers avaient **réécrit ce corps au lieu de l'appeler**. *Une source de vérité
+que l'on n'importe pas est un commentaire* (D110 — `max-w-7xl` recopié **51 fois** aussi ; le même
+nombre par coïncidence, la même maladie par construction).
+
+**48 copies remplacées par l'appel, et `tsc` vert du premier coup** — c'est la preuve que la
+substitution était une **égalité** et non un changement de comportement.
+
+### Trois dernières rétrécissaient le type à la main, et l'une l'avouait
+
+```ts
+// PasskeysSection.tsx, avant
+// `formatRelativeDate` ne connaît que les deux langues de Yamba.
+const locale = useLocale() === "en" ? "en" : "fr";
+```
+
+Ce n'est pas une conversion : c'est un **rétrécissement de `string` vers l'union des deux
+langues**, que `UiPreferencesProvider` fait **une seule fois** (`useLocale() as UiLang`) et expose
+en `lang`. *Quinze copies ne divergent pas par négligence : elles divergent MÉCANIQUEMENT, parce
+que chaque auteur tranche à nouveau une question que rien ne lui a tranchée* (D123, transposé du
+formatage de l'argent au typage de la locale).
+
+### ⛔ Le remède structurel a été essayé, mesuré, puis refusé — avec son chiffre
+
+next-intl permet de typer la locale globalement :
+
+```ts
+declare module "use-intl" {
+  interface AppConfig { Locale: (typeof routing.locales)[number] }
+}
+```
+
+`useLocale()` rendrait alors `"fr" | "en"` partout, et la reconstruction deviendrait **impossible
+à écrire** plutôt qu'interdite par une fiche — *ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126).
+
+**Essayé : 21 fichiers supplémentaires rougissent**, parce que les paramètres de route
+(`params.locale`) sont typés `string` et nourrissent ces API. **C'est un lot à part entière,
+nommé plutôt que glissé ici.** La fiche porte la dette **et échouera le jour où l'augmentation
+sera posée**, pour qu'on pense à la retirer de la liste.
+
+### Une divergence nommée, pas tranchée en silence
+
+`MaintenanceBanner` rend **`en-GB`** quand les 51 autres rendent `en-US`, et l'écart est visible :
+
+```
+en-GB → « 18 Dec 2026, 23:45 »
+en-US → « Dec 18, 2026, 11:45 PM »
+```
+
+Le dépôt porte **deux avis** — `intlTagFor` dit `en-US`, et `paliers-du-jour.ts` écrit « les deux
+locales du produit (fr, **en-GB** côté UE) ». **C'est un arbitrage produit au milieu d'un lot
+technique** : la ligne devient une **exception nommée avec sa raison**, et la fiche rougit si elle
+devient inutile. *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un
+remaniement, c'est une décision prise en passant.*
+
+### Le détecteur a rendu un faux positif, corrigé en changeant ce qu'il vise
+
+Son premier jet acceptait **tout digramme** (`/^[a-z]{2}…/`) et a accusé `ordered ? "ol" : "ul"`
+— deux balises HTML. *Un faux positif coûte autant qu'un trou, parce qu'on finit par le
+désactiver* (D110). Il vise désormais **les langues que ce produit sert** :
+
+```ts
+const LANGUES_DU_PRODUIT = ["fr", "en"] as const;
+const EN_FORME_DE_LOCALE = new RegExp(`^(${LANGUES_DU_PRODUIT.join("|")})([-_][A-Za-z]{2,4})?$`);
+```
+
+*Un détecteur appartient à son application, pas à la norme.*
+
+### Et la nouvelle garde ne double pas l'ancienne — c'est vérifié et écrit
+
+`argent-dans-la-langue.spec.ts` (D123) garde la **mise en forme de l'argent**, et mentionne même
+la divergence `en-US`/`en-GB` dans son histoire — mais elle ne garde **pas** la reconstruction de
+l'étiquette, qui sert aussi les dates, les nombres et les durées. *Une garde plus faible qui
+double une garde existante ne protège rien, elle rassure* (D352).
+
+**Batterie** : cliquet **176 → 165** (176 − 11 = 165), porteurs **20 → 19** · user-ui
+**2 135 / 128 suites** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir
+parfait · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : aucun des 42 écrans touchés n'a été ouvert. La substitution est prouvée
+par le typage, ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.
+
+## R72 ⑥ — Un invariant absent du type doit être redémontré à chaque usage (D370, 19/12/2026)
+
+Les deux lots que R72 ⑤ avait **nommés et chiffrés** avant de les refuser.
+
+### ① La locale est typée — et le prix annoncé était le bon
+
+R72 ⑤ avait essayé l'augmentation, mesuré **21 fichiers rouges**, et refusé de la glisser dans un
+lot qui retirait onze lignes. Posée ici : **21 fichiers, exactement.**
+
+```ts
+// apps/user-ui/src/i18n/next-intl.d.ts
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+  }
+}
+```
+
+`use-intl` dérive son type de cette interface :
+
+```ts
+export type Locale = AppConfig extends { Locale: infer L } ? L : string;
+```
+
+`useLocale()` rend donc **`"fr" | "en"`** au lieu de `string`.
+
+### ⛔ Et mon premier commentaire affirmait un défaut qui n'existe pas
+
+Il écrivait que `/de/dashboard` servait un `locale = "de"` replié en silence sur l'anglais.
+**Mesuré sur le site qui tournait :**
+
+```
+$ curl -I http://localhost:3000/de/dashboard
+307  Location: http://localhost:3000/fr/de/dashboard
+```
+
+Le middleware traite un préfixe inconnu comme un **chemin**, et `request.ts` revalide de son côté.
+*Une cause plausible n'est pas une cause* (D107) — la phrase a été remplacée par la mesure, dans
+le fichier lui-même.
+
+### Ce que cela corrige alors, et c'est réel
+
+> **L'invariant EXISTAIT, garanti à l'exécution, et le type ne le savait pas.**
+
+`useLocale()` et `params.locale` rendaient `string` : **chaque appelant devait redémontrer
+localement ce que le middleware garantissait déjà** — par un `as`, par un repli, ou par les
+**59 reconstructions** que D369 a retirées.
+
+*Un invariant absent du type doit être redémontré à chaque usage, et chaque démonstration locale
+est une occasion de diverger.* C'est la racine commune de **D110** (`max-w-7xl` ×51), **D123**
+(quinze `formatEur`) et **D369** : le type ne portait pas la garantie, donc le code la réinventait.
+
+### La frontière est un garde de type — et le dépôt l'avait déjà
+
+```ts
+// avant — une validation réelle dont le résultat est jeté au typage
+let locale = await requestLocale;
+if (!locale || !routing.locales.includes(locale as any)) locale = routing.defaultLocale;
+
+// après — la même validation, qui RÉTRÉCIT
+const demandee = await requestLocale;
+const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
+```
+
+*Un `as any` ne contourne pas un type, il efface une preuve.* `hasLocale` est le garde de type de
+next-intl — et `app/[locale]/layout.tsx`, **à un fichier de là**, s'en servait déjà.
+
+> **Et la règle s'applique partout, pas seulement là où elle se plaint.** `tsc` nommait
+> 21 fichiers ; le dépôt portait **33 paramètres de route** typés `locale: string`. Les 33 sont
+> typés. *Une règle appliquée seulement là où elle se plaint n'est pas une règle.*
+
+### ⛔ Le cliquet de D366 se trompait dans les deux sens
+
+Découvert en le faisant rougir sur **ma propre déclaration de types** : il comptait le **texte
+brut**.
+
+**① Il comptait ses propres commentaires.** Un fichier qui *explique* la dette
+(« R72 ⑤ a retiré 59 reconstructions (`isFr ? "fr" : "en"`…) ») y **entrait**. *Un registre qui
+compte ses propres commentaires se gonfle de sa documentation — et décourage d'expliquer ce qu'il
+garde.*
+
+**② Et surtout, il ratait un ternaire RÉEL.** Le compte de `booking.config.ts` est **monté** de 18
+à 19 au dépouillement :
+
+```ts
+errors.photos = isFr
+  // ANO-WEB-33 (recette 5.12) — le mot « assurance » ne s'affiche nulle part…
+  ? "Au moins 1 photo requise avec la Garantie Yamba 500 €"
+  : "…"
+```
+
+Un commentaire posé **entre `isFr` et son `?`** le rendait invisible à `/isFr\s*\?/`.
+
+> *Un compteur qui se trompe vers le bas est pire que celui qui se trompe vers le haut : il
+> rassure.*
+
+Dépouillé (`sansCommentaires`, R64) : **31 → 24 fichiers**, total **inchangé à 165**, porteurs
+**19 → 18**. Sixième occurrence du motif « viser un mot et attraper son explication » — **et la
+fiche de ce lot l'a commise elle-même dix minutes plus tôt**, en cherchant `as any` dans un
+commentaire expliquant `as any`.
+
+### ② ⚖️ L'arbitrage : l'anglais du produit est britannique
+
+**`en-US` n'avait jamais été décidé** — c'était la valeur d'un ternaire recopié, devenue la norme
+par répétition (51 copies). Mis en question, il ne tient pas :
+
+| | ce que lit l'utilisateur anglophone |
+|---|---|
+| `en-US` | Dec 18, 2026, **11:45 PM** |
+| `en-GB` | **18 Dec 2026, 23:45** |
+
+- Yamba est **française**, sur des corridors **Europe ↔ Afrique** : ses lecteurs anglophones sont
+  européens, britanniques et africains.
+- Pour un produit **logistique**, « 23:45 » se lit sans décodage, et l'heure d'une remise est une
+  **donnée d'exploitation**.
+- Le jour-d'abord **suit le français** : les deux langues du produit restent alignées.
+- Le dépôt **portait déjà cet avis** : *« les deux locales du produit (fr, **en-GB** côté UE) »*
+  (`paliers-du-jour.ts`).
+
+**Et ce qui rend l'arbitrage possible est le lot précédent** : il tient en **une ligne par front**,
+alors qu'avant D369 il aurait fallu toucher 51 endroits côté site. ⚠️ **Le jumeau a été compté, pas
+supposé** : le mobile porte le **même** `intlTagFor`, sous un en-tête disant qu'il fut écrit parce
+que l'expression traînait « à la main en six endroits » — et il en gardait **cinq**. Elles appellent
+le module désormais. **Zéro copie sur les deux fronts.**
+
+> *Une décision qu'on ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+
+### Et la fiche épingle le rendu, pas l'étiquette
+
+```ts
+const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+}).format(quand);
+expect(rendu).toContain("23:45");                                  // horloge 24 h
+expect(rendu).not.toMatch(/AM|PM/);
+expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec"));    // le jour d'abord
+```
+
+*Une étiquette n'est pas un rendu* : vérifier `intlTagFor("en") === "en-GB"` garderait un code, pas
+une décision.
+
+### La dette suivante est nommée et chiffrée
+
+Des **131** déclarations `locale: string` du site, **33** étaient des paramètres de route et sont
+typées. Les **98** autres sont des `formatPrice`, `formatDateShort`, `formatShortDate`…
+**recopiés fichier par fichier** — **la maladie de D123 dans la famille des dates et heures**.
+Elle se soldera comme D123, par un module partagé. *Un lot qui type la locale n'est pas le lot qui
+mutualise les formateurs.*
+
+**Batterie** : user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** ·
+`i18n messages` miroir parfait · **zéro dépendance nouvelle**.
+
+🔵 **À regarder en recette, et c'est le seul lot de la série qui change ce que les gens lisent** :
+n'importe quel écran portant une date ou une heure, interface en anglais, sur les deux fronts.

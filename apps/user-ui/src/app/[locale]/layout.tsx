@@ -8,7 +8,7 @@ import SemeurDeTheme from "@/components/theme/SemeurDeTheme"; // D147
 import RangeurDesEspaces from "@/components/providers/RangeurDesEspaces";
 import SessionExpiredGate from "@/components/providers/SessionExpiredGate";
 import { ToastProvider } from "@/components/ui/Toast";
-import { routing } from "@/i18n/routing";
+import { routing, type Locale } from "@/i18n/routing";
 import Providers from "@/app/[locale]/providers";
 import MaintenanceBanner from "@/components/layout/MaintenanceBanner";
 import ConsentBanner from "@/components/layout/ConsentBanner";
@@ -50,7 +50,7 @@ export default async function LocaleLayout({
                                              params,
                                            }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
+  params: Promise<{ locale: Locale }>;
 }) {
   const { locale } = await params;
 

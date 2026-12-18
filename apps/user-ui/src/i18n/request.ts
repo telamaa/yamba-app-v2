@@ -1,11 +1,24 @@
+import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 import { routing } from "./routing";
 
 export default getRequestConfig(async ({ requestLocale }) => {
-  let locale = await requestLocale;
-  if (!locale || !routing.locales.includes(locale as any)) {
-    locale = routing.defaultLocale;
-  }
+  /**
+   * ⛔ **LA FRONTIÈRE — R72 ⑥.** C'est le seul endroit du site où une chaîne
+   * devient une `Locale`, et il doit le dire au compilateur.
+   *
+   * La ligne précédente écrivait `!routing.locales.includes(locale as any)` :
+   * elle validait **à l'exécution** et jetait le résultat **au typage**, donc
+   * `locale` restait `string` et les 33 paramètres de route qui en descendent
+   * aussi. *Un `as any` ne contourne pas un type, il efface une preuve.*
+   *
+   * `hasLocale` est un **garde de type** de next-intl, et le dépôt s'en servait
+   * déjà — dans `app/[locale]/layout.tsx`, à un fichier d'ici. *Devant une classe
+   * de défaut, la première question n'est pas « comment » mais « où est-ce déjà
+   * corrigé ? »* (A224 lot 4).
+   */
+  const demandee = await requestLocale;
+  const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
   const [
     common,
     home,
@@ -16,6 +29,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     search,
     interdits, // D259 — ce qui ne voyage pas, source unique
     tripDetail,
+    createTrip, // R72 ③ — les 168 messages de l'assistant de création de trajet
     userProfile,
     savedRoutes,
     following,
@@ -51,6 +65,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/search.json`),
     import(`../../messages/${locale}/interdits.json`),
     import(`../../messages/${locale}/trip-detail.json`),
+    import(`../../messages/${locale}/createTrip.json`),
     import(`../../messages/${locale}/user-profile.json`),
     import(`../../messages/${locale}/savedRoutes.json`),
     import(`../../messages/${locale}/following.json`),
@@ -89,6 +104,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       search: search.default,
       interdits: interdits.default,
       tripDetail: tripDetail.default,
+      createTrip: createTrip.default,
       userProfile: userProfile.default,
       savedRoutes: savedRoutes.default,
       following: following.default,

@@ -10,6 +10,7 @@
 import { Plane } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DealRequest } from "@/components/carrier/deal/deal.types";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   deal: DealRequest;
@@ -66,7 +67,7 @@ export default function DealTripSidebar({ deal }: Props) {
 
 function formatDateTime(date: Date, locale: string): string {
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   const hour = date.getHours();

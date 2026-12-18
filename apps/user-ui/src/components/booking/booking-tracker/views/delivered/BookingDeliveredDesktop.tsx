@@ -19,6 +19,7 @@ import PayoutCountdownCard from "./PayoutCountdownCard";
 import { DeliveredPaymentCard, ReportIssuePrompt } from "./DeliveredSideCards";
 import { useRouter } from "@/i18n/navigation";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   booking: Booking;
@@ -146,7 +147,7 @@ function formatWhen(
   if (isYesterday)
     return t("delivered.when.yesterday") + " " + t("delivered.when.at") + " " + time;
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return (locale === "fr" ? day + " " + month : month + " " + day) + " " + t("delivered.when.at") + " " + time;

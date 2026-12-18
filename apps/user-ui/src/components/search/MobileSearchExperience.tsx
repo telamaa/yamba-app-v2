@@ -10,6 +10,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
+import { intlTagFor } from "@/lib/number-format";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 import { useBottomSheet } from "@/hooks/useBottomSheet";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import type { DateValue } from "@/components/ui/SmartDatePicker";
@@ -53,8 +55,17 @@ export default function MobileSearchExperience({
   const tSearch = useTranslations("search");
   const format = useFormatter();
   const locale = useLocale();
-  const isFr = locale === "fr";
-  const localeTag = isFr ? "fr-FR" : "en-US";
+  /**
+   * ⛔ R72 ⑤ — `isFr` a DISPARU de ce fichier : plus une seule ligne n'en
+   * avait besoin une fois les trois reconstructions de locale retirées.
+   * *Un booléen de langue n'est pas une abréviation de la locale, c'est une
+   * projection qui en perd la moitié.*
+   */
+  const { lang: langue } = useUiPreferences();
+  // ⛔ R72 ⑤ — `locale` est lu DEUX LIGNES plus haut, et cette ligne le
+  // reconstruisait depuis le booléen qui en dérive. *Un aller-retour par un
+  // booléen perd l'information que la seconde conversion doit réinventer.*
+  const localeTag = intlTagFor(locale);
 
   const sheet = useBottomSheet();
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -291,7 +302,7 @@ export default function MobileSearchExperience({
             action={setFromDraft}
             onSelect={handleFromSelected}
             placeholder={tCommon("placeholders.cityFrom")}
-            language={isFr ? "fr" : "en"}
+            language={langue}
             autoFocus
             inputClassName="text-intertitre"
             dropdownInline
@@ -311,7 +322,7 @@ export default function MobileSearchExperience({
             action={setToDraft}
             onSelect={handleToSelected}
             placeholder={tCommon("placeholders.cityTo")}
-            language={isFr ? "fr" : "en"}
+            language={langue}
             autoFocus
             inputClassName="text-intertitre"
             dropdownInline

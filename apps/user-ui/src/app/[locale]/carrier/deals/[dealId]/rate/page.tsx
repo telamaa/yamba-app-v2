@@ -13,9 +13,10 @@
  */
 
 import RatingClient from "@/components/rating/RatingClient";
+import type { Locale } from "@/i18n/routing";
 
 type Props = {
-  params: Promise<{ locale: string; dealId: string }>;
+  params: Promise<{ locale: Locale; dealId: string }>;
 };
 
 export default async function CarrierDealRatePage({ params }: Props) {

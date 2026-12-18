@@ -2,8 +2,9 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Heart } from "lucide-react";
 import FavoriteTripsList from "@/components/favorites/FavoriteTripsList";
+import type { Locale } from "@/i18n/routing";
 
-type Params = { locale: string };
+type Params = { locale: Locale };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { locale } = await params;
