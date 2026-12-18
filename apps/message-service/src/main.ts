@@ -23,8 +23,7 @@ import redis from "@packages/libs/redis";
 
 import cors from "cors";
 import cookieParser = require("cookie-parser");
-import { randomUUID } from "crypto";
-import pino from "pino";
+import { identifiantDeCorrelation, journalDeService } from "@packages/libs/journal/entetes-expurgees";
 import { pinoHttp } from "pino-http";
 import { errorMiddleware, notFoundHandler } from "@packages/error-handler/error-middleware";
 import { KafkaEventPublisher } from "@packages/messaging";
@@ -39,16 +38,20 @@ import { startOutboxRetentionCron } from "./cron/outbox-retention.cron";
 import { MessagingOutboxRelay } from "./relay/messaging-relay";
 import { buildOpenApiDocument } from "./openapi/build-openapi";
 
-const logger = pino({ name: "message-service", level: process.env.LOG_LEVEL || "info" });
+// R73.3 (D263 bis) — le journal du service vient d'une FABRIQUE PARTAGÉE, et
+// c'est la redaction qui l'impose : `pinoHttp` sérialise la requête avec
+// `pino.stdSerializers.req`, qui rend les en-têtes EN ENTIER — donc `cookie`
+// (`access_token`, `refresh_token`) et `authorization`. Mesuré le 18/12/2026
+// sur la configuration réelle de ce service. Trois services configuraient pino
+// séparément et DIVERGEAIENT déjà sur le nom du champ de corrélation : corriger
+// trois fois aurait reconduit la divergence.
+// ⚠️ Ce service passait l'identifiant par `customProps` (champ `correlationId`)
+// là où deux autres le passaient par `genReqId` (champ `reqId`) : le champ est
+// désormais le MÊME partout, aligné sur l'usage majoritaire.
+const logger = journalDeService("message-service");
 const app = express();
 
-app.use((req, res, next) => {
-  const correlationId = (req.headers["x-correlation-id"] as string | undefined) ?? randomUUID();
-  req.headers["x-correlation-id"] = correlationId;
-  res.setHeader("x-correlation-id", correlationId);
-  next();
-});
-app.use(pinoHttp({ logger, customProps: (req) => ({ correlationId: req.headers["x-correlation-id"] }) }));
+app.use(pinoHttp({ logger, genReqId: identifiantDeCorrelation }));
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
