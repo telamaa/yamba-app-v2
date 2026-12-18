@@ -55,7 +55,38 @@ const RAISONS: Record<string, string> = {
   "deepmerge-ts": "aligné sur la version attendue par la chaîne Nx, sinon deux copies coexistent",
   qs: "remonté au-dessus de la version vulnérable qu'une dépendance transitive figeait",
   "follow-redirects": "R63 — `nx` l'épingle À L'EXACT en 1.16.0, qui est vulnérable (haute) ; sans ce contournement la seule issue d'`audit fix` était un RÉTROGRADAGE de Nx",
+  axios:
+    "R69 — `nx@23.2.0` l'épingle À L'EXACT en 1.18.1, vulnérable (DOUZE avis hauts dont un SSRF par `maxRedirects: 0` non appliqué). Le produit tenait déjà 1.22.0 par son caret ; ce contournement ferme la copie nichée de Nx, exactement comme `follow-redirects`",
+  "brace-expansion":
+    "R69 — vulnérable de 4.0.0 à 5.0.11 (trois avis hauts, dont deux épuisements de pile). L'arbre en portait QUATRE versions (1.1.22, 2.1.8, 5.0.9, 5.1.2) : les unifier en 5.1.6 impose un majeur aux consommateurs de 1.x et 2.x, et la batterie des huit projets l'a validé",
+  "smol-toml":
+    "R69 — vulnérable jusqu'à 1.8.0 (deux avis hauts : déni de service sur un TOML malformé, et analyse quadratique). 1.9.1 tient dans le caret que la chaîne Nx déclare",
+  semver:
+    "R69 — vulnérable de 7.0.0 à 7.8.5 (ReDoS dans l'analyse de plages). L'arbre portait aussi une 6.3.2 : l'unification en 7.8.6 impose un majeur à qui demandait ^6, et la batterie l'a validé",
+  glob:
+    "R69 — vulnérable jusqu'à 14.0.5, et le correctif est MAJEUR depuis les versions installées (10.5.0 et 13.0.7) : `test-exclude` demande ^10.4.1, `jest-config` ^13.0.6. `CLAUDE.md` l'annonçait hors de portée sans migrer jest ; MESURÉ, l'override en 14.0.9 passe et les 8 batteries restent vertes",
 };
+
+/**
+ * ⛔ **R69 — LE CONTOURNEMENT DE `minimatch` A ÉTÉ ESSAYÉ, MESURÉ, PUIS RETIRÉ.**
+ *
+ * Il fermait trois avis modérés de plus (45 → 25 au total), et il **cassait le
+ * build des six services** :
+ *
+ *     NX   minimatch_1.minimatch.makeRe is not a function
+ *
+ * Mesuré : l'arbre porte **six** versions de `minimatch`, et des consommateurs
+ * demandent `^3.0.4` et `^5.0.1` — où `makeRe` est une propriété de l'export par
+ * défaut. La 11 l'expose en export nommé. *Un contournement qui unifie une
+ * version unifie aussi une API.*
+ *
+ * ⚠️ **Et ce sont les FICHES qui ne l'ont pas vu** : les 10 211 étaient vertes
+ * avec l'override en place, parce que jest charge sa propre copie. **C'est le
+ * BUILD qui a tranché** — *un harnais vert n'est pas un bundle construit*, le
+ * frère de la leçon du 06/09 (« un build vert n'est pas un service démarré »).
+ *
+ * La vulnérabilité reste donc nommée au backlog plutôt que fermée de force.
+ */
 
 describe("① chaque contournement existe et porte sa raison", () => {
   it("le manifeste en déclare, et la fiche les voit — un balayage qui ne balaie rien est vert pour rien", () => {

@@ -23415,3 +23415,66 @@ Ce n'est pas une question de goût :
 |---|---|
 | ① | ⛔ **35 autres fichiers du site** portent encore leurs deux langues dans le code — **423 phrases**. Les trois plus gros : la création de trajet (149), le tableau de bord (142), la réservation (111). **Décision de périmètre : elle appartient au propriétaire** |
 | ② | 🔵 **L'écran n'a pas été vu en anglais.** Les 46 phrases sont éprouvées une par une ; l'écran, non |
+
+# R69 — Les failles connues du produit : ce qui a été fermé, et ce qui reste
+
+## Le besoin, dit sans jargon
+
+Le produit s'appuie sur des bibliothèques écrites par d'autres. Quand une faille y est publiée, un
+outil la signale — et il signale aussi **comment la fermer**. La liste comptait **55 failles
+connues** ; elle en compte **45**, et les quatre plus graves restantes sont nommées une par une.
+
+## Ce qui a été fermé, et pourquoi c'est important
+
+La plus grave n'était pas celle qui était écrite dans nos notes. C'est **la bibliothèque qui envoie
+toutes les requêtes du site vers notre propre serveur** — chaque recherche, chaque réservation, chaque
+message. Elle portait **douze failles**, dont trois qui comptent pour un produit qui manipule de
+l'argent et des adresses :
+
+| la faille | ce qu'un attaquant pouvait tenter |
+|---|---|
+| une redirection non bloquée | **faire appeler par notre serveur une adresse qu'il n'aurait jamais dû appeler** |
+| des en-têtes injectables | glisser une information dans une requête sortante |
+| un contournement du proxy et du DNS configurés | sortir du périmètre réseau prévu |
+
+**La version corrigée était disponible depuis des semaines**, et autorisée par notre propre
+déclaration. Elle n'avait pas été posée parce que l'outil, interrogé, proposait une tout autre
+réponse : **revenir en arrière sur un outil de construction**. Nos notes avaient recopié cette
+réponse et conclu « rien à faire ».
+
+> **Une note périmée ne se contente pas de vieillir : elle décide à notre place.** Celle-ci disait
+> « les failles graves sont des retours en arrière » — on la lit, on passe, et douze failles restent
+> ouvertes sur la brique la plus exposée du produit.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-SEC-150** | Une faille connue est **remesurée** avant d'être jugée hors de portée : la version corrigée est peut-être déjà autorisée par notre déclaration. |
+| **RG-SEC-151** | Ce qu'un outil propose comme remède porte parfois sur **la mauvaise bibliothèque** : on vérifie **qui demande quoi** avant de conclure. |
+| **RG-SEC-152** | Une montée de version **imposée** à une bibliothèque qui ne l'a pas demandée est **essayée, mesurée, et retirée si elle casse** — jamais forcée. |
+| **RG-SEC-153** | Toute montée imposée porte **sa raison écrite**, et un essai abandonné laisse **la trace de son échec** : sans quoi quelqu'un le refera. |
+| **RG-SEC-154** | Une faille qu'on ne peut pas fermer reste **nommée avec son coût**, jamais effacée de la liste. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je demande la liste des failles connues | **45**, dont **4 graves** — contre 55 et 8 |
+| 2 | je cherche la bibliothèque qui porte les requêtes du site | **à jour**, les douze failles fermées |
+| 3 | je demande pourquoi les quatre graves restent | **quatre réponses nommées**, avec ce que chacune coûterait |
+| 4 | je démarre les six services | **six sur six** |
+| 5 | je construis les huit applications | **huit sur huit** |
+| 6 | je joue les dix mille vérifications automatiques | **toutes vertes** |
+| 7 | je cherche une montée imposée sans justification écrite | **il n'y en a aucune** |
+
+## Ce qui reste
+
+| paquet | pourquoi, en clair |
+|---|---|
+| l'**envoi d'e-mails** | la version corrigée change la façon de l'appeler : il faut revérifier les **quinze modèles** d'e-mail avant de basculer |
+| le moteur tiré par **l'application mobile** | **toutes** ses versions sont concernées : il n'existe aucune issue sans changer de génération |
+| l'**optimiseur d'images** du site | même situation, deux générations d'écart |
+| l'**outil de filtrage de fichiers** | la montée **casse la construction des six services** — essayée, mesurée, retirée |
+
+Chacune de ces quatre est une **décision du propriétaire**, pas une passe de maintenance.
