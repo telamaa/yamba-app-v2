@@ -6311,6 +6311,81 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
+## R64 — Les 54 dépouilleurs de commentaires (18/12/2026, dette promue du HANDOFF § ④)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« vas-y sur le dépouilleur »*, après que j'ai proposé
+> les dettes nommées du HANDOFF § ④ avec leur mesure. **Inscrit ici AVANT une ligne de code.**
+
+- **R64.1** ⬜ **UN SEUL DÉPOUILLEUR DE COMMENTAIRES, PARTAGÉ, ET LES 54 COPIES LE LISENT.**
+
+### ⛔️ CE QUI EST MESURÉ AVANT DE TOUCHER À UNE FICHE
+
+Le HANDOFF annonçait *« 40 fiches le portent »*. **Mesuré le 18/12 : 54 fiches déclarent leur
+propre `const sansCommentaires`** (108 fichiers le mentionnent), réparties ainsi :
+
+| projet | fiches |
+|---|---|
+| `apps/mobile` | **32** |
+| `apps/user-ui` | **14** |
+| `apps/deal-service` | 4 |
+| `apps/auth-service` | 2 |
+| `apps/message-service` | 1 |
+| `apps/trip-service` | 1 |
+
+**Et ce ne sont pas 54 copies : ce sont 54 VARIANTES.** *Un dépouilleur par fiche est
+54 dépouilleurs qui dérivent* — la mesure dit de combien.
+
+### ⚠️ QUATRE FAÇONS DE DÉPOUILLER UN COMMENTAIRE DE LIGNE, ET DEUX SONT FAUSSES
+
+| motif | fiches | ce qu'il fait vraiment |
+|---|---|---|
+| `/^[ \t]*\/\/.*$/gm` | **30** | ne dépouille **que** le commentaire qui COMMENCE la ligne — un `// …` en fin de ligne de code **SURVIT** |
+| `/^\s*\/\/.*$/gm` | **16** | `\s` contient `\n` : le motif **avale le saut de ligne précédent** et recolle deux lignes |
+| `/\/\/.*$/gm` | **5** | ⛔ **aucune ancre : il coupe à `https://`** — tout ce qui suit un protocole disparaît |
+| `/(^\|[^:])\/\/.*$/gm, '$1'` | **3** | ✅ le seul qui dépouille les commentaires de fin de ligne **sans manger les URL** |
+
+⛔ **Le troisième est le défaut à épingler, et il est de la famille nommée six fois ce mois-ci** :
+*on vise un usage, jamais une orthographe.* Une fiche qui vérifie qu'un lien est absolu et en
+`https` peut être **aveuglée par son propre dépouilleur** — le `//` qu'elle cherche est le `//` que
+le dépouilleur efface.
+
+### ⚠️ ET TROIS AUTRES AXES DE DÉRIVE, CHACUN AVEC SON CHIFFRE
+
+| axe | la mesure | la conséquence |
+|---|---|---|
+| le commentaire **JSX** `{/* … */}` | **14 fiches** le dépouillent, **40 non** | sur un `.tsx`, 40 fiches balaient un texte qui porte encore ses commentaires |
+| le **JSDoc seul** (`/\*\*`) | **2 fiches** — `documents-legaux` et `parcours` (#786, la plus récente) | un `/* … */` ordinaire **survit**, et ce dépôt écrit ses bandeaux de section exactement comme ça : `/* ══ ① ══ */` |
+| le **remplacement** | **36 fiches** mettent `''`, **17** mettent `' '` | `''` **recolle les jetons** : `foo/*c*/bar` devient `foobar`, ce qui peut **créer** une fausse correspondance ou **détruire** une vraie |
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Un module pur partagé**, zéro import, hors de tout projet — dans `packages/libs/`, comme
+   `@packages/test-prisma` l'a fait avant lui pour un outil réservé aux fiches.
+2. **Le comportement le plus strict et correct des quatre axes** : blocs `/* */` **et** JSDoc
+   **et** JSX `{/* */}`, commentaires de fin de ligne **avec la garde des URL**, remplacement par
+   un **espace** et jamais par du vide.
+3. **Les 54 déclarations locales disparaissent** au profit de l'import.
+4. **Ses propres fiches** — un dépouilleur qui dépouille mal est pire qu'absent, parce qu'il
+   rassure 54 fois.
+5. **Une garde qui interdit le retour d'une 55ᵉ copie**, sinon la dette se reconstitue une fiche
+   à la fois. *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+### ⚠️ CE QUE LE LOT VA PROBABLEMENT DÉCOUVRIR, ET C'EST LA VALEUR
+
+Unifier **change le texte dépouillé** de 54 fiches. **Chaque rougissement est une trouvaille** :
+soit la fiche s'appuyait sur un dépouillage trop faible, soit elle affirme quelque chose sur un
+commentaire. *Un contre-essai qui ne rougit pas ne dit pas que le code est juste, il dit que la
+fiche ne regardait pas là* (D281).
+
+### ⛔ CE QUE LE LOT NE FAIT PAS
+
+Il ne touche **aucune ligne de produit**. Les 54 fichiers sont des `*.spec.ts` ; le module n'est
+importé par aucun écran, aucun service, aucun bundle.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 
 > **R49 avait soldé le document technique. Personne n'avait regardé le BACKLOG.**
