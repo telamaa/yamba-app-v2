@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (97) — R68 EST LIVRÉ : « DEVENIR VOYAGEUR » PASSE EN next-intl.**
+**Dernière mise à jour : 18/12/2026 (97) — R68 EST LIVRÉ (#794) : « DEVENIR VOYAGEUR » PASSE EN next-intl.**
 **Cinq dettes du § ④ soldées dans la journée.** Il n'en reste qu'**une** de code — la chaîne `glob`
 sous jest — et c'est une migration.
 
@@ -75,7 +75,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `b2ec9047` — **#793** · branche `chore/r68-onboarding-en-next-intl` en vol |
+| dernier commit | `b2041a90` — **#794** (R68), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | plateforme | **10 205 fiches / 573 suites** · scripts **31** · typecheck **11/11** · **smoke 6/6** · builds **2/2** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
@@ -155,7 +155,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R68 — « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl (D350)
+> ### ✅ R68 — « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl (#794, D350)
 >
 > | | |
 > |---|---|
