@@ -6311,6 +6311,103 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > script dans le `<body>`, la bascule de thème, et un **rechargement dur** connecté — *une navigation
 > interne ne rejoue pas l'hydratation, seul un chargement complet le fait.*
 
+## R64 — Les 54 dépouilleurs de commentaires (18/12/2026, dette promue du HANDOFF § ④)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« vas-y sur le dépouilleur »*, après que j'ai proposé
+> les dettes nommées du HANDOFF § ④ avec leur mesure. **Inscrit ici AVANT une ligne de code.**
+
+- **R64.1** 🔵 **LIVRÉ — et le chiffre du HANDOFF était faux de 149.** Un seul dépouilleur,
+  partagé, et **205 fiches l'importent**. Ce n'était pas 40 copies, ni 54 : **189**, sous
+  **vingt-deux noms**.
+
+### ⛔️ CE QUI EST MESURÉ AVANT DE TOUCHER À UNE FICHE
+
+Le HANDOFF annonçait *« 40 fiches le portent »*. **Mesuré le 18/12 : 54 fiches déclarent leur
+propre `const sansCommentaires`** (108 fichiers le mentionnent), réparties ainsi :
+
+| projet | fiches |
+|---|---|
+| `apps/mobile` | **32** |
+| `apps/user-ui` | **14** |
+| `apps/deal-service` | 4 |
+| `apps/auth-service` | 2 |
+| `apps/message-service` | 1 |
+| `apps/trip-service` | 1 |
+
+**Et ce ne sont pas 54 copies : ce sont 54 VARIANTES.** *Un dépouilleur par fiche est
+54 dépouilleurs qui dérivent* — la mesure dit de combien.
+
+### ⚠️ QUATRE FAÇONS DE DÉPOUILLER UN COMMENTAIRE DE LIGNE, ET DEUX SONT FAUSSES
+
+| motif | fiches | ce qu'il fait vraiment |
+|---|---|---|
+| `/^[ \t]*\/\/.*$/gm` | **30** | ne dépouille **que** le commentaire qui COMMENCE la ligne — un `// …` en fin de ligne de code **SURVIT** |
+| `/^\s*\/\/.*$/gm` | **16** | `\s` contient `\n` : le motif **avale le saut de ligne précédent** et recolle deux lignes |
+| `/\/\/.*$/gm` | **5** | ⛔ **aucune ancre : il coupe à `https://`** — tout ce qui suit un protocole disparaît |
+| `/(^\|[^:])\/\/.*$/gm, '$1'` | **3** | ✅ le seul qui dépouille les commentaires de fin de ligne **sans manger les URL** |
+
+⛔ **Le troisième est le défaut à épingler, et il est de la famille nommée six fois ce mois-ci** :
+*on vise un usage, jamais une orthographe.* Une fiche qui vérifie qu'un lien est absolu et en
+`https` peut être **aveuglée par son propre dépouilleur** — le `//` qu'elle cherche est le `//` que
+le dépouilleur efface.
+
+### ⚠️ ET TROIS AUTRES AXES DE DÉRIVE, CHACUN AVEC SON CHIFFRE
+
+| axe | la mesure | la conséquence |
+|---|---|---|
+| le commentaire **JSX** `{/* … */}` | **14 fiches** le dépouillent, **40 non** | sur un `.tsx`, 40 fiches balaient un texte qui porte encore ses commentaires |
+| le **JSDoc seul** (`/\*\*`) | **2 fiches** — `documents-legaux` et `parcours` (#786, la plus récente) | un `/* … */` ordinaire **survit**, et ce dépôt écrit ses bandeaux de section exactement comme ça : `/* ══ ① ══ */` |
+| le **remplacement** | **36 fiches** mettent `''`, **17** mettent `' '` | `''` **recolle les jetons** : `foo/*c*/bar` devient `foobar`, ce qui peut **créer** une fausse correspondance ou **détruire** une vraie |
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Un module pur partagé**, zéro import, hors de tout projet — dans `packages/libs/`, comme
+   `@packages/test-prisma` l'a fait avant lui pour un outil réservé aux fiches.
+2. **Le comportement le plus strict et correct des quatre axes** : blocs `/* */` **et** JSDoc
+   **et** JSX `{/* */}`, commentaires de fin de ligne **avec la garde des URL**, remplacement par
+   un **espace** et jamais par du vide.
+3. **Les 54 déclarations locales disparaissent** au profit de l'import.
+4. **Ses propres fiches** — un dépouilleur qui dépouille mal est pire qu'absent, parce qu'il
+   rassure 54 fois.
+5. **Une garde qui interdit le retour d'une 55ᵉ copie**, sinon la dette se reconstitue une fiche
+   à la fois. *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+### ⚠️ CE QUE LE LOT VA PROBABLEMENT DÉCOUVRIR, ET C'EST LA VALEUR
+
+Unifier **change le texte dépouillé** de 54 fiches. **Chaque rougissement est une trouvaille** :
+soit la fiche s'appuyait sur un dépouillage trop faible, soit elle affirme quelque chose sur un
+commentaire. *Un contre-essai qui ne rougit pas ne dit pas que le code est juste, il dit que la
+fiche ne regardait pas là* (D281).
+
+### ⛔ CE QUE LE LOT NE FAIT PAS
+
+Il ne touche **aucune ligne de produit**. Les 54 fichiers sont des `*.spec.ts` ; le module n'est
+importé par aucun écran, aucun service, aucun bundle.
+
+### ✅ CE QUI A ÉTÉ LIVRÉ, ET CE QUE LA PASSE A TROUVÉ
+
+| # | la trouvaille |
+|---|---|
+| ① | ⛔ **Le recensement visait le NOM, pas le MOTIF** — et il a fallu le refaire **trois fois** : 40 (le HANDOFF) → 54 (`const sansCommentaires`) → **189** (le motif, sous vingt-deux noms, dont **30 en `function`**). *On vise un usage, jamais une orthographe* — la règle est écrite ici depuis un mois, et le recensement écrit POUR la faire respecter l'a enfreinte deux fois |
+| ② | ⛔ **Le dépôt portait déjà la bonne version, en SEPT exemplaires**, et mon premier jet documentait son absence : *« ce n'est pas un analyseur lexical […] limite assumée, aucune fiche ne la rencontre »*. Sept fichiers la démentaient, dont un qui porte la raison en une ligne — *« la leçon d'A226 »*. **Une limite qu'on documente sans la mesurer est une limite qu'on invente** |
+| ③ | ⛔ **Les sept portaient un défaut qu'aucune ne pouvait voir** : `/filename="([^"]*)"/` ouvre une chaîne jamais refermée, et plus rien n'est dépouillé après. *Chaque fiche ne lit que SES fichiers* — **c'est le regroupement qui l'a révélé**, et c'est l'argument le plus fort du lot, plus fort que les 442 lignes économisées |
+| ④ | ⛔ **Le motif JSX ancré sur `\s*` mangeait 17 604 caractères** de `CityAutocomplete.tsx` (29 634 → 5 654), parce que ce dépôt ouvre couramment une accolade suivie d'un bloc de documentation. **C'est une fiche EXISTANTE qui l'a dit** — mes vingt et une étaient vertes |
+| ⑤ | ⛔ **La garde des guillemets vient d'un fichier de sécurité** : `safe-redirect.ts` teste `startsWith("//")` contre les redirections ouvertes, et un dépouilleur sans garde rendait cette protection introuvable |
+| ⑥ | ⚠️ **Trois balayages écrits puis JETÉS** : 38 à 765 faux positifs, tous nés de la même cause — un analyseur brut ne lit ni le JSX ni un gabarit. *Mieux vaut un cas qui dit vrai qu'un balayage qu'on ne croit plus* |
+| ⑦ | ⚠️ **Deux garde-fous d'outillage** : un lecteur à rebours qui franchit les blancs lit une phrase et non une expression (146 fichiers cassés d'un coup) ; et **un fichier qui ne s'analyse plus n'est jamais écrit** — cette post-condition a seule attrapé **six mutilations silencieuses** |
+
+### ⛔ LES DETTES QUE R64 LAISSE NOMMÉES
+
+| # | dette | pourquoi elle n'est pas dans le lot |
+|---|---|---|
+| ① | **les deux limites du parcours** (`}` suivi d'un `/` lu comme une division · un gabarit imbriqué) | épinglées par des cas, **non balayées** : un balayage sain exige l'analyseur COMPLET de TypeScript |
+| ② | **les dépouilleurs de JSONC** (`alias.spec.ts` et ses semblables retirent les `//` d'un tsconfig pour le PARSER) | **ce n'est pas le même geste** : dépouiller pour analyser du JSON n'est pas dépouiller pour balayer du code — les confondre ajouterait un faux positif au balayage |
+| ③ | **une garde ne voit pas un lexeur réécrit à la main** sous un nom neuf | elle vise les motifs de `.replace`, qui sont la forme réelle de la dette ; un nouveau lexeur serait une faute délibérée, pas un glissement |
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** (D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
+
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 
 > **R49 avait soldé le document technique. Personne n'avait regardé le BACKLOG.**

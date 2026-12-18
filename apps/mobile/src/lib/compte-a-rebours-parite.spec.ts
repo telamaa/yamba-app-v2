@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -25,9 +26,7 @@ describe('la règle du compte à rebours est jumelle', () => {
   });
 
   it('et elle reste pure : aucun import, aucun minuteur', () => {
-    const nu = lire(resolve(MOBILE, 'src/lib/compte-a-rebours.ts'))
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '');
+    const nu = sansCommentaires(lire(resolve(MOBILE, 'src/lib/compte-a-rebours.ts')));
     expect(nu).not.toMatch(/^\s*import\s/m);
     expect(nu).not.toMatch(/setInterval|setTimeout/);
   });
@@ -38,9 +37,7 @@ describe('la règle du compte à rebours est jumelle', () => {
    * *Un front qui redéclare une fenêtre serveur ment le jour où elle change.*
    */
   it('la règle ne redéclare aucune fenêtre de 24 heures', () => {
-    const nu = lire(resolve(MOBILE, 'src/lib/compte-a-rebours.ts'))
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '');
+    const nu = sansCommentaires(lire(resolve(MOBILE, 'src/lib/compte-a-rebours.ts')));
     expect(nu).not.toMatch(/\b24\b/);
     expect(nu).not.toMatch(/ACCEPTANCE_WINDOW/);
   });

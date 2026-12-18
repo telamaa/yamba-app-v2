@@ -27,11 +27,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { AUTOCOMPLETE_DU_CHAMP } from "@/lib/auth/passkeys";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = join(__dirname, "..", "..");
 const lire = (chemin: string) => readFileSync(join(SRC, chemin), "utf8");
 /** La source SANS ses commentaires : ils citent tous « username » et « email ». */
-const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 describe("le champ d'identifiant annonce un COMPTE, pas une adresse", () => {
   it("la constante de la clé d'accès contient déjà `username`", () => {
@@ -47,13 +47,13 @@ describe("le champ d'identifiant annonce un COMPTE, pas une adresse", () => {
      * la majorité des visiteurs (ceux sans clé d'accès). Vérifié en remettant `"email"` :
      * 63 fiches restaient vertes.
      */
-    const s = code(lire("components/auth/usePasskeySignIn.ts"));
+    const s = sansCommentaires(lire("components/auth/usePasskeySignIn.ts"));
     expect(s).toMatch(/autocomplete:\s*offre === "autofill" \? AUTOCOMPLETE_DU_CHAMP : "username"/);
     expect(s).not.toMatch(/AUTOCOMPLETE_DU_CHAMP : "email"/);
   });
 
   it("l'inscription aussi : c'est l'identifiant du compte qu'on crée", () => {
-    const s = code(lire("components/auth/forms/RegisterForm.tsx"));
+    const s = sansCommentaires(lire("components/auth/forms/RegisterForm.tsx"));
     expect(s).toContain('autoComplete="username"');
     expect(s).toContain('autoComplete="new-password"');
     // `email` sur le champ d'identifiant est le défaut que ce lot corrige.
@@ -62,7 +62,7 @@ describe("le champ d'identifiant annonce un COMPTE, pas une adresse", () => {
 });
 
 describe("l'adresse de l'étape mot de passe est un CHAMP, et non un texte", () => {
-  const s = code(lire("components/auth/forms/LoginForm.tsx"));
+  const s = sansCommentaires(lire("components/auth/forms/LoginForm.tsx"));
 
   it("plus de puce, plus de « Modifier » : le champ est modifiable sur place", () => {
     /**
@@ -99,7 +99,7 @@ describe("« mot de passe oublié » garde `email`, et c'est un choix", () => {
      * exactement ce qu'on demande. Poser `username` partout « pour être cohérent » serait
      * remplacer une règle par une habitude.
      */
-    const s = code(lire("components/auth/forms/ForgotPasswordForm.tsx"));
+    const s = sansCommentaires(lire("components/auth/forms/ForgotPasswordForm.tsx"));
     expect(s).toContain('autoComplete="email"');
     expect(s).not.toContain("current-password");
   });

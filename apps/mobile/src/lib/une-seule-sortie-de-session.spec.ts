@@ -20,6 +20,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   enregistrerUnOubli,
@@ -34,10 +35,6 @@ const lire = (chemin: string): string => readFileSync(join(MOBILE, chemin), 'utf
 
 /** Le code sans ses commentaires : une recherche d'absence ne doit pas trouver
  *  le mot dans la phrase qui explique sa disparition (leçon payée six fois). */
-const sansCommentaires = (code: string): string =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/.*$/gm, ' ');
 
 describe('① le registre tient ses promesses', () => {
   it('un oubli inscrit est appelé', async () => {

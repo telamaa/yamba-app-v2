@@ -8,6 +8,7 @@ import {
   hauteurDeLEcran,
   tientSansDefiler,
 } from '@/lib/hauteur-de-la-remise';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * hauteur-de-la-remise.spec.ts — « ça tient sans défiler » est un nombre (D242).
@@ -194,7 +195,7 @@ describe('③ les nombres recopiés sont confrontés à leur SOURCE', () => {
 describe('④ ET SURTOUT : on a RETIRÉ de la hauteur, on n’en a pas CACHÉ', () => {
   const ECRAN = readFileSync(join(MOBILE, 'src/app/deal/[id]/deliver.tsx'), 'utf8');
   /** Le fichier SANS ses commentaires — pour toute assertion négative. */
-  const CODE_SEUL = ECRAN.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const CODE_SEUL = sansCommentaires(ECRAN);
 
   it('aucun accordéon n’est revenu — D219 l’a essayé, D223 l’a retiré', () => {
     /**

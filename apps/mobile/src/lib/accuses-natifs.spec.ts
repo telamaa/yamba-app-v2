@@ -29,11 +29,10 @@ import {
   remisesDejaSignalees,
   signalerLaRemise,
 } from '@/lib/accuses-en-attente';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (c: string): string => readFileSync(join(MOBILE, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const FIL = '64b00000000000000000f001';
 const AUTRE_FIL = '64b00000000000000000f002';
@@ -162,7 +161,7 @@ describe('② la mémoire : elle n’avance qu’au succès, et elle s’oublie'
   });
 
   it('et l’oubli est DÉCLARÉ au registre, pas seulement exporté', () => {
-    const source = nu(lire('src/lib/accuses-en-attente.ts'));
+    const source = sansCommentaires(lire('src/lib/accuses-en-attente.ts'));
     expect(source).toContain("enregistrerUnOubli('accuses-en-attente', oublierLesAccuses)");
   });
 });
@@ -220,7 +219,7 @@ describe('③ un échec ne corrompt pas la mémoire, et ne crie pas', () => {
      * sortie* : sinon une déconnexion pendant un envoi le laisse armé, et le
      * compte suivant ne signale plus rien.
      */
-    const source = nu(lire('src/lib/accuses-en-attente.ts'));
+    const source = sansCommentaires(lire('src/lib/accuses-en-attente.ts'));
     const oubli = source.slice(source.indexOf('export function oublierLesAccuses'));
     expect(oubli).toContain('envoiEnCours = false');
   });
@@ -234,7 +233,7 @@ describe('③ un échec ne corrompt pas la mémoire, et ne crie pas', () => {
 });
 
 describe('④ l’indicateur : sur MA bulle, et le mot jamais seulement la teinte', () => {
-  const ecran = (): string => nu(lire('src/app/conversation/[id].tsx'));
+  const ecran = (): string => sansCommentaires(lire('src/app/conversation/[id].tsx'));
 
   it('rien sur la bulle de l’autre', () => {
     expect(etatDeRemise({ creeA: '2026-12-04T12:00:00.000Z', deMoi: false }, { luJusquA: null, distribueJusquA: null })).toBeNull();
@@ -315,7 +314,7 @@ describe('④ l’indicateur : sur MA bulle, et le mot jamais seulement la teint
 });
 
 describe('⑤ la remise part du battement qui existe, sans requête de plus', () => {
-  const liste = (): string => nu(lire('src/app/(tabs)/messages.tsx'));
+  const liste = (): string => sansCommentaires(lire('src/app/(tabs)/messages.tsx'));
 
   it('l’écran de liste appelle `signalerLaRemise`', () => {
     expect(liste()).toContain('signalerLaRemise(');

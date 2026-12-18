@@ -25,6 +25,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -481,8 +482,6 @@ describe('⑨ les deux fronts traduisent les MÊMES refus de connexion (lot ①a
      * ligne). On vérifie l'ABSENCE, commentaires dépouillés — *viser la graphie
      * au lieu de l'usage est la faute payée cinq fois ce mois-ci.*
      */
-    const sansCommentaires = (src: string) =>
-      src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
     for (const chemin of [ECRAN_MOT_DE_PASSE, join(MOBILE, 'src/app/(auth)/register.tsx'),
                           join(MOBILE, 'src/components/auth/otp-verify-view.tsx')]) {

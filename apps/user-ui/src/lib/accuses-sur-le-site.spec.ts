@@ -21,13 +21,12 @@ import {
   lotsASignaler,
   type FilASignaler,
 } from '@packages/accuses-de-lecture/etats';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const MOBILE = resolve(SITE, '../mobile');
 const RACINE = resolve(SITE, '../..');
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const FIL = '64b00000000000000000f001';
 
@@ -44,8 +43,8 @@ describe('① la parité : une seule règle, lue par les DEUX fronts', () => {
   });
 
   it('les deux fronts l’IMPORTENT, et aucun n’en garde de copie', () => {
-    const site = nu(lire(SITE, 'src/components/dashboard/messages/ConversationThread.tsx'));
-    const phone = nu(lire(MOBILE, 'src/app/conversation/[id].tsx'));
+    const site = sansCommentaires(lire(SITE, 'src/components/dashboard/messages/ConversationThread.tsx'));
+    const phone = sansCommentaires(lire(MOBILE, 'src/app/conversation/[id].tsx'));
     for (const source of [site, phone]) {
       expect(source).toContain('accuses-de-lecture/etats');
       expect(source).toContain('etatDeRemise(');
@@ -56,8 +55,8 @@ describe('① la parité : une seule règle, lue par les DEUX fronts', () => {
   });
 
   it('et les deux CONSTITUENT leur lot avec la même fonction', () => {
-    const site = nu(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
-    const phone = nu(lire(MOBILE, 'src/lib/accuses-en-attente.ts'));
+    const site = sansCommentaires(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
+    const phone = sansCommentaires(lire(MOBILE, 'src/lib/accuses-en-attente.ts'));
     for (const source of [site, phone]) {
       expect(source).toContain('lotsASignaler(');
       expect(source).toContain('apresUnLotAccepte(');
@@ -85,18 +84,18 @@ describe('② aucune requête ajoutée, des deux côtés', () => {
      * sondage pour savoir ce qu'un sondage existant dit déjà serait une facture
      * de réseau pour rien.*
      */
-    const crochet = nu(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
+    const crochet = sansCommentaires(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
     expect(crochet).not.toContain('setInterval');
     expect(crochet).not.toContain('refetchInterval');
   });
 
   it('et le téléphone non plus — la même propriété, vérifiée des deux côtés', () => {
-    const liste = nu(lire(MOBILE, 'src/app/(tabs)/messages.tsx'));
+    const liste = sansCommentaires(lire(MOBILE, 'src/app/(tabs)/messages.tsx'));
     expect([...liste.matchAll(/setInterval\(/g)]).toHaveLength(1);
   });
 
   it('le site se greffe sur `useConversations`, dans la section Messages', () => {
-    const section = nu(lire(SITE, 'src/components/dashboard/sections/Messages.tsx'));
+    const section = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/Messages.tsx'));
     expect(section).toContain('useSignalerLaRemise(data?.items)');
   });
 
@@ -107,13 +106,13 @@ describe('② aucune requête ajoutée, des deux côtés', () => {
      * plus honnête quand c'est l'écran des messages qui l'affirme qu'une
      * pastille d'arrière-plan.*
      */
-    const entete = nu(lire(SITE, 'src/components/layout/Header.tsx'));
+    const entete = sansCommentaires(lire(SITE, 'src/components/layout/Header.tsx'));
     expect(entete).not.toContain('useSignalerLaRemise');
   });
 });
 
 describe('③ la mémoire n’avance qu’au succès — et sa forme a une raison', () => {
-  const crochet = (): string => nu(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
+  const crochet = (): string => sansCommentaires(lire(SITE, 'src/hooks/useSignalerLaRemise.ts'));
 
   it('elle est adoptée APRÈS la réponse, jamais avant', () => {
     const s = crochet();
@@ -155,7 +154,7 @@ describe('③ la mémoire n’avance qu’au succès — et sa forme a une raiso
      * jour où le site se dote d'un registre, cette fiche doit faire rouvrir la
      * question.
      */
-    const nettoyage = nu(lire(SITE, 'src/lib/nettoyage-de-session.ts'));
+    const nettoyage = sansCommentaires(lire(SITE, 'src/lib/nettoyage-de-session.ts'));
     expect(nettoyage).toContain('.clear()');
     // Aucun registre d'oubli côté site : s'il en apparaît un, on revoit la forme.
     expect(nettoyage).not.toContain('enregistrerUnOubli');
@@ -176,7 +175,7 @@ describe('③ la mémoire n’avance qu’au succès — et sa forme a une raiso
 });
 
 describe('④ l’indicateur : sur MA bulle, et le mot jamais seulement la teinte', () => {
-  const fil = (): string => nu(lire(SITE, 'src/components/dashboard/messages/ConversationThread.tsx'));
+  const fil = (): string => sansCommentaires(lire(SITE, 'src/components/dashboard/messages/ConversationThread.tsx'));
 
   it('l’état se calcule avec `deMoi: mine`', () => {
     expect(fil()).toContain('etatDeRemise({ creeA: m.createdAt, deMoi: mine }, marqueurs)');

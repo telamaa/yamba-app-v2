@@ -44,15 +44,11 @@ import {
   type AccesAuFil,
   type MessageDuFil,
 } from '@/lib/fil';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const MIDI = Date.parse('2026-11-27T12:00:00.000Z');
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  expect(net.length).toBeGreaterThan(source.length / 4);
-  return net;
-}
 
 const OUVERT: AccesAuFil = { peutLire: true, peutEcrire: true, motif: null, fermetureA: null };
 const FERME: AccesAuFil = {

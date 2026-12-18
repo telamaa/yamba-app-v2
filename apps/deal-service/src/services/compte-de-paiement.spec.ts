@@ -29,13 +29,13 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { comptePaiementVerifie, etatDuComptePaiement } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SERVICES = __dirname;
 const AUTH = resolve(SERVICES, "../../../auth-service/src/controller/carrier.controller.ts");
 const WEBHOOK = join(SERVICES, "../controllers/stripe-webhook.controller.ts");
 
 const lire = (p: string) => readFileSync(p, "utf8");
-const sansCommentaires = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("comptePaiementVerifie — la conjonction, et pourquoi elle en est une", () => {
   /**

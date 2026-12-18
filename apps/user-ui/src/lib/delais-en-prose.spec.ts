@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * delais-en-prose.spec.ts — LE NOMBRE DE JOURS N'HABITE QU'UN SEUL ENDROIT (D325)
@@ -346,9 +347,7 @@ describe("les écrans servent le nombre qu'ils interpolent", () => {
    * pour s'en fabriquer une date — `payoutDueAt` est servi pour cela.
    */
   it.each(CONSOMMATEURS)("%s ne dérive aucune date du nombre", (relatif) => {
-    const src = readFileSync(resolve(RACINE, relatif), "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+    const src = sansCommentaires(readFileSync(resolve(RACINE, relatif), "utf8"));
     expect(src).not.toMatch(/payoutDelayDays\s*\*/);
   });
 });

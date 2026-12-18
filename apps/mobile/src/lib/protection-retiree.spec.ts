@@ -24,6 +24,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { PROTECTION_TIERS_SOUSCRIPTIBLES, ProtectionTierSchema } from '@packages/api-contracts';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -39,8 +40,6 @@ const lire = (chemin: string): string => {
 /** Les commentaires EXPLIQUENT le retrait : ils citent donc le palier retiré.
  *  Une fiche qui cherche une chaîne sans les dépouiller rougit sur sa propre
  *  justification — défaut payé cinq fois dans ce dépôt (A224 lot 5, D110). */
-const sansCommentaires = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 describe('le contrat — on retire l’OFFRE, jamais le TYPE', () => {
   it('un seul niveau est souscriptible, et c’est BASIC', () => {

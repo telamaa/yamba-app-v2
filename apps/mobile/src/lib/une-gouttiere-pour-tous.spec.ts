@@ -31,12 +31,11 @@ import {
   PIED,
   reserveLaBarre,
 } from '@/lib/gabarit-de-page';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const APP = resolve(__dirname, '../app');
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /**
  * Les écrans poussés de la grammaire des RÉGLAGES — ceux que ce lot concerne.
@@ -79,11 +78,11 @@ describe('① la gouttière vit à un seul endroit', () => {
     // `constants/theme.ts` tire `react-native` et `@/global.css` : inatteignable
     // depuis ce harnais. *Quand un test ne peut pas charger ton code, il te dit
     // où est la frontière — on déplace le code, pas la frontière* (D102).
-    expect(nu(lire('apps/mobile/src/lib/gabarit-de-page.ts'))).not.toMatch(/^\s*import\s/m);
+    expect(sansCommentaires(lire('apps/mobile/src/lib/gabarit-de-page.ts'))).not.toMatch(/^\s*import\s/m);
   });
 
   it('le thème SERT le gabarit, il ne le redéfinit pas', () => {
-    const theme = nu(lire('apps/mobile/src/constants/theme.ts'));
+    const theme = sansCommentaires(lire('apps/mobile/src/constants/theme.ts'));
     expect(theme).toContain("from '@/lib/gabarit-de-page'");
     expect(theme).toContain('export const ContenuDePagePoussee');
     expect(theme).toContain('paddingHorizontal: GOUTTIERE');
@@ -97,7 +96,7 @@ describe('① la gouttière vit à un seul endroit', () => {
      * défilement — ne doit plus exister ailleurs.
      */
     const fautifs = ecransPousses().filter((f) => {
-      const source = nu(readFileSync(join(APP, f), 'utf8'));
+      const source = sansCommentaires(readFileSync(join(APP, f), 'utf8'));
       const bloc = /contenu\s*:\s*\{[^}]*\}/.exec(source)?.[0] ?? '';
       return bloc.includes('maxWidth: MaxContentWidth') && !bloc.includes('ContenuDePagePoussee');
     });
@@ -178,7 +177,7 @@ describe('③ un onglet réserve la barre, une page poussée ne la réserve pas'
      * qu'aucune barre ne recouvre.
      */
     const fautifs = ecransPousses().filter((f) =>
-      nu(readFileSync(join(APP, f), 'utf8')).includes('ReserveBasse')
+      sansCommentaires(readFileSync(join(APP, f), 'utf8')).includes('ReserveBasse')
     );
     expect(fautifs).toEqual([]);
   });

@@ -23,12 +23,11 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 const MESSAGES = resolve(SRC, '..', 'messages');
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 const PICKER = lire(join(SRC, 'components', 'city-picker.tsx'));
 const PICKER_NU = sansCommentaires(PICKER);

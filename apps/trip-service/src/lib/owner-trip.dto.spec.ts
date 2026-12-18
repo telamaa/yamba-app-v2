@@ -8,6 +8,7 @@ import {
   toOwnerTrip,
   toOwnerTripDocument,
 } from "./owner-trip.dto";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * D128 — ce qui sort d'un trajet vers son propriétaire.
@@ -282,9 +283,7 @@ describe("D128 ③ — tout champ qu'un front lit est déclaré au contrat", () 
    * qu'on finit par le désactiver.
    */
   const lus = (chemin: string, variable: string): string[] => {
-    const code = lire(chemin)
-      .replace(/\/\*[\s\S]*?\*\//g, " ")
-      .replace(/\/\/[^\n]*/g, " ")
+    const code = sansCommentaires(lire(chemin))
       .replace(/^\s*import[\s\S]*?;\s*$/gm, " ");
     const motif = new RegExp(`\\b${variable}\\.([a-zA-Z][A-Za-z0-9_]*)`, "g");
     return [...new Set([...code.matchAll(motif)].map((m) => m[1]))];

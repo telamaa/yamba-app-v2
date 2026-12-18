@@ -15,11 +15,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { BOOKING_REQUEST_ERROR_CODES } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(join(__dirname, "deal-request.service.ts"), "utf8");
 
 /** Le code SEUL : un commentaire qui cite une règle n'est pas la règle. */
-const CODE_SEUL = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const CODE_SEUL = sansCommentaires(SOURCE);
 
 describe("BLO-02 — le refus existe au contrat, neutre et sans auteur", () => {
   it("`BLOCKED` est dans la liste FERMÉE des codes de refus", () => {

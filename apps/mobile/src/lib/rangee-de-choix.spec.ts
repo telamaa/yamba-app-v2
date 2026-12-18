@@ -20,13 +20,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const ECRAN = join(MOBILE, 'src/app/publish-trip/families.tsx');
 
 /** Le bloc de style d'un nom donné, commentaires retirés. */
 function styleDe(nom: string): string {
-  const source = readFileSync(ECRAN, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const source = sansCommentaires(readFileSync(ECRAN, 'utf8'));
   const debut = source.indexOf(`${nom}: {`);
   expect(debut).toBeGreaterThan(-1);
   const fin = source.indexOf('},', debut);

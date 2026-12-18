@@ -42,6 +42,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = join(__dirname, "..", "..");  // lib/api → src
 
@@ -66,9 +67,7 @@ function litLeMessageDUneErreur(source: string): boolean {
   // Les commentaires sont DÉPOUILLÉS d'abord : cinq d'entre eux citent le défaut
   // pour l'expliquer, et viser la graphie au lieu de l'usage est la faute payée
   // cinq fois ce mois-ci (A224 lot 5, D110).
-  const code = source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const code = sansCommentaires(source);
   return /\bdata\s*(\?\.|\.)\s*message\b/.test(code) || /response\s*\??\.\s*data\s*\??\.\s*message\b/.test(code);
 }
 
@@ -146,7 +145,7 @@ describe("recensement — aucun message brut de l'API n'atteint l'écran sans ra
 
     expect(sources.length).toBe(3);
     for (const s of sources) {
-      const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+      const code = sansCommentaires(s);
       expect(code).not.toMatch(/export function (getApiErrorMessage|apiMessage)\b/);
       expect(code).not.toMatch(/function errorText\b/);
     }

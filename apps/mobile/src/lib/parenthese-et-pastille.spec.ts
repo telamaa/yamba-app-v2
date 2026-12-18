@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { LIBELLES_PERMANENTS, ONGLETS_NATIFS } from '@/lib/barre-native';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * D132 — la parenthèse d'authentification, et la pastille qui contient son mot.
@@ -29,9 +30,7 @@ describe('D132 ① — la parenthèse se referme ENTIÈREMENT', () => {
     const ecrans = readdirSync(join(MOBILE, 'src/app/(auth)')).filter((f) => f.endsWith('.tsx'));
     expect(ecrans.length).toBeGreaterThanOrEqual(6); // le balayage a balayé
     const fautifs = ecrans.filter((f) => {
-      const code = lire(`src/app/(auth)/${f}`)
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/\/\/[^\n]*/g, ' ');
+      const code = sansCommentaires(lire(`src/app/(auth)/${f}`));
       return /router\.dismiss\s*\(/.test(code) || /function closeAuthSheet/.test(code);
     });
     expect(fautifs).toEqual([]);

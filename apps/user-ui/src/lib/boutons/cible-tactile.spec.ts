@@ -33,6 +33,7 @@ import {
   MOTIF_ETIRABLE,
   porteUnLibelle,
 } from "@/lib/boutons/cible-tactile";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "..", "..");
 const lire = (relatif: string) => readFileSync(join(SRC, relatif), "utf-8");
@@ -50,24 +51,6 @@ function ecrans(): string[] {
   return trouves;
 }
 
-/**
- * **LES COMMENTAIRES SONT MASQUÉS, SANS DÉCALER UN SEUL CARACTÈRE.**
- *
- * `BookingFormUi.tsx` porte la ligne `// INSURANCE OPTION (div role="button",
- * nested <button> allowed)` : le balayage y a vu un bouton nu et a rougi pour
- * un commentaire qui explique précisément pourquoi il n'y en a pas. **Sixième
- * fois que ce dépôt paie « la fiche vise une orthographe au lieu d'un usage »**
- * (A224 lot 5, D110, le plancher, le contraste, l'échelle).
- *
- * Le masque remplace chaque caractère par une espace plutôt que de supprimer :
- * *un masque qui ne préserve pas les décalages fait imprimer le mauvais numéro
- * de ligne*, défaut payé dans un script jetable d'un lot précédent.
- */
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + " ".repeat(m.length - p1.length));
-}
 
 /** Chaque `<button>` d'un source : sa balise ouvrante, son contenu, sa ligne. */
 function boutons(brut: string): Array<{ balise: string; contenu: string; ligne: number; avant: string }> {

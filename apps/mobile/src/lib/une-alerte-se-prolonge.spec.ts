@@ -33,12 +33,11 @@ import {
   PROLONGATION_EN_MOIS,
   sonneEncore,
 } from '@packages/alertes/cycle-de-vie';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
 
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN = 'apps/mobile/src/app/(tabs)/favorites.tsx';
 const API = 'apps/mobile/src/lib/api/favorite.api.ts';
@@ -53,7 +52,7 @@ const dans = (jours: number): string => new Date(MIDI.getTime() + jours * JOUR).
 
 describe('① le geste existe, et il part au bon endroit', () => {
   it('l’appel vise `POST /saved-routes/:id/extend`', () => {
-    const api = nu(lire(API));
+    const api = sansCommentaires(lire(API));
     expect(api).toContain('export function prolongerUneAlerte');
     expect(api).toMatch(/\/saved-routes\/\$\{id\}\/extend`,\s*\{\s*method:\s*'POST'\s*\}/);
   });
@@ -64,13 +63,13 @@ describe('① le geste existe, et il part au bon endroit', () => {
      * l'appelait pas, et c'est tout ce qui manquait ici. La fiche le LIT
      * plutôt que de le supposer.
      */
-    const routeur = nu(lire('apps/auth-service/src/routes/saved-route.router.ts'));
+    const routeur = sansCommentaires(lire('apps/auth-service/src/routes/saved-route.router.ts'));
     expect(routeur).toContain('"/saved-routes/:id/extend"');
     expect(routeur).toContain('extendSavedRoute');
   });
 
   it('l’écran appelle le geste, et seulement lui pour prolonger', () => {
-    const ecran = nu(lire(ECRAN));
+    const ecran = sansCommentaires(lire(ECRAN));
     expect(ecran).toContain('prolongerUneAlerte(alerte.id)');
     // Le téléphone n'invente pas sa propre durée : il la LIT de la règle.
     expect(ecran).toContain('PROLONGATION_EN_MOIS');
@@ -83,7 +82,7 @@ describe('① le geste existe, et il part au bon endroit', () => {
      * Les avaler laisserait le membre croire son alerte prolongée — le défaut
      * que ce lot corrige, replacé dans le geste qui le corrige.
      */
-    const ecran = nu(lire(ECRAN));
+    const ecran = sansCommentaires(lire(ECRAN));
     const bloc = ecran.slice(ecran.indexOf('const prolonger ='));
     expect(bloc).toContain('catch');
     expect(bloc).toContain("t('wishes.extendError')");
@@ -98,14 +97,14 @@ describe('① le geste existe, et il part au bon endroit', () => {
 
 describe('② aucun front ne garde sa copie de la règle', () => {
   it('le téléphone importe la règle partagée', () => {
-    const ecran = nu(lire(ECRAN));
+    const ecran = sansCommentaires(lire(ECRAN));
     expect(ecran).toContain("from '@packages/alertes/cycle-de-vie'");
     expect(ecran).toContain('estExpiree(');
     expect(ecran).toContain('expireBientot(');
   });
 
   it('le site délègue ses deux helpers au lieu de comparer des dates', () => {
-    const helpers = nu(lire(HELPERS_SITE));
+    const helpers = sansCommentaires(lire(HELPERS_SITE));
     expect(helpers).toContain('from "@packages/alertes/cycle-de-vie"');
     expect(helpers).toContain('estExpiree(');
     expect(helpers).toContain('expireBientot(');
@@ -137,7 +136,7 @@ describe('② aucun front ne garde sa copie de la règle', () => {
     expect(fichiers.length).toBeGreaterThan(200);
 
     const fautifs = fichiers
-      .filter((f) => /expiresAt\s*\)?\s*[<>]|expiresAt\s*\)\s*\.getTime\(\)\s*[<>]/.test(nu(readFileSync(f, 'utf8'))))
+      .filter((f) => /expiresAt\s*\)?\s*[<>]|expiresAt\s*\)\s*\.getTime\(\)\s*[<>]/.test(sansCommentaires(readFileSync(f, 'utf8'))))
       .map((f) => f.slice(RACINE.length + 1));
     expect(fautifs).toEqual([]);
   });
@@ -147,13 +146,13 @@ describe('② aucun front ne garde sa copie de la règle', () => {
 
 describe('③ les deux fronts offrent la prolongation au même moment', () => {
   it('le site : expirée OU sous le préavis', () => {
-    const carte = nu(lire(CARTE_SITE));
+    const carte = sansCommentaires(lire(CARTE_SITE));
     expect(carte).toContain('expiresWithinDays(savedRoute, 7)');
     expect(carte).toMatch(/\{\(expired \|\| expiringSoon\) &&/);
   });
 
   it('le téléphone : la même disjonction, lue de la règle', () => {
-    const ecran = nu(lire(ECRAN));
+    const ecran = sansCommentaires(lire(ECRAN));
     expect(ecran).toMatch(
       /estExpiree\(wish, maintenant\) \|\| expireBientot\(wish, maintenant\)/
     );
@@ -188,7 +187,7 @@ describe('③ les deux fronts offrent la prolongation au même moment', () => {
 
 describe('④ la bascule e-mail disparaît sur une alerte éteinte', () => {
   it('le téléphone la retire', () => {
-    const ecran = nu(lire(ECRAN));
+    const ecran = sansCommentaires(lire(ECRAN));
     expect(ecran).toMatch(/\{!estExpiree\(wish, maintenant\) \? \(/);
   });
 
@@ -199,7 +198,7 @@ describe('④ la bascule e-mail disparaît sur une alerte éteinte', () => {
      * produit qui prétendait le contraire. *Un contrôle désactivé n'explique
      * rien* (A209) — il laisse le membre chercher ce qu'il a mal fait.
      */
-    const carte = nu(lire(CARTE_SITE));
+    const carte = sansCommentaires(lire(CARTE_SITE));
     expect(carte).toContain('{!expired && (');
     expect(carte).not.toContain('disabled={isUpdating || expired}');
   });

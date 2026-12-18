@@ -21,6 +21,7 @@ import {
   listeAvecNomsMisEnForme,
   nomRevele,
 } from "./noms-de-la-messagerie";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const fil = (firstName: string) => ({
   id: "c1",
@@ -130,16 +131,15 @@ describe("④ la couche API applique la règle à TOUS ses points d’entrée", 
    * écran, c'est-à-dire la pire des formes.
    */
   const source = (): string =>
-    require("node:fs")
-      .readFileSync(
+    sansCommentaires(
+      require("node:fs").readFileSync(
         require("node:path").resolve(
           __dirname,
           "../components/dashboard/messages/messaging.api.ts"
         ),
         "utf8"
       )
-      .replace(/\/\*[\s\S]*?\*\//g, " ")
-      .replace(/\/\/.*$/gm, " ");
+    );
 
   it("les trois lectures de fil et le numéro révélé passent par la règle", () => {
     const s = source();

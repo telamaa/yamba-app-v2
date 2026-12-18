@@ -33,13 +33,12 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { nomMisEnForme } from "@packages/noms";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), "utf8");
 
 /** Le code, sans les commentaires — ils citent la règle pour l'expliquer. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /* ───────────────────── ① l'inventaire des frontières ────────────────────── */
 
@@ -119,7 +118,7 @@ describe("① chaque frontière d’écriture normalise", () => {
        * encore. *Une garde qui vérifie une présence ne vérifie pas une
        * couverture.*
        */
-      const source = nu(lire(fichier));
+      const source = sansCommentaires(lire(fichier));
       expect(source).toMatch(ENVELOPPE);
       expect(assigneParEnveloppe(source, "firstName")).toBe(true);
       expect(assigneParEnveloppe(source, "lastName")).toBe(true);
@@ -128,7 +127,7 @@ describe("① chaque frontière d’écriture normalise", () => {
 
   it("`cleanName` n’est qu’un alias de la règle partagée", () => {
     // Sans cela, l'enveloppe accepté ci-dessus pourrait ne rien faire.
-    expect(nu(lire("apps/auth-service/src/utils/profile.rules.ts"))).toMatch(
+    expect(sansCommentaires(lire("apps/auth-service/src/utils/profile.rules.ts"))).toMatch(
       /cleanName\s*=\s*\([^)]*\)\s*=>\s*nomMisEnForme\(/
     );
   });
@@ -168,7 +167,7 @@ describe("① chaque frontière d’écriture normalise", () => {
     for (const chemin of fichiers) {
       const relatif = chemin.slice(RACINE.length + 1);
       if (connus.has(relatif)) continue;
-      const source = nu(readFileSync(chemin, "utf8"));
+      const source = sansCommentaires(readFileSync(chemin, "utf8"));
       /**
        * Une ÉCRITURE, et pas une lecture : un `data: {` suivi de près d'un
        * `firstName:`. Le premier jet acceptait 400 caractères entre les deux et
@@ -186,7 +185,7 @@ describe("① chaque frontière d’écriture normalise", () => {
 /* ───────────────── ② la porte qui manquait, au bon endroit ──────────────── */
 
 describe("② la connexion tierce normalise, et AVANT le pseudonyme public", () => {
-  const source = nu(lire("apps/auth-service/src/services/social-auth.service.ts"));
+  const source = sansCommentaires(lire("apps/auth-service/src/services/social-auth.service.ts"));
 
   it("elle met les deux noms en forme", () => {
     expect(source).toMatch(/profile\.firstName = nomMisEnForme\(/);

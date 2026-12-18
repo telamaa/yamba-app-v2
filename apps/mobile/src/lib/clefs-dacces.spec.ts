@@ -13,6 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   CLES_DE_MESSAGE,
@@ -42,8 +43,6 @@ const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
  * d'un usage. Le remède n'est pas de reformuler le commentaire : c'est de
  * dépouiller la source.
  */
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 /* ══ ① Les états de la page ══════════════════════════════════════════════ */
 
@@ -138,10 +137,7 @@ describe('les règles partagées sont les MÊMES des deux côtés', () => {
         if (profondeur === 0) break;
       }
     }
-    return source
-      .slice(ouvrante + 1, i)
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    return sansCommentaires(source.slice(ouvrante + 1, i))
       .replace(/['"]/g, "'")
       .replace(/\s+/g, '');
   };

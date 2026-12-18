@@ -69,6 +69,10 @@ export default {
     // ce harnais qui l'a trouvé : `tsconfig.base`, le webpack de deux services,
     // les DEUX programmes TypeScript du site, et ici.
     '^@packages/noms$': '<rootDir>/../../packages/libs/noms/src/index.ts',
+    // R64 — le dépouilleur de commentaires, UN pour tout le dépôt. Il y en
+    // avait 54, un par fiche, en quatre variantes de motif.
+    '^@packages/source/sans-commentaires$':
+      '<rootDir>/../../packages/libs/source/sans-commentaires.ts',
   },
   coverageDirectory: '../../coverage/apps/user-ui',
 };

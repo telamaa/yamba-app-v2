@@ -14,6 +14,7 @@
  * exactement ce que ce fichier a écrit et que personne d'autre ne garde.
  */
 import type { EtatDesEnvois } from "../utils/login-code-policy";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const prismaMock = {
   user: { findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn() },
@@ -412,9 +413,7 @@ describe("ce chemin est AAL1, et le code ne s'en écarte pas (D158 0B)", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { join } = require("node:path");
     const brut: string = readFileSync(join(__dirname, "auth-login-code.controller.ts"), "utf-8");
-    return brut
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/(^|[^:])\/\/.*$/gm, "$1")
+    return sansCommentaires(brut)
       .trim();
   })();
 

@@ -25,11 +25,10 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(chemin, "utf-8");
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /** Les sept dictionnaires, et le service qui les porte. */
 const DICTIONNAIRES: ReadonlyArray<readonly [string, string]> = [
@@ -43,7 +42,7 @@ const DICTIONNAIRES: ReadonlyArray<readonly [string, string]> = [
 
 /** Une entrée de dictionnaire : `  nomDeLEmail: ({ … }) => ({ … })`. */
 function entrees(chemin: string): string[] {
-  const source = nu(lire(join(RACINE, chemin)));
+  const source = sansCommentaires(lire(join(RACINE, chemin)));
   return [...new Set([...source.matchAll(/\n {2}([a-zA-Z][a-zA-Z0-9]*): \(/g)].map((m) => m[1]))];
 }
 
@@ -108,10 +107,10 @@ describe("recensement — tout e-mail du dépôt est compté", () => {
   });
 
   it("chaque entrée a un appelant, ou une raison écrite", () => {
-    const code = nu(toutLeCode());
+    const code = sansCommentaires(toutLeCode());
     const orphelines: string[] = [];
     for (const [service, chemin] of DICTIONNAIRES) {
-      const propre = nu(lire(join(RACINE, chemin)));
+      const propre = sansCommentaires(lire(join(RACINE, chemin)));
       for (const cle of entrees(chemin)) {
         if (SANS_APPELANT[cle] !== undefined) continue;
         // Cité AILLEURS que dans son propre fichier : on retire le dictionnaire
@@ -125,7 +124,7 @@ describe("recensement — tout e-mail du dépôt est compté", () => {
   });
 
   it("chaque gabarit EJS est désigné par du code", () => {
-    const code = nu(toutLeCode());
+    const code = sansCommentaires(toutLeCode());
     const orphelins = gabarits().filter((g) => {
       // `booking/booking-accepted-shipper.ejs` → on cherche le chemin sans
       // extension, tel que `sendTemplatedEmail` le reçoit.
@@ -154,7 +153,7 @@ describe("recensement — tout e-mail du dépôt est compté", () => {
 describe("tout e-mail structuré porte les champs que le gabarit exige", () => {
   /** Le bloc source d'une entrée, jusqu'à la suivante. */
   function bloc(chemin: string, cle: string): string {
-    const source = nu(lire(join(RACINE, chemin)));
+    const source = sansCommentaires(lire(join(RACINE, chemin)));
     const debut = source.indexOf(`\n  ${cle}: (`);
     if (debut < 0) return "";
     const suite = source.slice(debut + 5);

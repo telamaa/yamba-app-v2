@@ -25,27 +25,26 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (c: string) => readFileSync(resolve(RACINE, c), "utf8");
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const CONTROLEUR = lire("apps/auth-service/src/controller/carrier.controller.ts");
 
 describe("la porte d'activation lit la bonne capacité", () => {
   it("la fiche a bien lu le contrôleur", () => {
     expect(CONTROLEUR.length).toBeGreaterThan(5000);
-    expect(nu(CONTROLEUR)).toContain("onboardingStep");
+    expect(sansCommentaires(CONTROLEUR)).toContain("onboardingStep");
   });
 
   it("elle exige de pouvoir être PAYÉ, et le dossier envoyé", () => {
-    expect(nu(CONTROLEUR)).toMatch(/detailsSubmitted && payoutsEnabled/);
+    expect(sansCommentaires(CONTROLEUR)).toMatch(/detailsSubmitted && payoutsEnabled/);
   });
 
   /** *Un drapeau emprunté devient un verrou quand on veut déménager.* */
   it("elle ne lit plus la capacité d'ENCAISSEMENT", () => {
-    const src = nu(CONTROLEUR);
+    const src = sansCommentaires(CONTROLEUR);
     const pos = src.indexOf("onboardingStep !==");
     expect(pos).toBeGreaterThan(-1);
     // la condition elle-même, en remontant jusqu'au `if`
@@ -61,7 +60,7 @@ describe("la porte d'activation lit la bonne capacité", () => {
    * différents.*
    */
   it("le drapeau reste servi, il ne décide plus", () => {
-    expect(nu(CONTROLEUR)).toMatch(/chargesEnabled/);
+    expect(sansCommentaires(CONTROLEUR)).toMatch(/chargesEnabled/);
   });
 });
 
@@ -77,10 +76,10 @@ describe("la dette qui reste, nommée plutôt que tentée", () => {
    * plutôt que de le laisser deviner.
    */
   it("card_payments est encore demandé, et c'est inscrit", () => {
-    expect(nu(CONTROLEUR)).toMatch(/card_payments/);
+    expect(sansCommentaires(CONTROLEUR)).toMatch(/card_payments/);
   });
 
   it("transfers l'est aussi — c'est la capacité qui compte vraiment", () => {
-    expect(nu(CONTROLEUR)).toMatch(/transfers:\s*\{\s*requested:\s*true\s*\}/);
+    expect(sansCommentaires(CONTROLEUR)).toMatch(/transfers:\s*\{\s*requested:\s*true\s*\}/);
   });
 });

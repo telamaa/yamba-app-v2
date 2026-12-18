@@ -40,13 +40,12 @@ import {
   type ChoixDePeriode,
   type RefusDAlerte,
 } from '@packages/alertes/periode';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
 
 /** Le code, sans les commentaires — ils citent les règles pour les expliquer. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const FAVORIS = 'apps/mobile/src/app/(tabs)/favorites.tsx';
 const FORMULAIRE = 'apps/mobile/src/app/alerte/nouvelle.tsx';
@@ -58,7 +57,7 @@ const VALIDATION = 'apps/auth-service/src/utils/saved-route.helper.ts';
 /* ───────────────── ① la porte, et ce qu'elle ouvre vraiment ──────────────── */
 
 describe('① l’état vide offre le geste que sa phrase demande', () => {
-  const favoris = nu(lire(FAVORIS));
+  const favoris = sansCommentaires(lire(FAVORIS));
 
   it('l’état vide des alertes passe une action', () => {
     /**
@@ -93,12 +92,12 @@ describe('① l’état vide offre le geste que sa phrase demande', () => {
   });
 
   it('le formulaire pousse les deux champs de ville, et vers la bonne route', () => {
-    const form = nu(lire(FORMULAIRE));
+    const form = sansCommentaires(lire(FORMULAIRE));
     expect(form).toContain("router.push('/alerte/ville?champ=depart')");
     expect(form).toContain("router.push('/alerte/ville?champ=arrivee')");
     // Et la route lit bien ce paramètre, sinon les deux champs écriraient au
     // même endroit — un défaut invisible au typecheck.
-    expect(nu(lire(VILLE))).toMatch(/champ === 'arrivee' \? 'arrivee' : 'depart'/);
+    expect(sansCommentaires(lire(VILLE))).toMatch(/champ === 'arrivee' \? 'arrivee' : 'depart'/);
   });
 
   it('le brouillon ne part qu’APRÈS la réussite', () => {
@@ -107,7 +106,7 @@ describe('① l’état vide offre le geste que sa phrase demande', () => {
      * réseau.* La fiche compare les POSITIONS : vider avant l'appel serait
      * invisible à une simple recherche de présence.
      */
-    const form = nu(lire(FORMULAIRE));
+    const form = sansCommentaires(lire(FORMULAIRE));
     const appel = form.indexOf('await creerUneAlerte(');
     const vide = form.indexOf('viderLeBrouillon()');
     expect(appel).toBeGreaterThan(-1);
@@ -120,7 +119,7 @@ describe('① l’état vide offre le geste que sa phrase demande', () => {
      * n'est RENDU que lorsque `refus === null`, et la phrase occupe sa place
      * sinon.
      */
-    const form = nu(lire(FORMULAIRE));
+    const form = sansCommentaires(lire(FORMULAIRE));
     expect(form).toContain('{refus === null ? (');
     expect(form).toContain("t(`wishes.creer.manque.${refus}`)");
     expect(form).toContain('accessibilityLiveRegion="polite"');
@@ -131,7 +130,7 @@ describe('① l’état vide offre le geste que sa phrase demande', () => {
 
 describe('② une règle partagée est une règle IMPORTÉE', () => {
   it('le site importe la fenêtre au lieu de la recalculer', () => {
-    const site = nu(lire('apps/user-ui/src/lib/saved-route.helpers.ts'));
+    const site = sansCommentaires(lire('apps/user-ui/src/lib/saved-route.helpers.ts'));
     expect(site).toContain("from \"@packages/alertes/periode\"");
     expect(site).toContain('fenetreDuChoix(');
     /**
@@ -146,14 +145,14 @@ describe('② une règle partagée est une règle IMPORTÉE', () => {
   });
 
   it('le site délègue aussi ce qu’un lieu doit porter', () => {
-    const modal = nu(lire('apps/user-ui/src/components/saved-routes/CreateSavedRouteModal.tsx'));
+    const modal = sansCommentaires(lire('apps/user-ui/src/components/saved-routes/CreateSavedRouteModal.tsx'));
     expect(modal).toContain('lieuComplet(');
     // L'ancienne copie conjuguait trois `!!` ; elle ne doit plus être là.
     expect(modal).not.toContain('!!p.city && !!p.country && !!p.countryCode');
   });
 
   it('le téléphone importe les mêmes règles, et n’en recopie aucune', () => {
-    const form = nu(lire(FORMULAIRE));
+    const form = sansCommentaires(lire(FORMULAIRE));
     expect(form).toContain("from '@packages/alertes/periode'");
     for (const nom of ['fenetreDuChoix', 'refusDeLAlerte', 'bornesDesDates', 'ouvertureDesDates']) {
       expect(form).toContain(nom);
@@ -238,7 +237,7 @@ describe('② une règle partagée est une règle IMPORTÉE', () => {
      * apprise* : ce qui empêche la rechute est la forme, pas la mémoire. Aucun
      * setter ni getter de date en heure locale dans ce module.
      */
-    const regle = nu(lire('packages/libs/alertes/periode.ts'));
+    const regle = sansCommentaires(lire('packages/libs/alertes/periode.ts'));
     expect(regle).not.toMatch(/\.setMonth\(|\.setDate\(|\.setHours\(|\.setFullYear\(/);
     expect(regle).not.toMatch(/\.getMonth\(\)|\.getDate\(\)|\.getHours\(\)|\.getFullYear\(\)/);
     // Et il reste PUR : quatre harnais doivent pouvoir le charger.
@@ -273,7 +272,7 @@ describe('③ une ville sans pays n’apparie rien', () => {
      * rougira pas toute seule — mais elle prouve au moins que les trois
      * d'aujourd'hui sont les bonnes.
      */
-    const validation = nu(lire(VALIDATION));
+    const validation = sansCommentaires(lire(VALIDATION));
     for (const champ of [
       'originCity',
       'originCountry',
@@ -306,7 +305,7 @@ describe('③ une ville sans pays n’apparie rien', () => {
      * épingle les deux gestes : le refus, et le fait qu'on attende avant de
      * refermer.
      */
-    const ville = nu(lire(VILLE));
+    const ville = sansCommentaires(lire(VILLE));
     expect(ville).toContain('codePays.length === 0');
     expect(ville).toContain('Alert.alert(');
     const refus = ville.indexOf('codePays.length === 0');
@@ -411,7 +410,7 @@ describe('③ une ville sans pays n’apparie rien', () => {
      * s'apparie donc exactement comme une alerte créée au site. *Un champ
      * déclaré que personne ne remplit n'est pas une parité manquante.*
      */
-    const api = nu(lire(API));
+    const api = sansCommentaires(lire(API));
     for (const champ of [
       'originCity',
       'originCountry',
@@ -441,7 +440,7 @@ describe('③ une ville sans pays n’apparie rien', () => {
 
 describe('④ la saisie libre est coupée ICI, et seulement ici', () => {
   it('la route de l’alerte la refuse', () => {
-    expect(nu(lire(VILLE))).toContain('accepteLaSaisieLibre={false}');
+    expect(sansCommentaires(lire(VILLE))).toContain('accepteLaSaisieLibre={false}');
   });
 
   it('le sélecteur la laisse ALLUMÉE par défaut', () => {
@@ -451,7 +450,7 @@ describe('④ la saisie libre est coupée ICI, et seulement ici', () => {
      * serveur cherche sur un nom de ville). *Un défaut qui change le
      * comportement de ses appelants n'est pas un défaut, c'est une migration.*
      */
-    const picker = nu(lire('apps/mobile/src/components/city-picker.tsx'));
+    const picker = sansCommentaires(lire('apps/mobile/src/components/city-picker.tsx'));
     expect(picker).toContain('accepteLaSaisieLibre = true');
     expect(picker).toContain('{accepteLaSaisieLibre ? (');
   });
@@ -472,7 +471,7 @@ describe('④ la saisie libre est coupée ICI, et seulement ici', () => {
     // Un balayage qui ne balaie rien est vert pour la pire des raisons.
     expect(fichiers.length).toBeGreaterThan(40);
     const coupeurs = fichiers
-      .filter((f) => nu(readFileSync(f, 'utf8')).includes('accepteLaSaisieLibre={false}'))
+      .filter((f) => sansCommentaires(readFileSync(f, 'utf8')).includes('accepteLaSaisieLibre={false}'))
       .map((f) => f.slice(RACINE.length + 1));
     expect(coupeurs).toEqual([VILLE]);
   });
@@ -532,14 +531,14 @@ describe('⑤ aucune clé calculée ne manque à un dictionnaire', () => {
      * et ce code n'existe nulle part. *Un code inventé est une phrase que le
      * membre ne verra jamais.*
      */
-    const controleur = nu(lire(CONTROLEUR));
+    const controleur = sansCommentaires(lire(CONTROLEUR));
     for (const code of ['ROUTE_ALERT_LIMIT', 'ROUTE_ALERT_DUPLICATE', 'ROUTE_ALERT_INVALID']) {
       expect(controleur).toContain(`code: "${code}"`);
       expect(typeof refus[code]).toBe('string');
     }
     // Et le repli, pour tout code que l'écran ne connaît pas (D83).
     expect(typeof refus.inconnu).toBe('string');
-    expect(nu(lire(FORMULAIRE))).toContain("t('wishes.creer.refus.inconnu')");
+    expect(sansCommentaires(lire(FORMULAIRE))).toContain("t('wishes.creer.refus.inconnu')");
   });
 
   it.each(['fr', 'en'] as const)('la porte de l’état vide a son mot en %s', (langue) => {

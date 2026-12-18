@@ -29,12 +29,12 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ECRANS = resolve(__dirname, '..', 'app', '(auth)');
 const lire = (nom: string) => readFileSync(join(ECRANS, nom), 'utf8');
 
 /** La source SANS ses commentaires : ils citent tous `username` et `password`. */
-const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe("l'identifiant est annoncé comme tel, pas comme une adresse", () => {
   it.each([
@@ -42,7 +42,7 @@ describe("l'identifiant est annoncé comme tel, pas comme une adresse", () => {
     ['login-password.tsx', 'écran du mot de passe'],
     ['register.tsx', "écran d'inscription"],
   ])('%s (%s) porte username et non email', (fichier) => {
-    const s = code(lire(fichier));
+    const s = sansCommentaires(lire(fichier));
     expect(s).toContain('autoComplete="username"');
     expect(s).toContain('textContentType="username"');
     // `email` sur un champ d'identifiant est le défaut que ce lot corrige.
@@ -53,14 +53,14 @@ describe("l'identifiant est annoncé comme tel, pas comme une adresse", () => {
 
 describe('un mot de passe à SAISIR et un mot de passe à CRÉER ne portent pas le même indice', () => {
   it('la connexion demande celui qu’on a', () => {
-    const s = code(lire('login-password.tsx'));
+    const s = sansCommentaires(lire('login-password.tsx'));
     expect(s).toContain('autoComplete="current-password"');
     expect(s).toContain('textContentType="password"');
     expect(s).not.toContain('textContentType="newPassword"');
   });
 
   it.each([['register.tsx'], ['password-reset.tsx']])('%s fait PROPOSER un mot de passe fort', (fichier) => {
-    const s = code(lire(fichier));
+    const s = sansCommentaires(lire(fichier));
     expect(s).toContain('autoComplete="new-password"');
     expect(s).toContain('textContentType="newPassword"');
     expect(s).not.toContain('textContentType="password"');
@@ -75,7 +75,7 @@ describe("l'adresse de l'écran mot de passe est un CHAMP, et non un texte", () 
    * formulaire pour apparier le couple. *Une adresse affichée n'est pas une adresse
    * saisie.*
    */
-  const s = code(lire('login-password.tsx'));
+  const s = sansCommentaires(lire('login-password.tsx'));
 
   it('plus de puce, plus de « Modifier » : le champ est modifiable sur place', () => {
     expect(s).not.toContain('emailChip');
@@ -118,7 +118,7 @@ describe('le balayage couvre TOUS les écrans d’auth, pas ceux qu’on a pens�
   });
 
   it.each(ecrans.map((f) => [f] as const))('%s : tout champ de mot de passe porte son indice iOS', (fichier) => {
-    const s = code(lire(fichier));
+    const s = sansCommentaires(lire(fichier));
     if (!s.includes('<PasswordInput')) return;
     expect(s).toMatch(/textContentType="(password|newPassword)"/);
   });

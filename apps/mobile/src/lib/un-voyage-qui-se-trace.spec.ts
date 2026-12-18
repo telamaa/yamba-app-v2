@@ -10,6 +10,7 @@ import {
   phraseVisible,
 } from './trace-du-voyage';
 import { MOTIFS_DE_VIBRATION } from './vibrations';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * un-voyage-qui-se-trace.spec.ts — LE TRACÉ, LA CÉLÉBRATION, ET CE QUI N'EST PAS AJOUTÉ (D220)
@@ -23,10 +24,8 @@ import { MOTIFS_DE_VIBRATION } from './vibrations';
 
 const MOBILE = resolve(__dirname, '../..');
 
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
-const code = (relatif: string): string => nu(readFileSync(join(MOBILE, relatif), 'utf8'));
+const code = (relatif: string): string => sansCommentaires(readFileSync(join(MOBILE, relatif), 'utf8'));
 
 const RAIL = 'src/components/ui/rail-du-voyage.tsx';
 const REMISE = 'src/app/deal/[id]/deliver.tsx';

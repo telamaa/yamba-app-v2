@@ -13,6 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   OTP_DIGITS,
@@ -38,8 +39,6 @@ import {
  * qu'une fonction de lecture, et elle dépouille. Une vérification qui veut
  * justement lire un commentaire le dit en nommant `lireAvecCommentaires`.
  */
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 const lireLeCode = (chemin: string) => sansCommentaires(readFileSync(join(__dirname, chemin), "utf-8"));
 const lireAvecCommentaires = (chemin: string) => readFileSync(join(__dirname, chemin), "utf-8");

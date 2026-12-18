@@ -24,6 +24,7 @@ import {
   manquesDeLaRemise,
   urlsDeLaRemise,
 } from "@/lib/carrier/remise";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "../../..");
 const MOBILE = resolve(SITE, "../mobile");
@@ -31,11 +32,6 @@ const DELIVER = "src/components/carrier/deal/views/deliver";
 
 const CODE = "742891";
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  expect(net.length).toBeGreaterThan(source.length / 3);
-  return net;
-}
 
 describe("① les photos sont optionnelles, jamais silencieuses", () => {
   it("aucune photo ne retient rien", () => {

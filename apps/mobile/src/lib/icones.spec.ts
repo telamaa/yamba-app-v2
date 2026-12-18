@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { CATALOGUE_DICONES, nomsDIcones, TAILLES_DICONE, type NomDIcone } from './icones';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -37,9 +38,7 @@ const DOUBLONS_MATERIAL_ADMIS: Record<string, { noms: NomDIcone[]; raison: strin
  * détecteur). On dépouille, et on cherche un `import`, pas une mention.
  */
 function codeSansCommentaires(chemin: string): string {
-  return readFileSync(chemin, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
+  return sansCommentaires(readFileSync(chemin, 'utf8'));
 }
 
 /** Tous les fichiers de `src`, sauf les fiches elles-mêmes. */

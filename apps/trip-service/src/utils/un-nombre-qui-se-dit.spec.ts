@@ -35,12 +35,11 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { PREAVIS_EN_JOURS, PROLONGATION_EN_MOIS } from "@packages/alertes/cycle-de-vie";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const TRIP = resolve(__dirname, "..");
 const RACINE = resolve(TRIP, "../../..");
 const lire = (chemin: string) => readFileSync(chemin, "utf8");
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 const GABARIT = lire(
   join(TRIP, "utils", "templates", "trip-notifications", "saved-route-expiry-warning.ejs")

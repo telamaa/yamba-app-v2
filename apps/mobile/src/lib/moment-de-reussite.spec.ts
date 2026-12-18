@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   DUREE_DE_LA_MARQUE_MS,
@@ -20,8 +21,6 @@ import {
 } from './moment-de-reussite';
 
 const lire = (chemin: string) => readFileSync(resolve(__dirname, '..', chemin), 'utf8');
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 describe('« Réduire les animations » décide, et le doute ne bouge pas', () => {
   it('réglage LU et désactivé : on anime', () => {

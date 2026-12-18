@@ -12,11 +12,10 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../..");
 const lire = (c: string) => readFileSync(resolve(RACINE, c), "utf8");
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const HOOK = "src/hooks/useTempsRestant.ts";
 const ECRAN = "src/components/booking/booking-tracker/views/status/BookingStatusNotice.tsx";
@@ -34,7 +33,7 @@ describe("le hook RECALCULE, il ne décrémente pas", () => {
    * juste à chaque battement — et juste aussi s'il en rate cent.
    */
   it("chaque battement appelle la RÈGLE, avec une horloge fraîche", () => {
-    const src = nu(lire(HOOK));
+    const src = sansCommentaires(lire(HOOK));
     expect(src).toContain("tempsRestant(echeance, new Date(), debut)");
     // aucune arithmétique sur l'état précédent : pas de décrément
     expect(src).not.toMatch(/-\s*1000|-=|prev\s*-/);
@@ -46,38 +45,38 @@ describe("le hook RECALCULE, il ne décrémente pas", () => {
    * que la plateforme ÉMET, pas celui dont le nom nous arrange.*
    */
   it("il écoute visibilitychange, et pas focus", () => {
-    const src = nu(lire(HOOK));
+    const src = sansCommentaires(lire(HOOK));
     expect(src).toContain('addEventListener("visibilitychange"');
     expect(src).not.toMatch(/addEventListener\(\s*["']focus["']/);
   });
 
   /** Un minuteur non nettoyé continue de battre après le démontage. */
   it("il nettoie le minuteur ET l'écouteur", () => {
-    const src = nu(lire(HOOK));
+    const src = sansCommentaires(lire(HOOK));
     expect(src).toContain("clearInterval");
     expect(src).toContain("removeEventListener");
   });
 
   /** La cadence est EXPORTÉE : une constante cachée ne se discute pas. */
   it("le pas de recalcul est nommé et exporté", () => {
-    expect(nu(lire(HOOK))).toMatch(/export const PAS_DE_RECALCUL_MS/);
+    expect(sansCommentaires(lire(HOOK))).toMatch(/export const PAS_DE_RECALCUL_MS/);
   });
 });
 
 describe("l'écran montre ce qui a un sens, et rien d'autre", () => {
   it("le compte à rebours n'apparaît que pendant l'attente, et pas s'il est échu", () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toMatch(/status === "AWAITING_CARRIER" && !reste\.expire/);
   });
 
   /** *Une barre sans origine invente son échelle* : la règle rend `null`, et
    *  l'écran respecte ce `null` au lieu de le remplacer par zéro. */
   it("la barre n'apparaît que si l'avancement est connu", () => {
-    expect(nu(lire(ECRAN))).toMatch(/reste\.avancement !== null/);
+    expect(sansCommentaires(lire(ECRAN))).toMatch(/reste\.avancement !== null/);
   });
 
   it("la barre est annoncée aux lecteurs d'écran", () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain('role="progressbar"');
     expect(src).toContain("aria-valuenow");
     expect(src).toContain("aria-label");
@@ -85,7 +84,7 @@ describe("l'écran montre ce qui a un sens, et rien d'autre", () => {
 
   /** Un compte à rebours qui change doit être annoncé, sans voler le focus. */
   it("le texte du compte à rebours est poli, pas assertif", () => {
-    expect(nu(lire(ECRAN))).toContain('aria-live="polite"');
+    expect(sansCommentaires(lire(ECRAN))).toContain('aria-live="polite"');
   });
 
   /**
@@ -107,7 +106,7 @@ describe("l'écran montre ce qui a un sens, et rien d'autre", () => {
      * Ce qui compte : le bloc d'actions de l'attente ne contient que des
      * NAVIGATIONS. Un `onClick` y serait une action à conséquence.
      */
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     const debut = src.indexOf('status === "AWAITING_CARRIER" ? (');
     expect(debut).toBeGreaterThan(-1);
     const fin = src.indexOf("<button", debut);
@@ -120,7 +119,7 @@ describe("l'écran montre ce qui a un sens, et rien d'autre", () => {
 
   /** Les deux actions offertes sont des NAVIGATIONS, donc sans conséquence. */
   it("les deux actions proposées sont des liens", () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toMatch(/awaiting\.actionMessage/);
     expect(src).toMatch(/awaiting\.actionSearch/);
     expect(src).toMatch(/<Link/);
@@ -131,7 +130,7 @@ describe("l'écran montre ce qui a un sens, et rien d'autre", () => {
    * Ici le hook doit précéder tout `return` conditionnel.
    */
   it("le hook est appelé avant toute sortie anticipée", () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     const hook = src.indexOf("useTempsRestant(");
     expect(hook).toBeGreaterThan(-1);
     const avant = src.slice(0, hook);

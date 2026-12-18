@@ -11,13 +11,13 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const CONTROLEUR = readFileSync(join(__dirname, "../controllers/stripe-webhook.controller.ts"), "utf8");
 const FOURNISSEUR = readFileSync(
   join(__dirname, "../../../../packages/libs/payments/src/index.ts"),
   "utf8"
 );
-const nu = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("le webhook écoute les DEUX issues du virement bancaire", () => {
   it("la fiche a bien lu les deux sources", () => {
@@ -26,11 +26,11 @@ describe("le webhook écoute les DEUX issues du virement bancaire", () => {
   });
 
   it.each(["payout.paid", "payout.failed"])("%s est traité", (type) => {
-    expect(nu(CONTROLEUR)).toContain(`event.type === "${type}"`);
+    expect(sansCommentaires(CONTROLEUR)).toContain(`event.type === "${type}"`);
   });
 
   it("les deux écrivent l'axe B par la MÊME fonction", () => {
-    const src = nu(CONTROLEUR);
+    const src = sansCommentaires(CONTROLEUR);
     const appels = src.match(/marquerVirementBancaire\(/g) ?? [];
     // une déclaration + deux appels
     expect(appels.length).toBeGreaterThanOrEqual(3);
@@ -43,7 +43,7 @@ describe("le webhook écoute les DEUX issues du virement bancaire", () => {
    * re-transférer — *et elle paierait deux fois.*
    */
   it("aucun des deux traitements ne touche payoutStatus", () => {
-    const src = nu(CONTROLEUR);
+    const src = sansCommentaires(CONTROLEUR);
     const debut = src.indexOf('event.type === "payout.failed"');
     expect(debut).toBeGreaterThan(-1);
     const bloc = src.slice(debut);
@@ -52,7 +52,7 @@ describe("le webhook écoute les DEUX issues du virement bancaire", () => {
 
   /** L'axe B vit sur le Voyageur, jamais sur la réservation : Stripe AGRÈGE. */
   it("l'axe B est écrit sur carrierPage, jamais sur booking", () => {
-    const src = nu(CONTROLEUR);
+    const src = sansCommentaires(CONTROLEUR);
     const debut = src.indexOf("async function marquerVirementBancaire");
     expect(debut).toBeGreaterThan(-1);
     const fin = src.indexOf("export function makeStripeWebhookHandler", debut);
@@ -68,7 +68,7 @@ describe("le webhook écoute les DEUX issues du virement bancaire", () => {
    * dossier incomplet ou un compte restreint survit à un virement réussi.
    */
   it("un succès ne lève QUE le rejet bancaire", () => {
-    const src = nu(CONTROLEUR);
+    const src = sansCommentaires(CONTROLEUR);
     const debut = src.indexOf("async function marquerVirementBancaire");
     const fin = src.indexOf("export function makeStripeWebhookHandler", debut);
     const corps = src.slice(debut, fin);
@@ -82,13 +82,13 @@ describe("le webhook écoute les DEUX issues du virement bancaire", () => {
    * champ vide — une issue connue sans date se lirait comme « jamais arrivé ».
    */
   it("la date vient de arrival_date, avec un repli", () => {
-    expect(nu(FOURNISSEUR)).toContain("arrival_date");
-    const src = nu(CONTROLEUR);
+    expect(sansCommentaires(FOURNISSEUR)).toContain("arrival_date");
+    const src = sansCommentaires(CONTROLEUR);
     expect(src).toMatch(/arrivalAt \?\? new Date\(\)/);
   });
 
   it("le fournisseur ne fabrique une date que pour un objet payout", () => {
-    const src = nu(FOURNISSEUR);
+    const src = sansCommentaires(FOURNISSEUR);
     const debut = src.indexOf('object?.object === "payout"');
     expect(debut).toBeGreaterThan(-1);
     expect(src.slice(debut, debut + 400)).toContain("arrival_date");

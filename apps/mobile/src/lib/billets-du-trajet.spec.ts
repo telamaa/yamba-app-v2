@@ -23,9 +23,9 @@ import {
   leBadgeTombe,
   offreDeRetrait,
 } from './billets-du-trajet';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
-const nu = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 const lire = (p: string) => readFileSync(resolve(SRC, p), 'utf8');
 
 const doc = (o: Record<string, unknown>) => ({ type: TYPE_DU_BILLET, ...o });
@@ -131,7 +131,7 @@ describe('offreDeRetrait — et ce qu’elle NE décide pas', () => {
    * ce que l'API autorise, il ne décide jamais* (règle non négociable).
    */
   it('ne regarde NI le statut du trajet, NI l’état du billet', () => {
-    const source = nu(lire('lib/billets-du-trajet.ts'));
+    const source = sansCommentaires(lire('lib/billets-du-trajet.ts'));
     expect(source).not.toMatch(/PUBLISHED|PAUSED|DRAFT|CANCELLED/);
     const debut = source.indexOf('export function offreDeRetrait');
     const corps = source.slice(debut, source.indexOf('\n}', debut));
@@ -159,7 +159,7 @@ describe('cleDuRefus — et le cas que le serveur traite en SUCCÈS', () => {
    */
   it('ne prévoit aucune phrase pour un « déjà supprimé »', () => {
     expect(CODES_DU_SERVEUR).not.toContain('ALREADY_REMOVED');
-    const source = nu(lire('lib/billets-du-trajet.ts'));
+    const source = sansCommentaires(lire('lib/billets-du-trajet.ts'));
     expect(source).not.toMatch(/ALREADY|DEJA_SUPPRIME/);
   });
 });
@@ -167,7 +167,7 @@ describe('cleDuRefus — et le cas que le serveur traite en SUCCÈS', () => {
 /* ══ ② L'APPEL ET L'ÉCRAN ═════════════════════════════════════════════════ */
 
 describe('l’appel ne fait QUE ce que le serveur attend', () => {
-  const API = nu(lire('lib/api/publish.api.ts'));
+  const API = sansCommentaires(lire('lib/api/publish.api.ts'));
 
   it('une seule requête : le serveur supprime lui-même le fichier ImageKit', () => {
     const debut = API.indexOf('export async function retirerLeBillet');
@@ -192,7 +192,7 @@ describe('l’appel ne fait QUE ce que le serveur attend', () => {
 });
 
 describe('l’écran met le geste là où il porte', () => {
-  const ECRAN = nu(lire('app/trips/mine.tsx'));
+  const ECRAN = sansCommentaires(lire('app/trips/mine.tsx'));
 
   it('le bloc vit dans la carte, PAS dans la rangée du cycle de vie', () => {
     const bloc = ECRAN.indexOf('offreDeRetrait(billets)');
@@ -206,7 +206,7 @@ describe('l’écran met le geste là où il porte', () => {
    * le retrait n'y entre pas, comme le redépôt de D129 n'y était pas entré.
    */
   it('n’ajoute aucune action à la rangée du cycle de vie', () => {
-    const regle = nu(lire('lib/mes-trajets.ts'));
+    const regle = sansCommentaires(lire('lib/mes-trajets.ts'));
     const debut = regle.indexOf('export function actionMiseEnAvant');
     const corps = regle.slice(debut, regle.indexOf('\n}', debut));
     expect(corps).not.toMatch(/retirer|billet/i);

@@ -18,6 +18,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
@@ -274,13 +275,13 @@ describe('le câblage du verrou dans l’arbre racine', () => {
      * (D109 : *une couleur posée sur une surface de marque suit la marque*).
      */
     const ecran = lire('src/components/verrou/ecran-de-verrou.tsx');
-    const sansCommentaires = ecran.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-    expect(sansCommentaires).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(sansCommentaires).not.toMatch(/rgba?\(/);
+    const ecranNu = sansCommentaires(ecran);
+    expect(ecranNu).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(ecranNu).not.toMatch(/rgba?\(/);
     // …et les teintes viennent bien du crochet partagé.
-    expect(sansCommentaires).toContain('useInviteColors()');
+    expect(ecranNu).toContain('useInviteColors()');
     for (const teinte of ['c.background', 'c.headline', 'c.hairline']) {
-      expect(sansCommentaires).toContain(teinte);
+      expect(ecranNu).toContain(teinte);
     }
     /**
      * **D203 — `c.onMango` n'est plus ici, et c'est un GAIN.**
@@ -296,8 +297,8 @@ describe('le câblage du verrou dans l’arbre racine', () => {
      * la teinte, c'était l'absence de littéral* — elle le garde toujours, deux
      * lignes plus haut.
      */
-    expect(sansCommentaires).not.toContain('c.onMango');
-    expect(sansCommentaires).toContain('BoutonPrincipal');
+    expect(ecranNu).not.toContain('c.onMango');
+    expect(ecranNu).toContain('BoutonPrincipal');
   });
 
   it('le code de l’appareil n’ouvre PAS le verrou (sinon l’invalidation ne garantirait rien)', () => {

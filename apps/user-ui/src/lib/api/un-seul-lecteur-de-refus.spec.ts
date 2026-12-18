@@ -30,6 +30,7 @@ jest.mock("@/lib/api-client", () => ({
 }));
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /** Un refus axios dont le code n'est QU'au premier niveau — la forme de la dette D-5. */
 const auPremierNiveau = (status: number, code: string) => ({
@@ -245,17 +246,15 @@ describe("les neuf converties importent le lecteur, et ne déballent plus", () =
   const { readFileSync } = jest.requireActual<typeof import("node:fs")>("node:fs");
   const { resolve } = jest.requireActual<typeof import("node:path")>("node:path");
   const SRC = resolve(__dirname, "../..");
-  const nu = (s: string) =>
-    s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
   it.each(CONVERTIES)("%s importe le lecteur partagé", (fichier) => {
-    expect(nu(readFileSync(resolve(SRC, fichier), "utf8"))).toContain(
+    expect(sansCommentaires(readFileSync(resolve(SRC, fichier), "utf8"))).toContain(
       'from "@/lib/api/refus-de-l-api"'
     );
   });
 
   it.each(CONVERTIES)("%s ne déballe plus `details.code` elle-même", (fichier) => {
-    expect(nu(readFileSync(resolve(SRC, fichier), "utf8"))).not.toMatch(
+    expect(sansCommentaires(readFileSync(resolve(SRC, fichier), "utf8"))).not.toMatch(
       /details\s*\??\s*\.\s*code/
     );
   });

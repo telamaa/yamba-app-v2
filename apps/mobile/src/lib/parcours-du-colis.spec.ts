@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ACTES_DU_COLIS,
@@ -52,9 +53,7 @@ describe('① le journal a huit actes, chacun avec son acteur', () => {
   });
 
   it('le module ne porte AUCUN texte — rien que des clés', () => {
-    const src = lire(MOBILE, 'src/lib/parcours-du-colis.ts')
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const src = sansCommentaires(lire(MOBILE, 'src/lib/parcours-du-colis.ts'));
     for (const mot of ['Voyageur ', 'Expéditeur', 'remis', 'livré']) {
       expect(src).not.toContain(`'${mot}`);
     }
@@ -188,7 +187,7 @@ describe('⑤ les deux fronts partagent le MÊME module', () => {
   });
 
   it('et il reste SANS AUCUN import', () => {
-    const src = lire(MOBILE, 'src/lib/parcours-du-colis.ts').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const src = sansCommentaires(lire(MOBILE, 'src/lib/parcours-du-colis.ts'));
     expect(src).not.toMatch(/^\s*import\s/m);
   });
 });
@@ -197,8 +196,6 @@ describe('⑤ les deux fronts partagent le MÊME module', () => {
 
 describe('⑥ la page du journal', () => {
   const ECRAN = 'src/app/deal/[id]/suivi.tsx';
-  const sansCommentaires = (code: string) =>
-    code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
   it('elle lit la règle partagée, et ne la refait pas', () => {
     const src = sansCommentaires(lire(MOBILE, ECRAN));

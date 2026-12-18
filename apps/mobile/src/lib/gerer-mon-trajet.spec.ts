@@ -27,12 +27,11 @@ import {
   jePeuxModifier,
   repriseDuTrajet,
 } from './publish-reverse';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
 /** *On vise un usage, jamais une orthographe* — payé dix fois ce mois-ci. */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const FICHE = 'apps/mobile/src/app/trip/[id].tsx';
 const LISTE = 'apps/mobile/src/app/trips/mine.tsx';
@@ -65,7 +64,7 @@ describe('reprendre un trajet ne peut pas en créer un second', () => {
   });
 
   it('…et `review.tsx` branche bien l’envoi sur cet identifiant', () => {
-    const review = nu(lire('apps/mobile/src/app/publish-trip/review.tsx'));
+    const review = sansCommentaires(lire('apps/mobile/src/app/publish-trip/review.tsx'));
     expect(review).toContain('draft.tripId === null');
     const bloc = review.slice(review.indexOf('draft.tripId === null'));
     // Le POST est la branche du `null`, la mise à jour l'autre : on épingle
@@ -93,7 +92,7 @@ describe('les trois appelants prennent la même porte', () => {
     // *Une quatrième copie choisirait peut-être `/publish-trip/review`, et deux
     // portes mèneraient au même tunnel par deux marches différentes* (D282 1G).
     for (const chemin of [FICHE, LISTE]) {
-      const s = nu(lire(chemin));
+      const s = sansCommentaires(lire(chemin));
       expect(s).toContain('repriseDuTrajet(');
       expect(s).toContain('router.push(reprise.route)');
     }
@@ -139,7 +138,7 @@ describe('les trois appelants prennent la même porte', () => {
       }
     }
     const litteraux = fichiers.flatMap((f) =>
-      [...nu(readFileSync(f, 'utf8')).matchAll(/'\/publish-trip'/g)].map(() => f.slice(RACINE.length + 1))
+      [...sansCommentaires(readFileSync(f, 'utf8')).matchAll(/'\/publish-trip'/g)].map(() => f.slice(RACINE.length + 1))
     );
     expect(litteraux).toHaveLength(9);
     // La constante en est un : les HUIT autres sont la dette.
@@ -147,7 +146,7 @@ describe('les trois appelants prennent la même porte', () => {
   });
 
   it('le SEUIL consomme la même fonction (il avait son propre appel)', () => {
-    const s = nu(lire(SEUIL));
+    const s = sansCommentaires(lire(SEUIL));
     expect(s).toContain('repriseDuTrajet(');
     expect(s).not.toContain('brouillonDepuisLeTrajet(');
   });
@@ -159,7 +158,7 @@ describe('les trois appelants prennent la même porte', () => {
     // franchir une frontière à son module d'accueil n'est pas une extraction,
     // c'est un déménagement.* La forme retenue est celle du dépôt :
     // `gesteDuParcoursVoyageur` (D275), `gesteDuBouton` (D279).
-    const s = nu(lire(REVERSE));
+    const s = sansCommentaires(lire(REVERSE));
     expect(s).not.toContain('expo-router');
     expect(s).not.toContain('remplacerLeBrouillon');
     expect(s).not.toContain('router.');
@@ -237,7 +236,7 @@ describe('offreDeGestion — une action seconde, pas une seconde action mise en 
   });
 
   it('et dans l’écran, le bouton est SECOND : il n’est pas `principal`', () => {
-    const s = nu(lire(LISTE));
+    const s = sansCommentaires(lire(LISTE));
     const debut = s.indexOf('offreDeGestion(trajet)');
     expect(debut).toBeGreaterThan(-1);
     const bloc = s.slice(debut, s.indexOf('</Bouton>', debut) > -1 ? s.indexOf('</Bouton>', debut) : debut + 300);
@@ -249,7 +248,7 @@ describe('offreDeGestion — une action seconde, pas une seconde action mise en 
 /* ══ ⑤ LA FICHE NE PROMET RIEN QU'ELLE NE PUISSE TENIR ══════════════════ */
 
 describe('la fiche du trajet', () => {
-  const fiche = () => nu(lire(FICHE));
+  const fiche = () => sansCommentaires(lire(FICHE));
 
   it('le bouton ne mène plus à la LISTE d’où l’on vient', () => {
     // *Un bouton posé sur une fiche qui renvoie à la liste d'où l'on vient fait
@@ -321,7 +320,7 @@ describe('modifier un trajet en pause ne le remet pas en ligne', () => {
   });
 
   it('et l’app envoie bien ce drapeau par la route de mise à jour', () => {
-    const api = nu(lire('apps/mobile/src/lib/api/publish.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/publish.api.ts'));
     const bloc = api.slice(api.indexOf('export async function publierLeBrouillon'));
     expect(bloc).toContain("method: 'PUT'");
     expect(bloc).toContain('publish: true');
@@ -361,7 +360,7 @@ describe('les mots, dans les deux langues', () => {
 /* ══ R25.4 → R25.6 / D283 — les trois retours de recette ═════════════════ */
 
 describe('la rangée du propriétaire n’écrase plus rien', () => {
-  const fiche = () => nu(lire(FICHE));
+  const fiche = () => sansCommentaires(lire(FICHE));
 
   it('LE BLOC DE TEXTE EST PARTI — et il était la CAUSE du texte vertical', () => {
     /**
@@ -482,7 +481,7 @@ describe('finDuParcours — « en ligne » ou « mis à jour »', () => {
 
   it('un brouillon VIERGE ne vient de nulle part', () => {
     // Sans quoi un trajet neuf annoncerait « mis à jour ».
-    const vide = nu(lire('apps/mobile/src/lib/publish-draft.ts'));
+    const vide = sansCommentaires(lire('apps/mobile/src/lib/publish-draft.ts'));
     expect(vide).toContain('statutDOrigine: null');
   });
 
@@ -490,7 +489,7 @@ describe('finDuParcours — « en ligne » ou « mis à jour »', () => {
     // *Un ordre d'instructions est une règle quand l'une efface ce que l'autre
     // lit* : `clearPublishDraft()` remet le brouillon à vide, donc
     // `statutDOrigine` à `null`.
-    const s = nu(lire('apps/mobile/src/app/publish-trip/review.tsx'));
+    const s = sansCommentaires(lire('apps/mobile/src/app/publish-trip/review.tsx'));
     const ouEstLaLecture = s.indexOf('const statutDOrigine = draft.statutDOrigine');
     const ouEstLEffacement = s.indexOf('clearPublishDraft()');
     expect(ouEstLaLecture).toBeGreaterThan(-1);
@@ -500,7 +499,7 @@ describe('finDuParcours — « en ligne » ou « mis à jour »', () => {
   });
 
   it('l’écran de fin choisit son titre, et son repli est le cas le plus fréquent', () => {
-    const s = nu(lire('apps/mobile/src/app/publish-trip/done.tsx'));
+    const s = sansCommentaires(lire('apps/mobile/src/app/publish-trip/done.tsx'));
     expect(s).toContain("fin === 'misAJour'");
     expect(s).toContain("t(misAJour ? 'done.titleUpdated' : 'done.title')");
     // La marque de réussite porte le MÊME nom accessible que le titre : *un
@@ -518,7 +517,7 @@ describe('finDuParcours — « en ligne » ou « mis à jour »', () => {
 });
 
 describe('la sortie du tunnel — R25.6', () => {
-  const cadre = () => nu(lire(CADRE));
+  const cadre = () => sansCommentaires(lire(CADRE));
 
   it('elle est dans le CADRE PARTAGÉ, donc sur les six écrans d’un coup', () => {
     // *Une sortie ajoutée écran par écran en oublie un.*

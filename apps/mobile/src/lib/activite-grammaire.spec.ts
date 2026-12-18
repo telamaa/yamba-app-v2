@@ -16,11 +16,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ECRAN = resolve(__dirname, '../app/(tabs)/activity.tsx');
 const source = readFileSync(ECRAN, 'utf8');
 /** La source SANS ses commentaires : ils citent `borderRadius` et les destinations. */
-const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const code = sansCommentaires(source);
 
 describe('la forme : les briques du système, plus rien de dessiné à la main', () => {
   it('le dépouillement a eu lieu (sinon la fiche est verte pour la pire raison)', () => {

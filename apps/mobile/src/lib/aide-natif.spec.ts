@@ -24,12 +24,11 @@ import {
   versionDuDocument,
 } from '@/lib/aide';
 import { LEGAL_VERSIONS } from '@packages/legal/versions';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 describe('① le document servi, et sa version', () => {
   it('les deux documents existent dans les deux langues, et ne sont pas vides', () => {
@@ -73,12 +72,12 @@ describe('① le document servi, et sa version', () => {
       // orthographe.*
       expect(titreDuDocument(cle)).toMatch(/^documents\.[a-zA-Z]+$/);
     }
-    expect(nu(lire(MOBILE, 'src/lib/aide.ts'))).not.toMatch(/`documents\.\$\{/);
+    expect(sansCommentaires(lire(MOBILE, 'src/lib/aide.ts'))).not.toMatch(/`documents\.\$\{/);
   });
 });
 
 describe('② l’écran Aide ne porte QUE des rangées qui mènent quelque part', () => {
-  const ecran = (): string => nu(lire(MOBILE, 'src/app/aide.tsx'));
+  const ecran = (): string => sansCommentaires(lire(MOBILE, 'src/app/aide.tsx'));
 
   it('trois rangées, trois destinations, et aucune muette', () => {
     const s = ecran();
@@ -112,7 +111,7 @@ describe('② l’écran Aide ne porte QUE des rangées qui mènent quelque part
   });
 
   it('et le SITE ne les porte plus non plus : on ne laisse pas la porte morte en place', () => {
-    const help = nu(lire(SITE, 'src/components/dashboard/sections/Help.tsx'));
+    const help = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/Help.tsx'));
     expect(help).not.toContain('HELP_ITEMS_FR');
     expect(help).not.toContain('Comment fonctionne Yamba');
     // Et ses rangées mènent vraiment quelque part.
@@ -130,7 +129,7 @@ describe('③ une seule adresse de support pour les deux fronts', () => {
      * `readFileSync`, jamais importée (D93 : un import à travers une frontière
      * de projet Nx est une dépendance de build).
      */
-    const cote = nu(lire(SITE, 'src/lib/aide.ts'));
+    const cote = sansCommentaires(lire(SITE, 'src/lib/aide.ts'));
     const trouve = /ADRESSE_DU_SUPPORT = "([^"]+)"/.exec(cote);
     expect(trouve).not.toBeNull();
     expect(trouve?.[1]).toBe(ADRESSE_DU_SUPPORT);
@@ -183,7 +182,7 @@ describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
      * dont l'argument n'est pas un `mailto:` ou un `tel:` littéral.
      */
     for (const chemin of ecrans()) {
-      const s = nu(readFileSync(chemin, 'utf8'));
+      const s = sansCommentaires(readFileSync(chemin, 'utf8'));
       expect(s).not.toContain('WebView');
       for (const appel of s.matchAll(/openURL\(([^)]*)\)/g)) {
         expect(appel[1]).toMatch(/^\s*['"`](mailto:|tel:)/);
@@ -207,7 +206,7 @@ describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
   });
 
   it('le document est rendu par le composant natif, depuis la source partagée', () => {
-    const s = nu(lire(MOBILE, 'src/app/legal/[document].tsx'));
+    const s = sansCommentaires(lire(MOBILE, 'src/app/legal/[document].tsx'));
     expect(s).toContain('<DocumentLegal');
     expect(s).toContain('documentLegal(cle, locale)');
   });
@@ -225,7 +224,7 @@ describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
      */
     expect(cleDepuisLeSlug('n-importe-quoi')).toBeUndefined();
     expect(cleDepuisLeSlug(undefined)).toBeUndefined();
-    expect(nu(lire(MOBILE, 'src/app/legal/[document].tsx'))).toContain(
+    expect(sansCommentaires(lire(MOBILE, 'src/app/legal/[document].tsx'))).toContain(
       "cleDepuisLeSlug(document) ?? 'terms'"
     );
   });
@@ -239,7 +238,7 @@ describe('④ le texte est NATIF : ni WebView, ni renvoi au site', () => {
   });
 
   it('les deux routes sont déclarées dans la pile (D149)', () => {
-    const pile = nu(lire(MOBILE, 'src/app/_layout.tsx'));
+    const pile = sansCommentaires(lire(MOBILE, 'src/app/_layout.tsx'));
     expect(pile).toContain('name="aide"');
     expect(pile).toContain('name="legal/[document]"');
   });

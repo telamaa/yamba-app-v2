@@ -37,6 +37,7 @@ import {
   SURFACES_QUI_AJOUTENT_UNE_PHOTO,
   tuileAssezGrande,
 } from "@/lib/photos/tuile-dajout";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const RACINE = resolve(__dirname, "../../../../..");
@@ -63,31 +64,6 @@ const lire = (chemin: string) => readFileSync(chemin, "utf-8");
 const LIBELLE_PEINT_PAR_L_ECRAN =
   /<span[^>]*>\s*\{[^}]*(?:addLabel|photos\.add|addPhoto)[^}]*\}/;
 
-/**
- * Le code SANS ses commentaires : cinq d'entre eux citent `border-dashed` ou
- * `Camera` pour expliquer ce que le lot a supprimé, et un balayage qui lit les
- * commentaires rougit sur sa propre explication. *On vise le code, jamais la
- * prose qui l'entoure* — défaut payé par A224 lot 5 dans son propre détecteur,
- * puis par D110.
- */
-/**
- * ⚠️ **CE DÉPOUILLEUR AVAIT UN DÉFAUT LATENT, ET R48.2 ② L'A RÉVÉLÉ.**
- *
- * Il visait `/*` partout — or **`accept="image/*"` en contient un**, dans une chaîne de
- * caractères. Tant qu'aucun `*\/` ne suivait dans le fichier, le motif non gourmand ne trouvait
- * rien et le défaut dormait. **Le premier commentaire JSX ajouté après cette ligne l'a réveillé** :
- * le dépouilleur a mangé la moitié du composant, et la garde « la tuile est bien atteinte » a
- * rougi sur un fichier parfaitement juste.
- *
- * *On vise un USAGE, jamais une orthographe* — un commentaire suit un blanc, un début de ligne ou
- * une accolade ouvrante ; un `/*` collé à `image` est une chaîne. Le préfixe est **capturé et
- * rendu**, sinon on recollerait deux lexèmes voisins.
- */
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
-    .replace(/^\s*\/\/.*$/gm, "");
-}
 
 describe("① le balayage : aucune surface ne redessine sa tuile", () => {
   it("les cinq surfaces existent — un balayage qui ne balaie rien est vert pour rien", () => {

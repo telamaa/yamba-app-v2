@@ -57457,7 +57457,7 @@ zéro dépendance.
 
 ---
 
-# R55.1 ⑤ — Trois pages, et ce que chacune peut dire sans l'inventer (PR à venir)
+# R55.1 ⑤ — Trois pages, et ce que chacune peut dire sans l'inventer (#786, D346)
 
 **Décision : D346.** Point du backlog : **R55.1 ⑤**, arbitré par l'utilisateur le 16/12 — *« une page
 spécifique chacune, créé en proposant le contenu »*.
@@ -57556,3 +57556,156 @@ défend pas, elle se retire.*
 **trois liens rallumés** · zéro dépendance.
 
 🔵 **Jamais vu à l'écran**, et c'est un contenu : *je propose, le propriétaire valide.*
+
+# R64 — Un seul dépouilleur de commentaires, et ce que le regroupement a révélé (PR à venir, D347)
+
+## Le besoin, et pourquoi il n'est pas cosmétique
+
+Beaucoup de fiches de ce dépôt **balaient du code source** : elles lisent un fichier avec
+`readFileSync` et vérifient qu'il contient — ou ne contient pas — un usage. Le piège est connu et
+payé **six fois en un mois** : *un fichier EXPLIQUE souvent en commentaire le sens qu'il s'interdit*,
+donc une fiche qui cherche un mot interdit le trouve dans la phrase qui l'explique. D'où un
+dépouillage des commentaires avant toute recherche.
+
+Le HANDOFF nommait la dette ainsi : *« le dépouilleur de commentaires fragile — 40 fiches le
+portent »*.
+
+## Le constat, compté trois fois avant d'être juste
+
+| mesure | chiffre | ce qui manquait |
+|---|---|---|
+| le HANDOFF | 40 | — |
+| `grep 'const sansCommentaires'` | **54** | les déclarations en `function`, et les autres noms |
+| le MOTIF de `.replace`, sous tout nom | **189** | rien |
+
+Les vingt-deux noms : `nu` (**60**), `code` (13), `src` (7), `CODE_SEUL` (6), `source` (4), `SRC`,
+`net`, `sansProse`, `corps`, `lire`, `module`, `session`, `barre`, `styleDe`, `racine`, `contexte`,
+`RACINE`, `s`, `chemin`, `cssNu`, `sansCommentaires` (54), plus 25 appliqués **en ligne** sans nom.
+
+> *On vise un usage, jamais une orthographe* — la règle est écrite dans ce dépôt depuis un mois, et
+> le recensement écrit POUR la faire respecter l'a enfreinte **deux fois**.
+
+Et les axes de dérive, mesurés :
+
+| axe | la dérive |
+|---|---|
+| commentaire de **ligne** | 30 n'attrapaient que celui qui COMMENCE la ligne · 16 avalaient le saut de ligne précédent (`\s` contient `\n`) · **5 coupaient à `https://`** · 3 seulement gardaient les URL |
+| commentaire **JSX** `{/* … */}` | 14 le dépouillaient, **40 non** |
+| **JSDoc** seul | 2 ne visaient que `/**`, donc un `/* … */` ordinaire survivait |
+| le **remplacement** | 36 mettaient `''`, qui **recolle les jetons** · 17 mettaient `' '` |
+
+## Le remède
+
+`packages/libs/source/sans-commentaires.ts` — **zéro import**, parce que les harnais du site et du
+téléphone tournent en `testEnvironment: node` sans rendu (A223, A224) : *un module qu'ils ne peuvent
+pas charger est un module qu'ils ne peuvent pas partager.*
+
+L'alias `@packages/source/sans-commentaires` est déclaré aux **cinq** endroits d'usage :
+`tsconfig.base.json`, et les `jest.config.ts` + `tsconfig.spec.json` des deux fronts. Les six
+services le résolvent par le générique de `tsconfig.base.json` (le résolveur `@nx/jest` lit les
+`paths`). `alias.spec.ts` vérifie l'alignement, comme pour tous les autres.
+
+## ⛔ Le dépôt portait déjà la bonne version, en sept exemplaires
+
+Le module livré d'abord enchaînait **trois expressions régulières** et affirmait, dans son en-tête :
+
+> *« Ce n'est pas un analyseur lexical : il ne connaît pas les chaînes de caractères […] limite
+> assumée, pour un cas qu'aucune des 54 fiches ne rencontre aujourd'hui. »*
+
+**Sept fiches la démentaient.** `recensement-des-stockages`, `ne-pas-annoncer-avant-de-savoir`,
+`les-fiches-sont-typecheckees` et quatre autres avaient écrit un vrai parcours caractère par
+caractère qui suit l'état « dans une chaîne ». L'une porte même la raison en une ligne :
+
+```ts
+/** Dépouille les commentaires sans toucher aux chaînes (la leçon d'A226). */
+```
+
+C'est **D110 mot pour mot** : *le dépôt avait déjà la solution ; la question n'était pas « comment la
+faire » mais « où est-elle déjà faite ».* Et c'est une leçon neuve : **une limite qu'on documente
+sans la mesurer est une limite qu'on invente.**
+
+## ⛔ Et les sept portaient un défaut qu'aucune ne pouvait voir
+
+`apps/mobile/src/lib/export-de-mes-donnees.ts:105` écrit :
+
+```ts
+const entre = /filename="([^"]*)"/.exec(disposition);
+```
+
+Un parcours qui ne connaît que les chaînes voit le premier `"` de ce littéral comme une **ouverture
+de chaîne jamais refermée** : tout le reste du fichier devient « contenu de chaîne », donc rien n'y
+est plus dépouillé. `export-de-mes-donnees.spec.ts` est partie au rouge en le disant — elle cherchait
+`suiteDuRefus`, un symbole qui ne vit **que dans un commentaire**, et le trouvait.
+
+> *Un défaut latent dans sept copies est un défaut qu'aucune ne révèle, parce que chaque fiche ne lit
+> que SES fichiers.* **C'est le regroupement qui l'a rendu visible** — et c'est l'argument le plus
+> fort en faveur du regroupement, plus fort que les 442 lignes économisées.
+
+Le parcours reconnaît donc aussi les littéraux d'expression régulière, avec la seule ambiguïté que le
+langage impose (`/` ouvre un littéral ou divise, et seul le jeton précédent le dit).
+
+## ⛔ Deux autres défauts, dont un trouvé par une fiche qui n'est pas la mienne
+
+**① Le motif JSX ancré sur `\s*`.** `\{\s*\/\*…` : `\s` contient `\n`, et ce dépôt ouvre couramment
+une accolade suivie d'un bloc de documentation :
+
+```tsx
+export default function CityAutocomplete({
+  /** D247 — le composant TRADUIT une phrase… */
+  value,
+```
+
+Le motif y voyait un commentaire JSX et courait jusqu'au premier `*/` suivi d'une accolade fermante :
+**17 604 caractères plus loin**. `CityAutocomplete.tsx` tombait de **29 634 à 5 654** caractères.
+**C'est `ladresse-se-tape-sur-le-site.spec.ts` qui l'a dit — une fiche existante. Mes vingt et une
+étaient vertes.** Ancré sur `[ \t]*`.
+
+**② La garde des guillemets vient d'un fichier de sécurité.**
+`apps/user-ui/src/lib/auth/safe-redirect.ts:11` écrit `value.startsWith("//")` pour refuser les
+redirections ouvertes. Sans garde, la ligne devenait `…startsWith(" ` : **toute fiche cherchant cette
+protection ne la trouvait plus.**
+
+## ⚠️ Trois balayages écrits puis jetés, et c'est la décision qui compte
+
+Pour mesurer les limites restantes, trois harnais ont été écrits sur les **1 957 fichiers** de
+`apps/*/src` :
+
+| harnais | faux positifs |
+|---|---|
+| confrontation aux plages de commentaires de l'analyseur | 51 |
+| comparaison des flux de jetons | 765 |
+| re-analyse du résultat (« reste-t-il un commentaire ? ») | 38 |
+
+**Tous nés de la même cause** : un analyseur **brut** ne sait lire ni le JSX ni un gabarit `${…}` —
+il faudrait l'analyseur complet de TypeScript. Les deux limites restantes (`}` suivi d'un `/` lu
+comme une division · un gabarit imbriqué) sont donc **épinglées par des cas**.
+
+> *Un balayage à faux positifs finit désactivé ; mieux vaut un cas qui dit vrai qu'un balayage qu'on
+> ne croit plus.*
+
+## La garde, et pourquoi elle vise le motif
+
+Une garde qui n'interdit que le nom `sansCommentaires` a des **faux négatifs** — et *un détecteur qui
+rassure est pire qu'une absence de détecteur* (A224 lot 5). Elle vise donc les **motifs de
+`.replace`**, et porte son propre contre-essai : les quatre formes historiques doivent la faire
+rougir, et les **deux `.replace` qui citent un délimiteur sans dépouiller** doivent la laisser muette
+— `https?:\/\/\S+` retire des URL, `\/\*\*|\*\/` **extrait** le texte d'un commentaire au lieu de
+l'enlever.
+
+## Deux garde-fous d'outillage, payés en route
+
+**① Un lecteur à rebours qui franchit les blancs ne lit plus une expression, il lit une phrase.** Le
+premier jet sautait les blancs à chaque tour et avalait le mot-clé précédent : il a produit
+`sansCommentaires(return source)` dans **146 fichiers d'un coup**.
+
+**② Un fichier qui ne s'ANALYSE plus n'est jamais écrit.** Une post-condition
+(`ts.createSourceFile(...).parseDiagnostics`) comparée avant/après, et **elle seule**, a attrapé
+**six mutilations silencieuses** sur 145 fichiers. *Un refus est une consigne ; un fichier mutilé est
+une chasse.*
+
+## Chiffres
+
+**10 156 → 10 185 fiches / 571 suites**, huit projets joués **isolés** (un rouge de parallélisme se
+rejoue seul avant d'être cru). `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui
+**2 030 → 2 059 / 121** · **les sept autres projets inchangés à la fiche** · **205 fiches importent
+le module** · typecheck **11/11** · **−442 lignes** · **zéro dépendance** · **zéro ligne de produit**.

@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { FENETRE_DANNULATION_MS } from '@/lib/retrait-annulable';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -23,7 +24,7 @@ const WEB = resolve(MOBILE, '../user-ui');
 const brut = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
 /** Le code sans commentaires — onzième leçon du dépôt, appliquée d'emblée. */
 const code = (racine: string, c: string): string =>
-  brut(racine, c).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ');
+  sansCommentaires(brut(racine, c));
 
 /** Le seul segment « Voyageurs », isolé — pas le fichier entier. */
 const segment = (): string => {

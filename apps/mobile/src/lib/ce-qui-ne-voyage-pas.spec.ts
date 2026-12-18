@@ -34,6 +34,7 @@ import {
   cleDInterdit,
   ligneDesInterdits,
 } from './ce-qui-ne-voyage-pas';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '..');
 const DEPOT = resolve(__dirname, '..', '..', '..', '..');
@@ -67,7 +68,7 @@ describe('D259 ① la liste est une, et elle est ordonnée', () => {
 
   it('le module ne contient AUCUN texte — il ne sait pas dans quelle langue il sera lu', () => {
     const source = lire(join(RACINE, 'lib', 'ce-qui-ne-voyage-pas.ts'));
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+    const code = sansCommentaires(source);
     // Un accent dans le CODE d'un module pur, c'est une langue qui s'y est
     // glissée. Le séparateur est le seul caractère non ASCII admis.
     const suspects = code.replace(/' · '/g, '').match(/[À-ÿ]/g) ?? [];
@@ -247,9 +248,7 @@ describe('D259 ④ LE LITTÉRAL N’EXISTE PLUS QU’À UN SEUL ENDROIT', () => 
       // On vise un USAGE, pas une orthographe : un commentaire qui CITE la
       // liste pour l'expliquer n'est pas une copie. Cinquième fois que ce
       // piège se paie dans ce dépôt — on dépouille avant de chercher.
-      const nu = lire(chemin)
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^[ \t]*\/\/.*$/gm, '');
+      const nu = sansCommentaires(lire(chemin));
       return nu.toLowerCase().includes(mot);
     });
     expect(coupables.map((c) => c.slice(DEPOT.length + 1))).toEqual([]);

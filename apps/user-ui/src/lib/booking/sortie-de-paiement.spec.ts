@@ -33,6 +33,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../../..");
 const lire = (relatif: string): string => readFileSync(resolve(RACINE, relatif), "utf8");
@@ -44,10 +45,6 @@ const TELEPHONE_WEB = "apps/user-ui/src/components/booking/BookingMobile.tsx";
 const NATIF = "apps/mobile/src/app/booking/payment/index.tsx";
 const SERVEUR = "apps/deal-service/src/services/deal-request.service.ts";
 
-/** Ôte les commentaires : un `router.push` CITÉ dans une explication n'est pas un appel. */
-function sansCommentaires(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/\/\/[^\n]*/g, "");
-}
 
 /**
  * Le corps d'une fonction, depuis sa déclaration jusqu'à la fin de son `useCallback`.

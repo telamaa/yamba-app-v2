@@ -17,14 +17,13 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { FENETRE_DANNULATION_MS } from "./retrait-annulable";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "../..");
 const brut = (c: string): string => readFileSync(join(SITE, c), "utf8");
 /** Le code sans commentaires : on vise l'USAGE, jamais le mot. */
 const code = (c: string): string =>
-  brut(c)
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/.*$/gm, " ");
+  sansCommentaires(brut(c));
 
 const HOOK = "src/hooks/useRetraitDeSouhait.ts";
 const CARTE = "src/components/saved-routes/SavedRouteCard.tsx";

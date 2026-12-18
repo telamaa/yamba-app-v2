@@ -31,11 +31,10 @@ import {
   REFUS_DE_DATE,
 } from '@/lib/date-de-naissance';
 import { formatDayMonthYear } from '@/lib/trip-format';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (c: string): string => readFileSync(join(MOBILE, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const MIDI = new Date('2026-12-04T12:00:00.000Z');
 
@@ -186,7 +185,7 @@ describe('③ la date affichée s’écrit dans la langue, et JAMAIS par `toLoca
      * (Hermes) et de l'OS ». En créer un second jeu aurait été le défaut que
      * D110 nomme.
      */
-    const source = nu(lire('src/lib/trip-format.ts'));
+    const source = sansCommentaires(lire('src/lib/trip-format.ts'));
     expect(source).not.toContain('toLocaleDateString');
     // Une seule table de mois français dans le fichier.
     expect(source.match(/'janvier'/g)?.length).toBe(1);
@@ -217,14 +216,14 @@ describe('③ la date affichée s’écrit dans la langue, et JAMAIS par `toLoca
 
 describe('④ le plafond de la bio est celui du contrat', () => {
   it('300 caractères, et c’est le Zod qui le dit', () => {
-    const ecran = nu(lire('src/app/profil/index.tsx'));
+    const ecran = sansCommentaires(lire('src/app/profil/index.tsx'));
     const declare = /const BIO_MAX = (\d+);/.exec(ecran);
     expect(declare).not.toBeNull();
     expect(Number(declare?.[1])).toBe(PROFILE_BIO_MAX);
   });
 
   it('la saisie est COUPÉE à ce plafond, et le compteur est affiché', () => {
-    const ecran = nu(lire('src/app/profil/index.tsx'));
+    const ecran = sansCommentaires(lire('src/app/profil/index.tsx'));
     expect(ecran).toContain('v.slice(0, BIO_MAX)');
     expect(ecran).toContain('bioCompteur');
   });
@@ -260,7 +259,7 @@ describe('⑤ l’en-tête promet, l’écran envoie — et la fiche compare', (
     // milieu d'une expression ne la rende pas introuvable.
     return source.slice(debut, fin).replace(/\n\s*\*\s?/g, ' ');
   };
-  const corpsNu = (): string => nu(lire('src/app/profil/index.tsx'));
+  const corpsNu = (): string => sansCommentaires(lire('src/app/profil/index.tsx'));
 
   it('le découpage de la section est VALIDE — sans quoi tout ce qui suit est vert pour rien', () => {
     const p = promesses();
@@ -334,7 +333,7 @@ describe('⑤ l’en-tête promet, l’écran envoie — et la fiche compare', (
 });
 
 describe('⑥ les deux régimes d’enregistrement, et ils sont VOULUS', () => {
-  const corpsNu = (): string => nu(lire('src/app/profil/index.tsx'));
+  const corpsNu = (): string => sansCommentaires(lire('src/app/profil/index.tsx'));
 
   it('un interrupteur ÉCRIT au toucher', () => {
     const c = corpsNu();
@@ -387,8 +386,8 @@ describe('⑥ les deux régimes d’enregistrement, et ils sont VOULUS', () => {
 });
 
 describe('⑦ le contrôle de date est celui du SYSTÈME, et les DEUX bornent pareil', () => {
-  const ios = (): string => nu(lire('src/components/reglages/selecteur-de-date.tsx'));
-  const android = (): string => nu(lire('src/components/reglages/selecteur-de-date.android.tsx'));
+  const ios = (): string => sansCommentaires(lire('src/components/reglages/selecteur-de-date.tsx'));
+  const android = (): string => sansCommentaires(lire('src/components/reglages/selecteur-de-date.android.tsx'));
 
   it('aucun calendrier redessiné : les deux emploient `@expo/ui`', () => {
     // D143 — *un contrôle que le système fournit est utilisé, pas redessiné.*

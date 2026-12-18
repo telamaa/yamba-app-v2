@@ -25,13 +25,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ECRAN = resolve(__dirname, '../app/booking/payment/card.tsx');
 const source = readFileSync(ECRAN, 'utf8');
-const sansCommentaires = source
-  .replace(/\{\s*\/\*\*[\s\S]*?\*\/\s*\}/g, '')
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .replace(/^\s*\/\/.*$/gm, '');
+const SOURCE_NUE = sansCommentaires(source);
 
 describe('la frontière PCI, et elle est GARDÉE plutôt que promise', () => {
   /**
@@ -39,26 +37,26 @@ describe('la frontière PCI, et elle est GARDÉE plutôt que promise', () => {
    * elle vérifie que le numéro de carte **ne peut pas entrer** dans notre code.
    */
   it('le numéro complet ne peut pas remonter dans notre JavaScript', () => {
-    expect(sansCommentaires).not.toContain('dangerouslyGetFullCardDetails');
+    expect(SOURCE_NUE).not.toContain('dangerouslyGetFullCardDetails');
   });
 
   it("et l'écran continue de ne transmettre que le secret et le nom du porteur", () => {
-    expect(sansCommentaires).toContain('clientSecret');
-    expect(sansCommentaires).toContain('holderName');
+    expect(SOURCE_NUE).toContain('clientSecret');
+    expect(SOURCE_NUE).toContain('holderName');
   });
 });
 
 describe('le formulaire est celui qui tient sur deux rangées', () => {
   it('`CardForm` remplace `CardField`', () => {
-    expect(sansCommentaires).toContain('<CardForm');
-    expect(sansCommentaires).not.toContain('<CardField');
-    expect(sansCommentaires).not.toContain("import { CardField }");
+    expect(SOURCE_NUE).toContain('<CardForm');
+    expect(SOURCE_NUE).not.toContain('<CardField');
+    expect(SOURCE_NUE).not.toContain("import { CardField }");
   });
 
   /** Le rappel change de nom AVEC le composant : l'ancien ne serait jamais appelé. */
   it('le rappel est celui du formulaire, pas celui du champ', () => {
-    expect(sansCommentaires).toContain('onFormComplete');
-    expect(sansCommentaires).not.toContain('onCardChange');
+    expect(SOURCE_NUE).toContain('onFormComplete');
+    expect(SOURCE_NUE).not.toContain('onCardChange');
   });
 
   /**
@@ -67,7 +65,7 @@ describe('le formulaire est celui qui tient sur deux rangées', () => {
    * composant est une hauteur fausse.*
    */
   it('la hauteur tient DEUX rangées, pas une', () => {
-    const hauteur = /cardField: \{[^}]*height: (\d+)/.exec(sansCommentaires);
+    const hauteur = /cardField: \{[^}]*height: (\d+)/.exec(SOURCE_NUE);
     expect(hauteur).not.toBeNull();
     expect(Number(hauteur?.[1])).toBeGreaterThan(100);
   });
@@ -78,9 +76,9 @@ describe('le formulaire est celui qui tient sur deux rangées', () => {
    * qui l'honore.*
    */
   it('les styles et le gabarit sont passés, pour la plateforme qui les lit', () => {
-    expect(sansCommentaires).toContain('placeholders=');
-    expect(sansCommentaires).toContain('cardStyle=');
-    expect(sansCommentaires).toContain("t('card.placeholder')");
+    expect(SOURCE_NUE).toContain('placeholders=');
+    expect(SOURCE_NUE).toContain('cardStyle=');
+    expect(SOURCE_NUE).toContain("t('card.placeholder')");
   });
 });
 
@@ -98,9 +96,7 @@ describe('les contre-essais : la fiche sait rougir', () => {
    */
   it("un commentaire qui NOMME la prop ne rougit pas, mais le code OUI", () => {
     const commente = '{/** on ne pose jamais dangerouslyGetFullCardDetails */}\n<CardForm />';
-    const nu = commente
-      .replace(/\{\s*\/\*\*[\s\S]*?\*\/\s*\}/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const nu = sansCommentaires(commente);
     expect(nu).not.toContain('dangerouslyGetFullCardDetails');
     expect(commente).toContain('dangerouslyGetFullCardDetails');
   });

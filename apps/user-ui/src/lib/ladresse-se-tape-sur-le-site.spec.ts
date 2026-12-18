@@ -22,11 +22,10 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(SITE, chemin), 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 const AUTOCOMPLETE = lire('src/components/search/CityAutocomplete.tsx');
 const AUTOCOMPLETE_NU = sansCommentaires(AUTOCOMPLETE);

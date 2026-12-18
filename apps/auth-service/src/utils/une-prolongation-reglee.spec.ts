@@ -23,13 +23,13 @@ import { join, resolve } from "node:path";
 
 import { PREAVIS_EN_JOURS, PROLONGATION_EN_MOIS, echeanceApresProlongation } from "@packages/alertes/cycle-de-vie";
 import { SETTINGS_CATALOG } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string) => readFileSync(join(RACINE, chemin), "utf8");
-const nu = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
-const HELPER = nu(lire("apps/auth-service/src/utils/saved-route.helper.ts"));
-const CONTROLEUR = nu(lire("apps/auth-service/src/controller/saved-route.controller.ts"));
+const HELPER = sansCommentaires(lire("apps/auth-service/src/utils/saved-route.helper.ts"));
+const CONTROLEUR = sansCommentaires(lire("apps/auth-service/src/controller/saved-route.controller.ts"));
 
 describe("① un seul calcul d'échéance, et c'est le partagé", () => {
   it("le helper n'a plus de constante à lui", () => {
@@ -48,7 +48,7 @@ describe("① un seul calcul d'échéance, et c'est le partagé", () => {
   });
 
   it("la règle partagée reste tout en UTC", () => {
-    const regle = nu(lire("packages/libs/alertes/cycle-de-vie.ts"));
+    const regle = sansCommentaires(lire("packages/libs/alertes/cycle-de-vie.ts"));
     const corps = regle.slice(regle.indexOf("export function echeanceApresProlongation"));
     expect(corps.slice(0, 400)).toMatch(/setUTCMonth|getUTCMonth/);
     expect(corps.slice(0, 400)).not.toMatch(/\.setMonth\(|\.getMonth\(/);
@@ -88,7 +88,7 @@ describe("② le recâblage D62, à la lettre de sa règle", () => {
   it("…et le préavis se TRANSMET jusqu'à la décision", () => {
     // `expireBientot` avait déjà la bonne forme ; `doitEtrePrevenue` ne lui
     // passait rien, donc aucun réglage n'aurait pu l'atteindre.
-    const regle = nu(lire("packages/libs/alertes/cycle-de-vie.ts"));
+    const regle = sansCommentaires(lire("packages/libs/alertes/cycle-de-vie.ts"));
     expect(regle).toContain("expireBientot(alerte, maintenant, preavisEnJours)");
   });
 });

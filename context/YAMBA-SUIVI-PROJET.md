@@ -2517,3 +2517,47 @@ respiration atteint **28 pt dans les quatre états** sur grand écran.
 ### Dette NOMMÉE
 
 **Le site n'a pas été regardé** : a-t-il lui aussi deux formes d'ajout de photo ?
+
+## 18/12/2026 — R64 / D347 : le dépouilleur de commentaires n'a plus qu'un domicile
+
+**Lot d'outillage, zéro ligne de produit, quatre défauts réels trouvés.** La dette du HANDOFF disait
+« 40 fiches ». Elle en portait **189**, sous **vingt-deux noms** (`nu` 60, `code` 13, `src` 7,
+`CODE_SEUL` 6…), dont **30 déclarées en `function`** — invisibles à un `grep const`.
+
+| | |
+|---|---|
+| le remède | `packages/libs/source/sans-commentaires.ts`, **zéro import** · alias aux **cinq** endroits d'usage · **205 fiches l'importent** |
+| la mesure | **10 156 → 10 185 fiches / 571 suites** (huit projets joués **isolés**) · user-ui **2 030 → 2 059 / 121** · les **sept autres inchangés à la fiche** · **−442 lignes** · typecheck **11/11** |
+
+### Quatre choses à garder
+
+**① Le dépôt portait déjà la bonne version, en SEPT exemplaires — et mon premier jet documentait son
+absence.** Le module livré d'abord enchaînait trois expressions régulières et affirmait : *« ce n'est
+pas un analyseur lexical […] limite assumée, aucune fiche ne la rencontre »*. Sept fiches la
+démentaient, dont une portant la raison en une ligne — *« la leçon d'A226 »*. **Une limite qu'on
+documente sans la mesurer est une limite qu'on invente**, et c'est D110 mot pour mot.
+
+**② Les sept portaient le MÊME défaut latent, et le regroupement est ce qui l'a révélé.**
+`/filename="([^"]*)"/` ouvre une chaîne jamais refermée : plus rien n'est dépouillé après. *Chaque
+fiche ne lit que SES fichiers*, donc aucune ne pouvait le voir. **C'est l'argument le plus fort en
+faveur du regroupement, plus fort que les 442 lignes.**
+
+**③ Deux défauts trouvés par des fiches qui ne sont pas les miennes.** Le motif JSX ancré sur `\s*`
+mangeait **17 604 caractères** de `CityAutocomplete.tsx` (29 634 → 5 654) — *mes vingt et une fiches
+étaient vertes*. Et la garde des guillemets vient d'un fichier de **sécurité** : `safe-redirect.ts`
+teste `startsWith("//")` contre les redirections ouvertes.
+
+**④ Une passe de masse tient à deux garde-fous.** Un lecteur à rebours qui franchit les blancs lit une
+phrase et non une expression (`sansCommentaires(return source)`, **146 fichiers d'un coup**) ; et
+**un fichier qui ne s'ANALYSE plus n'est jamais écrit** — cette post-condition, seule, a attrapé
+**six mutilations silencieuses**.
+
+### Dettes NOMMÉES
+
+· les **deux limites** du parcours (`}` suivi d'un `/` · gabarit imbriqué) sont **épinglées par des
+cas et non balayées** — trois harnais de balayage écrits puis **jetés**, 38 à 765 faux positifs, tous
+parce qu'un analyseur brut ne lit ni le JSX ni un gabarit ;
+· les **dépouilleurs de JSONC** (`alias.spec.ts` et semblables) restent à part : dépouiller pour
+**analyser du JSON** n'est pas dépouiller pour **balayer du code** ;
+· ⚠️ **ce fichier s'arrêtait au 15/12** alors que dix PR ont été fusionnées entre le 16 et le 18 —
+leur histoire vit dans le HANDOFF et le backlog, pas ici.

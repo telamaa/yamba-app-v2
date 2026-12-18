@@ -33,11 +33,10 @@ import {
   PARAMETRES_SENSIBLES,
   redigerLUrl,
 } from '../../../packages/libs/journal/url-sans-adresse';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../..');
 const lire = (chemin: string): string => readFileSync(resolve(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /* ══ ① La règle elle-même ════════════════════════════════════════════════ */
 
@@ -99,7 +98,7 @@ describe('les deux chemins de sortie sont fermés', () => {
     // L'ordre compte : un jeton redéfini après le montage ne s'applique pas au
     // format déjà compilé. *On vise un usage, jamais une orthographe* — donc on
     // compare deux POSITIONS, pas la présence d'un mot.
-    const source = nu(lire('apps/api-gateway/src/main.ts'));
+    const source = sansCommentaires(lire('apps/api-gateway/src/main.ts'));
     const jeton = source.indexOf('morgan.token("url"');
     const montage = source.indexOf('app.use(morgan(');
     expect(jeton).toBeGreaterThan(0);
@@ -108,7 +107,7 @@ describe('les deux chemins de sortie sont fermés', () => {
   });
 
   it('Sentry ne reçoit JAMAIS un chemin brut', () => {
-    const source = nu(lire('packages/error-handler/sentry.ts'));
+    const source = sansCommentaires(lire('packages/error-handler/sentry.ts'));
     expect(source).toContain('redigerLUrl');
     // Le défaut d'origine, mot pour mot : `path: req?.originalUrl ?? req?.url`.
     expect(source).not.toMatch(/path:\s*req\?\.originalUrl/);
@@ -118,7 +117,7 @@ describe('les deux chemins de sortie sont fermés', () => {
     // Un `console.log(req.originalUrl)` ajouté plus tard rouvrirait la porte
     // que ce lot ferme, sans qu'aucune des fiches ci-dessus ne bronche.
     for (const fichier of ['apps/api-gateway/src/main.ts', 'packages/error-handler/sentry.ts']) {
-      const source = nu(lire(fichier));
+      const source = sansCommentaires(lire(fichier));
       expect(source).not.toMatch(/console\.\w+\([^)]*originalUrl/);
     }
   });
@@ -147,7 +146,7 @@ describe('recensement — tout paramètre de query du contrat est classé', () =
 
   /** Les clés déclarées par les schémas de query, lues dans le fichier. */
   function clesDeQuery(): string[] {
-    const source = nu(lire(CONTRAT));
+    const source = sansCommentaires(lire(CONTRAT));
     const cles = new Set<string>();
     for (const nomSchema of ['PlaceAutocompleteQuerySchema', 'PlaceDetailsQuerySchema']) {
       const debut = source.indexOf(`export const ${nomSchema}`);

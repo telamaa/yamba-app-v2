@@ -39,11 +39,10 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { HAUTEUR_DE_RANGEE } from './gabarit-de-reglages';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '..');
 const lire = (chemin: string) => readFileSync(join(RACINE, chemin), 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 const ACCUEIL = sansCommentaires(lire('app/(tabs)/index.tsx'));
 const CONVERSATION = sansCommentaires(lire('app/conversation/[id].tsx'));

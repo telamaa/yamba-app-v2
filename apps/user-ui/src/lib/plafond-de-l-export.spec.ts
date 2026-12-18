@@ -27,12 +27,13 @@ import {
   gesteDuBouton,
   texteDuDelai,
 } from "@/lib/plafond-de-l-export";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "..");
 const MOBILE = resolve(__dirname, "../../..", "mobile");
 
 function nu(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  return sansCommentaires(source);
 }
 
 /** Tous les chemins de cette fiche partent de `src/` — *un seul point d'origine, sinon on se trompe de dossier.* */

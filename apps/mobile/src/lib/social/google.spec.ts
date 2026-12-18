@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { googleEstConfigure } from './google';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
@@ -30,9 +31,7 @@ const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
  * un appel, jamais une mention.*
  */
 const code = (chemin: string) =>
-  lire(chemin)
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
+  sansCommentaires(lire(chemin));
 const ECRANS = ['src/app/(auth)/login.tsx', 'src/app/(auth)/register.tsx'];
 
 describe('googleEstConfigure', () => {

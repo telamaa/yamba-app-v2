@@ -30,6 +30,7 @@ import { join, resolve } from 'node:path';
 
 import { MANGO } from './charte-de-couleurs';
 import { FONDS, SEUIL_AA_GRAND, SEUIL_AA_TEXTE, contraste } from './couleurs';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '..');
 const SITE = resolve(MOBILE, '../../user-ui/src');
@@ -131,9 +132,7 @@ describe('③ la famille du mangue ne vit plus hors de son domicile', () => {
     )) {
       const court = complet.slice(MOBILE.length + 1);
       if (domiciles.includes(court)) continue;
-      const nu = readFileSync(complet, 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^[ \t]*\/\/.*$/gm, '');
+      const nu = sansCommentaires(readFileSync(complet, 'utf8'));
       for (const teinte of FAMILLE) {
         expect(`${court} porte ${nu.toUpperCase().includes(teinte) ? teinte : ''}`).toBe(
           `${court} porte `

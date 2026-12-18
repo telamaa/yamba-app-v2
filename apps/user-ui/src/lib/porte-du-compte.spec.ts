@@ -11,6 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "..");
 const lire = (chemin: string) => readFileSync(resolve(RACINE, chemin), "utf8");
@@ -19,8 +20,6 @@ const MENU = lire("components/layout/header/menu-items.ts");
 const MENU_RENDU = lire("components/layout/header/HeaderUserMenuContent.tsx");
 const NAV = lire("app/[locale]/dashboard/dashboard.config.ts");
 
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 describe("l'avatar mène au COMPTE, et pas seulement à l'activité", () => {
   it("le menu porte les trois destinations du compte", () => {

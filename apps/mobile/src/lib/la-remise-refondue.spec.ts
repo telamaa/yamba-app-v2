@@ -26,20 +26,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { COTE_DE_LA_TUILE, tuileAssezGrande } from './tuile-de-photo'; // R48.1
+import { COTE_DE_LA_TUILE, tuileAssezGrande } from './tuile-de-photo';
+import { sansCommentaires } from '@packages/source/sans-commentaires'; // R48.1
 
 
 const RACINE = resolve(__dirname, '..');
 const MESSAGES = resolve(__dirname, '..', '..', 'messages');
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
-const nu = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 const ETAGERE = lire(join(RACINE, 'components', 'photo-shelf.tsx'));
-const ETAGERE_NUE = nu(ETAGERE);
+const ETAGERE_NUE = sansCommentaires(ETAGERE);
 const FEUILLE = lire(join(RACINE, 'components', 'choix-de-source-photo.tsx'));
-const FEUILLE_NUE = nu(FEUILLE);
-const REMISE = nu(lire(join(RACINE, 'app', 'deal', '[id]', 'deliver.tsx')));
+const FEUILLE_NUE = sansCommentaires(FEUILLE);
+const REMISE = sansCommentaires(lire(join(RACINE, 'app', 'deal', '[id]', 'deliver.tsx')));
 
 /** Les trois écrans qui montent l'étagère — comptés, jamais supposés. */
 const ECRANS_A_ETAGERE = [
@@ -106,11 +105,11 @@ describe('D258 ① UN SEUL bouton de photo, et il ne peut plus passer à la lign
    * elle se compte* (D105).
    */
   it('les cinq écrans d’ajout passent par la même tuile', () => {
-    const tunnel = nu(lire(join(RACINE, 'app', 'booking', 'content.tsx')));
+    const tunnel = sansCommentaires(lire(join(RACINE, 'app', 'booking', 'content.tsx')));
     expect(tunnel).toContain('<TuileDAjoutDePhoto');
     expect(tunnel).not.toContain('thumbAdd');
     // Et les quatre autres passent par l'étagère, qui la monte.
-    for (const chemin of ECRANS_A_ETAGERE) expect(nu(lire(chemin))).toContain('<PhotoShelf');
+    for (const chemin of ECRANS_A_ETAGERE) expect(sansCommentaires(lire(chemin))).toContain('<PhotoShelf');
     expect(ECRANS_A_ETAGERE.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -118,7 +117,7 @@ describe('D258 ① UN SEUL bouton de photo, et il ne peut plus passer à la lign
     // Un composant partagé dont on change la signature laisse deux appelants
     // verts et un rouge si on ne les COMPTE pas (D104).
     for (const chemin of ECRANS_A_ETAGERE) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       expect(source).toContain('<PhotoShelf');
       expect(source).toMatch(/ajouter:\s*t\(/);
       expect(source).toMatch(/annuler:\s*t\(/);

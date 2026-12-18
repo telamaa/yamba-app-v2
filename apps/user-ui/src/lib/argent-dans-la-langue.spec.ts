@@ -32,6 +32,7 @@ import {
   formatPerKg,
 } from "./pricing-example";
 import { formatPriceShort } from "./public-user.helpers";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "..");
 const MODULE_PARTAGE = join(RACINE, "lib/pricing-example.ts");
@@ -50,17 +51,6 @@ function fichiers(dossier: string, extensions: string[]): string[] {
   return trouves;
 }
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  // Le garde du dépouilleur : s'il y avait du code, il doit en rester. On ne
-  // mesure pas un ratio (plusieurs fichiers de ce dépôt sont surtout du
-  // commentaire) et on tolère un fichier qui n'a jamais eu de code — son
-  // premier passage en a d'ailleurs trouvé QUATRE, entièrement vides et
-  // pourtant suivis par git ; ils ont été supprimés.
-  const marqueurs = /\b(import|export|const|function|return)\b/;
-  if (marqueurs.test(source)) expect(net).toMatch(marqueurs);
-  return net;
-}
 
 /* ══ ① Le comportement, identique au téléphone ═══════════════════════════ */
 

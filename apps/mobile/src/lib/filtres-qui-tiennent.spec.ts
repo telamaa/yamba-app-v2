@@ -37,14 +37,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ACCUEIL = resolve(__dirname, '../app/(tabs)/index.tsx');
 const source = readFileSync(ACCUEIL, 'utf8');
 
-/** Le source sans ses commentaires — sinon on lit une explication pour du code (dixième leçon). */
-function sansCommentaires(s: string): string {
-  return s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-}
 
 type Rappel = { nom: string; lus: string[]; declares: string[] };
 

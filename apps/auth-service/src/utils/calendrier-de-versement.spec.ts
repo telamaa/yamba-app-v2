@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { JOURS_DANCRAGE, RYTHMES_DE_VERSEMENT } from "@packages/api-contracts";
 
 import { calendrierDeVersement } from "./calendrier-de-versement.rules";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * calendrier-de-versement.spec.ts — le segment du milieu (R41.14 ③ / D326)
@@ -21,8 +22,6 @@ import { calendrierDeVersement } from "./calendrier-de-versement.rules";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string) => readFileSync(resolve(RACINE, chemin), "utf8");
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 const CONTROLEUR = "apps/auth-service/src/controller/carrier.controller.ts";
 

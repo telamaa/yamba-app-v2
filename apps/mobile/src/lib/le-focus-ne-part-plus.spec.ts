@@ -33,6 +33,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -52,56 +53,6 @@ const MARQUES_DE_CHAMP = ['TextInput', 'OtpVerifyView', 'SaisieManuelleAdresse']
  */
 const EXCEPTIONS: readonly { fichier: string; raison: string }[] = [];
 
-/**
- * Dépouille les commentaires **sans toucher aux chaînes**.
- *
- * Un scanner, pas une expression régulière : `"paths": { "@/*": ["src/*"] }`
- * contient un `/*` DANS une chaîne, et le motif naïf mangeait jusqu'au `*​/`
- * suivant (A226). Ici le risque est le même avec n'importe quel littéral
- * contenant `//` — une URL, par exemple.
- *
- * Limite assumée : les littéraux d'expression régulière ne sont pas suivis.
- * Aucun écran du dépôt n'en porte qui contienne un délimiteur de commentaire.
- */
-function sansCommentaires(source: string): string {
-  let sortie = '';
-  let i = 0;
-  let chaine: string | null = null;
-  while (i < source.length) {
-    const c = source[i];
-    const suivant = source[i + 1];
-    if (chaine !== null) {
-      sortie += c;
-      if (c === '\\') {
-        sortie += suivant ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === chaine) chaine = null;
-      i += 1;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      chaine = c;
-      sortie += c;
-      i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '/') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
-      i += 2;
-      continue;
-    }
-    sortie += c;
-    i += 1;
-  }
-  return sortie;
-}
 
 function fichiersEcrans(dossier: string): string[] {
   return readdirSync(dossier).flatMap((entree) => {

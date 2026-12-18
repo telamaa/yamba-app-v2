@@ -30,6 +30,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ENCRE_SUR_MANGUE,
@@ -46,8 +47,6 @@ import {
 const RACINE = resolve(__dirname, '..');
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
 const THEME = lire(join(RACINE, 'constants', 'theme.ts'));
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 describe('① la formule WCAG, sur des vecteurs connus', () => {
   it('le noir et le blanc donnent 21 : 1, le maximum', () => {

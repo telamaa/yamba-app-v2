@@ -26,12 +26,11 @@ import {
   sectionDeLaDemande,
   urgenceDeLaDemande,
 } from '@packages/demandes/sections';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const demande = (
   statut: string,
@@ -163,7 +162,7 @@ describe('④ les DEUX fronts lisent le module partagé, et n’en gardent pas d
      * changé d'une ligne, et la preuve est que ses 2 806 fiches sont restées
      * vertes.
      */
-    const s = nu(lire(MOBILE, 'src/lib/mes-demandes.ts'));
+    const s = sansCommentaires(lire(MOBILE, 'src/lib/mes-demandes.ts'));
     expect(s).toContain("from '@packages/demandes/sections'");
     // Plus aucune définition locale de ces règles.
     expect(s).not.toMatch(/function sectionDeLaDemande/);
@@ -172,7 +171,7 @@ describe('④ les DEUX fronts lisent le module partagé, et n’en gardent pas d
   });
 
   it('le site importe le même module, et n’a pas recopié les bornes', () => {
-    const s = nu(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
+    const s = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
     expect(s).toContain('@packages/demandes/sections');
     // Les deux seuils ne sont pas réécrits côté site.
     expect(s).not.toContain('3 * 3_600_000');
@@ -189,11 +188,11 @@ describe('④ les DEUX fronts lisent le module partagé, et n’en gardent pas d
 
 describe('⑤ la troisième porte du site existe, au bon rang', () => {
   const config = (): string =>
-    nu(lire(SITE, 'src/app/[locale]/dashboard/dashboard.config.ts'));
+    sansCommentaires(lire(SITE, 'src/app/[locale]/dashboard/dashboard.config.ts'));
 
   it('« deals » est une section déclarée et rendue', () => {
     expect(config()).toContain('"deals"');
-    expect(nu(lire(SITE, 'src/components/dashboard/DashboardSectionRenderer.tsx'))).toContain(
+    expect(sansCommentaires(lire(SITE, 'src/components/dashboard/DashboardSectionRenderer.tsx'))).toContain(
       'case "deals":'
     );
   });
@@ -227,14 +226,14 @@ describe('⑤ la troisième porte du site existe, au bon rang', () => {
      * *Une liste qui agit duplique les règles de la page qui agit* — et un refus
      * mal câblé sur une liste engage le Voyageur sans qu'il ait lu le colis.
      */
-    const s = nu(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
+    const s = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
     expect(s).not.toContain('useMutation');
     expect(s).not.toContain('accept');
     expect(s).toContain('/carrier/deals/');
   });
 
   it('et elle n’ajoute AUCUNE requête : la lecture était déjà partagée', () => {
-    const s = nu(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
+    const s = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/MyDeals.tsx'));
     expect(s).toContain('useMyDeals()');
     expect(s).not.toContain('apiClient');
   });

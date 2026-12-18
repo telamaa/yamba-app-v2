@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { natureDeLEchec, seReessaye } from '@/lib/nature-de-l-echec';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
@@ -86,9 +87,7 @@ describe('D142 ③ — la perte de session est annoncée, et écoutée', () => {
      * phrase qui explique son absence. *Septième fois dans ce dépôt* : on vise
      * l'USAGE, jamais l'orthographe.
      */
-    const contexte = lire('src/lib/session-context.tsx')
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/\/\/.*$/gm, ' ');
+    const contexte = sansCommentaires(lire('src/lib/session-context.tsx'));
     const bloc = contexte.slice(
       // L'APPEL, pas l'import : le nom figure aux deux endroits.
       contexte.lastIndexOf('auxSessionsPerdues('),

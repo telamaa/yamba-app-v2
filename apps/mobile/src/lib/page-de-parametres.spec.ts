@@ -14,6 +14,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   COTE_DE_LA_PHOTO,
@@ -27,8 +28,6 @@ const APP = join(RACINE, 'app');
 const REGLAGES = join(RACINE, 'components', 'reglages');
 
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 const PAGE = lire(join(APP, 'parametres.tsx'));
 const PAGE_NUE = sansCommentaires(PAGE);

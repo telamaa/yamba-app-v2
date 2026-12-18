@@ -27,12 +27,11 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "..");
 const TRIP = resolve(SITE, "../../trip-service/src");
 const lire = (chemin: string) => readFileSync(chemin, "utf8");
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 const COURRIEL = sansCommentaires(lire(join(TRIP, "utils", "email", "trip-notifications.email.ts")));
 const LISTE = sansCommentaires(

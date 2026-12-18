@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { canReceiveEmail, reachableRecipientWhere } from "@packages/email";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 describe("canReceiveEmail — la règle unique du destinataire joignable (D35 4A, ANO-ADM-10 / 11)", () => {
   it("un compte actif avec une adresse : oui", () => {
@@ -41,15 +42,14 @@ describe("canReceiveEmail — la règle unique du destinataire joignable (D35 4A
    */
   it("la table du front couvre l'union FERMÉE des motifs de suppression", () => {
     const RACINE = resolve(__dirname, "../../../..");
-    const nu = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
-    const contrat = nu(readFileSync(resolve(RACINE, "packages/libs/email/src/webhook.ts"), "utf8"));
+    const contrat = sansCommentaires(readFileSync(resolve(RACINE, "packages/libs/email/src/webhook.ts"), "utf8"));
     const union = /export type SuppressionReason\s*=([^;]+);/.exec(contrat);
     expect(union).not.toBeNull();
     const motifs = [...(union as RegExpExecArray)[1].matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]);
     expect(motifs.length).toBeGreaterThanOrEqual(2);
 
-    const front = nu(
+    const front = sansCommentaires(
       readFileSync(resolve(RACINE, "apps/admin-ui/src/components/UserFileView.tsx"), "utf8")
     );
     const table = /SUPPRESSION_REASON_LABEL[^=]*=\s*\{([^}]*)\}/.exec(front);

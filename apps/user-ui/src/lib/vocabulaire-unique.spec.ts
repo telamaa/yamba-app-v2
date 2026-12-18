@@ -79,6 +79,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const MOBILE = resolve(SITE, '../mobile');
@@ -194,7 +195,7 @@ function groupesEtLeursSections(): { groupe: string; sections: string[] }[] {
   // On dépouille les commentaires : cinq d'entre eux citent des clés pour les
   // expliquer, et un balayage qui lit un commentaire trouve ce qu'il y a écrit
   // plutôt que ce que le produit fait (D110, cinquième fois ce mois-là).
-  const nu = config.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+  const nu = sansCommentaires(config);
   // Un GROUPE est un `labelKey` suivi d'un `items: [ … ]` — ce qui écarte
   // d'office `MOBILE_TABS`, qui porte des `labelKey` sans rien contenir.
   const motif = /labelKey:\s*"(\w+)",\s*items:\s*\[([\s\S]*?)\n {4}\],/g;
@@ -250,7 +251,7 @@ describe('③ le titre d’une section se résout, il ne s’écrit pas', () => 
      * un appelant peut écrire le mot à la main, et le prochain renommage
      * divergera exactement comme celui-ci avait divergé.
      */
-    const corps = entete.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const corps = sansCommentaires(entete);
     expect(corps).not.toMatch(/\btitle\s*[?]?\s*:\s*string/);
     expect(corps).toMatch(/\bsection\s*:\s*SectionKey/);
   });

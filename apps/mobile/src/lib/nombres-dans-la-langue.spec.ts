@@ -46,6 +46,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -274,10 +275,7 @@ describe('les notes : aucune n’est plus mise en forme à la main', () => {
    * infraction. Cinquième fois ce mois-ci qu'une fiche vise un mot et touche
    * la phrase qui l'explique (A224 l'avait payé dès sa première fiche).
    */
-  const sansCommentaires = (chemin: string) =>
-    lire(chemin)
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const lireNu = (chemin: string) => sansCommentaires(lire(chemin));
 
   function fichiersSources(racine: string): string[] {
     const trouves: string[] = [];
@@ -309,7 +307,7 @@ describe('les notes : aucune n’est plus mise en forme à la main', () => {
 
   it('aucun `.replace` ne substitue un séparateur décimal à la main', () => {
     const fautifs = SOURCES.filter((f) => {
-      const source = sansCommentaires(f);
+      const source = lireNu(f);
       return /\.replace\(\s*["'`]\.["'`]\s*,\s*["'`],["'`]/.test(source)
         || /\.replace\(\s*["'`]\.["'`]\s*,\s*\w+\s*===\s*["'`]fr["'`]/.test(source);
     });
@@ -321,7 +319,7 @@ describe('les notes : aucune n’est plus mise en forme à la main', () => {
 
   it('aucune note ne passe par `toFixed`', () => {
     const fautifs = SOURCES.filter((f) =>
-      /(rating|Rating|ratingsAvg)[^;\n]*\.toFixed\(/.test(sansCommentaires(f))
+      /(rating|Rating|ratingsAvg)[^;\n]*\.toFixed\(/.test(lireNu(f))
     );
     expect(fautifs.map((f) => f.split('/src/')[1])).toEqual([]);
   });

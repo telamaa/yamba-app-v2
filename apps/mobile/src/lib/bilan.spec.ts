@@ -15,6 +15,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ETATS_DE_PAIEMENT,
@@ -32,8 +33,6 @@ import {
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (c: string): string => readFileSync(join(MOBILE, c), 'utf8');
-const sansCommentaires = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 const dico = (langue: string) => JSON.parse(lire(`messages/${langue}/bilan.json`));
 
 describe('① les totaux : lesquels, et dans quel ordre', () => {
@@ -313,10 +312,10 @@ describe('montantDuTotal — l’absence et le zéro ne se ressemblent pas', () 
    * `?? 0` APPLIQUÉ À UN CHAMP DE TOTAL qui est interdit, pas tous les `??`.
    */
   it('l’écran ne remplace plus une absence par un zéro', () => {
-    const src = readFileSync(
+    const src = sansCommentaires(readFileSync(
       resolve(__dirname, '../app/bilan.tsx'),
       'utf8'
-    ).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ');
+    ));
     expect(src).toContain('montantDuTotal(roleCourant, total.champ)');
     expect(src).not.toMatch(/\[total\.champ\]\s*\?\?\s*0/);
     expect(src).not.toMatch(/as unknown as Record<string, number>/);

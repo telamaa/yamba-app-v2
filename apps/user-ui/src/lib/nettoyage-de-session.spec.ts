@@ -16,6 +16,7 @@ import {
   CLES_CONSERVEES,
   nettoyerLaSession,
 } from "./nettoyage-de-session";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /** Un faux cache : le module n'exige qu'un `clear()`, et c'est délibéré. */
 function cacheFactice(options: { jette?: boolean } = {}) {
@@ -122,12 +123,10 @@ describe("le module reste éprouvable sans rien monter", () => {
       require("node:path").join(__dirname, "nettoyage-de-session.ts"),
       "utf8"
     ) as string;
-    const sansCommentaires = code
-      .replace(/\/\*[\s\S]*?\*\//g, " ")
-      .replace(/\/\/.*$/gm, " ");
-    expect(sansCommentaires).not.toMatch(/from ["']react["']/);
-    expect(sansCommentaires).not.toMatch(/@tanstack/);
-    expect(sansCommentaires).not.toMatch(/from ["']next/);
+    const codeNu = sansCommentaires(code);
+    expect(codeNu).not.toMatch(/from ["']react["']/);
+    expect(codeNu).not.toMatch(/@tanstack/);
+    expect(codeNu).not.toMatch(/from ["']next/);
   });
 });
 
@@ -135,8 +134,6 @@ describe("les TROIS chemins de sortie du site nettoient", () => {
   const SRC = require("node:path").join(__dirname, "..");
   const lire = (c: string): string =>
     require("node:fs").readFileSync(require("node:path").join(SRC, c), "utf8") as string;
-  const sansCommentaires = (code: string): string =>
-    code.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/.*$/gm, " ");
 
   it("① la déconnexion vide le cache ENTIER, pas une clé", () => {
     const code = sansCommentaires(

@@ -37,6 +37,7 @@ import {
   suggererDesLieux,
 } from "@/lib/places-relay";
 import { apiFetch } from "@/lib/api";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 jest.mock("@/lib/api", () => ({ apiFetch: jest.fn() }));
 
@@ -187,12 +188,9 @@ describe("⑥ D239 — LES DEUX FRONTS SAVENT LIRE TOUT CE QUE LE CONTRAT ENVOIE
     expect(debut).toBeGreaterThanOrEqual(0); // sans cette garde, la tranche serait VIDE (D98)
     const borne = source.indexOf(fin, debut);
     expect(borne).toBeGreaterThan(debut);
-    const bloc = source
-      .slice(debut, borne)
-      // On DÉPOUILLE les commentaires : ils citent des noms de champs, et une
-      // fiche qui compte doit compter des déclarations, pas des explications.
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\/\/[^\n]*/g, "");
+    // On DÉPOUILLE les commentaires : ils citent des noms de champs, et une
+    // fiche qui compte doit compter des déclarations, pas des explications.
+    const bloc = sansCommentaires(source.slice(debut, borne));
     return [...bloc.matchAll(/^\s{2,4}([a-zA-Z][a-zA-Z0-9]*)\s*:/gm)].map((m) => m[1]).sort();
   }
 
@@ -256,10 +254,7 @@ describe("⑦ D246 — ET LA MÊME GARDE POUR L'AUTRE ROUTE", () => {
     expect(debut).toBeGreaterThanOrEqual(0); // sinon la tranche serait VIDE (D98)
     const borne = source.indexOf(fin, debut);
     expect(borne).toBeGreaterThan(debut);
-    const bloc = source
-      .slice(debut, borne)
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\/\/[^\n]*/g, "");
+    const bloc = sansCommentaires(source.slice(debut, borne));
     return [...bloc.matchAll(/^\s{2,4}([a-zA-Z][a-zA-Z0-9]*)\??\s*:/gm)].map((m) => m[1]).sort();
   }
 

@@ -27,11 +27,10 @@ import {
   adresseDeReponse,
   adresseDuSite,
 } from "@packages/email";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), "utf-8");
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /** Rend l'environnement tel qu'il était : une fiche ne laisse pas de trace. */
 function avecEnv(valeurs: Record<string, string | undefined>, faire: () => void): void {
@@ -125,9 +124,9 @@ describe("l'adresse de réponse", () => {
   });
 
   it("les DEUX chemins d'envoi la posent, et les DEUX fournisseurs la transmettent", () => {
-    const envoi = nu(lire("packages/libs/email/src/index.ts"));
+    const envoi = sansCommentaires(lire("packages/libs/email/src/index.ts"));
     expect(envoi.match(/replyTo: adresseDeReponse\(\)/g) ?? []).toHaveLength(2);
-    const provider = nu(lire("packages/libs/email/src/provider.ts"));
+    const provider = sansCommentaires(lire("packages/libs/email/src/provider.ts"));
     expect(provider).toContain("reply_to: e.replyTo"); // Resend, en snake_case
     expect(provider).toContain("replyTo: e.replyTo"); // Nodemailer, en camelCase
   });
@@ -161,7 +160,7 @@ describe("aucun secret, aucune adresse privée dans un e-mail", () => {
   it("aucun jeton ni secret n'est interpolé dans un e-mail", () => {
     const coupables: string[] = [];
     for (const f of sourcesDEmail()) {
-      const s = nu(lire(f));
+      const s = sansCommentaires(lire(f));
       // On vise l'INTERPOLATION d'une valeur sensible, pas le mot « token »
       // qui a sa place dans une phrase ou un commentaire de code.
       if (/\$\{[^}]*\b(accessToken|refreshToken|jti|apiKey|secret)\b[^}]*\}/i.test(s))
@@ -176,7 +175,7 @@ describe("aucun secret, aucune adresse privée dans un e-mail", () => {
     // Elle n'est servie qu'aux deux parties d'une réservation ACCEPTÉE (D232) :
     // un e-mail la sortirait de ce régime sans que personne le décide.
     for (const f of sourcesDEmail()) {
-      expect(nu(lire(f))).not.toMatch(/\baddressLine\b/);
+      expect(sansCommentaires(lire(f))).not.toMatch(/\baddressLine\b/);
     }
   });
 });

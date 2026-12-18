@@ -32,6 +32,7 @@ import {
   lireLeCalendrier,
 } from '@/lib/calendrier-de-versement'; // R41.14 ③ / D326
 import { TONS } from '@/lib/ton-du-statut';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -55,11 +56,6 @@ const lire = (racine: string, chemin: string): string =>
  * fermeture de bloc littérale dans ce texte fermerait CE commentaire — la suite
  * entière a refusé de se charger pour cette raison, une fois.)
  */
-const sansCommentaires = (code: string): string =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ')
-    .replace(/\/\/.*$/gm, ' ');
 
 describe('① la liste des cinq états ne peut pas dériver du serveur', () => {
   /**

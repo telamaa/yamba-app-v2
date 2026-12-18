@@ -23,6 +23,7 @@ import {
   COMPOSANT_DE_L_ACTIVATION,
   USAGE_DE_L_ACTIVATION,
 } from "@/lib/stripe/activation-integree";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const RACINE = resolve(__dirname, "../../../../..");
@@ -32,11 +33,6 @@ const COMPOSANT = resolve(SRC, "components/carrier/ActivationIntegree.tsx");
 const ECRAN = resolve(SRC, "components/carrier/CarrierOnboardingWizard.tsx");
 const REGLE_SERVEUR = resolve(RACINE, "apps/auth-service/src/utils/session-de-compte.rules.ts");
 
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
-    .replace(/^\s*\/\/.*$/gm, "");
-}
 
 describe("① l'usage est celui que le serveur accepte", () => {
   const serveur = lire(REGLE_SERVEUR);

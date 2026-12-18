@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * moyens-de-paiement.spec.ts — ce que l'audit R41.9 ③ a vraiment mesuré
@@ -60,9 +61,7 @@ describe("R41.9 ③ — PayPal passe par Stripe, ou ne passe pas", () => {
     const coupables = FICHIERS.filter((f) => {
       // On dépouille les commentaires AVANT de chercher : « Klarna/PayPal » y
       // explique les moyens à redirection, et le premier jet rougissait dessus.
-      const src = readFileSync(f, "utf8")
-        .replace(/\/\*[\s\S]*?\*\//g, " ")
-        .replace(/^[ \t]*\/\/.*$/gm, " ");
+      const src = sansCommentaires(readFileSync(f, "utf8"));
       return (
         /from\s+["'][^"']*paypal/i.test(src) ||
         /require\(["'][^"']*paypal/i.test(src) ||

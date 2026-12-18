@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleDeLimite } from "./limite-par-ip";
 import { LOGIN_CODE_IP_MAX_PER_WINDOW, LOGIN_CODE_WINDOW_SECONDS } from "./login-code-policy";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const requete = (headers: Record<string, unknown>, ip?: string | null) => ({ headers, ip });
 
@@ -60,7 +61,7 @@ describe("cleDeLimite — la clé sépare ses sujets (①)", () => {
 describe("le routeur monte les quotas, et compte ce qu'il faut (②)", () => {
   const routeur = readFileSync(join(__dirname, "../routes/auth.router.ts"), "utf-8");
   /** La source SANS ses commentaires — ils citent tous `409` et `rateLimit` pour les expliquer. */
-  const code = routeur.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const code = sansCommentaires(routeur);
 
   it("le dépouillement a eu lieu : sinon la fiche serait verte pour la pire raison", () => {
     expect(code).toContain("const router: Router = express.Router();");

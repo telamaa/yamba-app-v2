@@ -25,6 +25,7 @@ import { join, resolve } from "node:path";
 
 import { SETTINGS_CATALOG } from "@packages/api-contracts";
 import { MENTIONS_LEGALES } from "@packages/legal/mentions";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   SLUGS_DE_DOCUMENT,
@@ -50,8 +51,6 @@ const lire = (chemin: string): string => readFileSync(chemin, "utf8");
  * `accept="image/*"` et la moitié d'un composant — *un balayage qui voit moins
  * n'est pas un balayage qui a moins à voir.*
  */
-const sansCommentaires = (source: string): string =>
-  source.replace(/\/\*\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 
 describe("① un lien accepté mène quelque part — le défaut du 13/12", () => {
   /** Les routes servies, déduites de l'arborescence réelle des pages. */

@@ -26,11 +26,10 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), "utf-8");
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 const DICTIONNAIRES = [
   "apps/auth-service/src/emails/auth-emails.ts",
@@ -69,7 +68,7 @@ const textes = (b: string): string[] =>
 
 describe("chaque e-mail existe dans toutes les langues", () => {
   it.each(DICTIONNAIRES)("%s — mêmes clés en fr et en en", (chemin) => {
-    const source = nu(lire(chemin));
+    const source = sansCommentaires(lire(chemin));
     const fr = cles(bloc(source, "fr"));
     const en = cles(bloc(source, "en"));
     expect(fr.length).toBeGreaterThan(0); // le balayage doit avoir balayé
@@ -77,7 +76,7 @@ describe("chaque e-mail existe dans toutes les langues", () => {
   });
 
   it("le balayage couvre bien les six dictionnaires", () => {
-    const total = DICTIONNAIRES.reduce((n, c) => n + cles(bloc(nu(lire(c)), "fr")).length, 0);
+    const total = DICTIONNAIRES.reduce((n, c) => n + cles(bloc(sansCommentaires(lire(c)), "fr")).length, 0);
     expect(total).toBeGreaterThanOrEqual(40);
   });
 });
@@ -92,7 +91,7 @@ describe("« e-mail » en français, « email » en anglais", () => {
     // Mesuré avant ce lot : **46** le disaient, dans les six dictionnaires.
     const coupables: string[] = [];
     for (const chemin of DICTIONNAIRES) {
-      for (const t of textes(bloc(nu(lire(chemin)), "fr"))) {
+      for (const t of textes(bloc(sansCommentaires(lire(chemin)), "fr"))) {
         if (EMAIL_NU.test(t)) coupables.push(`${chemin.split("/").pop()} :: ${t.slice(0, 60)}`);
       }
     }
@@ -103,7 +102,7 @@ describe("« e-mail » en français, « email » en anglais", () => {
     // La règle a deux côtés : la corriger dans un seul sens la casserait.
     const coupables: string[] = [];
     for (const chemin of DICTIONNAIRES) {
-      for (const t of textes(bloc(nu(lire(chemin)), "en"))) {
+      for (const t of textes(bloc(sansCommentaires(lire(chemin)), "en"))) {
         if (/(?<![-\w])e-mail/i.test(t)) coupables.push(`${chemin.split("/").pop()} :: ${t.slice(0, 60)}`);
       }
     }
@@ -114,7 +113,7 @@ describe("« e-mail » en français, « email » en anglais", () => {
     // A144 : les identifiants (`becomeYamber`, `superTripper`) ne sont pas des
     // mots du produit et n'ont rien à faire dans un texte lu par un membre.
     for (const chemin of DICTIONNAIRES) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       for (const langue of ["fr", "en"] as const) {
         for (const t of textes(bloc(source, langue))) {
           expect(t).not.toMatch(/\bYamber\b/);
@@ -131,7 +130,7 @@ describe("aucune chaîne ne laisse voir la plomberie", () => {
   it("ni clé de traduction brute, ni variable non remplacée", () => {
     const coupables: string[] = [];
     for (const chemin of DICTIONNAIRES) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       for (const langue of ["fr", "en"] as const) {
         for (const t of textes(bloc(source, langue))) {
           if (/\{\{\w+\}\}/.test(t)) coupables.push(`${chemin} variable {{}}`);
@@ -148,7 +147,7 @@ describe("aucune chaîne ne laisse voir la plomberie", () => {
 
   it("aucune valeur vide n'est écrite en dur", () => {
     for (const chemin of DICTIONNAIRES) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       for (const langue of ["fr", "en"] as const) {
         for (const t of textes(bloc(source, langue))) {
           expect(t).not.toMatch(/\b(undefined|NaN)\b/);

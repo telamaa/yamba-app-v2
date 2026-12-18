@@ -24,13 +24,12 @@ import {
   ramasserLeLieu,
 } from '@/lib/profil-brouillon';
 import { modulesInscrits } from '@/lib/nettoyage-de-session';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const brut = (c: string): string => readFileSync(join(MOBILE, c), 'utf8');
 const code = (c: string): string =>
-  brut(c)
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/.*$/gm, ' ');
+  sansCommentaires(brut(c));
 
 const ECRAN = 'src/app/profil/index.tsx';
 const CHOIX = 'src/app/profil/lieu.tsx';

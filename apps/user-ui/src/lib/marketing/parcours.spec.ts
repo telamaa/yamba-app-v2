@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 
 import { DESTINATIONS_NON_SERVIES } from "@/lib/layout/destinations-du-pied";
 import { ARTICLES_DU_BLOG, cleDArticle } from "@/lib/marketing/articles";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 import {
   ANCRE_DU_PARCOURS,
   ETAPES_DU_PARCOURS,
@@ -35,8 +36,6 @@ const dico = (langue: string, nom: string): Record<string, never> =>
   JSON.parse(lire(join(SRC, `../messages/${langue}/${nom}.json`)));
 
 /** Le dépouilleur : une fiche qui lit ses propres explications rougit sur elle-même. */
-const sansCommentaires = (source: string): string =>
-  source.replace(/\/\*\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 
 describe("① les trois pages sont servies, et le registre ne les masque plus", () => {
   const servies = new Set(

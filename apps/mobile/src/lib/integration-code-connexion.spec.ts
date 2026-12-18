@@ -28,16 +28,16 @@ import {
   estDejaDemande,
   suiteDUnEchecDArmement,
 } from './proposition-du-verrou';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const lire = (chemin: string) => readFileSync(resolve(__dirname, chemin), 'utf8');
 const ecranUn = lire('../app/(auth)/login.tsx');
 const ecranCode = lire('../app/(auth)/login-code.tsx');
 /** La source SANS ses commentaires : ils citent tous « code » et « mot de passe ». */
-const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('① le défaut reste le mot de passe, et il est NOMMÉ (D161 0B)', () => {
   it('la porte principale est le mot de passe, et elle mène là', () => {
-    const corps = /const ouvrirLeMotDePasse = \(\) => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
+    const corps = /const ouvrirLeMotDePasse = \(\) => \{[\s\S]*?\n  \};/.exec(sansCommentaires(ecranUn))?.[0] ?? '';
     expect(corps).toContain("router.push('/login-password')");
     expect(corps).not.toContain("router.push('/login-code')");
   });
@@ -48,7 +48,7 @@ describe('① le défaut reste le mot de passe, et il est NOMMÉ (D161 0B)', () 
      * passe rempli par le gestionnaire contre une trentaine pour un code e-mail. Le plein
      * (`AuthCta`) porte donc le mot de passe, le contour (`MethodButton`) porte le code.
      */
-    const c = code(ecranUn);
+    const c = sansCommentaires(ecranUn);
     expect(c).toMatch(/<AuthCta label=\{t\('login\.methodPassword'\)\}/);
     expect(c).toMatch(/<MethodButton[\s\S]{0,200}t\('loginCode\.entry'\)/);
   });
@@ -66,18 +66,18 @@ describe('① le défaut reste le mot de passe, et il est NOMMÉ (D161 0B)', () 
      * vérifie pendant l'attente au lieu d'avant l'envoi* — même protection, un geste de
      * moins. Le garde ci-dessous tient ce déménagement, pas seulement la suppression.
      */
-    const c = code(ecranUn);
+    const c = sansCommentaires(ecranUn);
     for (const disparu of ['setConfirming', 'confirming', 'proceedWithEmail', 'openPasswordMethod', "t('login.continue')"]) {
       expect(c).not.toContain(disparu);
     }
     // Le garde-fou a un NOUVEAU domicile : l'adresse est à l'écran du code.
-    expect(code(ecranCode)).toMatch(/email/);
+    expect(sansCommentaires(ecranCode)).toMatch(/email/);
   });
 });
 
 describe('② le code part de l’écran 1, et il VALIDE au geste', () => {
   it('il demande le code et va à la saisie, sans détour', () => {
-    const corps = /const demanderUnCode = async \(\) => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
+    const corps = /const demanderUnCode = async \(\) => \{[\s\S]*?\n  \};/.exec(sansCommentaires(ecranUn))?.[0] ?? '';
     expect(corps).toContain('requestLoginCode(normalized)');
     expect(corps).toContain("router.push('/login-code')");
     expect(corps).toContain('adresseUtilisable()');
@@ -90,18 +90,18 @@ describe('② le code part de l’écran 1, et il VALIDE au geste', () => {
      * qui ment » (D100), mais laissait chercher POURQUOI. *Un bouton éteint ne dit pas
      * pourquoi ; un message dit.* Elles sont donc actives et valident au geste.
      */
-    const corps = /const adresseUtilisable = \(\): boolean => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
+    const corps = /const adresseUtilisable = \(\): boolean => \{[\s\S]*?\n  \};/.exec(sansCommentaires(ecranUn))?.[0] ?? '';
     expect(corps).toContain('setErreurEmail');
     expect(corps).toContain('emailRef.current?.focus()');
     expect(corps).toContain('return false');
     // Et les deux portes l'appellent AVANT de naviguer.
-    const c = code(ecranUn);
+    const c = sansCommentaires(ecranUn);
     expect(c).not.toMatch(/disabled=\{!emailValid\}/);
     expect(c).toContain('{erreurEmail !== null ? <AuthError');
   });
 
   it('le mot de passe vient AVANT le code, et les deux avant le social', () => {
-    const c = code(ecranUn);
+    const c = sansCommentaires(ecranUn);
     const posMdp = c.indexOf("t('login.methodPassword')");
     const posCode = c.indexOf("t('loginCode.entry')");
     const posSocial = c.indexOf('fournisseursDe(PLATEFORME)');
@@ -123,9 +123,9 @@ describe('③ le champ e-mail porte un LABEL, comme l’inscription', () => {
      * caractère : ce n'est pas un label, c'est un indice.* La clé existait déjà et
      * l'inscription l'affichait — seul le rendu manquait ici.
      */
-    const c = code(ecranUn);
+    const c = sansCommentaires(ecranUn);
     expect(c).toContain("<FieldLabel>{t('login.emailLabel')}</FieldLabel>");
-    const inscription = code(lire('../app/(auth)/register.tsx'));
+    const inscription = sansCommentaires(lire('../app/(auth)/register.tsx'));
     expect(inscription).toContain("<FieldLabel>{t('login.emailLabel')}</FieldLabel>");
   });
 
@@ -141,7 +141,7 @@ describe('③ le champ e-mail porte un LABEL, comme l’inscription', () => {
      * La leçon vaut au-delà d'ici : *un attribut posé n'est pas un attribut juste*, et une
      * fiche qui vérifie la présence sans vérifier la VALEUR passe à côté.
      */
-    const s = code(ecranUn);
+    const s = sansCommentaires(ecranUn);
     expect(s).toContain('textContentType="username"');
     expect(s).toContain('autoComplete="username"');
     expect(s).not.toContain('textContentType="emailAddress"');
@@ -173,7 +173,7 @@ describe('④ la proposition du verrou : une fois, et le défaut est NON', () =>
   it('la marque est écrite en POSANT la question, pas en lisant la réponse', () => {
     // « Demandé une fois » est un FAIT : un geste biométrique annulé reste une question
     // posée. Écrire la marque sur la réponse ferait reposer la question à chaque refus.
-    const corps = /const onVerify = async \(otp: string\) => \{[\s\S]*?\n  \};/.exec(code(ecranCode))?.[0] ?? '';
+    const corps = /const onVerify = async \(otp: string\) => \{[\s\S]*?\n  \};/.exec(sansCommentaires(ecranCode))?.[0] ?? '';
     expect(corps).toContain('ecrireLeReglage(CLE_PROPOSITION_DU_VERROU, DEJA_DEMANDE)');
     expect(corps).toContain('setProposerLeVerrou(true)');
     // …et la marque précède l'affichage, pas l'inverse.
@@ -253,8 +253,8 @@ describe('⑤ un armement qui ÉCHOUE ne se tait pas (défaut trouvé sur un iPh
 describe('la décision reste PURE : elle ne touche ni trousseau ni capteur', () => {
   it('`proposition-du-verrou.ts` n’importe rien', () => {
     const source = lire('./proposition-du-verrou.ts');
-    const sansCommentaires = code(source);
-    expect(sansCommentaires).not.toMatch(/^import /m);
-    expect(sansCommentaires).not.toMatch(/expo-secure-store|SecureStore|LocalAuthentication/);
+    const nu = sansCommentaires(source);
+    expect(nu).not.toMatch(/^import /m);
+    expect(nu).not.toMatch(/expo-secure-store|SecureStore|LocalAuthentication/);
   });
 });

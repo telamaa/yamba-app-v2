@@ -23,17 +23,13 @@ import {
   motifDeFermeture,
   preavisDeFermeture,
 } from "@/lib/messaging/fil";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "../../..");
 const MOBILE = resolve(SITE, "../mobile");
 const FIL = "src/components/dashboard/messages/ConversationThread.tsx";
 const MIDI = Date.parse("2026-11-27T12:00:00.000Z");
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  expect(net.length).toBeGreaterThan(source.length / 4);
-  return net;
-}
 
 const mien = { kind: "TEXT", authorRole: "CARRIER", flaggedContact: true };
 const sien = { kind: "TEXT", authorRole: "SHIPPER", flaggedContact: true };

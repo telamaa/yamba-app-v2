@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { NIVEAUX_DE_REPUTATION } from '@/lib/reputation';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * reputation-au-moment-de-decider.spec.ts — R41.14 ⑥ / D327
@@ -27,11 +28,6 @@ const WEB = resolve(MOBILE, '../user-ui');
 const RACINE = resolve(MOBILE, '../..');
 
 const lire = (racine: string, chemin: string): string => readFileSync(join(racine, chemin), 'utf8');
-const sansCommentaires = (code: string): string =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const CARTE_WEB =
   'src/components/booking/booking-tracker/views/delivered/ConfirmAllGoodCard.tsx';

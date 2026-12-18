@@ -29,6 +29,7 @@ import { join, resolve } from 'node:path';
 import couleursDeTailwind from 'tailwindcss/colors';
 
 import { JETONS_DU_MANGUE } from '@/lib/charte-de-couleurs';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const SRC = join(SITE, 'src');
@@ -192,9 +193,7 @@ describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', 
     const motif = new RegExp(FAMILLE.join('|'), 'gi');
     for (const chemin of sourcesDuSite()) {
       if (relatif(chemin) === DOMICILE) continue;
-      const nu = readFileSync(chemin, 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/^[ \t]*\/\/.*$/gm, ' ');
+      const nu = sansCommentaires(readFileSync(chemin, 'utf8'));
       for (const m of nu.matchAll(motif)) out.push({ fichier: relatif(chemin), teinte: m[0].toUpperCase() });
     }
     return out;
@@ -275,7 +274,7 @@ describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', 
     const DERIVE = ['#E68A00', '#D97F00', '#FFB347', '#EF9F27', '#FAC775', '#FFE8BF'] as const;
     const trouvees = new Set<string>();
     for (const chemin of sourcesDuSite()) {
-      const nu = readFileSync(chemin, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+      const nu = sansCommentaires(readFileSync(chemin, 'utf8'));
       for (const teinte of DERIVE) if (nu.toUpperCase().includes(teinte)) trouvees.add(teinte);
     }
     expect([...trouvees].sort()).toEqual([...DERIVE].sort());
@@ -392,9 +391,7 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     const par = new Map<string, Set<string>>();
     for (const chemin of sourcesDuSite()) {
       if (relatif(chemin) === 'src/lib/charte-de-couleurs.ts') continue;
-      const nu = readFileSync(chemin, 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/^[ \t]*\/\/.*$/gm, ' ');
+      const nu = sansCommentaires(readFileSync(chemin, 'utf8'));
       for (const m of nu.matchAll(/#[0-9a-fA-F]{6}\b/g)) {
         const teinte = m[0].toUpperCase();
         if (!par.has(teinte)) par.set(teinte, new Set());

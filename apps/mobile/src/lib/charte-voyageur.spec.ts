@@ -28,12 +28,11 @@ import {
   ENGAGEMENTS_DU_VOYAGEUR,
   LIBELLE_DU_DOCUMENT,
 } from '@/lib/charte-voyageur';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 describe('① le téléphone peut accepter — le parcours qui était cassé', () => {
   it("le corps que l'app envoie SATISFAIT le schéma réel de la route", () => {
@@ -60,7 +59,7 @@ describe('① le téléphone peut accepter — le parcours qui était cassé', (
   });
 
   it("l'appel porte un `body`, et ses versions sont LUES, jamais écrites en dur", () => {
-    const api = nu(lire(MOBILE, 'src/lib/api/my-deals.api.ts'));
+    const api = sansCommentaires(lire(MOBILE, 'src/lib/api/my-deals.api.ts'));
     const bloc = /accepterLaDemande[\s\S]*?\n}/.exec(api)?.[0] ?? '';
     expect(bloc).toContain('body:');
     expect(bloc).toContain('acceptedLegalVersions');
@@ -76,7 +75,7 @@ describe('① le téléphone peut accepter — le parcours qui était cassé', (
      * fois* (#774, #775). On vérifie donc que le bloc extrait contient la
      * fonction voulue ET PAS la suivante.
      */
-    const api = nu(lire(MOBILE, 'src/lib/api/my-deals.api.ts'));
+    const api = sansCommentaires(lire(MOBILE, 'src/lib/api/my-deals.api.ts'));
     const bloc = /accepterLaDemande[\s\S]*?\n}/.exec(api)?.[0] ?? '';
     expect(bloc.length).toBeGreaterThan(80);
     expect(bloc).not.toContain('refuserLaDemande');
@@ -115,7 +114,7 @@ describe('② les six engagements sont les MÊMES MOTS que le site', () => {
 
   it('la liste des engagements compte SIX entrées, et le site en affiche six', () => {
     expect(ENGAGEMENTS_DU_VOYAGEUR).toHaveLength(6);
-    const composant = nu(
+    const composant = sansCommentaires(
       lire(SITE, 'src/components/carrier/deal/views/request/DealCarrierCharter.tsx')
     );
     for (const cle of ENGAGEMENTS_DU_VOYAGEUR) {
@@ -159,7 +158,7 @@ describe('③ deux documents, pas trois — les CGV lient l’Expéditeur', () =
 
   it('et les libellés sont des clés LITTÉRALES, jamais interpolées', () => {
     // Leçon D179 3a : une clé calculée se type toujours et manque en silence.
-    const pur = nu(lire(MOBILE, 'src/lib/charte-voyageur.ts'));
+    const pur = sansCommentaires(lire(MOBILE, 'src/lib/charte-voyageur.ts'));
     expect(pur).not.toMatch(/`charter\.\$\{/);
     for (const valeur of Object.values(LIBELLE_DU_DOCUMENT)) {
       expect(valeur).toMatch(/^charter\.[a-zA-Z]+$/);
@@ -168,7 +167,7 @@ describe('③ deux documents, pas trois — les CGV lient l’Expéditeur', () =
 });
 
 describe('④ l’écran affiche la charte avant de la faire accepter', () => {
-  const ecran = (): string => nu(lire(MOBILE, 'src/app/deal/[id]/index.tsx'));
+  const ecran = (): string => sansCommentaires(lire(MOBILE, 'src/app/deal/[id]/index.tsx'));
 
   it('il rend les six engagements depuis la liste partagée', () => {
     expect(ecran()).toContain('ENGAGEMENTS_DU_VOYAGEUR.map');

@@ -14,10 +14,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { aEcarterPour } from "@packages/libs/blocage";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(join(__dirname, "../controllers/trip-search.controller.ts"), "utf8");
 /** Le code SEUL : cinq commentaires de ce fichier citent la règle pour l'expliquer. */
-const CODE_SEUL = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const CODE_SEUL = sansCommentaires(SOURCE);
 
 describe("D244 2A — TOUS les `where` de la recherche reçoivent la liste", () => {
   it("la liste des membres écartés est un paramètre REQUIS, pas une option", () => {

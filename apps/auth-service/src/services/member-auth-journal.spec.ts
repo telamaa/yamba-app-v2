@@ -15,6 +15,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { journaliserAuth, type DepotDuJournal } from "./member-auth-journal";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const MEMBRE = "64b00000000000000000aa01";
 
@@ -77,10 +78,7 @@ describe("le secret n'entre pas dans le journal (①)", () => {
   /** La source SANS ses commentaires : l'en-tête nomme tout ce que le code s'interdit. */
   const codeSeul = (() => {
     const source = readFileSync(join(__dirname, "member-auth-journal.ts"), "utf-8");
-    return source
-      .replace(/\/\*[\s\S]*?\*\//g, "") // blocs /* … */ et /** … */
-      .replace(/(^|[^:])\/\/.*$/gm, "$1") // lignes // …
-      .trim();
+    return sansCommentaires(source).trim();
   })();
 
   it("le dépouillement a vraiment eu lieu — sinon la fiche serait verte pour la pire raison", () => {

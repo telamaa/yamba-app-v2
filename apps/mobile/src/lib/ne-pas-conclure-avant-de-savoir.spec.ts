@@ -24,50 +24,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 const lire = (...morceaux: string[]) => readFileSync(join(SRC, ...morceaux), 'utf8');
 
-/** Dépouille les commentaires sans toucher aux chaînes (la leçon d'A226). */
-function sansCommentaires(source: string): string {
-  let sortie = '';
-  let i = 0;
-  let chaine: string | null = null;
-  while (i < source.length) {
-    const c = source[i];
-    const suivant = source[i + 1];
-    if (chaine !== null) {
-      sortie += c;
-      if (c === '\\') {
-        sortie += suivant ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === chaine) chaine = null;
-      i += 1;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      chaine = c;
-      sortie += c;
-      i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '/') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
-      i += 2;
-      continue;
-    }
-    sortie += c;
-    i += 1;
-  }
-  return sortie;
-}
 
 describe('R18.5 ① la restauration ne conclut pas elle-même', () => {
   const contexte = sansCommentaires(lire('lib', 'session-context.tsx'));

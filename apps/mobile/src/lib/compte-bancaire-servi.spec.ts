@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { CLES_DE_LA_BANQUE } from '@packages/api-contracts';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ETATS_DU_COMPTE,
@@ -22,11 +23,6 @@ import {
 const MOBILE = resolve(__dirname, '../..');
 const RACINE = resolve(MOBILE, '../..');
 const lire = (racine: string, chemin: string) => readFileSync(join(racine, chemin), 'utf8');
-const sansCommentaires = (code: string) =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const SERVI = {
   state: 'bankArrived',

@@ -31,12 +31,11 @@ import {
   peutEtreUneAdresse,
   suiteDuRefus,
 } from './changer-mon-adresse';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
 /** *On vise un usage, jamais une orthographe* — payé dix fois ce mois-ci. */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const MODULE = 'apps/mobile/src/lib/changer-mon-adresse.ts';
 const ECRAN = 'apps/mobile/src/app/securite/adresse-email.tsx';
@@ -75,7 +74,7 @@ describe('peutEtreUneAdresse — « ça PEUT en être une », pas « c’en est 
     // réservation pour un motif cosmétique est « un risque, pas une dette qu'on
     // paie ». Donc ni extraction, ni deuxième expression de forme : on découpe
     // sur `@` et on refuse les espaces, rien de plus.
-    const s = nu(lire(MODULE));
+    const s = sansCommentaires(lire(MODULE));
     expect(s).not.toContain('[^\\s@]+@');
     expect(s).not.toMatch(/\\.\[\^/);
     expect(s).toContain("split('@')");
@@ -202,7 +201,7 @@ describe('suiteDuRefus — quatre suites, et l’ordre compte', () => {
   it('CE MODULE NE REDÉCLARE PAS LA RÈGLE SUDO — il l’importe', () => {
     // *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
     // Et c'est la correction de D279, où j'avais écrit un troisième `suiteDuRefus`.
-    const s = nu(lire(MODULE));
+    const s = sansCommentaires(lire(MODULE));
     expect(s).toContain("from '@/lib/fenetre-sudo'");
     expect(s).toContain('ouvreLaFenetre(');
     expect(s).not.toContain("'SUDO_REQUIRED'");
@@ -247,7 +246,7 @@ describe('LE PIÈGE DU PARCOURS : deux codes à six chiffres, deux boîtes', () 
   });
 
   it('l’écran passe DEUX adresses différentes aux deux phrases', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     // La porte sudo nomme l'adresse COURANTE…
     expect(s).toContain("t('adresseEmail.sudoCorps', { email: user?.email ?? '' })");
     // …et la confirmation nomme celle qu'on vient de SAISIR.
@@ -257,7 +256,7 @@ describe('LE PIÈGE DU PARCOURS : deux codes à six chiffres, deux boîtes', () 
   it('les deux codes sont DEUX états distincts, jamais le même champ', () => {
     // Un champ partagé garderait les six chiffres de la porte sudo au moment de
     // confirmer, et enverrait le mauvais code à la bonne route.
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('const [codeSudo, setCodeSudo] = useState');
     expect(s).toContain('const [codeDeConfirmation, setCodeDeConfirmation] = useState');
     expect(s).toContain('verifierLeCodeSudo(codeSudo)');
@@ -265,7 +264,7 @@ describe('LE PIÈGE DU PARCOURS : deux codes à six chiffres, deux boîtes', () 
   });
 
   it('la longueur des deux codes vient de la règle partagée', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain("from '@/lib/fenetre-sudo'");
     expect(s.match(/codeEnvoyable\(/g)?.length).toBeGreaterThanOrEqual(4);
     expect(s).not.toMatch(/\.length\s*[<>]=?\s*6/);
@@ -289,11 +288,11 @@ describe('revokedSessions — servi, et le site l’a perdu au typage', () => {
     // `MotDePasseChange` la porte aussi, et un contre-essai qui retirait la
     // déclaration ici restait vert parce que la fiche trouvait l'autre. *Une
     // assertion qui cherche une chaîne dans tout un fichier trouve le voisin.*
-    const api = nu(lire('apps/mobile/src/lib/api/privacy.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/privacy.api.ts'));
     const bloc = api.slice(api.indexOf('export type ChangementDAdresseConfirme'));
     expect(bloc.indexOf('export type ChangementDAdresseConfirme')).toBe(0);
     expect(bloc.slice(0, bloc.indexOf('};'))).toContain('revokedSessions: number');
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('resultat.revokedSessions');
     expect(s).toContain("t('adresseEmail.faitDeconnectes'");
     expect(s).toContain("t('adresseEmail.faitAucunAutre')");
@@ -353,15 +352,15 @@ describe('le câblage de l’écran', () => {
     // Trois raisons convergentes : c'est un identifiant de connexion, le serveur
     // la range avec le mot de passe et les sessions, et la changer déconnecte
     // les autres appareils.
-    const s = nu(lire('apps/mobile/src/app/securite/index.tsx'));
+    const s = sansCommentaires(lire('apps/mobile/src/app/securite/index.tsx'));
     const bloc = s.slice(s.indexOf("router.push('/securite/mot-de-passe')"), s.indexOf('</BlocDeReglages>'));
     expect(bloc).toContain("router.push('/securite/adresse-email')");
     // Et elle n'est PAS dans « Mes données » : ce n'est pas une préférence.
-    expect(nu(lire('apps/mobile/src/app/parametres.tsx'))).not.toContain('adresse-email');
+    expect(sansCommentaires(lire('apps/mobile/src/app/parametres.tsx'))).not.toContain('adresse-email');
   });
 
   it('LES TROIS CONSÉQUENCES SONT DITES AVANT LE PREMIER GESTE', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     // **D'ABORD LA PRÉSENCE, ENSUITE L'ORDRE.** Un contre-essai a SUPPRIMÉ le
     // bloc des conséquences et la fiche est restée verte : `indexOf` rend `-1`,
     // et `-1 < n` est vrai. *Une comparaison de positions est vide quand la
@@ -385,7 +384,7 @@ describe('le câblage de l’écran', () => {
     // Sans cela, la carte de compte de Paramètres continuerait d'afficher
     // l'ancienne adresse — *un écran qui montre ce qui n'est plus vrai est pire
     // qu'un écran vide.*
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('await rafraichir()');
     const ouEstLEtat = s.indexOf("setEtape('change')");
     const ouEstLeRafraichissement = s.indexOf('await rafraichir()');
@@ -397,7 +396,7 @@ describe('le câblage de l’écran', () => {
   it('l’adresse FINALE affichée est celle du SERVEUR, pas la saisie', () => {
     // Le serveur NORMALISE (minuscules) : afficher la saisie dirait
     // « Marven@Exemple.com » là où le compte porte « marven@exemple.com ».
-    expect(nu(lire(ECRAN))).toContain('email: resultat.email');
+    expect(sansCommentaires(lire(ECRAN))).toContain('email: resultat.email');
   });
 
   it('un visiteur voit la PORTE, jamais le contenu — et il a une sortie (D104)', () => {
@@ -408,7 +407,7 @@ describe('le câblage de l’écran', () => {
   it('LE CHAMP PORTE LE CLAVIER D’UNE ADRESSE, et pas de capitale', () => {
     // *Un clavier qui cache la touche dont on a besoin est une faute de saisie
     // en attente* : sur le clavier par défaut, `@` et `.` sont dans un sous-menu.
-    expect(nu(lire(ECRAN))).toContain("clavier=\"email\"");
+    expect(sansCommentaires(lire(ECRAN))).toContain("clavier=\"email\"");
     const champ = lire('apps/mobile/src/components/reglages/champ-de-saisie.tsx');
     expect(champ).toContain("clavier === 'email' ? 'email-address' : clavier");
     // Et une adresse ne se capitalise pas — défaut en attente avant ce lot.
@@ -484,13 +483,13 @@ describe('les deux durées servies, et le commentaire périmé', () => {
   });
 
   it('L’ÉCRAN N’ÉCRIT AUCUNE DURÉE — il n’en affiche pas une fausse', () => {
-    const s = nu(lire(ECRAN)) + nu(lire(MODULE));
+    const s = sansCommentaires(lire(ECRAN)) + sansCommentaires(lire(MODULE));
     expect(s).not.toMatch(/\b(10|30)\s*min/i);
     expect(s).not.toMatch(/MINUTES\s*=|TTL/);
   });
 
   it('les deux champs servis sont DÉCLARÉS, parce qu’ils sont servis (D102)', () => {
-    const api = nu(lire('apps/mobile/src/lib/api/privacy.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/privacy.api.ts'));
     expect(api).toContain('expiresInMinutes: number');
     expect(api).toContain('expiresAt: string');
     expect(api).toContain('pendingEmail: string');

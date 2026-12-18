@@ -33,11 +33,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { corridorBasePerKg, DEFAULT_BASE_PER_KG } from './pricing-corridors';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(resolve(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const PARIS = { pays: 'FR', lat: 48.8566, lng: 2.3522 };
 const ABIDJAN = { pays: 'CI', lat: 5.345, lng: -4.024 };
@@ -91,7 +90,7 @@ const APPELANTS = [
 
 describe('aucun appelant ne REDÉRIVE la précision', () => {
   it.each(APPELANTS)('%s la transmet, il ne la recalcule pas', (chemin) => {
-    const source = nu(lire(chemin));
+    const source = sansCommentaires(lire(chemin));
     // La forme exacte du défaut, des deux côtés : le pays seul.
     expect(source).not.toMatch(/countryCode\s*\?\?\s*null\)\s*!==\s*null/);
     expect(source).toMatch(/preci[s|se]*:\s*corridor\.precis/);
@@ -120,7 +119,7 @@ describe('on ne géocode pas pour combler le trou', () => {
     // la ville, donc une distance plausible et fausse — et il se paierait à
     // l'appel. *Mieux vaut une absence qu'une valeur qui a l'air juste.*
     for (const chemin of [...APPELANTS, 'apps/mobile/src/lib/pricing-corridors.ts']) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       expect(source).not.toMatch(/geocod/i);
     }
   });

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ETATS_A_TENIR,
@@ -28,11 +29,6 @@ import {
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
-const sansCommentaires = (code: string) =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN = 'src/app/deal/[id]/deliver.tsx';
 

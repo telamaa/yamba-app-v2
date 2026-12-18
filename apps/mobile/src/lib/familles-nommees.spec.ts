@@ -21,6 +21,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -92,10 +93,7 @@ describe('④ le prénom n\'est PAS reformaté à l\'affichage — D172', () => 
   ];
 
   it.each(ECRANS)('%s ne met pas le nom en forme', (chemin) => {
-    const src = lire(chemin)
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-      .replace(/^\s*\/\/.*$/gm, '');
+    const src = sansCommentaires(lire(chemin));
     expect(src).not.toMatch(/nomMisEnForme|nomPublicMisEnForme|nomCompletMisEnForme/);
   });
 });

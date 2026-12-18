@@ -24,17 +24,16 @@ import {
   cleDEtape,
   etiquetteDuPasAPas,
 } from "./pas-a-pas";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const lire = (chemin: string) => readFileSync(resolve(__dirname, chemin), "utf8");
 /** La source SANS ses commentaires — voir l'en-tête de cette fiche. */
-const sansProse = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 const COMPOSANTS = "../../components/booking";
-const entete = sansProse(lire(`${COMPOSANTS}/BookingHeader.tsx`));
-const mobile = sansProse(lire(`${COMPOSANTS}/BookingMobile.tsx`));
-const pasAPasMobile = sansProse(lire(`${COMPOSANTS}/BookingStepperMobile.tsx`));
-const pasAPasBureau = sansProse(lire(`${COMPOSANTS}/BookingStepperDesktop.tsx`));
+const entete = sansCommentaires(lire(`${COMPOSANTS}/BookingHeader.tsx`));
+const mobile = sansCommentaires(lire(`${COMPOSANTS}/BookingMobile.tsx`));
+const pasAPasMobile = sansCommentaires(lire(`${COMPOSANTS}/BookingStepperMobile.tsx`));
+const pasAPasBureau = sansCommentaires(lire(`${COMPOSANTS}/BookingStepperDesktop.tsx`));
 const regles = lire("./pas-a-pas.ts");
 
 describe("le module est pur, total et sans littéral de trop", () => {

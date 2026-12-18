@@ -24,6 +24,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   BORNE_MATERIAL_MAX_MS,
@@ -42,8 +43,6 @@ const lire = (racine: string, chemin: string): string =>
   readFileSync(join(racine, chemin), 'utf8');
 
 /** Toute recherche d'ABSENCE passe par ici — leçon payée sept fois. */
-const sansCommentaires = (code: string): string =>
-  code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ');
 
 describe('① la fenêtre d’annulation, et l’écart assumé avec Material', () => {
   it('elle tient dans les bornes TECHNIQUES de Material', () => {

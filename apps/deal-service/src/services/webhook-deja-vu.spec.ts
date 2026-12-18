@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { estUnDoublon, faut_il_traiter, motifDuSaut, type Reclamation } from "./webhook-deja-vu";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 describe("faut_il_traiter", () => {
   it("un événement jamais vu se traite", () => {
@@ -81,7 +82,7 @@ describe("le contrôleur applique la garde, et au bon endroit", () => {
     join(__dirname, "../controllers/stripe-webhook.controller.ts"),
     "utf8"
   );
-  const nu = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const nu = sansCommentaires(SOURCE);
 
   it("la fiche a bien lu le contrôleur", () => {
     expect(SOURCE.length).toBeGreaterThan(4000);

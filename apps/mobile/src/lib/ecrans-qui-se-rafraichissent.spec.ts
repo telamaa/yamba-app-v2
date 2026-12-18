@@ -26,6 +26,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const DOSSIER_ONGLETS = resolve(__dirname, '../app/(tabs)');
 const lire = (fichier: string) => readFileSync(join(DOSSIER_ONGLETS, fichier), 'utf8');
@@ -49,18 +50,14 @@ describe('les onglets se rafraîchissent au FOCUS, pas au seul montage', () => {
   );
 
   it('l’onglet Favoris recharge sa LISTE au focus', () => {
-    const code = lire('favorites.tsx')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const code = sansCommentaires(lire('favorites.tsx'));
     expect(code).toMatch(/useFocusEffect\(\s*useCallback\(\s*\(\)\s*=>\s*\{\s*void load\(\);/);
     // …et plus au seul montage : c'était tout le défaut.
     expect(code).not.toMatch(/useEffect\(\(\) => \{\s*void load\(\);\s*\}, \[load\]\);/);
   });
 
   it('l’accueil rafraîchit ses COMPTEURS au focus — et rien d’autre', () => {
-    const code = lire('index.tsx')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const code = sansCommentaires(lire('index.tsx'));
     const bloc = /useFocusEffect\(\s*useCallback\([\s\S]*?\)\s*\);/.exec(code)?.[0] ?? '';
     expect(bloc).toContain('getSearchFacets(');
     // **Jamais la recherche** : la relancer au focus rouvrirait le clignotement du 11/10
@@ -87,9 +84,7 @@ describe('la règle vaut pour la collection, pas pour deux fichiers', () => {
     // Un onglet qui appelle l'API dans un `useEffect` de montage, sans `useFocusEffect`,
     // affichera l'état du monde de sa première visite.
     const fautifs = onglets.filter((fichier) => {
-      const code = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/(^|[^:])\/\/.*$/gm, '$1');
+      const code = sansCommentaires(lire(fichier));
       const appelleLApi = /\b(load|charger|fetch[A-Z]\w*|get[A-Z]\w*|search[A-Z]\w*)\(/.test(code);
       return appelleLApi && !code.includes('useFocusEffect');
     });

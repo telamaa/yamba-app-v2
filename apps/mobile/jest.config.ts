@@ -58,6 +58,10 @@ export default {
     '^@packages/accuses-de-lecture/etats$': '<rootDir>/../../packages/libs/accuses-de-lecture/etats.ts',
     '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
     '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',
+    // R64 — le dépouilleur de commentaires, UN pour tout le dépôt (54 copies
+    // avant lui, dont 32 dans ce seul projet).
+    '^@packages/source/sans-commentaires$':
+      '<rootDir>/../../packages/libs/source/sans-commentaires.ts',
   },
   // D95 — `@expo-google-fonts/*` est publié en ESM (un `export const` par
   // fichier de police, généré). jest ignore `node_modules` par défaut : sans

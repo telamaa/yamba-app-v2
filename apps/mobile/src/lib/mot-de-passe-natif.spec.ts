@@ -13,14 +13,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (c: string): string => readFileSync(join(RACINE, c), 'utf-8');
-const nu = (t: string): string =>
-  t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN = 'apps/mobile/src/app/securite/mot-de-passe.tsx';
-const source = () => nu(lire(ECRAN));
+const source = () => sansCommentaires(lire(ECRAN));
 
 /** Les codes du serveur, LUS et non recopiés de mémoire. */
 function codesDuServeur(): string[] {
@@ -183,13 +182,13 @@ describe('ce que l’écran DOIT dire', () => {
 describe('la porte existe, et elle mène quelque part', () => {
   it('la page Sécurité pousse vers l’écran', () => {
     // *Un écran sans porte n'existe pas* (D104).
-    const securite = nu(lire('apps/mobile/src/app/securite/index.tsx'));
+    const securite = sansCommentaires(lire('apps/mobile/src/app/securite/index.tsx'));
     expect(securite).toContain("router.push('/securite/mot-de-passe')");
     expect(securite).toContain("t('motDePasse.rangee')");
   });
 
   it('et l’appel réseau existe, avec le bon corps', () => {
-    const api = nu(lire('apps/mobile/src/lib/api/privacy.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/privacy.api.ts'));
     expect(api).toContain("'/auth/me/password'");
     expect(api).toContain('newPassword');
     // Le serveur ne demande PAS l'ancien mot de passe : sudo a déjà revérifié

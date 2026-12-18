@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { COTE_DE_LA_TUILE, PLANCHER_TACTILE, tuileAssezGrande } from './tuile-de-photo';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * tuile-de-photo.spec.ts — R48.1 / D337
@@ -18,11 +19,6 @@ import { COTE_DE_LA_TUILE, PLANCHER_TACTILE, tuileAssezGrande } from './tuile-de
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
-const sansCommentaires = (code: string) =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const TUILE = 'src/components/ui/tuile-dajout-de-photo.tsx';
 const ETAGERE = 'src/components/photo-shelf.tsx';

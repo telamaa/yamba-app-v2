@@ -31,6 +31,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { REPLI_PAR_DEFAUT, gesteDeRetour } from '@/lib/retour';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
@@ -55,8 +56,6 @@ function sources(racine: string): string[] {
 
 /** Le code, sans les commentaires — *un balayage qui lit un commentaire trouve
  *  ce qui y est écrit plutôt que ce que le produit fait* (D110). */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /* ───────────────────────────── ① la règle ───────────────────────────── */
 
@@ -136,7 +135,7 @@ describe('② personne n’appelle `router.back()` en dehors du module du geste'
     for (const chemin of fichiers) {
       const relatif = chemin.slice(racine.length + 1);
       if (AUTORISES[front].includes(relatif)) continue;
-      if (/\brouter\.back\(\)/.test(nu(readFileSync(chemin, 'utf8')))) fautifs.push(relatif);
+      if (/\brouter\.back\(\)/.test(sansCommentaires(readFileSync(chemin, 'utf8')))) fautifs.push(relatif);
     }
     expect(fautifs).toEqual([]);
   });
@@ -150,7 +149,7 @@ describe('② personne n’appelle `router.back()` en dehors du module du geste'
     // La question « puis-je revenir ? » n'a qu'un endroit où se poser.
     const fautifs = sources(MOBILE)
       .filter((c) => c.slice(MOBILE.length + 1) !== 'src/lib/revenir.ts')
-      .filter((c) => /\bcanGoBack\(\)/.test(nu(readFileSync(c, 'utf8'))))
+      .filter((c) => /\bcanGoBack\(\)/.test(sansCommentaires(readFileSync(c, 'utf8'))))
       .map((c) => c.slice(MOBILE.length + 1));
     expect(fautifs).toEqual([]);
   });
@@ -169,12 +168,12 @@ describe('③ `BackButton` revient sans qu’on le lui dise', () => {
      * ligne nue**. *Une prop qui reçoit vingt-cinq fois la même valeur n'est
      * pas une prop, c'est un défaut d'implémentation déplacé chez l'appelant.*
      */
-    expect(nu(bouton)).toMatch(/onPress\?\s*:\s*\(\)\s*=>\s*void/);
+    expect(sansCommentaires(bouton)).toMatch(/onPress\?\s*:\s*\(\)\s*=>\s*void/);
   });
 
   it('il accepte un `repli` et se branche sur le geste partagé', () => {
-    expect(nu(bouton)).toMatch(/repli\?\s*:\s*string/);
-    expect(nu(bouton)).toMatch(/revenir\(repli\)/);
+    expect(sansCommentaires(bouton)).toMatch(/repli\?\s*:\s*string/);
+    expect(sansCommentaires(bouton)).toMatch(/revenir\(repli\)/);
   });
 
   it("les seuls appelants qui passent encore `onPress` ne naviguent pas", () => {
@@ -186,7 +185,7 @@ describe('③ `BackButton` revient sans qu’on le lui dise', () => {
     const attendus = new Set(['src/components/identity-gate.tsx', 'src/components/city-picker.tsx']);
     const avecOnPress = new Set<string>();
     for (const chemin of sources(MOBILE)) {
-      const source = nu(readFileSync(chemin, 'utf8'));
+      const source = sansCommentaires(readFileSync(chemin, 'utf8'));
       for (const balise of source.matchAll(/<BackButton\b[\s\S]{0,300}?\/>/g)) {
         if (/\sonPress=/.test(balise[0])) avecOnPress.add(chemin.slice(MOBILE.length + 1));
       }

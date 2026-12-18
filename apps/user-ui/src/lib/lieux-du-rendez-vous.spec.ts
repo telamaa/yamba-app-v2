@@ -25,11 +25,10 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (c: string) => readFileSync(resolve(RACINE, c), "utf8");
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const SITE_ETAT = "apps/user-ui/src/components/booking/booking.state.ts";
 const SITE_VALIDATION = "apps/user-ui/src/components/booking/booking.config.ts";
@@ -39,13 +38,13 @@ const NATIF_ECRAN = "apps/mobile/src/app/booking/places.tsx";
 
 describe("① un seul lieu est pré-sélectionné, plusieurs ne le sont pas", () => {
   it("le site ne pré-sélectionne QUE s'il y a exactement un lieu", () => {
-    const src = nu(lire(SITE_ETAT));
+    const src = sansCommentaires(lire(SITE_ETAT));
     expect(src).toMatch(/pickupOptions\.length === 1 \? trip\.pickupOptions\[0\]\.id : null/);
     expect(src).toMatch(/deliveryOptions\.length === 1 \? trip\.deliveryOptions\[0\]\.id : null/);
   });
 
   it("le natif fait la même chose, et le faisait déjà", () => {
-    const src = nu(lire(NATIF_ETAT));
+    const src = sansCommentaires(lire(NATIF_ETAT));
     expect(src).toMatch(/pickupLocations\.length === 1 \? 0 : null/);
     expect(src).toMatch(/deliveryLocations\.length === 1 \? 0 : null/);
   });
@@ -55,7 +54,7 @@ describe("① un seul lieu est pré-sélectionné, plusieurs ne le sont pas", ()
    * jamais se déclencher. Elle existe, et elle doit rester ATTEIGNABLE.
    */
   it("la validation du site exige un choix quand il y a plusieurs lieux", () => {
-    const src = nu(lire(SITE_VALIDATION));
+    const src = sansCommentaires(lire(SITE_VALIDATION));
     expect(src).toMatch(/pickupOptions\.length > 1 && !draft\.pickupLocationId/);
     expect(src).toMatch(/deliveryOptions\.length > 1 && !draft\.deliveryLocationId/);
   });
@@ -66,7 +65,7 @@ describe("② les deux fronts montrent TOUS les lieux, et les trois états", () 
     ["le site", SITE_ECRAN],
     ["le natif", NATIF_ECRAN],
   ])("%s parcourt la liste entière, jamais un seul élément", (_nom, chemin) => {
-    const src = nu(lire(chemin));
+    const src = sansCommentaires(lire(chemin));
     // une itération, pas un `[0]` isolé pour le cas « plusieurs »
     expect(src).toMatch(/\.map\(/);
   });
@@ -74,7 +73,7 @@ describe("② les deux fronts montrent TOUS les lieux, et les trois états", () 
   /** *Aucun des trois états n'est un écran vide* — y compris « aucun lieu »,
    *  qui existe vraiment : le lieu n'est pas exigé à la publication. */
   it("le site traite le cas « aucun lieu »", () => {
-    expect(nu(lire(SITE_ECRAN))).toMatch(/LocationMissing/);
+    expect(sansCommentaires(lire(SITE_ECRAN))).toMatch(/LocationMissing/);
   });
 
   it("le natif aussi", () => {
@@ -98,7 +97,7 @@ describe("③ la confidentialité est au SERVEUR, et les fronts ne la rejouent p
     ["le site", SITE_ECRAN],
     ["le natif", NATIF_ECRAN],
   ])("%s ne filtre aucune précision lui-même", (_nom, chemin) => {
-    const src = nu(lire(chemin));
+    const src = sansCommentaires(lire(chemin));
     // aucun test de statut pour décider d'afficher une adresse : ce serait
     // rejouer côté client une règle de confidentialité serveur.
     expect(src).not.toMatch(/status === ["']ACCEPTED["']/);

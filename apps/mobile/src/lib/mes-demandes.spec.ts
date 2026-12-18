@@ -23,24 +23,10 @@ import {
   urgenceDeLaDemande,
   type DemandeDeLaListe,
 } from '@/lib/mes-demandes';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 
-/**
- * Le code SANS ses commentaires.
- *
- * Sans ce dépouillement, une fiche qui interdit un mot rougit sur le
- * commentaire qui EXPLIQUE pourquoi ce mot est interdit — c'est arrivé ici
- * même au premier jet, et c'est la sixième fois du mois que ce dépôt
- * confond une orthographe et un usage (A224 lot 5, D110…). On vise ce que
- * le code FAIT, jamais ce qu'il raconte.
- */
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  // Un dépouillement qui vide tout passerait toutes les fiches suivantes.
-  expect(net.length).toBeGreaterThan(source.length / 3);
-  return net;
-}
 const MIDI = Date.parse('2026-11-27T12:00:00.000Z');
 
 function brut(extra: Record<string, unknown> = {}) {

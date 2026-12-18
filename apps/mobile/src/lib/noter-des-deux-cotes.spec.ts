@@ -13,6 +13,7 @@ import {
   cleDeLaQuestion,
   criteresPour,
 } from '@/lib/rating-form';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * D136 — la notation marche des DEUX côtés.
@@ -363,7 +364,7 @@ describe('D243 ④ UN SEUL ÉCRAN SERT LES DEUX RÔLES, des deux côtés', () =>
      * du CODE qu'il ne porte plus aucune heuristique d'échafaudage — et de
      * l'en-tête qu'il nomme où le lecteur trouve l'appel réel.
      */
-    const CODE_SEUL = page.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const CODE_SEUL = sansCommentaires(page);
     expect(CODE_SEUL.trim().length).toBeGreaterThan(100); // la tranche n'est pas vide (D98)
     expect(CODE_SEUL).not.toMatch(/mock/i);
     expect(CODE_SEUL).not.toMatch(/shipper/i); // aucun test sur le CONTENU du dealId

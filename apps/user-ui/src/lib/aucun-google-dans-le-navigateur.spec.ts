@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * aucun-google-dans-le-navigateur.spec.ts — LA CLÉ NE REVIENT PAS (D247)
@@ -44,9 +45,7 @@ function sources(dossier: string, acc: string[] = []): string[] {
 
 /** Le code SEUL : commentaires de bloc et de ligne retirés. */
 function codeSeul(chemin: string): string {
-  return readFileSync(chemin, "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+  return sansCommentaires(readFileSync(chemin, "utf8"));
 }
 
 /**

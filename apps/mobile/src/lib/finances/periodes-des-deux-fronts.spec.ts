@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { periodesAProposer, TOUTES_LES_PERIODES } from '@/lib/finances/periodes';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * periodes-des-deux-fronts.spec.ts — R42 / D328
@@ -19,11 +20,6 @@ const WEB = resolve(MOBILE, '../user-ui');
 const RACINE = resolve(MOBILE, '../..');
 
 const lire = (racine: string, chemin: string): string => readFileSync(join(racine, chemin), 'utf8');
-const sansCommentaires = (code: string): string =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN_WEB = 'src/components/dashboard/sections/FinancesSection.tsx';
 const ECRAN_NATIF = 'src/app/bilan.tsx';

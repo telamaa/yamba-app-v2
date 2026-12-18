@@ -31,13 +31,12 @@ import {
   devraitVibrer,
   echelleSansAnimation,
 } from '@packages/reussite/mesures';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const MOBILE = resolve(SITE, '../mobile');
 const RACINE = resolve(SITE, '../..');
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /**
  * **LE DÉCOUPAGE SE FAIT SUR LE CSS BRUT, ET LES BORNES SONT DES BANNIÈRES DE
@@ -70,7 +69,7 @@ const blocBrut = (): string => {
 };
 
 /** Le bloc de ce lot, sans ses commentaires. */
-const cssNu = (): string => blocBrut().replace(/\/\*[\s\S]*?\*\//g, ' ');
+const cssNu = (): string => sansCommentaires(blocBrut());
 
 /** Une règle nommée à l'intérieur du bloc, découpage prouvé. */
 const regle = (depuis: string, jusqua: string): string => {
@@ -139,7 +138,7 @@ describe('② le téléphone RÉ-EXPORTE, il ne garde pas de copie', () => {
      * changé d'une ligne, et la preuve est que ses 2 869 fiches sont restées
      * vertes.
      */
-    const s = nu(lire(MOBILE, 'src/lib/moment-de-reussite.ts'));
+    const s = sansCommentaires(lire(MOBILE, 'src/lib/moment-de-reussite.ts'));
     expect(s).toContain("from '@packages/reussite/mesures'");
     expect(s).not.toMatch(/export const DUREE_DE_LA_MARQUE_MS\s*=/);
     expect(s).not.toMatch(/export function devraitAnimer/);
@@ -243,7 +242,7 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
      *
      * *La règle est partagée ; qui l'applique dépend de la plateforme.*
      */
-    const s = nu(lire(SITE, 'src/components/ui/MarqueDeReussite.tsx'));
+    const s = sansCommentaires(lire(SITE, 'src/components/ui/MarqueDeReussite.tsx'));
     expect(s).not.toContain('devraitAnimer');
     expect(s).not.toContain('matchMedia');
     expect(s).not.toContain('useState');
@@ -257,7 +256,7 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
      * donc le premier `indexOf` tombait dans le commentaire et le découpage
      * livrait de la prose.
      */
-    const s = nu(lire(SITE, 'src/components/ui/MarqueDeReussite.tsx'));
+    const s = sansCommentaires(lire(SITE, 'src/components/ui/MarqueDeReussite.tsx'));
     const debut = s.indexOf('yamba-aureole');
     const fin = s.indexOf('yamba-marque', debut);
     expect(debut).toBeGreaterThan(-1);
@@ -280,7 +279,7 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
     const s = lire(SITE, 'src/components/ui/MarqueDeReussite.tsx');
     expect(s).toContain('aria-live="polite"');
     expect(s).toContain('sr-only');
-    expect(nu(s)).not.toContain('navigator.vibrate');
+    expect(sansCommentaires(s)).not.toContain('navigator.vibrate');
   });
 
   it('et le site ne propose AUCUN réglage « Vibrations » — il ne vibre pas (D217)', () => {
@@ -296,7 +295,7 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
      * La fiche est écrite dans les DEUX sens : le jour où le site vibrera
      * vraiment, c'est elle qui rappellera qu'il lui faut aussi la ligne.
      */
-    const reglages = nu(lire(SITE, 'src/components/dashboard/sections/SettingsSection.tsx'));
+    const reglages = sansCommentaires(lire(SITE, 'src/components/dashboard/sections/SettingsSection.tsx'));
     const vibre = /navigator\.vibrate/.test(reglages);
     const propose = /[Vv]ibrat/.test(reglages);
     expect(`vibre: ${vibre} · propose: ${propose}`).toBe(`vibre: ${vibre} · propose: ${vibre}`);
@@ -305,7 +304,7 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
 
 describe('④ le panneau de publication emploie la marque, et n’a plus sa coche statique', () => {
   const panneau = (): string =>
-    nu(lire(SITE, 'src/components/trips/create/TripPublishedPanel.tsx'));
+    sansCommentaires(lire(SITE, 'src/components/trips/create/TripPublishedPanel.tsx'));
 
   it('il monte `MarqueDeReussite`', () => {
     expect(panneau()).toContain('<MarqueDeReussite');
@@ -381,7 +380,7 @@ describe('⑤ la dette des couleurs en dur est COMPTÉE, et ce lot n’y ajoute 
       'src/components/ui/MarqueDeReussite.tsx',
       'src/lib/reussite-sur-le-site.spec.ts',
     ]) {
-      expect(nu(lire(SITE, fichier))).not.toMatch(/#[0-9a-fA-F]{6}/);
+      expect(sansCommentaires(lire(SITE, fichier))).not.toMatch(/#[0-9a-fA-F]{6}/);
     }
   });
 
@@ -437,7 +436,7 @@ describe('⑦ D229 — le trait du trajet, et ses durées qui ne sont PAS dans l
     // Sans `transform-origin: left`, le trait grandirait vers les DEUX villes à
     // la fois — ce qui ne raconte aucun voyage. C'est le pendant exact du
     // double `translateX` du téléphone, qui n'a pas d'origine de transformation.
-    const bloc = nu(css());
+    const bloc = sansCommentaires(css());
     const debut = bloc.indexOf('.yamba-trace {');
     expect(debut).toBeGreaterThan(-1);
     const regle = bloc.slice(debut, bloc.indexOf('}', debut));
@@ -445,7 +444,7 @@ describe('⑦ D229 — le trait du trajet, et ses durées qui ne sont PAS dans l
   });
 
   it('il anime `transform`, jamais une LARGEUR', () => {
-    const bloc = nu(css());
+    const bloc = sansCommentaires(css());
     const debut = bloc.indexOf('@keyframes yambaTrace');
     expect(debut).toBeGreaterThan(-1);
     const image = bloc.slice(debut, bloc.indexOf('}\n}', debut));
@@ -460,7 +459,7 @@ describe('⑦ D229 — le trait du trajet, et ses durées qui ne sont PAS dans l
      * célébrer au même rythme. Les durées descendent du paquet partagé par
      * deux variables personnalisées.
      */
-    const bloc = nu(css());
+    const bloc = sansCommentaires(css());
     const debut = bloc.indexOf('.yamba-trace {');
     const regle = bloc.slice(debut, bloc.indexOf('}', debut));
     expect(regle).toContain('var(--yamba-trace-duree)');
@@ -479,7 +478,7 @@ describe('⑦ D229 — le trait du trajet, et ses durées qui ne sont PAS dans l
     // Même arbitrage que la marque : *le réglage demande de ne rien faire
     // bouger, pas de retirer ce qui informe.* Une ligne qui relie deux villes
     // porte une information ; l'auréole, elle, disparaît.
-    const bloc = nu(css());
+    const bloc = sansCommentaires(css());
     const debut = bloc.lastIndexOf('@media (prefers-reduced-motion: reduce)');
     expect(debut).toBeGreaterThan(-1);
     const morceau = bloc.slice(debut);

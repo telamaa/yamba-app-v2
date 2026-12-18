@@ -20,13 +20,13 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const lire = (chemin: string) => readFileSync(resolve(__dirname, chemin), "utf8");
 const form = lire("../../components/auth/forms/LoginForm.tsx");
 const mobile = lire("../../../../mobile/src/app/(auth)/login.tsx");
 /** La source SANS ses commentaires : ils citent tous « code » et « mot de passe ». */
-const sansProse = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const code = sansProse(form);
+const code = sansCommentaires(form);
 
 describe("① le défaut reste le mot de passe (D161 0B)", () => {
   it("le dépouillement a eu lieu — sinon la fiche est verte pour la pire raison", () => {
@@ -104,7 +104,7 @@ describe("② le code est dans le MÊME formulaire que le champ, et il valide au
 });
 
 describe("⑤ les deux fronts se tiennent", () => {
-  const codeMobile = sansProse(mobile);
+  const codeMobile = sansCommentaires(mobile);
 
   it("le mot de passe précède le code des DEUX côtés", () => {
     /**

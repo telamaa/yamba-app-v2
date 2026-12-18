@@ -22,6 +22,7 @@ import {
   withLocalDatesInList,
   type TripDatesLike,
 } from '@/lib/trip-local-dates';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -247,9 +248,7 @@ describe('⑤ bis — TOUT appelant de `/trips/my` est recensé (R35, D295)', ()
           continue;
         }
         if (!/\.tsx?$/.test(entree.name) || /\.spec\./.test(entree.name)) continue;
-        const source = readFileSync(chemin, 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, ' ')
-          .replace(/^[ \t]*\/\/.*$/gm, ' ');
+        const source = sansCommentaires(readFileSync(chemin, 'utf8'));
         // L'APPEL, pas la mention : un commentaire qui cite la route n'est pas
         // un appelant. *On vise un usage, jamais une orthographe.*
         if (/apiFetch[^;]{0,200}['"`]\/trips\/my/.test(source)) {

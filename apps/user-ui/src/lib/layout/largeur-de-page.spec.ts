@@ -37,6 +37,7 @@ import {
   HAUTEUR_D_EN_TETE,
   LARGEUR_MAX_DE_PAGE,
 } from "@/lib/layout/largeur-de-page";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "..", "..");
 const MODULE = resolve(__dirname, "largeur-de-page.ts");
@@ -57,9 +58,7 @@ function sources(dossier: string = SRC): string[] {
  * la règle ; il ne l'applique pas.
  */
 function codeSeul(chemin: string): string {
-  return readFileSync(chemin, "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/^[ \t]*\/\/.*$/gm, " ");
+  return sansCommentaires(readFileSync(chemin, "utf8"));
 }
 
 const FICHIERS = sources();

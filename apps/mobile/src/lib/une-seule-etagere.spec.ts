@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * une-seule-etagere.spec.ts — UN GESTE PARTAGÉ, DES ÉTATS QUI NE LE SONT PAS (D218)
@@ -22,11 +23,9 @@ import { resolve } from 'node:path';
 
 const SRC = resolve(__dirname, '..');
 
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
 const lire = (relatif: string): string => readFileSync(resolve(SRC, relatif), 'utf8');
-const code = (relatif: string): string => nu(lire(relatif));
+const code = (relatif: string): string => sansCommentaires(lire(relatif));
 
 const GESTE = 'lib/choix-dimages.ts';
 
