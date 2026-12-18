@@ -59147,3 +59147,199 @@ a prouvé que rien n'a tourné.*
 > se fait juger par les gardes du front d'en face.** Trois gardes du site avaient déjà rougi, toutes
 > à raison ; deux gardes du téléphone l'ont fait ensuite, toutes à raison aussi. *Une règle écrite
 > dans un balayage protège l'autre front — y compris contre celui qui l'a écrite.*
+
+## R72 ④ — 141 ternaires rejoignent 26 clés qui existaient déjà (D368, 18/12/2026)
+
+`dashboard.copy.ts` portait **141 ternaires `isFr`**, passés en **prop** à vingt écrans du
+tableau de bord. C'était le plus gros porteur de la dette après `create-trip.copy.ts` (R72 ③),
+et sa particularité change tout le lot : **son dictionnaire existait déjà**.
+
+```
+dashboard.copy.ts   141 ternaires → 0
+dashboard.json       26 messages  → 167
+cliquet (R72 ②)     317          → 176      (317 − 141 = 176)
+```
+
+**L'arithmétique se referme trois fois, et c'est elle qui prouve la migration** : elle a retiré
+ce qu'elle annonçait **et n'a rien ajouté ailleurs**.
+
+### L'extraction est mécanique, et le visiteur dit ce qu'il n'a PAS vu
+
+Pas une ligne recopiée. `ts.createSourceFile` parcourt l'objet rendu, construit le **chemin** de
+chaque propriété (`privacy.blockers.ACTIVE_DEAL`) et remplace chaque `isFr ? "A" : "B"` par un
+`t("<chemin>")`. Une interversion de clés est **impossible par construction**.
+
+Le détail qui compte : le visiteur accumule aussi **ce qui n'est pas un ternaire**, et il en a
+trouvé **zéro**.
+
+```
+ternaires isFr extraits : 141
+CE QUI N'EST PAS UN TERNAIRE isFr (0) :
+```
+
+*Un extracteur qui ne liste que ce qu'il a pris ne dit pas ce qu'il a laissé.* C'est ce compteur
+qui avait trouvé la seconde fonction exportée oubliée de R72 ③.
+
+### La fidélité est prouvée, pas affirmée
+
+Un vérificateur relit **l'original depuis git**, reparse les deux fichiers, et confronte :
+
+```
+chemins avant : 141 · après : 141
+clés paramétrées : 6
+✅ AUCUN ÉCART — la migration est fidèle, chemin par chemin, dans les deux langues
+```
+
+Il vérifie quatre choses : aucun chemin **perdu**, aucun chemin **inventé**, chaque chemin visant
+une clé qui **existe** dans les deux dictionnaires, et chaque texte **identique**. Les deux seuls
+écarts voulus sont **déclarés dans le vérificateur lui-même** — jamais tolérés en silence :
+
+```js
+// ① `{n, number}` là où l'original avait `{n}` — D108 : un nombre s'annonce ;
+// ② « email » → « e-mail » en FRANÇAIS, la règle du dépôt que ces phrases
+//    violaient depuis toujours en vivant hors dictionnaire.
+const normalise = (s) => s
+  .replace(/\{(\w+), number\}/g, "{$1}")
+  .replace(/e-mail/g, "email");
+```
+
+### Les six clés paramétrées cessent d'être substituées à la main
+
+Six messages portaient `{n}`, `{email}`, `{delai}` — substitués par les **consommateurs** :
+
+```tsx
+s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions))   // avant
+s.passwordDoneRevoked(r.revokedSessions)                           // après
+```
+
+Avec next-intl, laisser un gabarit non résolu ne « ne fait rien » : ICU attend une valeur. Les six
+deviennent donc des fonctions, et le nombre de sessions est annoncé **`{n, number}`** — la leçon de
+D367 6A payée la même journée.
+
+### ⛔ Faire entrer ces phrases dans la zone gardée a révélé neuf « email » en français
+
+Le dépôt impose « e-mail » et une garde le vérifie — **sur les dictionnaires**. Ces neuf-là vivaient
+dans un ternaire, donc hors de sa portée :
+
+```
+dashboard.json:securityPage.email      → Adresse email
+dashboard.json:privacy.codeLabel       → Code reçu par email
+dashboard.json:securityPage.passwordExplain → … un email de confirmation t'est envoyé.
+  (+ 6 autres)
+```
+
+**Troisième lot d'affilée où une règle du dépôt se découvre violée par ce qui vivait hors
+dictionnaire** (« Au pickup » et « J+4 » en R72 ③). *Une règle ne s'applique qu'à ce qu'elle peut
+voir* — et la migration est ce qui la rend voyante. Corrigé en français seul : l'anglais écrit
+« email », et c'est juste.
+
+### ⚠️ Et cette correction a cassé une CLÉ
+
+Le remplacement a été fait **sur le texte du JSON**. Il a touché une clé :
+
+```
+- [en/dashboard.json] clé manquante : securityPage.e-mail
+- [en/dashboard.json] clé orpheline : securityPage.email (absente de fr)
+```
+
+Le contrôle **requis** `i18n messages (parse + miroir FR/EN)` l'a dit en une ligne. **Une clé n'est
+pas du texte** : refait sur l'arbre analysé, **valeurs seulement**, en préservant l'**ordre** des
+clés — une clé déplacée en fin de fichier rendrait le diff illisible et masquerait la vraie
+modification.
+
+### Deux gardes changent de source, et leurs propres commentaires disaient pourquoi
+
+`profil-pays-et-ville.spec.ts` portait écrit :
+
+> *« Les textes du tableau de bord ne vivent pas dans les dictionnaires JSON mais dans
+> `dashboard.copy.ts` »*
+
+Vrai la veille, faux désormais. Elle lisait la **syntaxe** d'un fichier — et son en-tête raconte
+**deux faux départs** payés pour cela, *« un repère choisi par sa FORME, deux fois de suite »*.
+`plafond-de-l-export.spec.ts`, lui, comptait **deux** occurrences de chaque gabarit (une par branche
+du ternaire). Les deux confrontent maintenant les deux dictionnaires :
+
+```ts
+const dico = (langue: "fr" | "en") =>
+  JSON.parse(readFileSync(resolve(SRC, "..", `messages/${langue}/dashboard.json`), "utf8"));
+```
+
+*On vérifie ce que le lecteur REÇOIT, pas ce qu'un fichier contient.*
+
+### ⛔ Et mon outil d'édition a emporté 480 lignes
+
+Le premier jet a fait `s.slice(0, debut) + nouveau` sur un `describe` **qui n'était pas le dernier
+du fichier** : 683 lignes → 63. *Un `slice` sans borne de fin ne coupe pas, il tronque* — le défaut
+de D98, commis dans l'outil au lieu de la fiche. Restauré depuis git, refait avec une borne
+**vérifiée avant d'écrire**, et la trace du contrôle imprimée :
+
+```js
+const apres = s.indexOf('describe("', debut + 10);
+if (apres < 0) { console.error("⛔ describe suivant introuvable — refus d'écrire"); process.exit(1); }
+…
+console.log(`  lignes ${avantLignes} → ${apresLignes}`);   // → lignes 684 → 705
+```
+
+*Un outil d'édition qui ne dit pas combien il a retiré est un outil qui efface.*
+
+### ✅ La fiche née de la mesure a trouvé une clé morte
+
+Le comptage des doublons a nommé **neuf phrases écrites deux fois**, *les mêmes neuf dans les deux
+langues* — ce qui est précisément ce qui prouve qu'elles sont réelles. La fiche posée pour les
+recenser (`une-phrase-un-domicile.spec.ts`) compare le dictionnaire **entier**, donc aussi les 26
+clés préexistantes entre elles, et en a trouvé **trois de plus** :
+
+```
+« Suivi »            → groups.activity, sections.activity
+« Créer un trajet »  → sections.create, createTrip
+« Devenir Voyageur » → sections.yamber, sections.becomeYamber
+```
+
+La dernière est **lue par personne**. `sections.*` se lit par clé **calculée**
+(`` t(`sections.${section}`) ``), et « becomeYamber » n'est **ni une `SectionKey`, ni un `labelKey`**
+d'aucune des **trois** navigations (barre latérale, en-tête, barre mobile). **D190 avait supprimé
+146 clés mortes ; celle-ci avait survécu au nettoyage.** Retirée des deux dictionnaires.
+
+> ⚠️ **Et la mesure a corrigé ma conclusion en chemin.** Mon premier verdict déclarait
+> `sections.activity` morte elle aussi. **Faux** : la barre du mobile la produit. *Une clé lue par
+> une clé calculée ne se déclare morte qu'après avoir énuméré TOUS ses producteurs* — il y en avait
+> trois là où j'en avais lu deux.
+
+### La fiche nomme, elle ne déduplique pas — et la raison est mesurée
+
+Aligner de force signifierait réécrire les chemins lus par vingt écrans pour un gain cosmétique,
+alors que la mesure dit que le motif **dépasse largement ce domaine** : « Annuler » est écrit dans
+**quatorze** dictionnaires du site, `common.json` compris. *Un balayage qui réclame une refonte n'est
+pas une garde, c'est une pétition.*
+
+Chaque doublon est donc **déclaré avec sa raison** (patron du recensement d'A224 lot 5). Et la
+quatrième assertion est celle qui vaut le lot :
+
+```ts
+it("⛔ les deux langues portent les MÊMES doublons — sinon l'une des deux a déjà divergé", …)
+```
+
+Si « Annuler » est écrit deux fois en français et une seule en anglais, c'est qu'une des deux clés a
+**déjà été corrigée d'un seul côté** — exactement le défaut de D190, et **le miroir FR/EN de la CI ne
+le voit pas** : il compare les clés, jamais les valeurs. Les trois sens sont contre-testés.
+
+### Ce qui reste n'est plus un lot, c'est un balayage
+
+La fiche du cliquet « les deux plus gros porteurs sont NOMMÉS » **a rougi en réclamant 141**, parce
+qu'elle épinglait un **classement**, c'est-à-dire un instant, que les deux lots du jour avaient vidé.
+Elle exige désormais que le sommet soit **écrit, quel qu'il soit** :
+
+| ternaires | fichier |
+|---|---|
+| **32** | `components/trips/create/create-trip.config.ts` |
+| **28** | `components/dashboard/finances/FinancesPreview.tsx` |
+| **18** | `components/booking/booking.config.ts` |
+
+**176 ternaires chez 20 porteurs.** ⚠️ Et le premier n'est pas un hasard : c'est le **voisin** du
+fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses jumeaux* (D97, A224 lot 4).
+
+**Batterie** : user-ui **2 128 / 127 suites** · mobile **4 790 / 202** (rejoué par `npx jest` — le
+cache Nx ne voit pas `readFileSync`) · typecheck **12/12** · `i18n messages` miroir parfait · build du
+site **87 pages** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : les vingt écrans du tableau de bord n'ont pas été ouverts.

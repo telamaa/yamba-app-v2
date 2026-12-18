@@ -6554,11 +6554,41 @@ l'ordre proposé ci-dessous.
   **Leçon : une migration qui fait entrer des phrases dans la zone gardée se fait juger par les gardes
   du front d'en face** — trois du site, puis deux du téléphone. Et `readFileSync` est **invisible au
   graphe Nx** : toute correction touchant l'autre front se rejoue avec `--skip-nx-cache`.
-- **R72 ④** ⬜ **migrer `dashboard.copy.ts`** (141 ternaires, **23 consommateurs**) — le plus gros.
+- **R72 ④** 🔵 **LIVRÉ — 141 ternaires rejoignent les 26 clés qui existaient déjà** (D368).
+  `dashboard.copy.ts` **141 → 0** · `dashboard.json` **26 → 167** · cliquet **317 → 176**.
+  **L'arithmétique se referme trois fois** (317 − 141 = 176), extraction **mécanique**
+  (`ts.createSourceFile`), clés portant le **chemin** de la propriété, et **zéro propriété
+  non migrée** — *tout ce que l'objet contenait était un ternaire.*
+  ✅ **Fidélité PROUVÉE** : un vérificateur relit l'original depuis git et confronte **141
+  contre 141**, chaque texte identique dans les deux langues. Les deux seuls écarts sont
+  **déclarés dans le vérificateur** (`{n, number}`, « e-mail »).
+  ⛔ **Neuf fois « email » en français**, là où le dépôt impose « e-mail » : elles vivaient hors
+  dictionnaire, donc hors de portée de la garde. *Troisième lot d'affilée où une règle se
+  découvre violée par ce qui vivait hors dictionnaire.*
+  ⚠️ **Et ma correction a cassé une CLÉ** (`securityPage.email` → `e-mail`), attrapée en une
+  ligne par le contrôle requis `i18n messages`. *Une clé n'est pas du texte* — refait sur
+  l'arbre analysé, valeurs seulement, ordre préservé.
+  ⛔ **Une clé MORTE trouvée par la fiche née de la mesure** : `sections.becomeYamber`, lue par
+  personne — ni `SectionKey`, ni `labelKey` d'aucune des **trois** navigations. **D190 avait
+  supprimé 146 clés mortes ; celle-ci avait survécu.** Retirée.
+  ⚠️ **Et la mesure a corrigé ma conclusion** : `sections.activity` déclarée morte à tort — une
+  **troisième** liste de navigation la produit. *On n'enterre une clé calculée qu'après avoir
+  énuméré TOUS ses producteurs.*
+  ✅ Nouvelle fiche `une-phrase-un-domicile.spec.ts` : les **12 doublons** du dictionnaire sont
+  **nommés avec leur raison**, un de plus rougit, un disparu rougit, et **les deux langues
+  doivent porter les mêmes** — ce que le miroir FR/EN de la CI ne voit pas (il compare les
+  clés, jamais les valeurs). Trois sens contre-testés.
+  ⛔ **Mon outil d'édition a emporté 480 lignes** d'une fiche (`slice` sans borne de fin, le
+  défaut de D98 commis dans l'outil) — restauré, refait avec une borne vérifiée AVANT d'écrire.
+- **R72 ⑤** ⬜ **le reste n'est plus un lot, c'est un BALAYAGE** : **176 ternaires chez 20
+  porteurs**, le plus gros à **32** (`create-trip.config.ts` — le **voisin** du fichier migré
+  par R72 ③ : *après avoir corrigé un fichier, on compte ses jumeaux*), puis
+  `FinancesPreview.tsx` **28** et `booking.config.ts` **18**. Le cliquet nomme le sommet du
+  classement, donc la cible est lisible sans relire 31 lignes.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 **③ livré, jamais vu** | ➖ | 🟡 **#809 ouverte** | ✅ user-ui **2 119 / 126** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317** | ⬜ **R72 ④** : `dashboard.copy.ts` (141 ternaires, 23 consommateurs). 🔵 **③ n'a jamais été vu à l'écran** — l'assistant de publication, les trois étapes, dans les deux langues |
+| ➖ | ➖ | 🔵 **③ et ④ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 ouvertes** | ✅ user-ui **2 128 / 127** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176** | ⬜ **R72 ⑤** : le balayage des **176** ternaires restants chez **20** porteurs. 🔵 **③ et ④ n'ont jamais été vus à l'écran** — l'assistant de publication et les vingt écrans du tableau de bord, dans les deux langues |
 
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 

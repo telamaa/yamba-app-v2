@@ -57909,3 +57909,216 @@ code.**
   zéro dépendance nouvelle, et la bibliothèque est publiée en ESM — l'importer reviendrait à faire
   grossir le harnais pour tester une bibliothèque tierce. On épingle **le moteur réellement
   responsable du séparateur** (`Intl.NumberFormat`, dans Node) et la règle écrite dans le gabarit.
+
+## Chapitre — Migrer sans réécrire : l'analyseur, la preuve, et les outils qui effacent (R72 ④, D368)
+
+### Le problème, et pourquoi il n'est pas cosmétique
+
+141 phrases vivaient dans un ternaire :
+
+```ts
+export function getDashboardCopy(isFr: boolean) {
+  return {
+    profilePage: {
+      country: isFr ? "Pays" : "Country",
+      locationHint: isFr
+        ? "Sert à situer ton profil pour l'autre partie d'un deal…"
+        : "Used to situate your profile for the other party in a deal…",
+    },
+  };
+}
+```
+
+Cela **fonctionne**. Le problème n'est pas le rendu, c'est que **rien ne confronte les deux
+branches** : le contrôle d'intégration du dépôt compare `messages/fr/*.json` à `messages/en/*.json`,
+clé par clé. Un ternaire n'est dans aucun des deux.
+
+### ① Extraire avec l'analyseur, jamais avec une expression régulière
+
+Une regex sur `isFr \? "(.*)" : "(.*)"` échoue dès le premier ternaire multiligne — et ce fichier en
+porte onze. Pire, elle ne connaît pas la **structure** : elle ne peut pas dire que
+`country` est sous `profilePage`.
+
+L'API `ts.createSourceFile` donne l'arbre :
+
+```js
+import ts from "typescript";
+
+const sf = ts.createSourceFile(SRC, readFileSync(SRC, "utf8"), ts.ScriptTarget.Latest, true);
+
+function parcourirObjet(obj, chemin) {
+  for (const prop of obj.properties) {
+    if (!ts.isPropertyAssignment(prop)) { autres.push(…); continue; }
+    const nom = prop.name.text;
+    const ici = [...chemin, nom];
+
+    let init = prop.initializer;
+    // `{ … } as Record<string, string>` : on traverse l'assertion de type.
+    while (ts.isAsExpression(init) || ts.isParenthesizedExpression(init)) init = init.expression;
+
+    if (ts.isObjectLiteralExpression(init)) { parcourirObjet(init, ici); continue; }
+
+    if (ts.isConditionalExpression(init) && init.condition.getText() === "isFr") {
+      trouvailles.push({ chemin: ici.join("."), fr: init.whenTrue.text, en: init.whenFalse.text });
+      continue;
+    }
+    autres.push({ chemin: ici.join("."), quoi: ts.SyntaxKind[init.kind] });
+  }
+}
+```
+
+Trois détails portent tout le reste :
+
+1. **`setParentNodes: true`** (le 4ᵉ argument) : sans lui, `getText()` échoue sur un nœud détaché.
+2. **La boucle `while` sur `isAsExpression`** : `{ … } as Record<string, string>` n'est pas un objet
+   littéral, c'est une *assertion* qui en contient un. Sans ce déballage, deux blocs entiers
+   (`profilePage.errors`, `privacy.blockers`) auraient été silencieusement sautés.
+3. ⛔ **Le tableau `autres`** : il accumule **tout ce qui n'est pas un ternaire**. Un extracteur qui
+   ne liste que ce qu'il a pris ne dit pas ce qu'il a **laissé** — et c'est exactement ce compteur
+   qui, au lot précédent, a trouvé une seconde fonction exportée oubliée.
+
+```
+ternaires isFr extraits : 141
+CE QUI N'EST PAS UN TERNAIRE isFr (0) :
+```
+
+### ② Prouver la fidélité : reparser les DEUX versions
+
+Comparer l'extraction à elle-même ne prouve rien (elle vient de l'original). La preuve consiste à
+**reparser les deux fichiers** et confronter leurs chemins :
+
+```js
+const avant = cheminsDe(`${S}/original.ts`, true);   // lu depuis `git show HEAD:…`
+const apres = cheminsDe("…/dashboard.copy.ts", false);
+
+for (const c of avant.keys()) if (!apres.has(c)) ecarts.push(`PERDU : ${c}`);
+for (const c of apres.keys()) if (!avant.has(c)) ecarts.push(`INVENTÉ : ${c}`);
+```
+
+Les deux sens comptent : un chemin **perdu** est une phrase disparue de l'écran, un chemin
+**inventé** est une clé que personne ne lira. Puis chaque chemin est suivi jusqu'au texte réellement
+servi :
+
+```js
+const servi = dico[langue][neuf.cle];
+if (servi === undefined) { ecarts.push(`CLÉ ABSENTE ${langue} : ${neuf.cle}`); continue; }
+if (normalise(servi) !== normalise(vieux[langue])) ecarts.push(`TEXTE ${langue} ${c}…`);
+```
+
+⚠️ **Et `normalise` doit s'appliquer aux DEUX côtés.** Le premier jet ne normalisait que le nouveau
+texte et a rendu trois faux écarts affichant deux chaînes *visuellement identiques* — le symptôme
+classique d'une comparaison asymétrique.
+
+### ③ ICU : un gabarit n'est pas un `String.replace`
+
+Six messages portaient `{n}`, `{email}`, `{delai}`, substitués **par les consommateurs** :
+
+```tsx
+s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions))
+```
+
+Avec next-intl, laisser le gabarit intact n'est pas neutre : ICU **attend** une valeur pour chaque
+argument déclaré. Les six deviennent donc des fonctions, et le compte s'annonce comme un nombre
+(`{n, number}`, chapitre précédent) :
+
+```ts
+passwordDoneRevoked: (n: number) => t("securityPage.passwordDoneRevoked", { n }),
+emailDoneRevoked: (email: string, n: number) => t("securityPage.emailDoneRevoked", { email, n }),
+```
+
+### ④ ⛔ Un JSON n'est pas un fichier texte
+
+La correction « email » → « e-mail » a d'abord été faite au `sed` sur le fichier. Résultat :
+
+```
+- [en/dashboard.json] clé manquante : securityPage.e-mail
+- [en/dashboard.json] clé orpheline : securityPage.email (absente de fr)
+```
+
+**Le remplacement a touché une CLÉ.** La bonne forme passe par l'arbre analysé, ne touche que les
+**valeurs**, et préserve l'**ordre** :
+
+```python
+d = json.loads(p.read_text(), object_pairs_hook=collections.OrderedDict)
+#                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# Sans cela, une clé réinsérée atterrit en fin de fichier : le diff devient
+# illisible et la vraie modification s'y cache.
+```
+
+*Le bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement va se cacher.*
+
+### ⑤ ⛔ Le piège qui a coûté le plus : `slice` sans borne de fin
+
+Pour réécrire un `describe` dans une fiche de 683 lignes :
+
+```js
+s = s.slice(0, debut) + nouveau;          // ⛔ 480 lignes emportées
+```
+
+Ce `describe` n'était **pas le dernier du fichier**. Tout ce qui le suivait a disparu, et la fiche
+est passée de 683 à 63 lignes — **verte**, parce que ce qui ne s'exécute plus n'échoue plus.
+
+C'est le défaut de D98 (*« `slice(indexOf(x), indexOf(y))` sans l'offset rend une chaîne VIDE, qui
+passe tous les `not.toContain` »*), commis cette fois dans l'**outil d'édition** plutôt que dans la
+fiche. Le remède tient en trois lignes, et la dernière est la plus importante :
+
+```js
+const apres = s.indexOf('describe("', debut + 10);
+if (apres < 0) { console.error("⛔ describe suivant introuvable — refus d'écrire"); process.exit(1); }
+s = s.slice(0, debut) + nouveau + s.slice(apres);
+console.log(`  lignes ${avantLignes} → ${apresLignes}`);   // → lignes 684 → 705
+```
+
+*Un outil d'édition qui ne dit pas combien il a retiré est un outil qui efface.* Et l'habitude qui
+l'a rattrapé est antérieure : `git diff --numstat` **avant chaque commit**, en lisant la colonne des
+suppressions.
+
+### ⑥ Une clé lue par une clé CALCULÉE ne se déclare pas morte à la légère
+
+```tsx
+{t(`sections.${section}`)}            // SectionHeader
+{t(`sections.${item.labelKey}`)}      // barre latérale ET barre mobile
+```
+
+Aucun `grep` ne peut dire si `sections.becomeYamber` est lue : **le nom n'existe nulle part dans le
+code**. La seule preuve est l'**énumération des producteurs** :
+
+```python
+section_keys = set(re.findall(r'\|\s*"([^"]+)"', union))   # le type SectionKey
+item_labels  = set(re.findall(r'labelKey:\s*"([^"]+)"', cfg))
+mortes = presentes - section_keys - item_labels
+```
+
+⚠️ **Et la première mesure s'est trompée.** Elle ne connaissait que deux navigations et déclarait
+`sections.activity` morte ; une **troisième** liste — la barre du mobile — la produit. *Une clé lue
+par une clé calculée ne se déclare morte qu'après avoir énuméré TOUS ses producteurs*, et la mesure
+large a contredit la mesure étroite.
+
+Il n'en restait **qu'une** : `sections.becomeYamber`. D190 avait supprimé 146 clés mortes ; celle-ci
+avait survécu au nettoyage.
+
+### ⑦ La forme d'une garde quand la refonte est hors de portée
+
+Neuf phrases du dictionnaire sont écrites deux fois. Dédupliquer voudrait dire réécrire les chemins
+lus par vingt écrans — et la mesure dit que le motif dépasse le domaine (« Annuler » : **quatorze**
+dictionnaires). *Un balayage qui réclame une refonte n'est pas une garde, c'est une pétition.*
+
+La forme qui marche est celle du **recensement** (A224 lot 5), avec **trois** assertions :
+
+```ts
+it("⛔ aucun doublon INCONNU", …)                       // un de plus rougit, en étant nommé
+it("⛔ et aucun doublon DÉCLARÉ n'a disparu", …)        // sinon la liste survit à son objet
+it("⛔ les deux langues portent les MÊMES doublons", …) // ← celle qui vaut le lot
+```
+
+La troisième attrape ce que **le miroir FR/EN ne peut pas voir** : il compare les **clés**, jamais
+les valeurs. Deux clés identiques en français et divergentes en anglais sont un miroir parfait.
+
+### Pour aller plus loin
+
+- `ts.forEachChild` contre une visite manuelle : la première suit les nœuds *syntaxiques*, y compris
+  ceux qu'on n'a pas prévus — c'est ce qu'on veut pour un extracteur.
+- `ts.SyntaxKind[init.kind]` rend le nom lisible d'un nœud : indispensable pour que le tableau
+  `autres` dise *quoi* il n'a pas pris, et pas seulement *qu'il* n'a pas pris.
+- `object_pairs_hook` en Python, `JSON.stringify(o, null, 2)` en JS : les deux préservent l'ordre
+  d'insertion, mais seul le premier le préserve **à la lecture**.

@@ -23795,3 +23795,78 @@ Le nombre est **retiré** — *une phrase incomplète vaut mieux qu'une phrase f
 🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** Les 168 messages sont prouvés identiques à
 l'original, propriété par propriété et dans les deux langues — *ce qui n'est pas la même chose que
 d'avoir regardé l'assistant.*
+
+## R72 ④ — Le tableau de bord parle une seule langue à la fois, et on peut le vérifier
+
+**Le besoin.** Les 141 phrases du tableau de bord — sous-titres de section, états vides, textes de
+sécurité, confidentialité, suppression de compte — vivaient dans un ternaire `isFr ? … : …`.
+Le contrôle d'intégration qui compare le français et l'anglais **ne voit que les dictionnaires** :
+ces 141 couples étaient donc les seuls textes du tableau de bord que **rien ne confrontait**.
+
+Et ce fichier avait **déjà payé** ce défaut : « Paramètres » d'un côté, « Préférences » de l'autre,
+à 400 px l'un de l'autre sur le même écran (D190).
+
+### RG-R72-06 — Aucune phrase du produit ne reste hors du contrôle FR/EN
+
+Une phrase visible par un membre vit dans `messages/{fr,en}/<domaine>.json`, jamais dans une
+condition de code. Pas parce que c'est plus propre : parce que c'est **la seule façon qu'un
+contrôle automatique confronte les deux langues**.
+
+*Recette* : passer l'interface en anglais, ouvrir les vingt écrans du tableau de bord ; aucune
+phrase française ne doit subsister, aucun chemin de clé ne doit s'afficher à la place d'un texte.
+
+### RG-R72-07 — En français, le mot s'écrit « e-mail »
+
+**Neuf phrases écrivaient « email »** : « Adresse email », « Code reçu par email », « un email de
+confirmation t'est envoyé ». La règle existait et une garde la vérifiait — mais seulement sur les
+dictionnaires, et ces neuf-là n'y étaient pas.
+
+L'anglais, lui, écrit « email » : c'est le mot juste dans cette langue.
+
+*Recette* : étape « Sécurité » puis « Mes données », en français ; chercher le mot à l'œil.
+
+### RG-R72-08 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+« {n} autre(s) session(s) fermée(s) » reçoit un nombre **brut** : il s'annonce donc comme un nombre,
+sinon « 1 234 » s'écrirait « 1234 » dans les deux langues. Même règle que RG-R72-01.
+
+*Recette* : changer de mot de passe depuis un compte ayant plusieurs appareils connectés ; le
+message de confirmation doit nommer le nombre d'appareils déconnectés.
+
+### RG-R72-09 — Une conséquence annoncée est confirmée après coup
+
+Changer son adresse e-mail ferme les autres sessions. La phrase d'explication l'annonce **avant** ;
+la confirmation le redit **après**, avec le nombre réel servi par le serveur. *Une conséquence
+annoncée et jamais confirmée laisse croire qu'elle n'a pas eu lieu* (R30.2).
+
+### RG-R72-10 — Un texte du produit n'existe qu'à un seul endroit, ou son doublon est nommé
+
+**Douze phrases du tableau de bord sont écrites deux fois** (« Annuler » trois fois, « Impossible
+pour le moment, réessaie. » trois fois, les quatre textes du code e-mail deux fois chacun…).
+Elles ne sont **pas fusionnées** — « Annuler » est écrit dans quatorze dictionnaires du site, c'est
+un chantier à part — mais chacune est **déclarée avec sa raison**, et :
+
+- un doublon **de plus** fait échouer le contrôle, en étant nommé ;
+- un doublon **déclaré qui a disparu** le fait échouer aussi (sinon la liste ment) ;
+- ⛔ et **les deux langues doivent porter les mêmes doublons** : si une phrase est écrite deux fois
+  en français et une seule en anglais, c'est qu'une des deux a déjà été corrigée d'un seul côté —
+  le défaut de D190, et **celui que le miroir FR/EN ne peut pas voir** (il compare les clés).
+
+### RG-R72-11 — Un texte que personne ne lit est retiré, pas conservé
+
+`sections.becomeYamber` n'était lu par aucune des trois navigations. *Une chaîne morte n'est pas
+inerte : elle épelle un mot périmé à qui vient lire ce que le produit dit* (D190). Retirée.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Les vingt écrans du tableau de bord, en **anglais** | Aucune phrase française, aucun chemin de clé |
+| 2 | « Sécurité » et « Mes données », en **français** | « e-mail » partout, jamais « email » |
+| 3 | Changer de mot de passe avec 3 appareils connectés | « Mot de passe changé, 2 autre(s) session(s) fermée(s). » |
+| 4 | Changer d'adresse e-mail | Le code part à la **nouvelle** adresse, nommée dans le message |
+| 5 | Demander un second export de données dans les 24 h | Le délai annoncé vient du **serveur**, jamais d'une horloge locale |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran.** Les 141 messages sont prouvés identiques à
+l'original, chemin par chemin et dans les deux langues — *ce qui n'est pas la même chose que d'avoir
+ouvert le tableau de bord.*

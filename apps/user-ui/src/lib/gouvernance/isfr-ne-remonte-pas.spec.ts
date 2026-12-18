@@ -23,8 +23,9 @@ import { resolve } from "node:path";
  * Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les
  * dictionnaires `messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est
  * dans aucun dictionnaire : **ces chaînes sont hors du seul contrôle qui
- * confronte le français à l'anglais.** Mesuré le 18/12/2026 : **31 fichiers, 317 ternaires** — soit **464 couples de chaînes qu'un
- * développeur peut faire diverger sans que rien ne le dise.**
+ * confronte le français à l'anglais.** Mesuré le 18/12/2026, après R72 ③ et ④ :
+ * **31 fichiers, 176 ternaires** — soit autant de couples de chaînes qu'un
+ * développeur peut faire diverger sans que rien ne le dise.
  *
  * ⚠️ R68 annonçait « 36 fichiers, 781 occurrences, 479 ternaires ». L'écart
  * s'explique **entièrement** par les deux lots livrés depuis : R68 lui-même
@@ -40,17 +41,27 @@ const SRC = resolve(__dirname, "../..");
  * `isFr` sans en faire un libellé (un paramètre passé, une signature) — ils
  * restent listés, parce qu'un ternaire peut y naître demain.
  *
- * ⚠️ **Descendu le 18/12/2026 par R72 ③** : `create-trip.copy.ts` est passé de **147 à 0**
- * (ses 168 messages vivent désormais dans `messages/{fr,en}/createTrip.json`), et le total
- * de **464 à 317**. *L'arithmétique se referme à l'unité : 464 − 147 = 317 — c'est ce qui
- * prouve que la migration a retiré ce qu'elle annonçait ET n'a rien ajouté ailleurs.*
+ * ⚠️ **Descendu DEUX FOIS le 18/12/2026, et chaque fois l'arithmétique s'est refermée
+ * à l'unité** — *c'est elle qui prouve qu'une migration a retiré ce qu'elle annonçait ET
+ * n'a rien ajouté ailleurs.*
+ *
+ * · **R72 ③** : `create-trip.copy.ts` **147 → 0** (168 messages dans `createTrip.json`),
+ *   total **464 → 317**  (464 − 147 = 317).
+ * · **R72 ④** : `dashboard.copy.ts` **141 → 0** (141 messages rejoignant les 26 de
+ *   `dashboard.json`, soit **167**), total **317 → 176**  (317 − 141 = 176).
+ *
+ * Les deux plus gros fichiers de copie du site sont donc sortis de la dette le même
+ * jour. **Ce qui reste est ÉPARPILLÉ, et c'est une information** : 176 ternaires chez
+ * **20 porteurs** (31 fichiers listés, 11 à zéro), le plus gros en portant **32**.
+ * *Il n'y a plus de gros lot à faire, il y a un balayage* — et un balayage se décide
+ * autrement qu'une migration : on n'y gagne pas un fichier, on y gagne une règle.
  *
  * ⛔ **Ce plafond ne se relève JAMAIS.** Chaque lot de migration le fait
  * descendre ; une ligne qui remonte est une régression, et la fiche la nomme.
  */
 const ETAT_ENREGISTRE: Record<string, number> = {
   "app/[locale]/dashboard/[section]/page.tsx": 0,
-  "app/[locale]/dashboard/dashboard.copy.ts": 141,
+  "app/[locale]/dashboard/dashboard.copy.ts": 0,
   "components/booking/BookingMobile.tsx": 0,
   "components/booking/BookingWizard.tsx": 0,
   "components/booking/booking.config.ts": 18,
@@ -141,14 +152,41 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
   it("la dette est CHIFFRÉE, et le chiffre porte sa date dans l'en-tête", () => {
     // *Un chiffre de gouvernance porte sa date, ou il ment* (D225).
     const total = Object.values(ETAT_ENREGISTRE).reduce((a, b) => a + b, 0);
-    expect(total).toBe(317);
+    expect(total).toBe(176);
     const source = readFileSync(resolve(__dirname, "isfr-ne-remonte-pas.spec.ts"), "utf8");
     expect(source).toContain("18/12/2026");
-    expect(source).toContain("317 ternaires");
+    expect(source).toContain("176 ternaires");
   });
 
-  it("⛔ les deux plus gros porteurs sont NOMMÉS — une dette anonyme ne se solde pas", () => {
-    expect(ETAT_ENREGISTRE["components/trips/create/create-trip.copy.ts"]).toBe(0); // R72 ③ : migré
-    expect(ETAT_ENREGISTRE["app/[locale]/dashboard/dashboard.copy.ts"]).toBe(141);
+  it("⛔ les deux plus gros porteurs d'hier sont à ZÉRO, et ils le restent", () => {
+    // Les deux fichiers de copie que R72 ③ et ④ ont vidés. La ligne demeure dans
+    // l'état enregistré : *un ternaire peut y renaître, et alors le cliquet le dit.*
+    expect(ETAT_ENREGISTRE["components/trips/create/create-trip.copy.ts"]).toBe(0); // R72 ③
+    expect(ETAT_ENREGISTRE["app/[locale]/dashboard/dashboard.copy.ts"]).toBe(0); // R72 ④
+  });
+
+  it("⛔ et les TROIS porteurs suivants sont nommés — une dette anonyme ne se solde pas", () => {
+    /**
+     * **Le classement est RECALCULÉ, jamais recopié.** Nommer « les deux plus gros »
+     * une fois suffisait tant qu'ils existaient ; les deux lots les ont mis à zéro,
+     * et la fiche a rougi en réclamant 141 — *une fiche qui épingle un classement
+     * épingle un instant, pas une propriété.* Elle demande donc désormais que le
+     * sommet du classement soit ÉCRIT, quel qu'il soit : la prochaine cible est
+     * lisible sans relire 31 lignes.
+     */
+    const classement = Object.entries(ETAT_ENREGISTRE)
+      .filter(([, n]) => n > 0)
+      .sort((x, y) => y[1] - x[1]);
+
+    expect(classement.slice(0, 3)).toEqual([
+      ["components/trips/create/create-trip.config.ts", 32],
+      ["components/dashboard/finances/FinancesPreview.tsx", 28],
+      ["components/booking/booking.config.ts", 18],
+    ]);
+
+    // ⚠️ Et le premier n'est pas un hasard : `create-trip.config.ts` est le VOISIN
+    // du fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses
+    // jumeaux* — ici il en restait un, dans le même dossier.
+    expect(classement.length).toBe(20);
   });
 });
