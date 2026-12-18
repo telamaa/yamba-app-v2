@@ -38,6 +38,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { sansCommentaires } from "@packages/source/sans-commentaires";
 
+import { namespaceDuFichier, namespaceParFichier } from "@/lib/i18n/namespaces";
+
 const SRC = resolve(__dirname, "../..");
 const MESSAGES = resolve(SRC, "../messages/fr");
 
@@ -48,9 +50,18 @@ const PARAMETRE = /\{\s*[a-zA-Z]\w*/;
 
 /** Les messages qui PORTENT un paramètre, par chemin complet (namespace inclus). */
 export function messagesAParametre(): Map<string, string> {
+  // ⚠️ R68 — le namespace était DEVINÉ par le nom du fichier, et deux ne
+  // coïncident pas : `trip-detail.json` est servi sous `tripDetail`,
+  // `user-profile.json` sous `userProfile`. Leurs clés ne se résolvaient donc
+  // pas, et cette fiche les SAUTAIT en silence — un faux NÉGATIF. Mesuré avant
+  // la correction : l'angle mort ne cachait aucun défaut réel (0 appel sans
+  // paramètre), *mais un angle mort qui ne cache rien aujourd'hui reste un
+  // angle mort.* La table est désormais LUE, dans un module partagé avec
+  // `cles-servies.spec.ts` — on ne la recopie pas.
+  const espaces = namespaceParFichier(lire(resolve(SRC, "i18n/request.ts")));
   const trouves = new Map<string, string>();
   for (const fichier of readdirSync(MESSAGES).filter((f) => f.endsWith(".json"))) {
-    const racine = fichier.slice(0, -5);
+    const racine = namespaceDuFichier(fichier, espaces);
     const plonge = (noeud: unknown, chemin: string) => {
       if (typeof noeud === "string") {
         if (PARAMETRE.test(noeud)) trouves.set(chemin, noeud);

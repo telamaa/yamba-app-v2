@@ -168,22 +168,47 @@ describe("④ le câblage : monté, et le compte créé AVANT la session", () =>
   });
 
   it("les trois libellés neufs existent dans les DEUX langues", () => {
-    const net = lire(ECRAN);
+    /**
+     * ⚠️ **R68 — cette fiche lisait le COMPOSANT, et elle a eu raison de rougir.**
+     * Les trois libellés vivaient en `isFr ? … : …` dans `buildCopy` ; ils sont
+     * désormais des clés de `messages/{fr,en}/carrier.json`. *Un renommage se
+     * termine dans les fichiers qui nomment le chemin* (D149).
+     *
+     * Et la fiche y GAGNE : elle lisait une ligne de source et devinait les deux
+     * langues par un `match` de guillemets — elle lit maintenant les deux
+     * dictionnaires, c'est-à-dire **ce que le lecteur recevra**.
+     */
+    const dico = (langue: string) =>
+      JSON.parse(
+        readFileSync(resolve(__dirname, `../../../messages/${langue}/carrier.json`), "utf8")
+      ).onboarding as Record<string, string>;
+    const fr = dico("fr");
+    const en = dico("en");
     for (const cle of ["stripeEmbeddedCta", "stripeEmbeddedOpening", "stripeEmbeddedUnavailable"]) {
-      const ligne = new RegExp(`${cle}: isFr[\\s\\S]{0,260}?,\\n`).exec(net);
-      expect(ligne).not.toBeNull();
+      expect([cle, typeof fr[cle]]).toEqual([cle, "string"]);
+      expect([cle, typeof en[cle]]).toEqual([cle, "string"]);
       // Les deux langues, et elles diffèrent — *un libellé recopié n'est pas une traduction.*
-      const textes = [...(ligne?.[0] ?? "").matchAll(/"([^"]{4,})"/g)].map((m) => m[1]);
-      expect(textes.length).toBeGreaterThanOrEqual(2);
-      expect(textes[0]).not.toBe(textes[1]);
-      for (const t of textes) expect(t).not.toContain("_");
+      expect([cle, fr[cle]]).not.toEqual([cle, en[cle]]);
+      expect([cle, fr[cle]]).not.toEqual([cle, expect.stringContaining("_")]);
+    }
+    // Et l'écran les lit bien par leur clé, plutôt que de les réécrire.
+    for (const cle of ["stripeEmbeddedCta", "stripeEmbeddedOpening", "stripeEmbeddedUnavailable"]) {
+      expect(sansCommentaires(lire(ECRAN))).toContain(`t("${cle}")`);
     }
   });
 
-  /** ⚠️ Dette NOMMÉE : cet écran traduit en `isFr ? … : …`, pas en next-intl. */
-  it("la dette d'i18n de cet écran est écrite, pas tue", () => {
-    expect(lire(ECRAN)).toContain("DETTE NOMMÉE");
-  });
+  /**
+   * ➖ **R68 — LA FICHE « LA DETTE EST ÉCRITE » A ÉTÉ SUPPRIMÉE, PAS RECONDUITE.**
+   *
+   * Elle exigeait que l'écran contienne la chaîne « DETTE NOMMÉE », et elle est
+   * partie au rouge le jour où la dette a été payée. *Une fiche qui rougit pour
+   * une BONNE nouvelle garde un état, pas une règle* (R55.1 ⑤) — et une dette
+   * soldée dont la mention reste exigée est pire qu'une dette tue : elle
+   * empêche de la solder.
+   *
+   * Ce qui la remplace n'est pas une autre fiche : c'est le fait que l'écran lit
+   * désormais `t("…")`, ce que la fiche ci-dessus vérifie.
+   */
 });
 
 describe("⑤ les contre-essais : la fiche sait rougir", () => {

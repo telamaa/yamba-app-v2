@@ -56822,3 +56822,149 @@ grep -oE 'require\("@packages/[^"]*"\)' apps/*/dist/main.js | sort -u   # (vide)
 · `apps/auth-service/src/utils/status.rules.spec.ts` — A178, la garde qui a dicté la frontière ;
 · `apps/auth-service/src/cron/retention.cron.ts` — le gabarit `DepotAPurger` (D158 1G) ;
 · D172 — les cinq endroits d'un même alias, et pourquoi la fumée est la seule preuve.
+
+# R68 — Migrer un écran vers next-intl sans adopter ses mensonges
+
+Chapitre sur une migration qui a l'air mécanique et ne l'est pas. L'essentiel est dans **ce qu'on
+refuse de migrer**, et dans une garde qui manquait depuis toujours.
+
+## 1. Mesurer l'étendue avant de la croire
+
+```sh
+git grep -ln 'isFr' -- 'apps/user-ui/src' | wc -l        # 36 fichiers
+git grep -oh 'isFr' -- 'apps/user-ui/src' | wc -l        # 781 occurrences
+git grep -ohE 'isFr \? "' -- 'apps/user-ui/src' | wc -l  # 479 ternaires de libellé
+```
+
+La dette en nommait **un**. *Réduire le périmètre d'une demande est une faute ; l'élargir sans le dire
+en est une autre* — on traite le fichier demandé, et **on écrit le chiffre des autres**.
+
+## 2. Une clé morte n'est pas une clé gratuite
+
+Le dictionnaire portait déjà trois clés `onboarding.*`, chargées par `request.ts` et lues par
+personne. Et deux valeurs avaient **divergé de l'écran** : « Profil » contre « Ton profil ».
+
+> **Leçon** : une migration qui reprend les clés existantes **adopte leur dérive**. On part des
+> chaînes **vivantes** — celles que le composant rend aujourd'hui — et on écrase les clés mortes.
+
+Et le symétrique, commis puis corrigé dans le même lot : `stripeSkip` n'est rendue nulle part, et mon
+premier dictionnaire la portait. *On ne migre pas une clé qu'on ne rend pas.*
+
+```sh
+# le réflexe : pour chaque clé du dictionnaire, est-elle APPELÉE ?
+grep -oE 'copy\.[A-Za-z]+' Ecran.tsx | sort -u    # la liste de ce qui est rendu
+```
+
+## 3. Ce qui n'entre pas dans un dictionnaire de langue
+
+```ts
+// ⛔ avant : deux nombres au milieu des phrases
+bioLimit: BIO_LONGUEUR_MAXIMALE,
+bioMinLength: BIO_LONGUEUR_MINIMALE,
+nameTooShort: isFr ? `… au moins ${NOM_LONGUEUR_MINIMALE} caractères` : …
+```
+
+Trois sorts différents, et c'est le cœur du chapitre :
+
+| | sort | raison |
+|---|---|---|
+| `bioLimit` | **reste un nombre**, lu du module | *un nombre dans un dictionnaire de langue est un nombre qu'un traducteur peut casser* |
+| `bioMinLength` | **disparaît** | il n'était cité que dans un commentaire |
+| `nameTooShort` | **clé à paramètre ICU** | `t("nameTooShort", { min: NOM_LONGUEUR_MINIMALE })` |
+
+> **Leçon** : *l'interpolation appartient à celui qui traduit, pas à celui qui compose* (R54.1). Une
+> phrase assemblée en deux morceaux par l'écran ne peut pas être réordonnée par un traducteur.
+
+## 4. Ne pas tout migrer, et écrire pourquoi
+
+`isFr` tombe de 56 à 5 — pas à 0, et c'est délibéré :
+
+| ce qui reste | raison |
+|---|---|
+| `messageDuRefus(isFr, …)` | sa signature sert **dix autres fichiers** — *une signature partagée ne se change pas depuis un appelant* |
+| `language={lang}` | une **valeur de langue** pour Google Places, pas un libellé |
+
+> **Leçon** : un `isFr` n'est pas toujours une dette. Avant de le retirer, demander **ce qu'il
+> transporte** : une phrase, ou une langue ?
+
+## 5. Deux fiches ont rougi, et le bon réflexe n'est pas le même
+
+| fiche | diagnostic | geste |
+|---|---|---|
+| « les trois libellés existent dans les deux langues » | elle lisait le **composant** | **la recâbler** sur les dictionnaires — elle y gagne (D149) |
+| « la dette d'i18n est écrite, pas tue » | elle gardait **l'existence de la dette** | **la supprimer** |
+
+```ts
+// ⛔ ce que faisait la seconde
+expect(lire(ECRAN)).toContain("DETTE NOMMÉE");
+```
+
+> **Leçon** : *une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* (R55.1 ⑤) —
+> et **une dette soldée dont la mention reste exigée empêche de la solder.** Quand une fiche rouge
+> défend le passé, on la retire ; quand elle vise la bonne chose au mauvais endroit, on la déplace.
+
+## 6. La garde qui manquait, et comment elle a menti deux fois
+
+Une clé absente ne lève rien : elle fait **lire le chemin de la clé** au visiteur. Et aucun contrôle ne
+le voit — `tsc` type toute chaîne, le miroir FR/EN compare les dictionnaires **entre eux** (une clé
+absente des DEUX est un miroir parfait), le harnais ne rend rien.
+
+> *Quand une frontière empêche d'éprouver un appel, on éprouve le TEXTE de l'appel.*
+
+### Le détecteur : 201 → 54 → 0
+
+**① Les portées.** Un fichier peut déclarer deux traducteurs :
+
+```tsx
+const t = useTranslations("tracking");              // ligne 31
+…
+const t = useTranslations("tracking.acquisition");  // ligne 107, AUTRE fonction
+```
+
+Une table `Map<nomDeVariable, namespace>` garde la **dernière**, et résout tous les appels de la
+première portée sous le mauvais espace. **201 faux positifs.** Remède sans analyse de portée :
+
+```ts
+const declarations = [...nu.matchAll(/useTranslations\(/g)].length;
+if (declarations !== 1) return [];   // écarté plutôt que mal résolu
+```
+
+**② Le namespace n'est pas le nom du fichier.**
+
+```
+messages/fr/trip-detail.json   →  servi sous  tripDetail
+messages/fr/user-profile.json  →  servi sous  userProfile
+```
+
+La correspondance ne vit que dans `i18n/request.ts`, où les `import()` et les clés de l'objet
+`messages` sont **dans le même ordre** : on les apparie, on ne devine pas. **54 → 0.**
+
+> **Leçon** : *il aurait fallu 201 exceptions pour un détecteur qui ne visait pas juste.* Quand un
+> détecteur demande beaucoup d'exceptions, le problème est presque toujours sa **cible**, pas le code.
+
+## 7. La même approximation, deux conséquences opposées
+
+`parametres-fournis.spec.ts` devinait **aussi** le namespace par le nom de fichier. Or chez elle,
+l'erreur est bénigne :
+
+| fiche | ce que fait une clé mal résolue |
+|---|---|
+| `parametres-fournis` | elle n'est pas dans la table des messages à paramètre → **sautée** (faux négatif) |
+| `cles-servies` | elle n'est pas dans la table des messages → **signalée** (faux positif) |
+
+> **Leçon, et c'est la plus réutilisable du chapitre** : **la même approximation est tolérable d'un
+> côté et inutilisable de l'autre, parce que ses erreurs tombent du côté opposé.** Avant de réutiliser
+> une heuristique éprouvée ailleurs, demander **de quel côté tombent ses erreurs dans le nouvel
+> usage**.
+
+La table sort dans `src/lib/i18n/namespaces.ts` (pur, zéro import), consommé par les deux fiches.
+Mesuré avant la correction : l'angle mort ne cachait **aucun** défaut — *un angle mort qui ne cache
+rien aujourd'hui reste un angle mort.*
+
+## Pour aller plus loin
+
+· `apps/user-ui/messages/{fr,en}/carrier.json` — les 46 clés, et les trois à paramètre ;
+· `apps/user-ui/src/lib/i18n/cles-servies.spec.ts` — la garde, ses deux angles morts écrits, ses quatre contre-essais ;
+· `apps/user-ui/src/lib/i18n/namespaces.ts` — pourquoi un module plutôt qu'une deuxième copie ;
+· `apps/user-ui/src/lib/i18n/parametres-fournis.spec.ts` — R54.1, l'autre moitié de la question ;
+· D83 — la clé calculée qui fait lire son chemin au visiteur.

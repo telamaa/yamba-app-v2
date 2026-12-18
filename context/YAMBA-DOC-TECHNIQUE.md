@@ -57990,3 +57990,131 @@ projets inchangés à la fiche** · total **10 185 → 10 199 / 572** · typeche
 
 **Reste nommé** : ⛔ *la purge n'a jamais été vue tourner.* Elle s'exécute à 3 h 55 et aucune recette ne
 l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer.*
+
+# R68 — « Devenir Voyageur » en next-intl, et la garde des clés servies (PR à venir, D350)
+
+## L'étendue écrite, et l'étendue mesurée
+
+| | |
+|---|---|
+| le § ④ du HANDOFF | *« `CarrierOnboardingWizard.tsx` : traduit en `isFr ? … : …` (**≈ 40 libellés**) »* |
+| mesuré le 18/12 | **36 fichiers**, **781** occurrences d'`isFr`, dont **479 ternaires de libellé** |
+
+| fichier | occurrences |
+|---|---|
+| `components/trips/create/create-trip.copy.ts` | **149** |
+| `app/[locale]/dashboard/dashboard.copy.ts` | **142** |
+| `components/booking/booking.copy.ts` | **111** |
+| **`components/carrier/CarrierOnboardingWizard.tsx`** | **56** |
+| *(32 autres)* | 323 |
+
+Le lot traite **le fichier demandé** et nomme les 35 autres avec leur chiffre. *Réduire le périmètre
+d'une demande est une faute ; l'élargir sans le dire en est une autre.*
+
+## ⛔ Quatre clés mortes, dont une que j'allais créer
+
+`messages/{fr,en}/carrier.json` portait déjà **trois** clés sous `onboarding.*`. Le domaine est
+**chargé** par `i18n/request.ts` — et **aucun composant ne le lisait**.
+
+| clé | la clé morte | l'écran vivant |
+|---|---|---|
+| `profileStep` | « Profil » | **« Ton profil »** |
+| `stripeStep` | « Paiements » | **« Paiement »** |
+
+> **Une clé morte n'est pas une clé gratuite : elle porte un libellé périmé que la migration
+> adopterait en silence.** La migration part des chaînes **vivantes**.
+
+Et la quatrième est de moi : `stripeSkip` n'est rendue **nulle part** — le bouton affiche
+`finishLater`, qui porte le même texte — et mon premier dictionnaire la portait. **47 → 46.** *On ne
+migre pas une clé qu'on ne rend pas*, sans quoi le lot écrit la dette qu'il dénonce.
+
+## Ce qui n'entre pas dans un dictionnaire de langue
+
+| ce qui sort du dictionnaire | pourquoi |
+|---|---|
+| `bioLimit`, `bioMinLength` | ce sont des **nombres consommés** (`maxLength`, compteur) — *un nombre dans un dictionnaire de langue est un nombre qu'un traducteur peut casser* |
+| les trois bornes des messages d'erreur | elles passent en **paramètre ICU** (`{min}`, `{max}`), alimenté depuis `@/lib/profil-voyageur` — *un front qui recopie une borne ment le jour où elle change* |
+
+```ts
+// avant
+nameTooShort: isFr ? `Le nom doit contenir au moins ${NOM_LONGUEUR_MINIMALE} caractères` : …
+// après — le message appartient au traducteur, la borne au module
+t("nameTooShort", { min: NOM_LONGUEUR_MINIMALE })
+```
+
+## Ce qui reste en `isFr`, et pourquoi
+
+| ce qui reste | la raison |
+|---|---|
+| `messageDuRefus(isFr, err, …)` ×4 | sa signature booléenne sert **dix autres fichiers** — *une signature partagée ne se change pas depuis un appelant* |
+| `language={lang}` | c'est une **valeur de langue** passée à Google Places, pas un libellé (et elle lit `lang` directement, plus `isFr`) |
+
+`isFr` passe de **56 occurrences à 5** ; le fichier de **694 à 629 lignes**.
+
+## ✅ Deux fiches existantes ont rougi, et les deux avaient raison
+
+**① « les trois libellés neufs existent dans les DEUX langues »** lisait le COMPOSANT et devinait les
+deux langues par un `match` de guillemets sur une ligne de source. *Un renommage se termine dans les
+fichiers qui nomment le chemin* (D149) — elle lit désormais **les deux dictionnaires**, c'est-à-dire
+**ce que le lecteur recevra**. Elle y gagne.
+
+**② « la dette d'i18n de cet écran est écrite, pas tue »** exigeait que l'écran contienne la chaîne
+« DETTE NOMMÉE ». Elle est partie au rouge **le jour où la dette a été payée**, et elle est
+**SUPPRIMÉE, pas reconduite** :
+
+> *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* (R55.1 ⑤) — et **une
+> dette soldée dont la mention reste exigée empêche de la solder.**
+
+Ce qui la remplace n'est pas une autre fiche : c'est le fait que l'écran lit `t("…")`, ce que la
+première vérifie.
+
+## ⚠️ La garde qui manquait : toute clé appelée est servie
+
+Le défaut visé est de la famille **D83** : une clé absente ne casse rien, elle fait **lire le chemin
+de la clé** au visiteur (`carrier.onboarding.stripeTitle` au lieu de « Reçois tes paiements »).
+
+| contrôle | pourquoi il est aveugle |
+|---|---|
+| `TypeScript (user-ui)` | `t("…")` prend une chaîne : **toute** chaîne se type |
+| `i18n messages (miroir FR/EN)` | il compare les deux dictionnaires **entre eux** — une clé absente des DEUX est un miroir parfait |
+| `parametres-fournis.spec.ts` | elle ne regarde que les clés **à paramètre** |
+| le harnais | frontière A224 : il ne rend rien, donc n'appelle jamais `t` |
+
+Mesuré : **3 015 messages, 202 fichiers examinés, ZÉRO clé absente.**
+
+### Et le détecteur a menti deux fois avant de dire vrai
+
+| jet | annonce | la cause |
+|---|---|---|
+| ① | **201** | deux `const t` de **portées différentes** partagent leur nom (`TrackingClient.tsx` : `"tracking"` l. 31, `"tracking.acquisition"` l. 107) — une table à plat garde la **dernière** |
+| ② | **54** | **le namespace n'est pas le nom du fichier** : `trip-detail.json` → `tripDetail`, `user-profile.json` → `userProfile`, correspondance qui ne vit que dans `request.ts` |
+| ③ | **0** | les fichiers à plusieurs traducteurs sont **écartés plutôt que mal résolus**, et la fiche l'écrit |
+
+> *Il aurait fallu 201 exceptions pour un détecteur qui ne visait pas juste.*
+
+## ⚠️ Le même angle mort vivait ailleurs, du côté opposé
+
+`parametres-fournis.spec.ts` devinait aussi le namespace par le nom de fichier. Mais l'erreur y
+produit des faux **NÉGATIFS** : une clé non résolue est simplement **sautée**.
+
+> **La même approximation est tolérable d'un côté et inutilisable de l'autre, parce que ses erreurs
+> tombent du côté opposé.**
+
+La table sort donc dans `src/lib/i18n/namespaces.ts` (pur, zéro import), consommé par les deux fiches
+— *on ne recopie pas, c'est la règle du jour*. Mesuré avant la correction : l'angle mort ne cachait
+**aucun** défaut réel (0 appel sans paramètre). *Un angle mort qui ne cache rien aujourd'hui reste un
+angle mort.*
+
+## ⛔ Et aucune garde n'interdit le retour d'`isFr`
+
+Elle rougirait sur **35 fichiers** et demanderait 35 exceptions. *Un détecteur qui réclame 35
+exceptions ne vise pas la bonne chose* (R67). Le chiffre est écrit au backlog à la place.
+
+## Chiffres
+
+`cles-servies.spec.ts` **7** (nouvelle) · `activation-integree` **20 → 19** (une fiche **supprimée**)
+· user-ui **2 059 → 2 065 / 122** · **les sept autres projets inchangés à la fiche** · total
+**10 199 → 10 205 / 573** · typecheck **11/11** · **build des deux fronts vert** · miroir i18n
+**parfait** · zéro dépendance.
+
+🔵 **L'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été.
