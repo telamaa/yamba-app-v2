@@ -22,18 +22,22 @@
  *     survit à son objet et devient un mensonge silencieux.
  *
  * ── ⚠️ CE QUE CE FICHIER NE RÉSOUT PAS ──────────────────────────────────────
- * **Six scripts sur huit n'ont aucune fiche**, et ce recensement ne les écrit
+ * **Cinq scripts sur huit n'ont aucune fiche**, et ce recensement ne les écrit
  * pas. Il rend leur absence **visible et datée**. *Un trou recensé reste une
  * question ouverte ; un trou non recensé est une question fermée par erreur.*
  *
- * ✅ **La plus lourde est soldée (R70)** : `check-i18n-messages.mjs` — le contrôle
- * REQUIS `i18n messages` — a ses fiches depuis le 18/12. Et c'est **ce
- * recensement qui l'a exigé** : la fiche « une exception ne masque pas une fiche
- * qui existe », écrite le matin même, a rougi dès que la couverture est arrivée.
- * *Une exception qui survit à son objet devient un mensonge tranquille.*
+ * ✅ **LES DEUX DETTES LOURDES SONT SOLDÉES, LE 18/12, ET C'EST CE RECENSEMENT
+ * QUI LES A EXIGÉES** — l'une après l'autre, en rougissant chaque fois que sa
+ * couverture arrivait :
  *
- * Reste la seconde : `generate-openapi.ts` **nourrit** le contrôle requis
- * `Contrats OpenAPI`, et sa raison le dit.
+ *   · `check-i18n-messages.mjs` (R70) — le contrôle REQUIS `i18n messages` ;
+ *   · `generate-openapi.ts` (R71) — il nourrit `Contrats OpenAPI`.
+ *
+ * *Une exception qui survit à son objet devient un mensonge tranquille*, et la
+ * fiche « une exception ne masque pas une fiche qui existe », écrite le matin
+ * même, l'a dit deux fois dans la journée. **Les cinq qui restent sont des
+ * outils de confort ou des sorties suivies par git** — aucune ne nourrit un
+ * contrôle de la CI.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,8 +65,6 @@ const SANS_FICHE = {
     "Transforme huit markdown en un module généré ; le résultat est SUIVI dans git, donc toute dérive apparaît au diff — la garde existe déjà, ailleurs.",
   'generate-brand-icons.mjs':
     "Écrit des PNG à partir d'un SVG ; son résultat se juge à l'œil et les actifs produits sont suivis dans git.",
-  'generate-openapi.ts':
-    "⛔ DETTE LOURDE : nourrit le contrôle requis « Contrats OpenAPI (generate + diff) ». Le diff de la CI attrape une dérive de SORTIE, jamais une erreur de sélection des routes.",
   'generate-settings-doc.ts':
     "Rend un markdown à partir du catalogue de paramètres ; le document est suivi, donc une dérive apparaît au diff.",
   'previsualiser-emails.ts':
@@ -128,18 +130,26 @@ test('et une exception ne masque pas une fiche qui existe', () => {
   assert.deepEqual(perimees, [], `exceptions périmées (la fiche existe) : ${perimees.join(', ')}`);
 });
 
-test('toute dette lourde restante est NOMMÉE comme telle', () => {
-  // Un script qui nourrit un contrôle REQUIS de la CI n'est pas du même ordre
-  // qu'un outil de confort local : le recensement doit le dire plutôt que de
-  // les aligner.
-  //
-  // ✅ R70 — elles étaient DEUX. `check-i18n-messages.mjs` est couvert depuis le
-  // 18/12, donc son exception a disparu, **et cette fiche a rougi en la
-  // réclamant encore**. C'est le bon sens de l'échec : *une fiche qui exige
-  // qu'une dette reste écrite empêche de la solder* (R55.1 ⑤, R68).
-  const LOURDES = ['generate-openapi.ts'];
-  for (const nom of LOURDES) {
-    assert.ok(nom in SANS_FICHE, `${nom} : si sa fiche existe, retire-le de cette liste`);
-    assert.match(SANS_FICHE[nom], /DETTE/, `${nom} doit porter sa gravité dans sa raison`);
-  }
+test('plus aucune exception ne porte le mot DETTE — les deux lourdes sont soldées', () => {
+  /**
+   * ⚠️ **CETTE FICHE A CHANGÉ DE NATURE, ET C'EST LE TROISIÈME ACTE.**
+   *
+   * Elle exigeait d'abord que les **deux** scripts nourrissant un contrôle
+   * REQUIS portent le mot « DETTE » dans leur raison. R70 en a couvert un
+   * (`check-i18n-messages.mjs`) : elle a rougi **en réclamant encore son
+   * exception**. R71 a couvert l'autre (`generate-openapi.ts`) : la liste est
+   * devenue **vide**, et *une boucle sur une liste vide est verte pour la pire
+   * des raisons.*
+   *
+   * Elle demande donc désormais l'**inverse** : qu'aucune exception ne porte
+   * plus ce mot. Le jour où une nouvelle dette lourde apparaît, on la déclare —
+   * et cette fiche rougit, ce qui est exactement son rôle.
+   *
+   * *Une fiche qui exige qu'une dette reste écrite empêche de la solder*
+   * (R55.1 ⑤, R68, R70). **Quand une garde n'a plus d'objet, on change sa
+   * nature — on ne la laisse pas boucler sur rien.**
+   */
+  const lourdes = Object.entries(SANS_FICHE).filter(([, raison]) => /DETTE/.test(raison));
+  assert.deepEqual(lourdes.map(([nom]) => nom), [],
+    'une dette lourde est déclarée : couvre-la, ou assume-la en retirant cette fiche');
 });

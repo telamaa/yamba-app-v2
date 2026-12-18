@@ -58373,3 +58373,112 @@ plancher** · la **règle 6** et le lexique comme **source unique** partagée av
 `check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · `cles-servies.spec.ts`
 **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · **les sept autres projets inchangés** ·
 typecheck **11/11** · **zéro ligne de produit**.
+
+# R71 — Les cinq contrats ne se croisent pas (PR à venir, D353)
+
+Dernière dette lourde de `scripts/`, nommée par R66 et reconduite par R70.
+
+## Ce qu'un contrôle « generate + diff » attrape, et ce qui lui échappe
+
+`Contrats OpenAPI (generate + diff)` est **REQUIS** : il régénère les cinq documents et échoue si le
+disque diverge. Cela couvre toute dérive de **SORTIE**. Deux erreurs de **SÉLECTION** lui échappent :
+
+| # | l'erreur | ce qui se passe |
+|---|---|---|
+| ① | un **service oublié** dans `TARGETS` | son `openapi.json` n'est **jamais réécrit**, donc ne diverge **jamais** — *le diff compare ce qu'on a régénéré, pas ce qu'on aurait dû régénérer* |
+| ② | un **câble croisé** | voir ci-dessous |
+
+## ⚠️ Et j'ai nommé le second écart trop fort, puis la mesure m'a corrigé
+
+Mon premier énoncé affirmait que la CI **ne verrait jamais** un câble croisé. Injecté pour de vrai :
+
+```diff
+-  { name: "message-service", out: "../apps/message-service/openapi.json", … }
++  { name: "message-service", out: "../apps/deal-service/openapi.json", … }
+```
+
+```
+apps/deal-service/openapi.json | 2737 ++++++-------------------------
+ 1 file changed, 398 insertions(+), 2339 deletions(-)
+```
+
+Le contrat de `deal` étant **déjà commité**, l'écraser par celui de `message` produit un diff énorme :
+le contrôle requis **échoue**.
+
+> *Un écart nommé trop fort reste une affirmation fausse.* Corrigé dans l'en-tête de la fiche, **pas
+> défendu** — même geste qu'en R70, où une affirmation de R68 a dû être corrigée partout.
+
+### Ce que le diff ne voit pas, c'est l'ÉTAT D'APRÈS
+
+Si quelqu'un commet le câble croisé **avec** le fichier régénéré, chaque passe suivante réécrit le
+**même contenu** au **même endroit** : `git diff` est vide, et **la CI reste verte pour toujours** avec
+le contrat d'un service à la place d'un autre.
+
+> **Un diff garde une TRANSITION, jamais un ÉTAT.** Il dit « cela vient de changer », jamais « cela est
+> juste ». *Un contrôle déterministe sur une sortie fausse certifie la faute, dès la deuxième
+> exécution.*
+
+**Cette fiche garde l'état.**
+
+## Ce qu'elle vérifie
+
+### ① Trois listes, jamais deux totaux
+
+| la liste | d'où elle vient |
+|---|---|
+| les services qui **savent** construire | le fichier `apps/<svc>/src/openapi/build-openapi.ts` existe |
+| les cibles | le bloc `TARGETS` du script, lu comme du texte |
+| les artefacts | `git ls-files '*openapi.json'` — **suivis**, car un fichier non suivi ne se diffe pas |
+
+*On compare deux LISTES, jamais deux totaux* (D164). Mesuré au 18/12 : **5 = 5 = 5**.
+
+### ② `name` et `out` dans le MÊME objet — le détail qui porte la fiche
+
+```js
+[...bloc[1].matchAll(/\{\s*name:\s*"([^"]+)",\s*out:\s*"([^"]+)"/g)]
+```
+
+> *Deux captures séparées perdraient précisément l'appariement qu'on veut éprouver.* Un détecteur qui
+> lit deux listes au lieu d'une table **ne peut pas voir un croisement**.
+
+### ③ Et l'ARTEFACT se nomme
+
+```js
+const mot = name.replace('-service', '');          // « deal », « trip », « auth »…
+assert.match(doc.info.title.toLowerCase(), new RegExp(mot));
+```
+
+Chaque document porte son service dans `info.title` (`Yamba — Deal Service API`). *On demande au
+produit plutôt qu'au script quand on le peut* : un câble croisé qui aurait échappé à la lecture du
+texte se verrait **dans le titre livré**.
+
+### ④ Le tri de D327, gardé deux fois
+
+La **règle** dans le script (`Object.keys(schemas).sort()`) **et son résultat sur le disque** (les
+clés de chaque artefact sont effectivement triées). *Une règle vaut par son résultat* — et D327 avait
+mesuré **15 211 lignes ajoutées, 15 199 retirées pour UN champ**, avec 413 schémas identiques au
+caractère près.
+
+## On ne refactorise pas le script
+
+C'est du TypeScript lancé par `tsx`, que `node --test` ne charge pas. La fiche lit donc **la table
+déclarée** et **ce qu'elle produit**, jamais la mécanique interne — doctrine R70, reconduite.
+
+## ⚠️ Et le recensement a mordu une troisième fois, puis a changé de nature
+
+`generate-openapi.ts` était la **seconde** des deux dettes lourdes. Une fois couverte, la liste de la
+fiche « toute dette lourde restante est NOMMÉE » devient **vide**, et *une boucle sur une liste vide
+est verte pour la pire des raisons.*
+
+Elle exige désormais l'**inverse** : qu'aucune exception ne porte plus le mot « DETTE ».
+
+> **Quand une garde n'a plus d'objet, on change sa NATURE — on ne la laisse pas boucler sur rien.**
+
+Troisième morsure de la journée pour une garde écrite le matin même : *une garde bien écrite gêne son
+auteur.*
+
+## Chiffres
+
+`generate-openapi.test.mjs` **9** (nouvelle) · scripts **42 → 51** — **0 le matin même** · les huit
+projets Nx **inchangés** (10 203 / 572) · typecheck **11/11** · contre-essai **joué pour de vrai** (le
+câble croisé injecté dans le script, mesuré, puis restauré) · **zéro ligne de produit**.

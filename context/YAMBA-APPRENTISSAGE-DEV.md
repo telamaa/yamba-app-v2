@@ -57242,3 +57242,129 @@ Deux fois : l'exception devenue périmée, puis la fiche qui en réclamait encor
 · `scripts/recensement.test.mjs` — la garde qui a mordu deux fois, comme conçu ;
 · `apps/user-ui/src/lib/i18n/namespaces.ts` — la duplication inévitable, déclarée ;
 · D110 — *le dépôt avait déjà la solution*, et D352, qui corrige D350.
+
+# R71 — Ce qu'un « generate + diff » ne peut pas garder
+
+Chapitre court sur une famille de contrôles très répandue — *régénérer, puis vérifier que rien n'a
+bougé* — et sur son angle mort structurel.
+
+## 1. La forme du contrôle, et ce qu'elle garde
+
+```yaml
+- name: Regenerate openapi.json
+  run: npm run generate:openapi
+- name: openapi.json est a jour (DoD chantier 0)
+  run: git diff --exit-code -- 'apps/*/openapi.json'
+```
+
+C'est excellent, et très économique : aucune assertion à écrire, le contrôle suit automatiquement
+toute évolution du contrat. Il garde **la cohérence entre la source et l'artefact livré**.
+
+## 2. L'angle mort : la table d'entrée
+
+Le programme produit ses sorties à partir d'une table :
+
+```ts
+const TARGETS = [
+  { name: "trip-service", out: "../apps/trip-service/openapi.json", build: buildTripDocument },
+  …
+];
+```
+
+Deux fautes y sont invisibles au diff :
+
+| faute | pourquoi le diff se tait |
+|---|---|
+| une **entrée manquante** | le fichier n'est jamais réécrit → il ne diverge jamais |
+| un **`out` croisé** | voir ci-dessous — c'est plus subtil |
+
+### ⚠️ Et il faut MESURER avant d'affirmer
+
+J'ai d'abord écrit que le diff ne verrait **jamais** un câble croisé. Injecté pour de vrai :
+
+```
+apps/deal-service/openapi.json | 398 insertions(+), 2339 deletions(-)
+```
+
+Il le voit. **L'affirmation était trop forte.** La formulation juste :
+
+> **Un diff garde une TRANSITION, jamais un ÉTAT.** Il échoue au moment où la faute arrive ; il reste
+> muet sur la faute **déjà installée** — commettez le câble croisé avec son fichier régénéré, et toute
+> passe ultérieure est déterministe, le diff vide, le contrôle vert pour toujours.
+
+> **Leçon de méthode, et c'est la deuxième fois aujourd'hui** (après R70) : *un écart nommé trop fort
+> reste une affirmation fausse.* On l'injecte, on mesure, et on corrige l'en-tête plutôt que de le
+> défendre.
+
+## 3. Garder un état : trois listes et l'artefact
+
+```js
+// ① les services qui SAVENT construire (le fichier existe)
+readdirSync('apps').filter((a) => existsSync(`apps/${a}/src/openapi/build-openapi.ts`))
+// ② la table déclarée
+[...bloc.matchAll(/\{\s*name:\s*"([^"]+)",\s*out:\s*"([^"]+)"/g)]
+// ③ les artefacts SUIVIS (un fichier non suivi ne se diffe pas)
+execFileSync('git', ['ls-files', '*openapi.json'])
+```
+
+> **Leçon** : *on compare deux LISTES, jamais deux totaux* (D164). Et la troisième liste n'est pas
+> décorative : `git ls-files` est ce qui distingue « le fichier existe » de « le contrôle peut le
+> comparer ».
+
+### Le détail qui porte la fiche
+
+`name` **et** `out` sont capturés dans **le même objet**. Deux `matchAll` séparés rendraient deux
+listes justes… et **perdraient l'appariement**, c'est-à-dire exactement ce qu'on veut éprouver.
+
+> **Leçon** : pour détecter un **croisement**, il faut lire une **table**, pas deux colonnes.
+
+### Et demander au produit plutôt qu'au script
+
+```js
+assert.match(doc.info.title.toLowerCase(), new RegExp(name.replace('-service', '')));
+```
+
+> **Leçon** : *quand l'artefact peut se nommer lui-même, on le lui demande.* Un câble croisé qui
+> aurait échappé à la lecture du texte se voit dans le titre livré — c'est une vérification de plus,
+> et elle ne dépend pas de la forme du code.
+
+## 4. Garder une règle **et** son résultat
+
+D327 trie `components.schemas` pour que le diff ne porte que le vrai changement (sans quoi : 15 211
+lignes pour un champ). La fiche garde les deux :
+
+```js
+assert.match(SCRIPT, /Object\.keys\(schemas\)\.sort\(\)/);          // la règle
+assert.deepEqual(cles, [...cles].sort());                            // le résultat, sur disque
+```
+
+> **Leçon** : *une règle vaut par son résultat.* Garder la ligne de code sans garder sa sortie laisse
+> passer un tri cassé autrement (une clé ajoutée après coup, un `sort` sur la mauvaise variable).
+
+## 5. Une garde qui n'a plus d'objet change de nature
+
+Le recensement des scripts portait :
+
+```js
+const LOURDES = ['generate-openapi.ts'];
+for (const nom of LOURDES) { … }
+```
+
+Une fois `generate-openapi.ts` couvert, la liste devient **vide** — et la boucle ne vérifie plus rien,
+en restant verte. Elle demande donc l'inverse :
+
+```js
+const lourdes = Object.entries(SANS_FICHE).filter(([, r]) => /DETTE/.test(r));
+assert.deepEqual(lourdes.map(([n]) => n), []);
+```
+
+> **Leçon** : **quand une garde n'a plus d'objet, on change sa NATURE — on ne la laisse pas boucler sur
+> rien.** Et le réflexe à garder : *une boucle sur une liste potentiellement vide doit porter un
+> plancher, ou être retournée en assertion d'absence.*
+
+## Pour aller plus loin
+
+· `scripts/generate-openapi.test.mjs` — les 9 fiches, et l'en-tête corrigé par la mesure ;
+· `scripts/generate-openapi.ts` — la table, et D327 en commentaire ;
+· `scripts/recensement.test.mjs` — la garde qui a mordu trois fois en une journée, puis changé de nature ;
+· D164 — *on compare deux listes, jamais deux totaux* ; D327 — le bruit de diff, mesuré.

@@ -6,7 +6,20 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (99) — R70 (#798) : LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE.**
+**Dernière mise à jour : 18/12/2026 (100) — R71 : `scripts/` N'A PLUS AUCUNE DETTE LOURDE.**
+Les **deux** scripts qui nourrissent un contrôle requis ont désormais leurs fiches — R70 pour
+`check-i18n-messages.mjs`, R71 pour `generate-openapi.ts`. **`scripts/` : 0 → 51 fiches en une
+journée.**
+
+> ⚠️ **ET J'AI ENCORE NOMMÉ UN ÉCART TROP FORT, PUIS CORRIGÉ PAR LA MESURE.** J'ai écrit que la CI
+> « ne verrait jamais » un câble croisé dans `TARGETS` ; injecté pour de vrai, **elle le voit**
+> (−2 339 lignes). Ce qu'elle ne voit pas est l'**état d'après** : commettre le câble **avec** le
+> fichier régénéré rend le diff vide pour toujours.
+> **Un diff garde une TRANSITION, jamais un ÉTAT.**
+
+---
+
+**Mise à jour précédente : 18/12/2026 (99) — R70 (#798) : LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE.**
 Trouvé **en autonomie**, en soldant la dette que R66 avait nommée le matin : `check-i18n-messages.mjs`
 — le contrôle **REQUIS** `i18n messages` — portait **déjà** la règle que R68 avait écrite huit heures
 plus tôt. La fiche est **supprimée**, l'affirmation **corrigée dans quatre documents**, et le script
@@ -101,8 +114,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `f70c171a` — **#798** (R70), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
-| plateforme | **10 203 fiches / 572 suites** (−7 : le doublon de R68) · scripts **31 → 42** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
+| dernier commit | `83cfda24` — **#799** · branche `chore/r71-les-contrats-ne-se-croisent-pas` en vol |
+| plateforme | **10 203 fiches / 572 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -180,6 +193,51 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R71 — LES CINQ CONTRATS NE SE CROISENT PAS (D353)
+>
+> | | |
+> |---|---|
+> | ce que `Contrats OpenAPI` attrape | toute dérive de **SORTIE** — il régénère et diffe |
+> | ce qui lui échappe | ① un **service oublié** dans `TARGETS` (jamais réécrit, donc jamais divergent) · ② un **câble croisé** |
+> | la garde | **trois listes** (services ↔ `TARGETS` ↔ fichiers **suivis par git**) + **l'artefact qui se nomme** |
+>
+> ### ⚠️ ET J'AI NOMMÉ L'ÉCART TROP FORT, PUIS CORRIGÉ PAR LA MESURE
+>
+> J'avais écrit que la CI **ne verrait jamais** un câble croisé. **Injecté pour de vrai :**
+>
+> ```
+> apps/deal-service/openapi.json | 398 insertions(+), 2339 deletions(-)
+> ```
+>
+> Le contrat de `deal` étant déjà commité, l'écraser produit un diff énorme et le contrôle requis
+> échoue. *Un écart nommé trop fort reste une affirmation fausse* — **corrigée dans l'en-tête de la
+> fiche, pas défendue.**
+>
+> Ce qu'il ne voit pas est l'**ÉTAT D'APRÈS** : commettre le câble **avec** le fichier régénéré rend
+> chaque passe déterministe, le diff **vide**, et la CI **verte pour toujours** avec le contrat d'un
+> service à la place d'un autre.
+>
+> > **Un diff garde une TRANSITION, jamais un ÉTAT.** Il dit « cela vient de changer », jamais « cela
+> > est juste ». *Un contrôle déterministe sur une sortie fausse certifie la faute, dès la deuxième
+> > exécution.*
+>
+> ### LE DÉTAIL QUI PORTE LA FICHE
+>
+> `name` et `out` sont capturés **dans le même objet** : *deux captures séparées perdraient
+> précisément l'appariement qu'on veut éprouver.* Et le tri de D327 est gardé **deux fois** — la règle
+> dans le script, **et son résultat sur le disque** : *une règle vaut par son résultat.*
+>
+> ### ⚠️ ET LE RECENSEMENT A MORDU UNE TROISIÈME FOIS, PUIS A CHANGÉ DE NATURE
+>
+> `generate-openapi.ts` était la **seconde** des deux dettes lourdes. Sa liste devenue **vide**, la
+> fiche « toute dette lourde restante est NOMMÉE » aurait bouclé sur rien — *vert pour la pire des
+> raisons.* Elle exige désormais l'**inverse** : qu'aucune exception ne porte plus ce mot.
+>
+> > **Quand une garde n'a plus d'objet, on change sa NATURE — on ne la laisse pas boucler sur rien.**
+>
+> **Chiffres** : `generate-openapi.test.mjs` **9** · scripts **42 → 51** (**0 ce matin**) · les huit
+> projets Nx **inchangés** (10 203) · typecheck **11/11** · **zéro ligne de produit**.
 
 > ### ⛔️ R70 — LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE (#798, D352, corrige D350)
 >
