@@ -57457,7 +57457,7 @@ zéro dépendance.
 
 ---
 
-# R55.1 ⑤ — Trois pages, et ce que chacune peut dire sans l'inventer (PR à venir)
+# R55.1 ⑤ — Trois pages, et ce que chacune peut dire sans l'inventer (#786, D346)
 
 **Décision : D346.** Point du backlog : **R55.1 ⑤**, arbitré par l'utilisateur le 16/12 — *« une page
 spécifique chacune, créé en proposant le contenu »*.
