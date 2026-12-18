@@ -6509,6 +6509,28 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
 
+## R72 ② — Le cliquet sur `isFr` : la dette ne grandit plus (18/12/2026, autonomie)
+
+- **R72 ②** 🔵 **LIVRÉ — mais ce n'est PAS la migration, et c'est délibéré** (D366). R68 avait refusé
+  d'interdire `isFr` (« 35 exceptions »), ce qui laissait la dette **libre de grandir**. ⛔ **Entre
+  interdire et laisser faire, il y a ENREGISTRER** : la liste des **31 fichiers** est gravée, un fichier
+  **nouveau** rougit en étant **nommé**, un fichier **migré** reste vert — *une fiche ne punit pas le
+  progrès*. C'est une **LISTE, pas un total** (D164) : la garde nomme l'écart exact (`18 → 19`), et
+  **les deux moitiés ont été éprouvées par contre-essai**.
+  **Ce que la dette coûte, mesuré** : **464 ternaires** vivent **hors du contexte REQUIS** `i18n
+  messages (parse + miroir FR/EN)`, qui ne compare que les dictionnaires entre eux — 464 couples
+  qu'on peut faire diverger sans que rien ne le dise.
+  ⚠️ **Deux hypothèses testées avant de choisir** : ① code mort comme `booking.copy.ts` ? **Non**
+  (9 et 23 consommateurs) ; ② remplaçant déjà présent comme `booking.json` ? **Non** —
+  `dashboard.json` n'a que 26 clés contre 141 ternaires, **recouvrement de phrases : UNE**.
+- **R72 ③** ⬜ **migrer `create-trip.copy.ts`** (147 ternaires, 9 consommateurs) — patron de R68 :
+  `useTranslations` au point d'emploi, sans objet intermédiaire.
+- **R72 ④** ⬜ **migrer `dashboard.copy.ts`** (141 ternaires, **23 consommateurs**) — le plus gros.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ✅ **garde posée** | ➖ | 🟡 *à ouvrir* | ✅ `isfr-ne-remonte-pas.spec.ts` **6** · user-ui **2 102 → 2 108 / 125** · typecheck **12/12** | ⬜ **R72 ③ et ④** : les deux migrations. ⛔ Le cliquet ne les fait pas — il garantit qu'elles n'auront pas à courir après une dette qui grandit |
+
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
