@@ -57991,7 +57991,7 @@ projets inchangés à la fiche** · total **10 185 → 10 199 / 572** · typeche
 **Reste nommé** : ⛔ *la purge n'a jamais été vue tourner.* Elle s'exécute à 3 h 55 et aucune recette ne
 l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer.*
 
-# R68 — « Devenir Voyageur » en next-intl, et la garde des clés servies (PR à venir, D350)
+# R68 — « Devenir Voyageur » en next-intl, et la garde des clés servies (#794, D350)
 
 ## L'étendue écrite, et l'étendue mesurée
 
