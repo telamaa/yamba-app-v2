@@ -11,7 +11,6 @@ import { setFlashToast } from "@/lib/flash-toast";
 import type { Draft, Step } from "./create-trip.types";
 import { initialDraft } from "./create-trip.state";
 import { useTranslations } from "next-intl";
-import { intlTagFor } from "@/lib/number-format";
 import { buildCreateTripCopy } from "./create-trip.copy";
 import useUser from "@/hooks/useUser";
 import {
@@ -50,7 +49,7 @@ export default function CreateTripWizard() {
   // plus d'un ternaire `isFr`. L'objet `copy` garde EXACTEMENT la même forme : les dix
   // composants qui le reçoivent en prop ne changent pas d'une ligne.
   const t = useTranslations("createTrip");
-  const copy = useMemo(() => buildCreateTripCopy(t, intlTagFor(lang)), [t, lang]);
+  const copy = useMemo(() => buildCreateTripCopy(t), [t]);
 
   const [step, setStep] = useState<Step>(1);
 

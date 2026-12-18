@@ -26,8 +26,8 @@ import { buildCreateTripCopy } from "@/components/trips/create/create-trip.copy"
 // fournit donc un traducteur qui LIT `messages/{fr,en}/createTrip.json`.
 import { traducteurDeFiche } from "@/lib/i18n/traducteur-de-fiche";
 
-const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never, "fr-FR");
-const en = buildCreateTripCopy(traducteurDeFiche("createTrip", "en") as never, "en-GB");
+const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never);
+const en = buildCreateTripCopy(traducteurDeFiche("createTrip", "en") as never);
 
 describe("① la table de mots couvre les huit clés calculées", () => {
   it("le catalogue se garde lui-même", () => {

@@ -22,7 +22,7 @@ describe("⛔ chaque propriété de l'assistant trouve son message, dans les DEU
    * échouer ici.
    */
   it.each([["fr"], ["en"]] as const)("%s : l'objet se construit en entier", (langue) => {
-    const copy = buildCreateTripCopy(traducteurDeFiche("createTrip", langue) as never, langue === "fr" ? "fr-FR" : "en-GB");
+    const copy = buildCreateTripCopy(traducteurDeFiche("createTrip", langue) as never);
     expect(Object.keys(copy).length).toBeGreaterThanOrEqual(130);
     // Et toute valeur simple est une chaîne NON VIDE : un message présent mais
     // vide passerait la construction et laisserait un trou à l'écran.
@@ -38,26 +38,82 @@ describe("⛔ chaque propriété de l'assistant trouve son message, dans les DEU
     for (const o of options) expect(o.label.trim().length).toBeGreaterThan(1);
   });
 
+  /**
+   * Les paramètres de chaque message, et surtout **ce qu'ils transportent**.
+   *
+   * `nombre: true` = l'appelant passe un **nombre brut** ; le gabarit doit alors
+   * l'ANNONCER (`{kg, number}`), sinon ICU ne le met pas en forme du tout et
+   * « 2.3 kg » s'affiche en plein français (D108). `nombre: false` = la valeur
+   * arrive **déjà mise en forme** (un montant placé par `Intl`, un nom de ville) ;
+   * l'annoncer comme un nombre la rendrait `NaN`.
+   *
+   * ⛔ **Les deux erreurs sont symétriques, et cette table est le seul endroit du
+   * dépôt qui dise laquelle est laquelle pour ce domaine.** Le premier jet du lot
+   * a commis la première sur sept clés ; la garde des deux fronts l'a dit.
+   */
+  const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+    docLimitReached: [["n", true]],
+    priceAnchor: [["median", false], ["low", false], ["high", false]],
+    applyAdvised: [["value", false]],
+    shipperPays: [["kg", true], ["total", false]],
+    surchargeInMoney: [["amount", false], ["kg", true]],
+    surchargeShort: [["pct", true]],
+    bagConsumes: [["kg", true]],
+    factorBase: [["v", false]],
+    factorBaseCorridor: [["v", false], ["corridor", false]],
+    minParcelPrice: [["kg", true]],
+    familiesAllAccepted: [["count", true]],
+    bagNeedsCapacity: [["kg", true]],
+    netGainTitle: [["kg", true]],
+    availableKg: [["kg", true]],
+    otherCity: [["city", false], ["expected", false]],
+    flexRadius: [["km", true]],
+  };
+
   it("⛔ les fonctions PARAMÉTRÉES déclarent bien leur paramètre dans le message", () => {
     // Un `{kg}` oublié dans la traduction rendrait une phrase sans son nombre —
     // vraie en apparence, fausse en information.
-    const attendus: Record<string, string[]> = {
-      docLimitReached: ["n"], priceAnchor: ["median", "low", "high"], applyAdvised: ["value"],
-      shipperPays: ["kg", "total"], surchargeInMoney: ["amount", "kg"], bagConsumes: ["kg"],
-      factorBase: ["v"], factorBaseCorridor: ["v", "corridor"], minParcelPrice: ["kg"],
-      familiesAllAccepted: ["count"], bagNeedsCapacity: ["kg"], netGainTitle: ["kg"],
-      availableKg: ["kg"], otherCity: ["city", "expected"], flexRadius: ["km"],
-    };
     const manquants: string[] = [];
     for (const langue of ["fr", "en"] as const) {
       const m = messagesDuDomaine("createTrip", langue) as Record<string, string>;
-      for (const [cle, params] of Object.entries(attendus)) {
-        for (const p of params) {
-          if (!(m[cle] ?? "").includes(`{${p}}`)) manquants.push(`${langue}/${cle} → {${p}}`);
+      for (const [cle, params] of Object.entries(PARAMETRES)) {
+        for (const [p] of params) {
+          if (!new RegExp(`\\{\\s*${p}\\s*(,|\\})`).test(m[cle] ?? "")) {
+            manquants.push(`${langue}/${cle} → {${p}}`);
+          }
         }
       }
     }
     expect(manquants).toEqual([]);
+  });
+
+  it("⛔ un NOMBRE BRUT est annoncé `{x, number}`, une chaîne déjà mise en forme ne l'est pas", () => {
+    // D108, et les deux sens comptent : un nombre nu n'est pas mis en forme, une
+    // chaîne annoncée comme nombre rend `NaN`.
+    const fautes: string[] = [];
+    for (const langue of ["fr", "en"] as const) {
+      const m = messagesDuDomaine("createTrip", langue) as Record<string, string>;
+      for (const [cle, params] of Object.entries(PARAMETRES)) {
+        for (const [p, estUnNombre] of params) {
+          const annonce = new RegExp(`\\{\\s*${p}\\s*,\\s*number\\s*\\}`).test(m[cle] ?? "");
+          if (estUnNombre && !annonce) fautes.push(`${langue}/${cle} : {${p}} NU alors que l'appelant passe un nombre`);
+          if (!estUnNombre && annonce) fautes.push(`${langue}/${cle} : {${p}, number} alors que la valeur arrive déjà mise en forme`);
+        }
+      }
+    }
+    expect(fautes).toEqual([]);
+  });
+
+  it("et le séparateur décimal suit bien la langue à travers ce traducteur", () => {
+    // Contre-test du traducteur de fiche lui-même : sans lui, les deux fiches
+    // ci-dessus pourraient être vertes sur un rendu que personne ne produit.
+    const fr = traducteurDeFiche("createTrip", "fr");
+    const en = traducteurDeFiche("createTrip", "en");
+    expect(fr("availableKg", { kg: 2.3 })).toContain("2,3");
+    expect(en("availableKg", { kg: 2.3 })).toContain("2.3");
+    // Et le pourcentage : l'espace avant « % » est une convention FRANÇAISE.
+    expect(fr("surchargeShort", { pct: 15 })).toBe("+15 %");
+    expect(en("surchargeShort", { pct: 15 })).toBe("+15%");
   });
 
   it("⛔ aucune clé ne contient un POINT — next-intl refuse le namespace entier", () => {

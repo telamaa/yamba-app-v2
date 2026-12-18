@@ -59044,3 +59044,106 @@ miroir parfait** · builds des fronts **2/2** · **zéro dépendance nouvelle**.
 
 ⛔ **Non vu en recette** : l'assistant de création de trajet n'a pas été ouvert. Les 168 messages sont
 prouvés identiques à l'original, ce qui n'est pas la même chose que d'avoir regardé l'écran.
+
+### ⛔ Et la CI a trouvé deux choses que toute cette vérification avait manquées
+
+`Tests unitaires (mobile)` est rouge sur #809. **Le lot ne touche pas une ligne du téléphone.**
+
+L'explication est la raison d'être de deux fiches : **elles balaient les dictionnaires des DEUX
+fronts**, lus par `readFileSync` et jamais par un `import` — une arête vers `user-ui` ferait
+construire le site avant les tests du mobile (D93, 53,6 s mesurées).
+
+```
+FAILURE  Tests unitaires (mobile)
+  ● le gabarit : un poids s’annonce comme un nombre
+      › aucun dictionnaire des deux fronts ne garde un {kg} nu
+    + "/apps/user-ui/messages/en/createTrip.json",
+    + "/apps/user-ui/messages/fr/createTrip.json",
+  ● le dictionnaire ANGLAIS ne contient pas de français
+      › user-ui — aucune valeur ne porte de marqueur français
+    + "user-ui/createTrip.json › locationDetailsPlaceholder = « Details (e.g. T2E departures hall, café… »",
+```
+
+#### ① Le remède de D108 était appliqué au mauvais endroit
+
+Le fichier portait **déjà** un commentaire de dix lignes expliquant D108, et appelait
+`formatParcelKg(kg, langue)` avant de poser le résultat dans un gabarit `{kg}` **nu**.
+
+À l'écran, c'était juste. En structure, c'était faux — et la clé suivante serait repartie nue.
+
+> **La règle de D108 n'est pas « mettre le poids en forme », c'est « le gabarit ANNONCE un
+> nombre ».** `{kg}` est un *argument simple* ICU : il n'est **jamais** mis en forme, dans aucune
+> langue. `{kg, number}` délègue à `Intl.NumberFormat`, donc à la locale.
+
+```jsonc
+// apps/user-ui/messages/fr/createTrip.json — les dix gabarits numériques
+"availableKg":      "{kg, number} kg dispo",
+"bagConsumes":      "consomme {kg, number} kg de ta capacité",
+"docLimitReached":  "{n, number} documents maximum par trajet — …",
+"familiesAllAccepted": "Tu acceptes les {count, number} familles autorisées.",
+"flexRadius":       "Rayon {km, number} km",
+```
+
+Conséquence en chaîne, et elle est bonne : `formatParcelKg` n'a plus rien à faire ici, donc le
+**second paramètre `langue` de `buildCreateTripCopy` disparaît** — il n'existait que pour lui.
+*Un paramètre qui ne décide rien laisse croire qu'il décide* (même famille que le `weightKg ?? 2`
+de D99 3C). Huit appels mis à jour, dont deux écrans et quatre fiches.
+
+#### ⚠️ L'erreur symétrique serait pire, et silencieuse
+
+Annoncer `{value, number}` sur un montant qui arrive **déjà mis en forme** (« 24,85 € », placé par
+`Intl` en amont) rendrait `NaN`. Les deux fautes sont donc nommées dans **une seule table**, qui dit
+pour chaque paramètre **ce qu'il transporte** :
+
+```ts
+// apps/user-ui/src/lib/i18n/createtrip-dit-tout.spec.ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],   ["total", false]],   // un nombre, un montant
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],                   // déjà mis en forme
+  flexRadius:       [["km", true]],
+  …
+};
+```
+
+**Les deux sens sont contre-testés** (mutation du dictionnaire, fiche rejouée, dictionnaire
+restauré) : un nombre brut rendu nu rougit en nommant la clé, une chaîne annoncée `number` aussi.
+
+#### ⛔ Trouvé en corrigeant : un pourcentage hors dictionnaire
+
+```ts
+surchargeShort: (pct: number) => `+${pct} %`,   // avant
+surchargeShort: (pct: number) => t("surchargeShort", { pct }),  // après
+```
+
+Celui-ci ne passait **pas du tout** par un dictionnaire — et **l'espace avant « % » est une
+convention française** : l'anglais écrit « +15% ». Un gabarit par langue le dit maintenant
+(`"+{pct, number} %"` / `"+{pct, number}%"`).
+
+#### ② « café » dans le dictionnaire anglais
+
+La phrase est **identique mot pour mot** au ternaire qu'elle remplace :
+`"Details (e.g. T2E departures hall, café at the station…)"`. Le détecteur ne la voit que parce
+qu'elle **a changé de fichier**, pas parce qu'elle a changé de langue.
+
+« café » est un emprunt lexicalisé en anglais, accent compris. Donc **exception nommée avec sa
+raison** — la seconde du dépôt, même famille que « Joséphine » — et **pas** un détecteur émoussé :
+l'émousser (ignorer les accents) raterait « Réessaie plus tard ».
+
+#### Le piège de méthode, écrit dans la fiche elle-même
+
+> `readFileSync` est **invisible au graphe Nx**. Les fichiers du site ne sont pas des *entrées* du
+> projet mobile : casser une clé de `apps/user-ui/messages/` **ne réinvalide pas le cache**.
+> `nx test` rejoue un vert enregistré pendant que `npx jest` du même instant compte deux échecs.
+
+Toute correction touchant l'autre front se rejoue donc avec `--skip-nx-cache`, ou par `npx jest`
+lancé depuis `apps/mobile`. *Un contre-test qui ne rougit pas n'a pas prouvé que la règle tient — il
+a prouvé que rien n'a tourné.*
+
+**Batterie après correction** : mobile **4 790 / 202** · user-ui **2 119 / 126** · typecheck
+**12/12** · `i18n messages` miroir parfait (36 domaines, 72 fichiers) · **zéro dépendance nouvelle**.
+
+> **La leçon du lot, en une phrase : une migration qui fait ENTRER des phrases dans la zone gardée
+> se fait juger par les gardes du front d'en face.** Trois gardes du site avaient déjà rougi, toutes
+> à raison ; deux gardes du téléphone l'ont fait ensuite, toutes à raison aussi. *Une règle écrite
+> dans un balayage protège l'autre front — y compris contre celui qui l'a écrite.*

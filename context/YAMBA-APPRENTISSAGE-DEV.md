@@ -57760,3 +57760,152 @@ douteuse — ouvrirait la barrière exactement quand on ne comprend plus ce qui 
 - `scripts/vues-decisionnelles.mjs` — les quatre vues, leurs raisons, et ce que le script refuse de faire seul ;
 - `scripts/vues-decisionnelles.test.mjs` — 30 fiches, dont la confrontation croisée au schéma Prisma ;
 - D360 — la décision ; D356 et D357 — le refus d'écriture et le verdict « garder et consolider » qu'elle précise.
+
+## Chapitre — ICU : pourquoi `{kg}` n'est pas un nombre, et `{kg, number}` oui (R72 ③, D367)
+
+### Le défaut, tel qu'il se voit
+
+Interface en français, un prix et son poids l'un sous l'autre :
+
+```
+29,62 €
+estimation pour 2.3 kg
+```
+
+Une virgule et un point, deux lignes dans le même bloc. Le prix passait par une mise en forme ; le
+poids passait par **rien**.
+
+### La théorie : un argument ICU « simple » n'est pas mis en forme
+
+next-intl rend ses messages avec **ICU MessageFormat**. Dans ce langage, `{nom}` est un *argument
+simple* : sa valeur est **interpolée telle quelle**, convertie en chaîne par le moteur hôte. Aucune
+locale n'intervient.
+
+```js
+new IntlMessageFormat('pour {kg} kg', 'fr').format({ kg: 2.3 })
+// → « pour 2.3 kg »      ← identique en 'en'
+```
+
+C'est contre-intuitif, parce qu'on *attend* d'une bibliothèque d'internationalisation qu'elle
+internationalise. Elle le fait — **quand on le lui demande**, par un *argument typé* :
+
+```js
+new IntlMessageFormat('pour {kg, number} kg', 'fr').format({ kg: 2.3 })
+// → « pour 2,3 kg »
+new IntlMessageFormat('pour {kg, number} kg', 'en').format({ kg: 2.3 })
+// → « pour 2.3 kg »
+```
+
+`{kg, number}` délègue à **`Intl.NumberFormat`**, qui est dans la plateforme (Node compris — ce
+détail compte, on y revient). Les autres types utiles : `{d, date, medium}`, `{p, number, percent}`,
+et la forme à branches `{n, plural, one {…} other {…}}` où `#` est **lui aussi** mis en forme.
+
+### La pratique : quatre façons de se tromper, et elles ne se ressemblent pas
+
+**① Le nombre laissé nu.** C'est le défaut ci-dessus. Il est **invisible sur un exemple rond** :
+`Intl.NumberFormat('fr').format(2)` et `…('en').format(2)` rendent tous deux « 2 ». Le défaut ne se
+manifeste que sur un décimal — ici le plancher de facturation, **2,3 kg**, c'est-à-dire le cas par
+défaut de presque toutes les phrases.
+
+**② Le nombre mis en forme à la main.** `` `${kg} kg` ``, `kg.toFixed(1)`, `String(kg)` : un point,
+toujours, dans toutes les langues.
+
+**③ ⛔ Le remède au mauvais endroit — et c'est celui que ce lot a commis.** Le code appelait une
+fonction de mise en forme correcte, puis posait le résultat dans un gabarit nu :
+
+```ts
+// Juste à l'écran, faux en structure
+minParcelPrice: (kg: number) => t("minParcelPrice", { kg: formatParcelKg(kg, langue) }),
+//                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ "2,3"
+// "minParcelPrice": "… moins de {kg} kg × ton tarif …"   ← nu
+```
+
+Le rendu est bon. Mais la règle n'est écrite **nulle part où la clé suivante la rencontrera** : le
+prochain message repartira nu, et il faudra se souvenir d'appeler la fonction. La bonne forme met la
+règle **dans le gabarit**, c'est-à-dire là où vit le texte :
+
+```ts
+minParcelPrice: (kg: number) => t("minParcelPrice", { kg }),
+// "minParcelPrice": "… moins de {kg, number} kg × ton tarif …"
+```
+
+*On déplace la règle vers le texte, pas le texte vers la règle.* Même leçon que D110 : une source de
+vérité qu'on n'est pas obligé d'emprunter est un commentaire.
+
+**④ ⚠️ L'erreur symétrique, pire parce que silencieuse.** Annoncer comme un nombre une valeur qui
+arrive **déjà écrite** :
+
+```ts
+// Le montant arrive à « 24,85 € », placé par Intl en amont
+priceAnchor: (median: string) => t("priceAnchor", { median }),
+// "priceAnchor": "… partent à {median, number} en médiane …"   ⛔ → « NaN »
+```
+
+ICU appelle `Intl.NumberFormat` sur « 24,85 € » : `Number("24,85 €")` vaut `NaN`. Le membre lit
+« NaN ».
+
+### La conséquence de conception : un paramètre qui ne décide plus rien
+
+Une fois la mise en forme passée dans le gabarit, `formatParcelKg` n'avait plus d'appelant dans ce
+fichier — donc le second paramètre de la fonction non plus :
+
+```ts
+export function buildCreateTripCopy(t: Traducteur, langue: string): CreateTripCopy   // avant
+export function buildCreateTripCopy(t: Traducteur): CreateTripCopy                   // après
+```
+
+**Le garder aurait coûté plus que le retirer.** `noUnusedParameters` n'est pas activé dans ce dépôt,
+donc rien ne l'aurait signalé ; il serait resté comme une promesse — *« cette fonction tient compte
+de la langue »* — que la fonction ne tient plus. Même famille que le `weightKg ?? 2` de D99 3C : un
+contrôle qui affiche une valeur qu'il n'applique pas. Huit appels mis à jour, dont quatre fiches.
+
+### Comment on épingle ça sans se tromper de garde
+
+Une fiche qui exigerait `{x, number}` **partout** serait fausse : elle casserait les montants. Une
+fiche qui l'exigerait **nulle part** laisserait revenir le défaut. La bonne forme déclare, paramètre
+par paramètre, **ce qu'il transporte** :
+
+```ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],      ["total", false]],
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],
+};
+// true  → l'appelant passe un nombre brut   → le gabarit DOIT annoncer `, number`
+// false → la valeur arrive déjà mise en forme → le gabarit NE DOIT PAS l'annoncer
+```
+
+Et **les deux sens sont contre-testés** : on mute le dictionnaire, on rejoue la fiche, on vérifie
+qu'elle rougit **en nommant la clé**, on restaure. Une garde dont on n'a pas vu le rouge n'a rien
+prouvé.
+
+### Le piège d'outillage, et il vaut pour les six fiches de parité du dépôt
+
+Les fiches qui comparent les deux fronts lisent l'autre front par **`readFileSync`**, jamais par un
+`import` : dans ce dépôt, `targetDefaults.test.dependsOn = ["^build"]`, donc importer du code du site
+depuis le harnais du mobile **ferait construire le site avant les tests du téléphone** (53,6 s
+mesurées) et coupler deux contrôles d'intégration.
+
+⛔ **Mais `readFileSync` est invisible au graphe Nx.** Les fichiers du site ne sont pas des *entrées*
+du projet mobile : modifier `apps/user-ui/messages/` **ne réinvalide pas le cache du mobile**.
+
+```sh
+npx nx test @yamba-app/mobile                 # rejoue un VERT enregistré
+cd apps/mobile && npx jest                    # compte DEUX échecs, au même instant
+npx nx test @yamba-app/mobile --skip-nx-cache # la bonne commande
+```
+
+C'est le même genre de trompe-l'œil que le tube : `npm run attendre-ci -- 809 | tail` rend toujours
+`0`, parce que le code d'un tube est celui de `tail`. **Dans les deux cas, on lit la sortie, pas le
+code.**
+
+### Pour aller plus loin
+
+- Les types ICU : `number`, `date`, `time`, `plural`, `selectordinal`, `select`, et les *skeletons*
+  (`{v, number, ::percent}`) pour une mise en forme fine sans sortir du message.
+- `Intl.NumberFormat.prototype.formatToParts` : utile quand on veut *séparer* le nombre de son
+  symbole sans réinventer les règles de chaque locale.
+- Pourquoi ces fiches n'importent pas `intl-messageformat` : le harnais est `testEnvironment: node`,
+  zéro dépendance nouvelle, et la bibliothèque est publiée en ESM — l'importer reviendrait à faire
+  grossir le harnais pour tester une bibliothèque tierce. On épingle **le moteur réellement
+  responsable du séparateur** (`Intl.NumberFormat`, dans Node) et la règle écrite dans le gabarit.

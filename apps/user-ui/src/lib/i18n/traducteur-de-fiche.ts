@@ -14,7 +14,18 @@ import { resolve } from "node:path";
  *
  * ── CE QUE CE TRADUCTEUR FAIT, ET CE QU'IL NE FAIT PAS ──────────────────────
  * Il **lit les dictionnaires réels** (`messages/{fr,en}/<domaine>.json`) et
- * résout les paramètres simples `{nom}`. **Il ne sait PAS les pluriels ICU**
+ * résout les paramètres simples `{nom}` **ainsi que les nombres annoncés
+ * `{nom, number}`** — ces derniers par `Intl.NumberFormat`, c'est-à-dire par le
+ * moteur que next-intl appelle lui aussi (`{kg, number}` délègue à `Intl`, qui
+ * est dans Node ; c'est l'argument de la fiche D108, repris ici tel quel).
+ *
+ * ⛔ **Cette forme a été ajoutée APRÈS coup, et c'est la garde d'en face qui l'a
+ * exigée** : la migration de R72 ③ avait posé des gabarits `{kg}` NUS, que
+ * `apps/mobile/src/lib/nombres-dans-la-langue.spec.ts` refuse sur les deux
+ * fronts (D108). Corriger les dictionnaires rendait ce traducteur aveugle à dix
+ * messages — *un outil de fiche suit la règle du produit, il ne la contourne pas.*
+ *
+ * **Il ne sait PAS les pluriels ICU**
  * (`{n, plural, …}`) : ce n'est pas un moteur ICU, et prétendre le contraire
  * donnerait des fiches vertes sur un rendu qui n'est pas celui du produit.
  *
@@ -64,9 +75,14 @@ export function traducteurDeFiche(domaine: string, langue: "fr" | "en") {
       throw new Error(`message absent : ${langue}/${domaine}.json → ${cle}`);
     }
     if (!valeurs) return brut;
-    return Object.entries(valeurs).reduce(
-      (texte, [nom, valeur]) => texte.replaceAll(`{${nom}}`, String(valeur)),
-      brut
-    );
+    return Object.entries(valeurs).reduce((texte, [nom, valeur]) => {
+      // `{nom, number}` AVANT `{nom}` : l'inverse laisserait le nombre annoncé
+      // intact et ne remplacerait rien — une substitution silencieusement
+      // partielle rend une phrase qui porte encore sa syntaxe.
+      const nombre = new RegExp(`\\{\\s*${nom}\\s*,\\s*number\\s*\\}`, "g");
+      return texte
+        .replace(nombre, new Intl.NumberFormat(langue).format(Number(valeur)))
+        .replaceAll(`{${nom}}`, String(valeur));
+    }, brut);
   };
 }

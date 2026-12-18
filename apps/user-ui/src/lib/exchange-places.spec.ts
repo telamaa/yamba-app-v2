@@ -25,7 +25,7 @@ import {
 } from "@/lib/exchange-places";
 
 const SITE = resolve(__dirname, "../..");
-const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never, "fr-FR");
+const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never);
 
 /** Un brouillon minimal qui passe TOUT sauf ce que la fiche veut éprouver. */
 const brouillon = (

@@ -23,8 +23,8 @@ import {
   type LocationKind,
 } from "@/lib/exchange-radius";
 
-const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never, "fr-FR");
-const en = buildCreateTripCopy(traducteurDeFiche("createTrip", "en") as never, "en-GB");
+const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never);
+const en = buildCreateTripCopy(traducteurDeFiche("createTrip", "en") as never);
 const NATURES: readonly LocationKind[] = ["AIRPORT", "TRAIN_STATION", "CITY_AREA"];
 
 describe("① le libellé d'un rayon se CALCULE", () => {

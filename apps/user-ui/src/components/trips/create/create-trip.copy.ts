@@ -1,7 +1,6 @@
 import type { useTranslations } from "next-intl";
 
 import type { CategoryOption, CreateTripCopy } from "./create-trip.types";
-import { formatParcelKg } from "@/lib/parcel-weight";
 
 /**
  * R72 ③ — LES 147 TERNAIRES `isFr` SONT DEVENUS DEUX DICTIONNAIRES.
@@ -37,7 +36,14 @@ const ZONES = new Set([
   "NORTH_AMERICA", "LATAM_CARIBBEAN", "DOM_TOM", "OCEANIA", "UNKNOWN",
 ]);
 
-export function buildCreateTripCopy(t: Traducteur, langue: string): CreateTripCopy {
+/**
+ * ⛔ **Le second paramètre `langue` a été RETIRÉ en cours de lot.** Il n'existait
+ * que pour `formatParcelKg` ; une fois la mise en forme passée dans le gabarit
+ * (`{kg, number}`), il ne décidait plus rien. *Un paramètre qui ne décide rien
+ * laisse croire qu'il décide* — même famille que le `weightKg ?? 2` de D99 3C,
+ * un contrôle qui affiche une valeur qu'il n'applique pas.
+ */
+export function buildCreateTripCopy(t: Traducteur): CreateTripCopy {
   return {
     title: t("title"),
     subtitle: t("subtitle"),
@@ -152,7 +158,17 @@ export function buildCreateTripCopy(t: Traducteur, langue: string): CreateTripCo
     // version existait déjà, à trois fichiers d'ici (`formatParcelKg`, D101 5A,
     // déjà dupliquée octet pour octet et déjà sous fiche) — la première question
     // n'est pas « comment » mais « où est-ce déjà corrigé ? ».
-    minParcelPrice: (kg: number) => t("minParcelPrice", { kg: formatParcelKg(kg, langue) }),
+    //
+    // ⛔ ET LE PREMIER JET DE CETTE MIGRATION A MIS LE REMÈDE AU MAUVAIS ENDROIT.
+    // Il appelait `formatParcelKg(kg, langue)` et posait la chaîne obtenue dans un
+    // gabarit `{kg}` NU — correct à l'écran, et fautif en doctrine : la règle de
+    // D108 n'est pas « mettre le poids en forme », c'est « le gabarit ANNONCE un
+    // nombre » (`{kg, number}`), pour que la mise en forme soit la même partout
+    // sans que personne ait à y penser. La garde des deux fronts
+    // (`apps/mobile/src/lib/nombres-dans-la-langue.spec.ts`) a rougi sur les SEPT
+    // clés concernées — *une règle écrite dans un balayage protège le front d'en
+    // face, y compris contre celui qui l'a écrite.*
+    minParcelPrice: (kg: number) => t("minParcelPrice", { kg }),
     priceHint: t("priceHint"),
     capacityHint: t("capacityHint"),
     familiesHint: t("familiesHint"),
@@ -174,7 +190,10 @@ export function buildCreateTripCopy(t: Traducteur, langue: string): CreateTripCo
     netGainPaid: t("netGainPaid"),
     optionsAndMessage: t("optionsAndMessage"),
     responseWithin24h: t("responseWithin24h"),
-    surchargeShort: (pct: number) => `+${pct} %`,
+    // ⛔ Trouvé en corrigeant le précédent : celui-ci ne passait pas du tout par
+    // le dictionnaire, et l'espace avant « % » est une convention FRANÇAISE que
+    // l'anglais n'a pas (« +15 % » contre « +15% »). Un gabarit par langue le dit.
+    surchargeShort: (pct: number) => t("surchargeShort", { pct }),
 
     reviewPricing: t("reviewPricing"),
     perKgUnit: "€/kg",

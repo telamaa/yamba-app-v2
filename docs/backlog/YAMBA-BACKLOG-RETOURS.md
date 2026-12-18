@@ -6537,11 +6537,28 @@ l'ordre proposé ci-dessous.
   ⛔ **Piège trouvé au passage** : `i18n/request.ts` destructure **35 imports PAR POSITION** — un rang
   décalé servirait le mauvais dictionnaire **en silence**. Garde posée sur les 35 rangs.
   Cliquet de D366 : **464 → 317**, arithmétique refermée à l'unité.
+  ⛔ **Et la CI a trouvé deux choses que toute cette vérification avait manquées — dans le MOBILE,
+  qui ne porte pas une ligne du lot.** `Tests unitaires (mobile)` rouge sur #809 : **deux fiches de
+  parité du téléphone balaient les dictionnaires des DEUX fronts** (`readFileSync`, D93).
+  ① **D108 refuse un gabarit de poids NU** et mes dix messages numériques en portaient — alors que le
+  fichier contenait déjà le commentaire expliquant D108 et appelait `formatParcelKg`. *Le remède était
+  au mauvais endroit* : la règle n'est pas « mettre le poids en forme », c'est **« le gabarit ANNONCE
+  un nombre »** (`{kg, number}`). Les dix sont annotés, le paramètre `langue` de `buildCreateTripCopy`
+  **disparaît** (il ne décidait plus rien), et une table de la fiche dit désormais, paramètre par
+  paramètre, **ce qu'il transporte** — ⚠️ annoncer `{value, number}` sur un montant **déjà mis en
+  forme** rendrait `NaN` : les **deux sens** sont contre-testés.
+  ⛔ Trouvé en corrigeant : `surchargeShort` ne passait **pas du tout** par un dictionnaire, et
+  **l'espace avant « % » est français** — l'anglais écrit « +15% ».
+  ② **« café » vu dans le dictionnaire anglais** : phrase identique mot pour mot au ternaire remplacé,
+  vue seulement parce qu'elle **a changé de fichier**. Emprunt lexicalisé → **exception NOMMÉE**.
+  **Leçon : une migration qui fait entrer des phrases dans la zone gardée se fait juger par les gardes
+  du front d'en face** — trois du site, puis deux du téléphone. Et `readFileSync` est **invisible au
+  graphe Nx** : toute correction touchant l'autre front se rejoue avec `--skip-nx-cache`.
 - **R72 ④** ⬜ **migrer `dashboard.copy.ts`** (141 ternaires, **23 consommateurs**) — le plus gros.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ✅ **garde posée** | ➖ | 🟡 *à ouvrir* | ✅ `isfr-ne-remonte-pas.spec.ts` **6** · user-ui **2 102 → 2 108 / 125** · typecheck **12/12** | ⬜ **R72 ③ et ④** : les deux migrations. ⛔ Le cliquet ne les fait pas — il garantit qu'elles n'auront pas à courir après une dette qui grandit |
+| ➖ | ➖ | 🔵 **③ livré, jamais vu** | ➖ | 🟡 **#809 ouverte** | ✅ user-ui **2 119 / 126** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317** | ⬜ **R72 ④** : `dashboard.copy.ts` (141 ternaires, 23 consommateurs). 🔵 **③ n'a jamais été vu à l'écran** — l'assistant de publication, les trois étapes, dans les deux langues |
 
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
