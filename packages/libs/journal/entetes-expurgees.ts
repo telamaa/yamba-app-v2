@@ -1,5 +1,5 @@
 /**
- * entetes-sans-secret.ts — UN JETON NE SORT JAMAIS DANS UN JOURNAL (R73.3, D263 bis)
+ * entetes-expurgees.ts — UN JETON NE SORT JAMAIS DANS UN JOURNAL (R73.3, D263 bis)
  * ===================================================================================
  * **LE DÉFAUT, MESURÉ LE 18/12/2026 : les jetons de session partaient en clair
  * dans les journaux de trois services, à CHAQUE requête.**
@@ -34,6 +34,17 @@
  * `correlationId`). **Tracer une requête à travers la plateforme demandait donc
  * de chercher DEUX noms de champs.** *Une même règle écrite trois fois diverge*
  * — corriger trois fois aurait reconduit la divergence.
+ *
+ * ── ⚠️ POURQUOI CE FICHIER NE S'APPELLE PAS « …-sans-secret » ───────────────
+ * Il s'est appelé ainsi pendant une heure, et **le contrôle REQUIS `Anti-fuite
+ * (fichiers sensibles)` l'a refusé** : son motif attrape **tout chemin contenant
+ * `secret`** (`git ls-files | grep -iE '…|secret|…'`). Un fichier qui parle de
+ * ne pas laisser fuiter des secrets était donc signalé **comme fichier de
+ * secrets, par son nom.**
+ *
+ * **La garde n'a pas été assouplie pour accommoder un nom de fichier** — c'est
+ * le nom qui a changé. *Élargir une garde de sécurité pour faire passer son
+ * propre code est le plus court chemin vers une garde qui ne garde plus rien.*
  */
 
 import { randomUUID } from "node:crypto";

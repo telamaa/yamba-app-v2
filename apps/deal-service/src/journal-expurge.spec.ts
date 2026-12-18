@@ -3,7 +3,10 @@ import { resolve } from "node:path";
 import { PassThrough } from "node:stream";
 import { EventEmitter } from "node:events";
 import { pinoHttp } from "pino-http";
-import { sansCommentaires } from "@packages/libs/source/sans-commentaires";
+// R64 — le dépouilleur n'a qu'un DOMICILE, et c'est son alias dédié :
+// `@packages/libs/source/...` est une seconde orthographe du même chemin, et la
+// garde de R64 la refuse. *Un domicile unique ne l'est pas s'il a deux adresses.*
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   CHEMINS_REDIGES,
@@ -11,10 +14,10 @@ import {
   journalDeService,
   MARQUE_DE_REDACTION,
   NON_REDIGE_ET_ASSUME,
-} from "@packages/libs/journal/entetes-sans-secret";
+} from "@packages/libs/journal/entetes-expurgees";
 
 /**
- * journal-sans-secret.spec.ts — UN JETON NE SORT JAMAIS DANS UN JOURNAL (R73.3).
+ * journal-expurge.spec.ts — UN JETON NE SORT JAMAIS DANS UN JOURNAL (R73.3).
  * ==============================================================================
  * **LE DÉFAUT MESURÉ LE 18/12/2026** : `deal-service`,
  * `notification-service` et `message-service` montaient `pinoHttp({ logger })`

@@ -34,7 +34,7 @@ verifierLaFraicheurDuClient("deal-service");
 import express from "express";
 import cors from "cors";
 import cookieParser = require("cookie-parser");
-import { identifiantDeCorrelation, journalDeService } from "@packages/libs/journal/entetes-sans-secret";
+import { identifiantDeCorrelation, journalDeService } from "@packages/libs/journal/entetes-expurgees";
 import { pinoHttp } from "pino-http";
 import { errorMiddleware, notFoundHandler } from "@packages/error-handler/error-middleware";
 import { KafkaEventPublisher } from "@packages/messaging";
