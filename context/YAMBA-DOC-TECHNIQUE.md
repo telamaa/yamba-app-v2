@@ -58893,3 +58893,65 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R16.4 bis — Une garde juste sur son périmètre reste muette hors de lui (D364, 18/12/2026)
+
+### Le recensement de D263 existait, était vert, et ne lisait que Places
+
+D263 corrigeait le relais Places, donc son recensement lit `places.schema.ts` — **deux schémas, cinq
+clés**. C'est **juste**, et c'est **insuffisant** : `morgan` journalise l'URL de **toutes** les routes
+qui traversent le gateway.
+
+> *Un périmètre ne se devine pas : il se compare à ce que le produit expose.*
+
+### ⛔ Trois paramètres partaient en clair, et ce sont les contrats qui les dénoncent
+
+Les cinq documents OpenAPI déclarent **50 paramètres de requête**. Leurs propres descriptions :
+
+| paramètre | point d'entrée | description du contrat |
+|---|---|---|
+| ⛔ `q` | `GET /admin/users` | **« Name, email, phone »** |
+| ⛔ `ip` | `GET /admin/audit` (+ export) | **« Adresse IP exacte »** |
+| ⛔ `reason` | les deux exports | le motif **≥ 20 caractères** d'un export de données personnelles |
+
+> **On expurgeait l'adresse tapée par le MEMBRE et on journalisait la recherche de son e-mail par un
+> OPÉRATEUR.** La même doctrine, fermée d'un côté et ouverte de l'autre.
+
+### Et un quatrième a été examiné puis LAISSÉ DEHORS — c'est la partie qui compte
+
+Premier réflexe : expurger `sessionToken`, puisque c'est **le même jeton** pour toute une saisie et
+qu'il regroupe donc les frappes d'une personne. **Mais D263 l'avait déjà classé, avec une raison
+écrite** — *« jeton opaque de facturation Google, aucune donnée du membre »* — et cette raison
+**tient** : les valeurs qu'il groupe sont déjà expurgées, donc le regroupement ne révèle que
+« quelqu'un a tapé N caractères », et le jeton sert au diagnostic.
+
+> ***On ne renverse pas une décision écrite avec un argument plus faible que celui qui est écrit.***
+
+### Le recensement vise le NOM, pas le point d'entrée
+
+Une liste par endpoint serait **une seconde vérité à tenir à jour**, et elle échouerait **ouverte** sur
+une route ajoutée demain. Conséquence assumée : `q` filtre aussi `GET /admin/trips` (« Ville ou
+identifiant du trajet »), qui n'est pas sensible — on y perd une information de confort. **Deux
+exceptions seulement**, chacune avec sa raison : *un détecteur qui réclame trente-cinq exceptions ne
+vise pas la bonne chose.*
+
+### ⛔ Et le contre-essai a trouvé un défaut dans le motif lui-même
+
+```ts
+/\bkey\b/.test('apiKey')    // false  ⛔
+/\bname\b/.test('fullName') // false  ⛔
+```
+
+Entre `i` et `K` il n'y a **aucune frontière de mot** — les deux sont des caractères de mot. Or **la
+casse chameau est la convention de ce dépôt** (`userId`, `placeId`, `phoneE164`, `sessionToken`).
+
+> Le motif échouait donc **OUVERT sur exactement les noms qu'il existe pour attraper** — **et il était
+> vert**, parce qu'aucun de ces noms n'existe encore. *Un contre-essai sur des noms qui n'existent PAS
+> ENCORE est ce qui distingue une garde d'un constat.*
+
+La casse est désormais découpée avant le test (`aB` → `a B`).
+
+**Batterie** : `api-gateway` **76 → 84 fiches** · typecheck **12/12** · build du gateway vert.
