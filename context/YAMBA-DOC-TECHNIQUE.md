@@ -58374,7 +58374,7 @@ plancher** · la **règle 6** et le lexique comme **source unique** partagée av
 **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · **les sept autres projets inchangés** ·
 typecheck **11/11** · **zéro ligne de produit**.
 
-# R71 — Les cinq contrats ne se croisent pas (PR à venir, D353)
+# R71 — Les cinq contrats ne se croisent pas (#800, D353)
 
 Dernière dette lourde de `scripts/`, nommée par R66 et reconduite par R70.
 

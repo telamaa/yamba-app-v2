@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (100) — R71 : `scripts/` N'A PLUS AUCUNE DETTE LOURDE.**
+**Dernière mise à jour : 18/12/2026 (100) — R71 (#800) : `scripts/` N'A PLUS AUCUNE DETTE LOURDE.**
 Les **deux** scripts qui nourrissent un contrôle requis ont désormais leurs fiches — R70 pour
 `check-i18n-messages.mjs`, R71 pour `generate-openapi.ts`. **`scripts/` : 0 → 51 fiches en une
 journée.**
@@ -114,7 +114,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `83cfda24` — **#799** · branche `chore/r71-les-contrats-ne-se-croisent-pas` en vol |
+| dernier commit | `01a6368c` — **#800** (R71), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | plateforme | **10 203 fiches / 572 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
@@ -194,7 +194,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R71 — LES CINQ CONTRATS NE SE CROISENT PAS (D353)
+> ### ✅ R71 — LES CINQ CONTRATS NE SE CROISENT PAS (#800, D353)
 >
 > | | |
 > |---|---|

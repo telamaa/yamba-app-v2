@@ -6476,7 +6476,7 @@ laisse pas boucler sur rien.**
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ *(aucune ligne de service)* | **PR à venir** (D353) | ✅ `generate-openapi.test.mjs` **9** (nouvelle) · scripts **42 → 51** · les huit projets Nx **inchangés** (10 203) · typecheck **11/11** · contre-essai **joué pour de vrai** (câble croisé injecté puis restauré) | ➖ *rien pour ce point* · ⚠️ il reste **cinq** scripts sans fiche, **tous des outils de confort ou des sorties suivies par git** — aucun ne nourrit un contrôle de la CI |
+| ➖ | ➖ | ➖ | ➖ *(aucune ligne de service)* | **#800 FUSIONNÉE** (`01a6368c`, D353) | ✅ `generate-openapi.test.mjs` **9** (nouvelle) · scripts **42 → 51** · les huit projets Nx **inchangés** (10 203) · typecheck **11/11** · contre-essai **joué pour de vrai** (câble croisé injecté puis restauré) | ➖ *rien pour ce point* · ⚠️ il reste **cinq** scripts sans fiche, **tous des outils de confort ou des sorties suivies par git** — aucun ne nourrit un contrôle de la CI |
 
 ## R70 — La garde de R68 était un doublon, et plus faible (18/12/2026, trouvé en soldant R66)
 
