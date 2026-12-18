@@ -2561,3 +2561,51 @@ parce qu'un analyseur brut ne lit ni le JSX ni un gabarit ;
 **analyser du JSON** n'est pas dépouiller pour **balayer du code** ;
 · ⚠️ **ce fichier s'arrêtait au 15/12** alors que dix PR ont été fusionnées entre le 16 et le 18 —
 leur histoire vit dans le HANDOFF et le backlog, pas ici.
+
+## 18/12/2026 — R65 / R66 / D348 : deux dettes du § ④, et la première était fausse
+
+**Deux lots d'hygiène, zéro ligne de produit.** Des sept dettes nommées au § ④ du HANDOFF, **deux
+étaient mal écrites** — et c'est la leçon de la journée : *une dette écrite se remesure avant d'être
+crue.*
+
+| lot | la dette écrite | la mesure |
+|---|---|---|
+| **R65** | « `leaflet` importé par zéro fichier », dans **cinq documents** depuis le 10/12 | ⛔ **FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait **six sélecteurs**. Le retirer seul aurait cassé le build des deux fronts |
+| **R66** | « aucun contrôle de CI ne joue les fiches de `scripts/` » (A228 1G) | ✅ exacte, et **pire que dite** : 7 scripts sur 8 n'ont aucune fiche |
+
+### Quatre choses à garder
+
+**① Le périmètre d'une mesure fait partie de la mesure.** La commande citée par D264 aurait dû
+trouver `global.css` ; celle qui a tourné était restreinte aux fichiers TypeScript, et le compte
+rendu ne l'a pas dit. *Une mesure dont on ne rapporte pas le périmètre est une mesure qu'on ne peut
+pas contredire* — et elle s'est recopiée dans cinq documents en huit jours.
+
+**② Le `grep` propose, le build dispose.** Une dépendance a des consommateurs invisibles à un
+balayage de `*.ts` : un `@import` de CSS, un plugin de configuration, un binaire de script npm. Le
+garde qui tranche existait déjà — `Build des fronts (next)` (D122).
+
+**③ Deux fois, la bonne décision a été de ne PAS écrire de fiche.** Un recensement des dépendances
+inemployées : **64 « orphelines » sur 104**, dont des paquets manifestement importés — jeté. Et une
+garde sur les `@import` de CSS : après R65 il en reste **zéro**, donc elle balaierait le vide. *Un
+faux positif coûte autant qu'un trou ; une garde qui ne garde rien est pire, parce qu'elle rassure.*
+
+**④ Un outil qui juge les contrôles et qu'aucun contrôle ne juge est un angle mort au sommet.**
+`attendre-ci.mjs` rend le verdict de la CI et a produit **cinq faux « 21/21 »** en une journée ; ses
+25 fiches n'étaient jouées par personne. Le job ajouté est **léger, sans `npm ci`** (le lanceur est
+celui de Node), sur le modèle d'`i18n-messages`.
+
+### Dettes NOMMÉES
+
+· ⚠️ **cocher `Fiches des scripts (node --test)`** dans la protection de branche — joué et ne bloque
+rien, comme `Tests unitaires (api-gateway)` depuis A227 (la CI compte désormais **21 requis pour 24
+joués**) ;
+· ⛔ **les sept fiches de scripts manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs`
+**EST** un contrôle requis et `generate-openapi.ts` en nourrit un autre — *deux contrôles de la CI
+reposent sur du code que rien n'éprouve* ;
+· ➖ la **carte** de R14.3 reste à faire ; les six blocs de style reviendront de git avec elle.
+
+### Chiffres
+
+`scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** fiches · **les huit projets Nx
+inchangés** (10 185 / 571) · typecheck **11/11** · `npm ci --dry-run` exit 0 · build des deux fronts
+vert · **−2 dépendances**, **−28 lignes** de CSS mort.

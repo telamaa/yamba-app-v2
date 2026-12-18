@@ -6413,7 +6413,8 @@ importé par aucun écran, aucun service, aucun bundle.
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur leaflet et les fiches de scripts/ »*,
 > après que je les ai proposées comme dettes restantes du HANDOFF § ④. **Inscrit AVANT le code.**
 
-- **R65.1** ⬜ **`leaflet` SORT DU DÉPÔT — MAIS PAS POUR LA RAISON ÉCRITE.**
+- **R65.1** 🔵 **LIVRÉ — et la dette écrite était FAUSSE.** `leaflet`, `@types/leaflet`,
+  l'`@import` de CSS et les six sélecteurs morts sont sortis ensemble.
 
 ### ⛔️ CE QUE DISAIT LA DETTE, ET CE QUE LA MESURE DIT
 
@@ -6464,13 +6465,14 @@ où », git le garde déjà.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | 🔵 **le paquet, l'`@import` et six sélecteurs retirés** | ➖ | **PR à venir** (D348) | ➖ **aucune fiche, et c'est écrit** : un recensement des dépendances inemployées a été essayé puis **jeté** (64 « orphelines » sur 104, dont des paquets manifestement importés). Battery : `npm ci --dry-run` **exit 0** · **build des deux fronts VERT** — le seul contrôle qui regarde un `@import` de CSS (D122) | ➖ *rien. La carte de **R14.3** reste à faire, et le style reviendra de git avec son composant* |
 
 ## R66 — Les fiches de `scripts/` ne sont jouées par personne (18/12/2026, dette A228 1G)
 
 > **Même demande du 18/12/2026** : *« enchaîne sur leaflet et les fiches de scripts/ »*.
 
-- **R66.1** ⬜ **UN CONTRÔLE DE CI JOUE LES FICHES DE `scripts/`, ET UN RECENSEMENT DIT QUI N'EST PAS COUVERT.**
+- **R66.1** 🔵 **LIVRÉ — la dette A228 1G est soldée.** Le contexte `Fiches des scripts
+  (node --test)` joue les **31 fiches**, et le recensement nomme les **7 scripts sur 8** sans fiche.
 
 ### ⛔️ LE CONSTAT, MESURÉ
 
@@ -6513,7 +6515,7 @@ reste une question ouverte ; un trou non recensé est une question fermée par e
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** (D348) | ✅ `scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** · les 8 projets Nx **inchangés** (10 185) · typecheck **11/11** | ⚠️ **cocher `Fiches des scripts (node --test)`** dans la protection de branche (comme `Tests unitaires (api-gateway)` depuis A227) · ⛔ **les SEPT fiches manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs` (il EST un contrôle requis) et `generate-openapi.ts` (il en nourrit un) |
 
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 

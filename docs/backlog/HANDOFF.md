@@ -6,7 +6,18 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (94) — R64 EST LIVRÉ (#788) : LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE.**
+**Dernière mise à jour : 18/12/2026 (95) — R65 ET R66 SONT LIVRÉS : DEUX DETTES DU § ④ SOLDÉES.**
+`leaflet` sort du dépôt (**et la dette écrite était FAUSSE** : `global.css` l'importait), et la CI
+joue enfin les fiches de `scripts/`. Reste **une seule** dette de code au § ④.
+
+> ⛔ **DEUX DES SEPT DETTES DU § ④ ÉTAIENT MAL ÉCRITES, ET C'EST LA LEÇON DE LA JOURNÉE.**
+> « `UserProfileView` » était **close depuis D110**, « `leaflet` importé par zéro fichier » était
+> **faux** — le paquet était importé par `global.css:1`, et le retirer seul aurait cassé le build des
+> deux fronts. *Une dette écrite se remesure avant d'être crue.*
+
+---
+
+**Mise à jour précédente : 18/12/2026 (94) — R64 EST LIVRÉ (#788) : LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE.**
 La dette du § ④ disait « 40 fiches ». Elle en portait **189**, sous **vingt-deux noms** — et le dépôt
 portait déjà la bonne version **en sept exemplaires**, pendant que mon premier jet documentait son
 absence. **205 fiches importent désormais le module**, −442 lignes, zéro ligne de produit.
@@ -40,7 +51,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `f5f80327` — **#788** (R64), fusionnée après **21/21 contextes requis verts confrontés par nom** (23 joués), branche supprimée après avoir croisé les **quatre signaux** |
+| dernier commit | `3a28f081` — **#789** · branche `chore/r65-r66-leaflet-et-scripts` en vol |
+| la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
@@ -76,6 +88,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑤ | **les neuf données société** (R57.1) | les mentions légales restent incomplètes |
 | ⑥ | **la migration** Nx / Prisma / `nodemailer@10` | ⚠️ **deux des trois seraient des RÉTROGRADAGES** (`@nx/js@22.7.12` contre 23.2.0, `prisma@6.12.0` contre 6.19.3) — c'est une décision, pas une passe |
 | ⑦ | **cocher `Tests unitaires (api-gateway)`** dans la protection de branche | il est joué depuis A227 et ne bloque rien |
+| ⑧ | **cocher `Fiches des scripts (node --test)`** dans la protection de branche | joué depuis R66 (18/12) et ne bloque rien — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
 
 ## ③ LA RECETTE — rien de la nuit du 16 au 17 n'a été vu à l'écran
 
@@ -100,8 +113,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | `CarrierOnboardingWizard.tsx` | traduit en `isFr ? … : …` et non en next-intl (**≈ 40 libellés**) |
 | **deux copies divergentes** de `outbox-retention.cron.ts` | message-service accepte une liste, deal-service non — *nommé le jour où la divergence a été créée* |
 | ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
-| `leaflet` | importé par **zéro** fichier |
-| `scripts/` | **aucun contrôle de CI ne joue ses fiches** (`npm run test:scripts` à la main) |
+| ✅ ~~`leaflet`~~ | **CLOS par R65** (18/12) — et ⛔ **la dette était FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait six sélecteurs. Le paquet, l'import et le style mort sont sortis **ensemble** ; le retirer seul aurait cassé le build des deux fronts |
+| ✅ ~~`scripts/`~~ | **CLOS par R66** (18/12) — contexte `Fiches des scripts (node --test)`, **31 fiches**, job sans `npm ci`. ⚠️ **Il reste à le COCHER** dans la protection de branche. Et le recensement nomme les **7 scripts sur 8** sans fiche, dont **deux qui nourrissent un contrôle requis** |
 
 ## ⑤ LES PIÈGES DE MÉTHODE QUI ONT MORDU CETTE SESSION — les relire avant de saboter une fiche
 
@@ -116,6 +129,47 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R65 ET R66 — DEUX DETTES DU § ④ SOLDÉES, ET LA PREMIÈRE ÉTAIT FAUSSE (D348)
+>
+> | | R65 — `leaflet` | R66 — les fiches de `scripts/` |
+> |---|---|---|
+> | la dette écrite | *« importé par zéro fichier »*, dans **cinq documents** depuis le 10/12 | *« aucun contrôle de CI ne joue ses fiches »* (A228 1G) |
+> | la mesure | ⛔ **FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait **six sélecteurs** | ✅ exacte — et pire que dite : **7 scripts sur 8** n'ont aucune fiche |
+> | le geste | le paquet, l'`@import` et le style mort sortent **ensemble** | un job **léger** (sans `npm ci`) + un **recensement** |
+>
+> ### ⛔ POURQUOI LA MESURE DE D264 S'EST TROMPÉE
+>
+> La commande qu'elle cite (`grep -rn "leaflet" apps/user-ui/src …`) **aurait dû** trouver
+> `global.css` : le fichier est sous `apps/user-ui/src/app/` et l'import y est depuis `ef9e2f1c`. La
+> mesure réellement jouée était **restreinte aux fichiers TypeScript**, et le compte rendu ne l'a pas
+> dit. *Une mesure dont on ne rapporte pas le PÉRIMÈTRE est une mesure qu'on ne peut pas contredire* —
+> D164 transposé : **on compare deux listes, jamais deux totaux ; et ici, deux périmètres.**
+>
+> ### ⛔ R65 NE LIVRE AUCUNE FICHE, ET C'EST UNE DÉCISION
+>
+> Un recensement des dépendances inemployées a été écrit puis **jeté** : **64 « orphelines » sur
+> 104**, dont des paquets manifestement importés. *Je ne livre pas un détecteur que je ne crois pas*
+> (R64). Le garde qui aurait attrapé ce défaut **existe déjà** — `Build des fronts (next)` (D122).
+> **Ce qui a manqué n'est pas un test, c'est de rapporter un périmètre**, et cela ne s'outille pas.
+>
+> ### ⚠️ R66 — CE QUE LE JOB DIT, ET CE QUE LE RECENSEMENT DIT
+>
+> Le job prouve que les fiches **tournent** ; `scripts/recensement.test.mjs` dit lesquelles
+> **manquent**. Chaque exception porte sa raison (vingt caractères minimum) et **une exception qui
+> nomme un fichier disparu rougit**. **Deux absences sont nommées plus lourdes** :
+> `check-i18n-messages.mjs` **EST** le contrôle requis i18n, et `generate-openapi.ts` en nourrit un
+> autre — *deux contrôles de la CI reposent sur du code que rien n'éprouve.*
+>
+> ⚠️ **`la-gouvernance-dit-vrai` a rougi DEUX fois** avant de passer : il fallait le **nom** du job
+> dans le tableau de `CLAUDE.md` **et** le **total des jobs dépliés** (22 → 23). *Une garde qui rougit
+> sur un ajout légitime fait son travail : elle rend l'oubli impossible, pas l'ajout difficile.*
+>
+> **Chiffres** : scripts **25 → 31** fiches · les 8 projets Nx **inchangés** (10 185) · typecheck
+> **11/11** · `npm ci --dry-run` **exit 0** · **build des deux fronts vert** · −28 lignes de CSS mort.
+>
+> ➖ **Rien à voir en recette** : une dépendance retirée sans effet visible (mesuré : `leaflet.css` ne
+> déclare que des `.leaflet-*`), et un job de CI.
 
 > ### ✅ R64 — LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE (#788, D347)
 >
