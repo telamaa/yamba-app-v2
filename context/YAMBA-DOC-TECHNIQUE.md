@@ -58813,3 +58813,83 @@ vérifier qu'aucun champ personnel n'y a été laissé. **90 fiches** dans `scri
 sources, jamais le compte applicatif ; ② le **démarrage de Metabase** : ce poste plafonne Docker à
 2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé**. *On ne se contredit pas d'un lot à
 l'autre* — j'ai écrit qu'un service de plus aggrave les trous ouverts, cela vaut aussi pour celui-ci.
+
+
+---
+
+## R73.2 — Les fiches du back-office, et quatre défauts trouvés en les écrivant (D361, 18/12/2026)
+
+`apps/admin-ui` passe de **0 à 105 fiches / 6 suites**. Le lot ne les a pas écrites sur du code
+supposé juste : il a **mesuré avant de corriger**, et trouvé quatre défauts.
+
+### ⛔ La famille `NaN`, une cinquième fois — et cette fois elle JETAIT
+
+| appel | rendait |
+|---|---|
+| `money(NaN)` | **« NaN € »** — *sur le dossier d'ARGENT d'un deal* |
+| `money(Infinity)` | **« ∞ € »** |
+| `daysSince(illisible)` | `NaN` → la file des litiges affichait **« J+NaN »** |
+| `hoursUntil(illisible)` | `NaN` → **« attend le Voyageur · NaN h »** |
+| ⛔ `dateTime("pas-une-date")` | **levait `RangeError: Invalid time value`** |
+
+Le dernier n'est pas un affichage de travers : **`Intl.DateTimeFormat` refuse une `Invalid Date`**,
+donc **le rendu React casse**, sur une page d'administration.
+
+> `== null` ne suffit pas : **`NaN` n'est pas `null`.** Et *la première question n'est pas « comment »
+> mais « où est-ce déjà corrigé »* — le dépôt avait la réponse à trois fichiers de là
+> (`public-trip.helpers.ts` : `if (isNaN(d.getTime())) return ""`).
+
+### Et `NaN` est pire qu'une valeur fausse : il DÉSACTIVE les conditions
+
+`age >= 5` était **faux** avec `age = NaN`, donc la ligne ancienne n'était même pas signalée en rouge.
+`hoursUntil(x) <= 0` était faux, donc la branche finale s'exécutait **sans qu'aucune condition l'ait
+choisie**. *Le dernier cas d'une cascade n'est pas un cas, c'est un fourre-tout.*
+
+**Le remède change le TYPE** : `daysSince` et `hoursUntil` rendent `number ou null`, ce qui a fait
+**rougir `tsc` sur les deux seuls appels** — *ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126). Et « échéance dépassée » et « échéance inconnue » sont désormais **deux
+affichages différents**, là où ils n'en faisaient qu'un.
+
+### ⛔ Deux miroirs tenus à la main, confrontés pour la première fois
+
+| miroir | mesure |
+|---|---|
+| `permissions.ts` ← `ADMIN_PERMISSIONS` | **32 contre 32** — le fichier porte l'aveu dans son en-tête : *« Miroir de ADMIN_PERMISSIONS »* |
+| `ACTION_LABEL` ← `ADMIN_ACTIONS` | **47 contre 47** |
+
+**Les deux sont justes** — *aujourd'hui, maintenus à la main, gardés par personne.*
+
+> ⛔ Une dérive de permissions casse dans **deux sens opposés, aucun ne levant d'erreur** : le front
+> MONTRE une action que le serveur refuse (un 403 incompris), ou il **CACHE une action que le serveur
+> autorise** — et celui-là est le pire : **une capacité disparaît sans erreur, sans plainte et sans
+> trace.**
+
+**Contre-essai joué** : `SUPPORT` ajouté à `users.erase` → la garde rougit en nommant la divergence
+exacte (`users.erase — site ["PRIVACY","SUPPORT"] contre serveur ["PRIVACY"]`), puis fichier restauré.
+
+### ⚠️ Une fiche a rendu un faux positif, et elle a changé de NATURE
+
+Le balayage des unités de réglage exigeait un suffixe pour chacune et rougissait sur `count` — or
+**un comptage n'a légitimement aucun suffixe**. *Un faux positif dans un balayage coûte autant qu'un
+trou, parce qu'on finit par le désactiver.* Elle demande désormais : chaque unité est **traitée par un
+`case`** ou **nommée avec sa raison** — et l'exception **rougit si un `case` apparaît**.
+
+Et ce qui est **déjà gardé ailleurs n'est pas doublé, c'est écrit** : `SETTING_GROUP_ORDER` est gardé
+par `parametres-tous-visibles.spec.ts` côté site. *Une garde plus faible qui double une garde
+existante ne protège rien, elle rassure* (D352).
+
+### ✅ Le recensement clôt la dette plutôt que de la réduire
+
+Chaque module pur de `src/lib` est **couvert ou nommé avec sa raison** — deux exceptions seulement
+(`api.ts`, réseau ; `types.ts`, zéro ligne exécutable). Et deux gardes de frontière : aucune fiche
+n'importe un composant, aucune n'importe un `@packages` (*on LIT le contrat, on ne le tire pas* — D93).
+
+⚠️ **`TypeScript (fiches de test)` a prouvé son utilité dans ce lot même** : une variable inutilisée
+vivant UNIQUEMENT dans une fiche a fait échouer la cible. *Un défaut qui ne vit que dans un `.spec.ts`
+est invisible pour les huit autres contrôles.*
+
+**Batterie** : typecheck **12/12** · `admin-ui` **105 / 6** · `user-ui` **2 102 / 124** · scripts
+**91** · builds des fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
+*la moitié de la dette qui n'est pas une garde mais une génération.*
