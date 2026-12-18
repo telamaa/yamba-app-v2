@@ -19,7 +19,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useHorloge } from "@/hooks/useHorloge"; // D173
-import { instantRelatif } from "@/lib/instant-relatif"; // D173
 import { AlertTriangle, ArrowLeft, Check, CheckCheck, Clock, Eye, Flag, Phone, Send } from "lucide-react";
 
 import {
@@ -43,39 +42,32 @@ import type { ChatMessage } from "./messaging.types";
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 import { grouperParJour } from "@/lib/messagerie/groupes-par-jour"; // D173, sortie du composant en R56.3
-function dayLabel(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-}
+// R74 — l'étiquette de journée était RECOPIÉE ici et dans `DirectThreadView`,
+// et le site n'a jamais dit « Aujourd'hui » là où le téléphone le disait. Elle a
+// désormais un domicile unique, et sa DÉCISION vit dans un module pur dupliqué
+// octet pour octet avec le téléphone (`paliers-du-jour.ts`).
+import { dateComplete, etiquetteDuJour, heureDuMessage } from "@/lib/messagerie/etiquette-du-jour";
 function timeLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
- * D173 — **l'heure RELATIVE, et l'exacte reste accessible au survol.**
- * « 14:32 » obligeait à faire la soustraction soi-même dans un fil où l'on
- * répond en quelques minutes, et ne disait même pas de quel JOUR il s'agissait
- * sur un fil de plusieurs jours.
+ * ⛔ **R74 — `libelleRelatif` A ÉTÉ SUPPRIMÉE, PAS MISE DE CÔTÉ.**
  *
- * La règle vit dans `lib/instant-relatif.ts`, dupliqué octet pour octet avec le
- * téléphone : les deux produits n'écrivent pas deux heures différentes pour un
- * même message.
+ * D173 l'avait écrite pour remplacer `14:32` par « il y a 5 min », et son
+ * argument tenait : *« 14:32 obligeait à faire la soustraction soi-même dans un
+ * fil où l'on répond en quelques minutes »*. **Le propriétaire a regardé l'écran
+ * et a tranché autrement** : dans un fil, on lit une CHRONOLOGIE, pas une
+ * fraîcheur — ce que font WhatsApp, iMessage, Signal et Telegram.
+ *
+ * *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98) — et D98 avait
+ * déjà renversé un effet argumenté, mesuré, défendu par trois défauts à son
+ * crédit.
+ *
+ * **Le relatif n'a pas disparu du produit** : il vit dans `ConversationsList`,
+ * où l'on compare la fraîcheur de plusieurs fils — c'est-à-dire là où sa
+ * question est vraiment posée.
  */
-function libelleRelatif(
-  iso: string,
-  maintenant: number,
-  locale: string,
-  t: (cle: string, valeurs?: Record<string, string | number>) => string
-): string {
-  const r = instantRelatif(iso, maintenant);
-  if (r.forme === "a-l-instant") return t("heure.a-l-instant");
-  if (r.forme === "minutes" || r.forme === "heures") {
-    return t(`heure.${r.forme}`, { valeur: r.valeur });
-  }
-  if (r.forme === "hier") return t("heure.hier", { heure: timeLabel(iso, locale) });
-  return t("heure.date", {
-    date: new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" }),
-  });
-}
 
 /**
  * IndicateurDeRemise — trois états, et le mot jamais seulement la teinte (D189)
@@ -199,7 +191,7 @@ export default function ConversationThread({
    * sert ne protège qu'une page* (D93).
    */
   const grouped = useMemo(
-    () => grouperParJour(data?.messages, (m) => m.createdAt, (iso) => dayLabel(iso, locale)).map((g) => ({ day: g.jour, items: g.items })),
+    () => grouperParJour(data?.messages, (m) => m.createdAt, (iso) => etiquetteDuJour(iso, maintenant, locale, t)).map((g) => ({ day: g.jour, items: g.items })),
     [data?.messages, locale],
   );
 
@@ -245,7 +237,7 @@ export default function ConversationThread({
         <button
           onClick={() => reveal.mutate()}
           disabled={reveal.isPending || phone.revealed}
-          title={phone.revealed ? (phone.phoneE164 ?? "") : phone.opensAt ? t("phone.opensAt", { time: `${dayLabel(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` }) : ""}
+          title={phone.revealed ? (phone.phoneE164 ?? "") : phone.opensAt ? t("phone.opensAt", { time: `${dateComplete(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` }) : ""}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-corps font-medium disabled:opacity-70 dark:border-slate-700"
         >
           <Phone size={13} />
@@ -260,7 +252,7 @@ export default function ConversationThread({
           <Phone size={13} className="shrink-0" />
           <span>
             {phone.opensAt
-              ? t("phone.banner.opensAt", { time: `${dayLabel(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` })
+              ? t("phone.banner.opensAt", { time: `${dateComplete(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` })
               : t("phone.banner.needsMeetup")}
           </span>
         </div>
@@ -284,7 +276,7 @@ export default function ConversationThread({
               </button>
             </>
           ) : phone.opensAt ? (
-            <span>{t("phone.banner.opensAt", { time: `${dayLabel(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` })}</span>
+            <span>{t("phone.banner.opensAt", { time: `${dateComplete(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` })}</span>
           ) : (
             <span>{t("phone.banner.needsMeetup")}</span>
           )}
@@ -353,8 +345,8 @@ export default function ConversationThread({
                          */
                         title={[
                           t("heure.exacte", {
-                            date: dayLabel(m.createdAt, locale),
-                            heure: timeLabel(m.createdAt, locale),
+                            date: dateComplete(m.createdAt, locale),
+                            heure: heureDuMessage(m.createdAt, locale),
                           }),
                           etat === "distribue" || etat === "lu"
                             ? t("accuses.distribueA", {
@@ -371,7 +363,7 @@ export default function ConversationThread({
                           .join("\n")}
                       >
                         <span className="inline-flex items-center gap-1">
-                          {libelleRelatif(m.createdAt, maintenant, locale, t)}
+                          {heureDuMessage(m.createdAt, locale)}
                           {/* L'indicateur, À CÔTÉ de l'heure — jamais à sa place. */}
                           {etat !== null ? <IndicateurDeRemise etat={etat} libelle={t(`accuses.etat.${etat}` as never)} /> : null}
                         </span>

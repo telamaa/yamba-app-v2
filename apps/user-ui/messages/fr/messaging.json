@@ -142,5 +142,9 @@
       "membreIntrouvable": "Ce membre n'est plus joignable.",
       "echec": "La discussion n'a pas pu être ouverte."
     }
+  },
+  "thread": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier"
   }
 }

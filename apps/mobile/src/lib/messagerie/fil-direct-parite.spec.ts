@@ -114,12 +114,46 @@ describe('② la règle de groupement n’existe qu’en UN exemplaire par front
   });
 
   it('et les DEUX bulles du téléphone la traversent, au lieu d’en porter une chacune', () => {
+    /**
+     * ⚠️ **R74 — `libelleDeLInstant` N'EST PLUS EXIGÉE ICI, ET C'EST UN
+     * RENVERSEMENT, PAS UN ASSOUPLISSEMENT.**
+     *
+     * La bulle porte désormais l'heure EXACTE en permanence (décision du
+     * propriétaire, prise à l'écran le 18/12/2026). Ce que cette fiche garde
+     * reste le même : **les deux écrans traversent les mêmes règles**, aucune
+     * n'en recopie une. Seule la liste des règles a changé.
+     *
+     * *Quand une règle est renversée, on retourne sa garde ; la supprimer ou la
+     * laisser rougir sont les deux mauvaises réponses.*
+     */
     for (const bulle of ['src/app/conversation/[id].tsx', 'src/app/direct/[id].tsx']) {
       const source = sansCommentaires(lire(join(MOBILE, bulle)));
       expect(source).toContain('groupesParJour(');
       expect(source).toContain('libelleDuJour(');
-      expect(source).toContain('libelleDeLInstant(');
+      // L'heure exacte, sous la même forme des deux côtés.
+      expect(source).toContain("toLocaleTimeString(tag, {");
+      // Et plus de relatif dans la bulle : il vit dans la liste des fils.
+      expect(source).not.toContain('libelleDeLInstant(');
     }
+  });
+
+  it('⛔ et la règle des QUATRE PALIERS n’a qu’un domicile, partagé avec le site', () => {
+    /**
+     * R74 — `libelleDuJour` ne décide plus : elle met en phrase. La décision vit
+     * dans `lib/messagerie/paliers-du-jour.ts`, **dupliqué octet pour octet avec
+     * le site** — même doctrine qu'`instant-relatif.ts`, et pour la même raison :
+     * *un `import` au travers d'une frontière de projet est une dépendance de
+     * BUILD* (D93), mesurée à 53,6 s.
+     */
+    const regle = sansCommentaires(lire(join(MOBILE, 'src/lib/fil.ts')));
+    expect(regle).toContain('palierDuJour(');
+    expect(regle).toContain('CHAMPS_DU_PALIER[palier]');
+    // Et elle ne recompose plus la cascade elle-même.
+    expect(regle).not.toContain("jour === jourDuMessage(");
+
+    const ici = lire(join(MOBILE, 'src/lib/messagerie/paliers-du-jour.ts'));
+    const laBas = lire(join(MOBILE, '../user-ui/src/lib/messagerie/paliers-du-jour.ts'));
+    expect(laBas).toBe(ici);
   });
 });
 
