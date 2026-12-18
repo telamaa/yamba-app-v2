@@ -39,7 +39,7 @@ const SANS_FICHE: Record<string, string> = {
   "api.ts":
     "client HTTP : il n'y a aucune règle à éprouver sans réseau, et le rejouer demanderait un faux serveur — ce qu'il décide (le rafraîchissement de session) se voit en recette navigateur",
   "types.ts":
-    "déclarations de types PURES : zéro ligne exécutable, donc rien à jouer ; leur justesse est vérifiée par `TypeScript (admin-ui)`, qui les compile avec les écrans",
+    "déclarations de types PURES : zéro ligne exécutable, donc rien à JOUER — mais leur CONTENU est confronté aux cinq contrats OpenAPI par `types-du-contrat.spec.ts`, qui a trouvé le champ `skipped` servi et non déclaré",
 };
 
 const modules = (): string[] =>
