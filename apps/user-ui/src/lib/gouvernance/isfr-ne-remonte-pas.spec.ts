@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * isfr-ne-remonte-pas.spec.ts — UN CLIQUET, PAS UNE INTERDICTION (R72 ②).
@@ -24,7 +25,7 @@ import { resolve } from "node:path";
  * dictionnaires `messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est
  * dans aucun dictionnaire : **ces chaînes sont hors du seul contrôle qui
  * confronte le français à l'anglais.** Mesuré le 18/12/2026, après R72 ③ et ④ :
- * **31 fichiers, 165 ternaires** — soit autant de couples de chaînes qu'un
+ * **24 fichiers, 165 ternaires** — soit autant de couples de chaînes qu'un
  * développeur peut faire diverger sans que rien ne le dise.
  *
  * ⚠️ R68 annonçait « 36 fichiers, 781 occurrences, 479 ternaires ». L'écart
@@ -59,9 +60,18 @@ const SRC = resolve(__dirname, "../..");
  *   orthographe ne mesure pas un défaut, il mesure un mot.* La garde qui, elle, vise
  *   l'usage est `une-locale-se-lit.spec.ts`.
  *
+ * · **R72 ⑥** : **aucun ternaire retiré**, et pourtant le registre change —
+ *   ⛔ **le cliquet comptait le TEXTE BRUT, donc ses propres commentaires.** Dépouillés,
+ *   **sept fichiers sortent** (ils ne mentionnaient `isFr` que pour l'expliquer : 31 → 24)
+ *   et **un ternaire RÉEL apparaît** — `booking.config.ts:295`, où un commentaire était
+ *   posé entre le `isFr` et son `?`, le rendant invisible au compteur. *Un registre qui
+ *   compte ses propres commentaires se gonfle de sa documentation ET rate ce qu'elle
+ *   cache* : il se trompait dans les DEUX sens. Total inchangé à **165**, porteurs
+ *   **19 → 18**.
+ *
  * Les deux plus gros fichiers de copie du site sont donc sortis de la dette le même
  * jour. **Ce qui reste est ÉPARPILLÉ, et c'est une information** : 176 ternaires chez
- * **19 porteurs** (31 fichiers listés, 12 à zéro), le plus gros en portant **32**.
+ * **18 porteurs** (24 fichiers listés, 6 à zéro), le plus gros en portant **32**.
  * *Il n'y a plus de gros lot à faire, il y a un balayage* — et un balayage se décide
  * autrement qu'une migration : on n'y gagne pas un fichier, on y gagne une règle.
  *
@@ -70,35 +80,28 @@ const SRC = resolve(__dirname, "../..");
  */
 const ETAT_ENREGISTRE: Record<string, number> = {
   "app/[locale]/dashboard/[section]/page.tsx": 0,
-  "app/[locale]/dashboard/dashboard.copy.ts": 0,
   "components/booking/BookingMobile.tsx": 0,
   "components/booking/BookingWizard.tsx": 0,
-  "components/booking/booking.config.ts": 18,
+  "components/booking/booking.config.ts": 19,
   "components/carrier/CarrierOnboardingWizard.tsx": 0,
   "components/dashboard/DashboardSectionRenderer.tsx": 0,
   "components/dashboard/finances/FinancesPreview.tsx": 28,
   "components/dashboard/messages/MessagesPreview.tsx": 2,
   "components/dashboard/notifications/NotificationsPreview.tsx": 2,
   "components/dashboard/sections/BecomeYamber.tsx": 12,
-  "components/dashboard/sections/FinancesSection.tsx": 0,
   "components/dashboard/sections/Help.tsx": 6,
   "components/dashboard/sections/MyDeals.tsx": 5,
-  "components/search/MobileSearchExperience.tsx": 0,
   "components/trips/create/CreateTripMobile.tsx": 9,
   "components/trips/create/CreateTripWizard.tsx": 11,
   "components/trips/create/TripDocumentsManager.tsx": 11,
   "components/trips/create/TripFormUi.tsx": 1,
   "components/trips/create/TripPublicPreview.tsx": 3,
   "components/trips/create/create-trip.config.ts": 32,
-  "components/trips/create/create-trip.copy.ts": 0,
-  "components/trips/create/create-trip.types.ts": 1,
   "components/trips/create/steps/StepConditions.tsx": 1,
   "components/trips/create/steps/StepReview.tsx": 8,
   "components/trips/create/steps/StepTrip.tsx": 7,
   "components/trips/detail/LocationsCard.tsx": 7,
   "components/trips/detail/TripDetails.tsx": 0,
-  "components/trips/list/MyTripsList.tsx": 0,
-  "components/trips/list/MyTripsShared.tsx": 0,
   "hooks/useFlashToast.ts": 1,
 };
 
@@ -116,11 +119,24 @@ function fichiersDuSite(): string[] {
   return out;
 }
 
-/** Les fichiers portant `isFr`, avec leur compte de ternaires. */
+/**
+ * Les fichiers portant `isFr`, avec leur compte de ternaires.
+ *
+ * ⛔ **ON DÉPOUILLE LES COMMENTAIRES — défaut trouvé par R72 ⑥.** Ce cliquet
+ * lisait le texte BRUT : un fichier qui *explique* la dette (« R72 ⑤ a retiré 59
+ * reconstructions de locale (`isFr ? "fr" : "en"`…) ») y **entrait**, et une
+ * déclaration de types s'est retrouvée dénoncée comme un fichier NOUVEAU portant
+ * `isFr`.
+ *
+ * *Un registre qui compte ses propres commentaires se gonfle de sa documentation*
+ * — et pire, il décourage d'expliquer ce qu'il garde. Sixième occurrence du motif
+ * dans ce dépôt (A224 lot 5, D110, R72 ⑥ deux fois le même jour) ; l'outil existe
+ * depuis R64.
+ */
 function etatActuel(): Record<string, number> {
   const out: Record<string, number> = {};
   for (const chemin of fichiersDuSite()) {
-    const source = readFileSync(chemin, "utf8");
+    const source = sansCommentaires(readFileSync(chemin, "utf8"));
     if (!/\bisFr\b/.test(source)) continue;
     const relatif = chemin.slice(SRC.length + 1);
     out[relatif] = (source.match(/isFr\s*\?/g) ?? []).length;
@@ -132,7 +148,9 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
   it("le balayage lit bien le site — sinon tout le reste est vert pour rien", () => {
     // *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
     expect(fichiersDuSite().length).toBeGreaterThanOrEqual(300);
-    expect(Object.keys(ETAT_ENREGISTRE).length).toBeGreaterThanOrEqual(25);
+    // Plancher abaissé par R72 ⑥ : le dépouillement des commentaires a fait sortir
+    // SEPT fichiers qui ne mentionnaient `isFr` que pour l'expliquer (31 → 24).
+    expect(Object.keys(ETAT_ENREGISTRE).length).toBeGreaterThanOrEqual(20);
   });
 
   it("⛔ aucun fichier NOUVEAU ne porte `isFr`", () => {
@@ -167,11 +185,22 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
     expect(source).toContain("165 ternaires");
   });
 
-  it("⛔ les deux plus gros porteurs d'hier sont à ZÉRO, et ils le restent", () => {
-    // Les deux fichiers de copie que R72 ③ et ④ ont vidés. La ligne demeure dans
-    // l'état enregistré : *un ternaire peut y renaître, et alors le cliquet le dit.*
-    expect(ETAT_ENREGISTRE["components/trips/create/create-trip.copy.ts"]).toBe(0); // R72 ③
-    expect(ETAT_ENREGISTRE["app/[locale]/dashboard/dashboard.copy.ts"]).toBe(0); // R72 ④
+  it("⛔ les deux plus gros porteurs d'hier ont QUITTÉ le registre, et ne peuvent pas y rentrer en silence", () => {
+    /**
+     * R72 ③ et ④ les ont vidés ; **R72 ⑥ les a fait SORTIR de la liste**, parce
+     * que le dépouillement des commentaires a révélé que leur dernier `isFr`
+     * n'était… qu'une phrase expliquant la migration.
+     *
+     * *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* :
+     * leur disparition est tolérée. Mais un retour, lui, ne l'est pas — et c'est la
+     * fiche « aucun fichier NOUVEAU » qui le dira, en les NOMMANT.
+     */
+    for (const migre of [
+      "components/trips/create/create-trip.copy.ts", // R72 ③
+      "app/[locale]/dashboard/dashboard.copy.ts", // R72 ④
+    ]) {
+      expect(ETAT_ENREGISTRE[migre] ?? 0).toBe(0);
+    }
   });
 
   it("⛔ et les TROIS porteurs suivants sont nommés — une dette anonyme ne se solde pas", () => {
@@ -190,13 +219,13 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
     expect(classement.slice(0, 3)).toEqual([
       ["components/trips/create/create-trip.config.ts", 32],
       ["components/dashboard/finances/FinancesPreview.tsx", 28],
-      ["components/booking/booking.config.ts", 18],
+      ["components/booking/booking.config.ts", 19],
     ]);
 
     // ⚠️ Et le premier n'est pas un hasard : `create-trip.config.ts` est le VOISIN
     // du fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses
     // jumeaux* — ici il en restait un, dans le même dossier.
     // R72 ⑤ fait tomber `MobileSearchExperience.tsx` à zéro : 20 porteurs → 19.
-    expect(classement.length).toBe(19);
+    expect(classement.length).toBe(18);
   });
 });

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * une-locale-se-lit.spec.ts — ON LIT UNE LOCALE, ON NE LA RECONSTRUIT PAS (R72 ⑤).
@@ -225,34 +226,84 @@ describe("⛔ une locale se LIT — elle ne se reconstruit pas depuis un boolée
     expect(fournisseur).toMatch(/lang:\s*UiLang/);
   });
 
-  it("⚠️ et la DETTE restante est nommée : le type de `useLocale()` est encore `string`", () => {
+  it("✅ la DETTE de R72 ⑤ est PAYÉE : la locale est typée globalement (R72 ⑥)", () => {
     /**
-     * **Le remède STRUCTUREL existe et n'est pas appliqué — mesuré, pas supposé.**
-     * next-intl permet de typer la locale globalement :
+     * **Cette fiche portait la dette, et elle devait échouer le jour où elle
+     * serait payée.** Elle exigeait `expect(declarants).toEqual([])` — c'est-à-dire
+     * *« l'augmentation n'existe pas encore »* — précisément pour rappeler de la
+     * retirer de la liste. R72 ⑥ l'a posée ; l'assertion s'inverse.
      *
-     *     declare module "use-intl" {
-     *       interface AppConfig { Locale: (typeof routing.locales)[number] }
-     *     }
+     * *Une dette écrite dans une fiche qui rougit quand on la solde est une dette
+     * qu'on n'oublie pas* — et c'est la seule forme qui ait tenu, ici, en un jour.
      *
-     * Cela rendrait `useLocale()` de type `"fr" | "en"` partout, et une
-     * reconstruction depuis un booléen deviendrait **impossible à écrire** plutôt
-     * qu'interdite par une fiche — *ce qu'un contrôle requis peut attraper, il doit
-     * l'attraper* (D126).
+     * ── CE QUE L'AUGMENTATION CHANGE ───────────────────────────────────────────
+     * `use-intl` dérive son type de l'interface `AppConfig` :
      *
-     * ⛔ **Essayé le 18/12/2026 : 21 fichiers supplémentaires rougissent**, parce que
-     * les paramètres de route (`params.locale`) sont typés `string` et nourrissent
-     * ces API. C'est un lot à part entière, **nommé plutôt que glissé ici** : une
-     * migration de typage n'a pas sa place dans un lot qui retire onze lignes.
+     *     export type Locale = AppConfig extends { Locale: infer L } ? L : string;
      *
-     * Cette fiche échouera le jour où l'augmentation sera posée — et c'est voulu :
-     * elle rappellera de retirer cette dette de la liste.
+     * `useLocale()` rend donc `"fr" | "en"` et non plus `string`. La
+     * reconstruction qu'interdit la fiche ci-dessus devient **inutile** plutôt
+     * qu'interdite : *ce qu'un contrôle requis peut attraper, il doit l'attraper*
+     * (D126).
+     *
+     * ⚠️ **Prix mesuré avant d'être payé : 21 fichiers**, tous des pages dont les
+     * `params.locale` étaient typés `string`. Ils sont 33 à être typés désormais —
+     * *une règle appliquée seulement là où elle se plaint n'est pas une règle.*
      */
-    const routing = readFileSync(resolve(SRC, "i18n/routing.ts"), "utf8");
-    expect(routing).toContain("export type Locale");
-    // L'augmentation n'existe pas encore : aucun fichier du site ne déclare AppConfig.
     const declarants = fichiersDuSite().filter((f) =>
       /declare module ["'](use-intl|next-intl)["']/.test(readFileSync(f, "utf8"))
     );
-    expect(declarants).toEqual([]);
+    expect(declarants).toHaveLength(1);
+    expect(declarants[0]).toMatch(/i18n[/\\]next-intl\.d\.ts$/);
+
+    const declaration = readFileSync(resolve(SRC, "i18n/next-intl.d.ts"), "utf8");
+    expect(declaration).toMatch(/interface AppConfig/);
+    expect(declaration).toMatch(/Locale:\s*\(typeof routing\.locales\)\[number\]/);
+  });
+
+  it("⛔ et la FRONTIÈRE est un garde de type, jamais un `as any`", () => {
+    /**
+     * Une chaîne ne devient une `Locale` qu'à **un seul endroit** : `request.ts`.
+     * Il écrivait `routing.locales.includes(locale as any)` — une validation réelle
+     * **à l'exécution**, dont le résultat était **jeté au typage**. *Un `as any` ne
+     * contourne pas un type, il efface une preuve.*
+     *
+     * `hasLocale` est le garde de type de next-intl, et le dépôt s'en servait déjà
+     * dans `app/[locale]/layout.tsx`, à un fichier de là.
+     */
+    const frontiere = readFileSync(resolve(SRC, "i18n/request.ts"), "utf8");
+    expect(frontiere).toContain("hasLocale(routing.locales, demandee)");
+    /**
+     * ⛔ **ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER.** Le premier jet a
+     * rougi sur **le commentaire qui explique le défaut** : la ligne « un `as any`
+     * ne contourne pas un type » contient `as any`. *Sixième fois ce mois-ci qu'une
+     * garde vise un mot et attrape son explication* (A224 lot 5, D110) — et le
+     * dépôt a l'outil pour cela depuis R64.
+     */
+    expect(sansCommentaires(frontiere)).not.toMatch(/locale as any/);
+  });
+
+  it("⚠️ la dette SUIVANTE est nommée : 98 helpers locaux prennent encore `locale: string`", () => {
+    /**
+     * **Mesuré pendant R72 ⑥, pas supposé.** 131 déclarations `locale: string`
+     * existaient ; **33** étaient des paramètres de route et sont typées. Les **98**
+     * autres sont des `formatPrice`, `formatDateShort`, `formatShortDate`… —
+     * des helpers de mise en forme **recopiés fichier par fichier**.
+     *
+     * C'est la maladie de D123 (quinze copies de `formatEur`) dans une autre
+     * famille : les **dates et les heures**. Elle se solde comme D123 l'a fait, par
+     * un module partagé — **pas ici** : *un lot qui type la locale n'est pas le lot
+     * qui mutualise les formateurs.*
+     *
+     * Cette fiche ne fait que **tenir le chiffre**, pour qu'il ne se redécouvre pas.
+     * Une fourchette, parce qu'un chiffre exact rougirait au premier fichier touché
+     * sans rien apprendre à personne.
+     */
+    const total = fichiersDuSite().reduce((n, f) => {
+      const lignes = readFileSync(f, "utf8").split("\n");
+      return n + lignes.filter((l) => /locale: string/.test(l) && !/params/i.test(l)).length;
+    }, 0);
+    expect(total).toBeGreaterThan(60);
+    expect(total).toBeLessThan(120);
   });
 });

@@ -59501,3 +59501,158 @@ parfait · **zéro dépendance nouvelle**.
 
 ⛔ **Non vu en recette** : aucun des 42 écrans touchés n'a été ouvert. La substitution est prouvée
 par le typage, ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.
+
+## R72 ⑥ — Un invariant absent du type doit être redémontré à chaque usage (D370, 19/12/2026)
+
+Les deux lots que R72 ⑤ avait **nommés et chiffrés** avant de les refuser.
+
+### ① La locale est typée — et le prix annoncé était le bon
+
+R72 ⑤ avait essayé l'augmentation, mesuré **21 fichiers rouges**, et refusé de la glisser dans un
+lot qui retirait onze lignes. Posée ici : **21 fichiers, exactement.**
+
+```ts
+// apps/user-ui/src/i18n/next-intl.d.ts
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+  }
+}
+```
+
+`use-intl` dérive son type de cette interface :
+
+```ts
+export type Locale = AppConfig extends { Locale: infer L } ? L : string;
+```
+
+`useLocale()` rend donc **`"fr" | "en"`** au lieu de `string`.
+
+### ⛔ Et mon premier commentaire affirmait un défaut qui n'existe pas
+
+Il écrivait que `/de/dashboard` servait un `locale = "de"` replié en silence sur l'anglais.
+**Mesuré sur le site qui tournait :**
+
+```
+$ curl -I http://localhost:3000/de/dashboard
+307  Location: http://localhost:3000/fr/de/dashboard
+```
+
+Le middleware traite un préfixe inconnu comme un **chemin**, et `request.ts` revalide de son côté.
+*Une cause plausible n'est pas une cause* (D107) — la phrase a été remplacée par la mesure, dans
+le fichier lui-même.
+
+### Ce que cela corrige alors, et c'est réel
+
+> **L'invariant EXISTAIT, garanti à l'exécution, et le type ne le savait pas.**
+
+`useLocale()` et `params.locale` rendaient `string` : **chaque appelant devait redémontrer
+localement ce que le middleware garantissait déjà** — par un `as`, par un repli, ou par les
+**59 reconstructions** que D369 a retirées.
+
+*Un invariant absent du type doit être redémontré à chaque usage, et chaque démonstration locale
+est une occasion de diverger.* C'est la racine commune de **D110** (`max-w-7xl` ×51), **D123**
+(quinze `formatEur`) et **D369** : le type ne portait pas la garantie, donc le code la réinventait.
+
+### La frontière est un garde de type — et le dépôt l'avait déjà
+
+```ts
+// avant — une validation réelle dont le résultat est jeté au typage
+let locale = await requestLocale;
+if (!locale || !routing.locales.includes(locale as any)) locale = routing.defaultLocale;
+
+// après — la même validation, qui RÉTRÉCIT
+const demandee = await requestLocale;
+const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
+```
+
+*Un `as any` ne contourne pas un type, il efface une preuve.* `hasLocale` est le garde de type de
+next-intl — et `app/[locale]/layout.tsx`, **à un fichier de là**, s'en servait déjà.
+
+> **Et la règle s'applique partout, pas seulement là où elle se plaint.** `tsc` nommait
+> 21 fichiers ; le dépôt portait **33 paramètres de route** typés `locale: string`. Les 33 sont
+> typés. *Une règle appliquée seulement là où elle se plaint n'est pas une règle.*
+
+### ⛔ Le cliquet de D366 se trompait dans les deux sens
+
+Découvert en le faisant rougir sur **ma propre déclaration de types** : il comptait le **texte
+brut**.
+
+**① Il comptait ses propres commentaires.** Un fichier qui *explique* la dette
+(« R72 ⑤ a retiré 59 reconstructions (`isFr ? "fr" : "en"`…) ») y **entrait**. *Un registre qui
+compte ses propres commentaires se gonfle de sa documentation — et décourage d'expliquer ce qu'il
+garde.*
+
+**② Et surtout, il ratait un ternaire RÉEL.** Le compte de `booking.config.ts` est **monté** de 18
+à 19 au dépouillement :
+
+```ts
+errors.photos = isFr
+  // ANO-WEB-33 (recette 5.12) — le mot « assurance » ne s'affiche nulle part…
+  ? "Au moins 1 photo requise avec la Garantie Yamba 500 €"
+  : "…"
+```
+
+Un commentaire posé **entre `isFr` et son `?`** le rendait invisible à `/isFr\s*\?/`.
+
+> *Un compteur qui se trompe vers le bas est pire que celui qui se trompe vers le haut : il
+> rassure.*
+
+Dépouillé (`sansCommentaires`, R64) : **31 → 24 fichiers**, total **inchangé à 165**, porteurs
+**19 → 18**. Sixième occurrence du motif « viser un mot et attraper son explication » — **et la
+fiche de ce lot l'a commise elle-même dix minutes plus tôt**, en cherchant `as any` dans un
+commentaire expliquant `as any`.
+
+### ② ⚖️ L'arbitrage : l'anglais du produit est britannique
+
+**`en-US` n'avait jamais été décidé** — c'était la valeur d'un ternaire recopié, devenue la norme
+par répétition (51 copies). Mis en question, il ne tient pas :
+
+| | ce que lit l'utilisateur anglophone |
+|---|---|
+| `en-US` | Dec 18, 2026, **11:45 PM** |
+| `en-GB` | **18 Dec 2026, 23:45** |
+
+- Yamba est **française**, sur des corridors **Europe ↔ Afrique** : ses lecteurs anglophones sont
+  européens, britanniques et africains.
+- Pour un produit **logistique**, « 23:45 » se lit sans décodage, et l'heure d'une remise est une
+  **donnée d'exploitation**.
+- Le jour-d'abord **suit le français** : les deux langues du produit restent alignées.
+- Le dépôt **portait déjà cet avis** : *« les deux locales du produit (fr, **en-GB** côté UE) »*
+  (`paliers-du-jour.ts`).
+
+**Et ce qui rend l'arbitrage possible est le lot précédent** : il tient en **une ligne par front**,
+alors qu'avant D369 il aurait fallu toucher 51 endroits côté site. ⚠️ **Le jumeau a été compté, pas
+supposé** : le mobile porte le **même** `intlTagFor`, sous un en-tête disant qu'il fut écrit parce
+que l'expression traînait « à la main en six endroits » — et il en gardait **cinq**. Elles appellent
+le module désormais. **Zéro copie sur les deux fronts.**
+
+> *Une décision qu'on ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+
+### Et la fiche épingle le rendu, pas l'étiquette
+
+```ts
+const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+}).format(quand);
+expect(rendu).toContain("23:45");                                  // horloge 24 h
+expect(rendu).not.toMatch(/AM|PM/);
+expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec"));    // le jour d'abord
+```
+
+*Une étiquette n'est pas un rendu* : vérifier `intlTagFor("en") === "en-GB"` garderait un code, pas
+une décision.
+
+### La dette suivante est nommée et chiffrée
+
+Des **131** déclarations `locale: string` du site, **33** étaient des paramètres de route et sont
+typées. Les **98** autres sont des `formatPrice`, `formatDateShort`, `formatShortDate`…
+**recopiés fichier par fichier** — **la maladie de D123 dans la famille des dates et heures**.
+Elle se soldera comme D123, par un module partagé. *Un lot qui type la locale n'est pas le lot qui
+mutualise les formateurs.*
+
+**Batterie** : user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** ·
+`i18n messages` miroir parfait · **zéro dépendance nouvelle**.
+
+🔵 **À regarder en recette, et c'est le seul lot de la série qui change ce que les gens lisent** :
+n'importe quel écran portant une date ou une heure, interface en anglais, sur les deux fronts.

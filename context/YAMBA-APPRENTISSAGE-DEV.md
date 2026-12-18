@@ -58283,3 +58283,148 @@ Elle devient une **exception nommée avec sa raison**, et la fiche rougit si ell
 - Les types « marqués » (*branded types*) sont l'autre réponse au problème de ce chapitre :
   `type Locale = string & { readonly __locale: unique symbol }` rend une locale inconstructible
   depuis une chaîne quelconque, au prix d'un constructeur explicite.
+
+## Chapitre — Faire porter un invariant par le type (R72 ⑥, D370)
+
+### La situation, et pourquoi elle est si banale
+
+Une application Next + next-intl. Le middleware garantit que l'URL porte toujours une locale
+valide. `request.ts` revalide. **À l'exécution, l'invariant tient.**
+
+Et pourtant `useLocale()` rend `string`, et `params.locale` aussi. Résultat mesuré dans ce dépôt :
+**59 endroits** reconstruisaient ou rétrécissaient la locale localement.
+
+> **Un invariant absent du type doit être redémontré à chaque usage — et chaque démonstration
+> locale est une occasion de diverger.**
+
+### ① L'augmentation de module, et comment une bibliothèque la prévoit
+
+`use-intl` (le cœur de next-intl) publie une interface **vide, exprès** :
+
+```ts
+export default interface AppConfig {}
+
+export type Locale = AppConfig extends { Locale: infer AppLocale } ? AppLocale : string;
+```
+
+C'est le patron du **type conditionnel avec repli** : tant que l'application ne déclare rien,
+`Locale` vaut `string`. Dès qu'elle augmente l'interface, le type se resserre **partout**, sans
+changer une ligne d'appel :
+
+```ts
+// apps/user-ui/src/i18n/next-intl.d.ts
+import type { routing } from "@/i18n/routing";
+
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+  }
+}
+```
+
+Deux détails qui comptent :
+
+- **`declare module` augmente, il ne redéfinit pas.** Les `interface` fusionnent (*declaration
+  merging*) ; un `type` ne le pourrait pas, et c'est pourquoi la bibliothèque expose une interface.
+- Le fichier **importe** `routing`, donc c'est un module : l'augmentation est portée, pas globale.
+
+### ② Mesurer le prix AVANT de décider
+
+L'augmentation a été essayée **au lot précédent**, uniquement pour en connaître le coût :
+
+```
+21 fichiers rouges — tous des pages dont les `params.locale` sont typés `string`
+```
+
+Le chiffre a été écrit dans la fiche, et le lot a été refusé. **Posé ici : 21, exactement.**
+
+*Un obstacle mesuré est un obstacle qu'on franchit quand on décide ; un obstacle supposé est un
+obstacle qu'on invente.*
+
+### ③ La frontière : un garde de type, pas une assertion
+
+Il existe toujours **un** endroit où une chaîne devient une valeur typée. C'est la frontière, et
+elle doit le dire au compilateur :
+
+```ts
+// ⛔ valide à l'exécution, jette la preuve au typage
+if (!routing.locales.includes(locale as any)) locale = routing.defaultLocale;
+
+// ✅ la même validation, qui RÉTRÉCIT
+const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
+```
+
+`hasLocale` est déclaré `(locales, candidate) => candidate is Locale` — un **prédicat de type**.
+La différence avec `as` est totale : l'assertion dit « crois-moi », le prédicat dit « voici
+pourquoi ».
+
+*Un `as any` ne contourne pas un type, il efface une preuve.*
+
+### ④ Appliquer la règle là où elle ne se plaint pas
+
+`tsc` nommait 21 fichiers. Le dépôt en portait **33** avec le même `locale: string` — les douze
+autres ne se plaignaient pas **par hasard** (aucune de leurs lignes ne traversait une API typée).
+
+```python
+est_route = rel.startswith("app/") and ("params" in l.lower() or re.match(r'\s*locale: string;?\s*$', l))
+```
+
+*Une règle appliquée seulement là où elle se plaint n'est pas une règle* : les douze silencieux
+auraient rougi au premier changement voisin, sans qu'on sache pourquoi.
+
+### ⑤ ⛔ Le piège du jour : un compteur qui lit le texte brut
+
+Le registre de dette comptait `/isFr\s*\?/` dans le **source brut**. Deux défauts, opposés :
+
+```ts
+// ① il comptait sa propre documentation
+// « R72 ⑤ a retiré 59 reconstructions (`isFr ? "fr" : "en"`…) »   ← +1 à la dette
+
+// ② et il ratait un ternaire RÉEL
+errors.photos = isFr
+  // ANO-WEB-33 — le mot « assurance » ne s'affiche nulle part…
+  ? "Au moins 1 photo requise…"
+  : "…"
+```
+
+Le second est le plus grave : `isFr\s*\?` ne traverse pas un commentaire, donc **une vraie ligne
+de dette était invisible**. Le dépouillement l'a révélée en faisant **monter** le compte de 18 à 19.
+
+> *Un compteur qui se trompe vers le bas est pire que celui qui se trompe vers le haut : il
+> rassure.*
+
+Le remède existait depuis R64 : `sansCommentaires(source)` avant toute recherche. **Et la fiche de
+ce même lot avait commis l'erreur dix minutes plus tôt**, en cherchant `as any` dans un fichier
+dont le commentaire explique pourquoi `as any` est mauvais. Sixième occurrence du motif.
+
+### ⑥ Épingler un rendu, pas un code
+
+Après avoir changé `intlTagFor("en")` de `"en-US"` à `"en-GB"`, la fiche la plus naturelle est :
+
+```ts
+expect(intlTagFor("en")).toBe("en-GB");   // garde un CODE
+```
+
+Elle ne prouve rien de ce que voit un lecteur. Celle qui compte est :
+
+```ts
+const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+}).format(new Date(Date.UTC(2026, 11, 18, 23, 45)));
+
+expect(rendu).toContain("23:45");
+expect(rendu).not.toMatch(/AM|PM/);
+expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec"));
+```
+
+⚠️ Et `timeZone: "UTC"` n'est pas un détail : sans lui, la fiche dépend du fuseau de la machine et
+passera à Paris pour échouer sur la CI.
+
+### Pour aller plus loin
+
+- **Declaration merging** : la seule façon pour une bibliothèque d'offrir un point d'extension de
+  types sans générateur. On la retrouve dans `Express.Request`, `styled-components`, `vitest`…
+- **Types marqués** (*branded types*) : `type Locale = string & { readonly __l: unique symbol }`
+  rend la valeur inconstructible hors d'un constructeur explicite — plus fort, mais plus intrusif.
+- `satisfies` (TS 4.9+) : vérifie une valeur contre un type **sans élargir** son type inféré —
+  utile pour des tables de locales dont on veut garder les clés littérales.

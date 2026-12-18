@@ -6604,17 +6604,49 @@ l'ordre proposé ci-dessous.
   autres rendent `en-US`, et l'écart est visible. Deux avis coexistent dans le dépôt :
   c'est un **arbitrage produit**, pas un remaniement. Exception nommée avec sa raison.
   Cliquet **176 → 165**, porteurs **20 → 19**.
-- **R72 ⑥** ⬜ **deux lots nommés par R72 ⑤**, à prendre séparément :
-  ① **typer la locale globalement** (`AppConfig` de next-intl) — 21 fichiers à reprendre,
-  et le défaut devient impossible à écrire plutôt qu'interdit par une fiche (D126) ;
-  ② **arbitrer `en-US` contre `en-GB`** pour l'anglais du produit — question produit.
-- **R72 ⑦** ⬜ **la migration de texte continue** : **165** ternaires chez **19** porteurs,
-  `create-trip.config.ts` **32** en tête (ses messages de validation), `FinancesPreview.tsx`
-  **28**, `booking.config.ts` **18**.
+- **R72 ⑥** 🔵 **LIVRÉ — les deux lots** (D370).
+  **① La locale est TYPÉE.** `useLocale()` rend `"fr" | "en"` et non plus `string`.
+  Prix annoncé par R72 ⑤ : **21 fichiers**. Prix réel : **21 fichiers**, exactement.
+  ⚠️ **Mon premier commentaire affirmait un défaut qui n'existe pas** (`/de/dashboard`
+  servirait `locale = "de"`). **Mesuré sur le site qui tournait : 307 → `/fr/de/dashboard`.**
+  *Une cause plausible n'est pas une cause* — la phrase a été remplacée par la mesure.
+  **Ce que ça corrige vraiment** : l'invariant EXISTAIT, garanti à l'exécution, et le type
+  ne le savait pas — donc chaque appelant le redémontrait localement. *Un invariant absent
+  du type doit être redémontré à chaque usage, et chaque démonstration est une occasion de
+  diverger.* C'est la racine commune de D110, D123 et D369.
+  ✅ La **frontière** (`request.ts`) écrit désormais `hasLocale`, le garde de type que
+  `layout.tsx` utilisait **déjà, à un fichier de là** — à la place d'un `as any` qui
+  validait à l'exécution et jetait la preuve au typage. **33** paramètres de route typés,
+  pas seulement les 21 qui se plaignaient.
+  ⛔ **Et le cliquet de D366 se trompait DANS LES DEUX SENS**, découvert en le faisant rougir
+  sur ma propre déclaration de types : il comptait le texte BRUT, donc ① ses propres
+  commentaires, et ② **ratait un ternaire RÉEL** caché par un commentaire posé entre `isFr`
+  et son `?` (`booking.config.ts:295`) — le compte est MONTÉ de 18 à 19 au dépouillement.
+  *Un compteur qui se trompe vers le bas est pire : il rassure.* Dépouillé : **31 → 24
+  fichiers**, total **inchangé à 165**, porteurs **19 → 18**.
+  **② ⚖️ L'anglais du produit est BRITANNIQUE.** `en-US` n'avait jamais été décidé : c'était
+  la valeur d'un ternaire recopié, devenue la norme par répétition. **« Dec 18, 2026, 11:45
+  PM » devient « 18 Dec 2026, 23:45 »**, partout en anglais, **sur les deux fronts**.
+  Raisons : société française sur corridors Europe ↔ Afrique ; produit **logistique** où
+  « 23:45 » se lit sans décodage ; jour-d'abord **aligné sur le français** ; et le dépôt
+  portait **déjà** cet avis (`paliers-du-jour.ts`).
+  ⚠️ **Le jumeau a été compté** : le mobile porte le même `intlTagFor` et en gardait **cinq**
+  copies à la main — elles appellent le module. **Zéro copie sur les deux fronts.**
+  ⛔ **Ce changement est VISIBLE et tient en UNE ligne par front** — c'est exactement ce que
+  R72 ⑤ a rendu possible. *Une décision qu'on ne peut pas défaire en une ligne n'est pas une
+  décision, c'est un engagement.* 🔵 **À regarder en recette** : n'importe quel écran portant
+  une date ou une heure, interface en anglais.
+- **R72 ⑦** ⬜ **la dette SUIVANTE, chiffrée** : des 131 `locale: string` du site, 33 étaient
+  des paramètres de route (typés) ; les **98** autres sont des `formatPrice`,
+  `formatDateShort`, `formatShortDate`… **recopiés fichier par fichier**. C'est **D123 dans
+  la famille des dates et heures**, et cela se solde par un module partagé.
+- **R72 ⑧** ⬜ **la migration de texte continue** : **165** ternaires chez **18** porteurs,
+  `create-trip.config.ts` **32** en tête, `FinancesPreview.tsx` **28**, `booking.config.ts`
+  **19**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 **③ et ④ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 ouvertes** | ✅ user-ui **2 128 / 127** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176** | ⬜ **R72 ⑤** : le balayage des **176** ternaires restants chez **20** porteurs. 🔵 **③ et ④ n'ont jamais été vus à l'écran** — l'assistant de publication et les vingt écrans du tableau de bord, dans les deux langues |
+| 🔵 **⑥ ② touche le mobile** | 🔵 **idem** | 🔵 **③ → ⑥ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 · #812 · #813 ouvertes** | ✅ user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176 → 165** | ⬜ **R72 ⑦** (98 formateurs recopiés) et **⑧** (165 ternaires de texte). 🔵 **Rien de ③ à ⑥ n'a été vu à l'écran** — et ⑥ ② **change ce que lit tout anglophone** : une date, une heure, sur les deux fronts |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

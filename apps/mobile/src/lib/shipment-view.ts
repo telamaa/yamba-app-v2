@@ -24,6 +24,7 @@
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import type { ShipperShipmentDto } from '@/lib/api/shipment.api';
+import { intlTagFor } from './number-format';
 
 /* ── La phase d'affichage ────────────────────────────────────────────────── */
 
@@ -264,7 +265,7 @@ export function formatZonedTime(
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const tag = locale === 'fr' ? 'fr-FR' : 'en-US';
+  const tag = intlTagFor(locale);
   if (timezone) {
     try {
       return new Intl.DateTimeFormat(tag, {

@@ -23928,3 +23928,59 @@ personne l'ait demandé. La divergence est **nommée et gardée** en attendant l
 
 🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** L'égalité des substitutions est prouvée
 par le typage — *ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.*
+
+## R72 ⑥ — L'anglais de Yamba est britannique
+
+**Le besoin.** Jusqu'ici, l'anglais du produit écrivait ses dates et ses heures **à l'américaine** :
+
+```
+Dec 18, 2026, 11:45 PM
+```
+
+Personne ne l'avait décidé. C'était la valeur par défaut d'une petite fonction, recopiée
+cinquante et une fois, devenue la norme par répétition. La question n'avait jamais été posée —
+et tant qu'elle était écrite à cinquante et un endroits, **elle ne pouvait pas l'être**.
+
+### RG-R72-15 — Les dates et heures anglaises suivent la convention européenne
+
+```
+18 Dec 2026, 23:45
+```
+
+Trois raisons, dans l'ordre d'importance :
+
+1. **L'heure d'une remise est une donnée d'exploitation.** Un Voyageur et un Expéditeur se donnent
+   rendez-vous. « 23:45 » ne se discute pas ; « 11:45 PM » demande un décodage, et un décodage est
+   une occasion de se tromper d'heure sur un quai de gare.
+2. **Les lecteurs anglophones de Yamba sont européens, britanniques et africains** — la société est
+   française et ses corridors vont de l'Europe à l'Afrique.
+3. **Le jour avant le mois suit le français** : les deux langues du même produit restent alignées,
+   et une personne qui bascule d'une langue à l'autre ne change pas de repères.
+
+*Recette* : passer l'interface en anglais et ouvrir n'importe quel écran portant une date ou une
+heure — suivi de livraison, messagerie, finances, bilan. **Sur le site ET sur le téléphone.**
+
+### RG-R72-16 — Une décision sur les mots du produit doit tenir en une ligne
+
+Ce n'est pas une règle d'affichage, c'est une règle de **gouvernance du produit**, et elle est la
+vraie leçon de la série R72 :
+
+> **Tant qu'un choix est écrit à cinquante et un endroits, ce n'est pas un choix : c'est une
+> habitude que personne ne peut remettre en question.**
+
+Après R72 ⑤, le choix vit à **un seul endroit par front**. Il a donc pu être posé, discuté, et
+tranché — et il peut être défait aussi vite s'il se révèle mauvais à l'usage.
+
+*Une décision qu'on ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Suivi de livraison, interface **anglaise**, site | « 18 Dec 2026, 23:45 » — jamais « PM » |
+| 2 | Le même écran sur le **téléphone** | Identique au site, au caractère près |
+| 3 | Interface **française**, les mêmes écrans | Inchangé : « 18 déc. 2026, 23:45 » |
+| 4 | Finances et bilan, en anglais | Montants et dates dans la même convention |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran** — et c'est le seul lot de la série qui
+**change ce que les gens lisent**. Il mérite un regard avant d'être cru.
