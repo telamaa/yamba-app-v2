@@ -23,10 +23,11 @@
  *
  * ① **Le JSX d'abord.** `{/* … *\/}` se retire AVANT `/* … *\/`, sinon il reste
  *    une paire d'accolades orpheline dans le texte dépouillé.
- * ② **Les URL sont gardées.** `(^|[^:])\/\/` ne dépouille un `//` que s'il
- *    n'est pas précédé de `:`. Sans cette garde, `https://` et tout ce qui le
- *    suit DISPARAISSENT — et une fiche qui vérifie qu'un lien est absolu est
- *    alors aveuglée par son propre dépouilleur.
+ * ② **Les URL et les littéraux sont gardés.** `(^|[^:"'`])\/\/` ne dépouille
+ *    un `//` ni après un `:` (`https://`) ni après un guillemet (`"//"`).
+ *    Sans la première garde, cinq fiches coupaient à `https://` ; sans la
+ *    seconde, le `value.startsWith("//")` de `safe-redirect.ts` — une
+ *    protection contre les redirections ouvertes — devenait introuvable.
  * ③ **On remplace par un ESPACE, jamais par du vide.** `foo/* c *\/bar` doit
  *    donner `foo bar` et non `foobar` : recoller deux jetons peut CRÉER une
  *    fausse correspondance autant qu'en détruire une vraie.
@@ -88,14 +89,29 @@ const COMMENTAIRE_JSX = /\{[ \t]*\/\*[\s\S]*?\*\/[ \t]*\}/g;
 const COMMENTAIRE_DE_BLOC = /\/\*[\s\S]*?\*\//g;
 
 /**
- * Le commentaire de fin de ligne, **URL gardées**.
+ * Le commentaire de fin de ligne, **URL et littéraux gardés**.
  *
- * La capture `(^|[^:])` est ce qui distingue `// un commentaire` de
- * `https://yamba.app` : le `//` d'un protocole est précédé d'un `:`, celui
- * d'un commentaire ne l'est jamais. Elle est RENDUE (`$1`) parce qu'elle
- * consomme le caractère qui précède.
+ * La capture `(^|[^:"'`])` est ce qui distingue `// un commentaire` du reste.
+ * Elle est RENDUE (`$1`) parce qu'elle consomme le caractère qui précède.
+ *
+ * ① **`:` garde les protocoles.** `https://yamba.app` porte un `//` précédé
+ *    d'un `:` ; un commentaire, jamais. Sans cette garde, cinq fiches du dépôt
+ *    coupaient à `https://` et perdaient tout ce qui suit — une fiche qui
+ *    vérifie qu'un lien est absolu était alors aveuglée par son dépouilleur.
+ *
+ * ② **Les guillemets gardent les littéraux**, et le cas est RÉEL, mesuré sur
+ *    un fichier de sécurité : `apps/user-ui/src/lib/auth/safe-redirect.ts`
+ *    écrit `value.startsWith("//")` pour refuser les redirections ouvertes.
+ *    Avec la seule garde `[^:]`, le `"` passait et la ligne devenait
+ *    `if (!value.startsWith("/") || value.startsWith(" ` — c'est-à-dire que
+ *    toute fiche cherchant cette protection ne la trouvait plus.
+ *
+ * Contrepartie, écrite plutôt que tue : un commentaire **collé** à un
+ * guillemet fermant (`const a = "x"// note`) n'est PAS retiré. Un faux négatif
+ * laisse un commentaire dans le texte ; un faux positif MUTILE le code — et
+ * entre les deux, c'est le second qui rend une fiche verte pour rien.
  */
-const COMMENTAIRE_DE_LIGNE = /(^|[^:])\/\/.*$/gm;
+const COMMENTAIRE_DE_LIGNE = /(^|[^:"'`])\/\/.*$/gm;
 
 /**
  * Rend `source` privée de ses commentaires, chacun remplacé par un espace.

@@ -94,6 +94,16 @@ describe('② ce que le dépouilleur NE retire PAS', () => {
     expect(sansCommentaires('fetch("http://localhost:8080/api"); // appel')).not.toContain('appel');
   });
 
+  it('⛔ un `//` après un GUILLEMET survit — mesuré sur un fichier de sécurité', () => {
+    // `apps/user-ui/src/lib/auth/safe-redirect.ts` refuse les redirections
+    // ouvertes en testant `value.startsWith("//")`. La seule garde `[^:]`
+    // laissait passer le `"`, et la ligne devenait `…startsWith(" ` : toute
+    // fiche cherchant cette protection ne la trouvait plus. Un faux négatif
+    // laisse un commentaire ; un faux positif MUTILE le code.
+    const source = 'if (value.startsWith("//") || value.includes("://")) return null;';
+    expect(sansCommentaires(source)).toBe(source);
+  });
+
   it('le saut de ligne survit — 16 motifs l’avalaient', () => {
     // `\s` contient `\n` : `/^\s*\/\/.*$/gm` mange le saut de ligne qui
     // PRÉCÈDE le commentaire, et recolle deux lignes. Une fiche qui compte des
