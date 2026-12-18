@@ -6413,7 +6413,9 @@ importé par aucun écran, aucun service, aucun bundle.
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les deux copies de
 > outbox-retention.cron.ts »*. **Inscrit AVANT une ligne de code.**
 
-- **R67.1** ⬜ **LA REQUÊTE QUI SUPPRIME N'A QU'UN DOMICILE ; LA DÉCLARATION DU CRON RESTE DANS SON SERVICE.**
+- **R67.1** 🔵 **LIVRÉ — et l'obstacle écrit dans l'en-tête n'existait pas.** La requête vit dans
+  `@packages/outbox/retention` ; les deux déclarations de cron restent, **identiques à l'octet**,
+  parce qu'A178 les lit textuellement.
 
 ### ⛔️ LA DIVERGENCE, MESURÉE PAR `diff`
 
@@ -6486,7 +6488,7 @@ requête que personne ne compare. *On ne grossit pas le harnais pour une règle 
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ⬜ | **PR à venir** | — | tout |
+| ➖ | ➖ | ➖ | 🔵 **la requête partagée, les deux crons alignés** | **PR à venir** (D349) | ✅ `outbox-retention.spec.ts` **14** (nouvelle, les PREMIÈRES sur la requête) · deal **1 130 → 1 144 / 74** · les sept autres **inchangés** · typecheck **11/11** · **smoke 6/6** | ⛔ **la purge n'a jamais été vue tourner** : elle s'exécute à 3 h 55, et aucune recette ne l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer* |
 
 ## R65 — `leaflet` : la dette était fausse, et elle était écrite dans cinq documents (18/12/2026)
 

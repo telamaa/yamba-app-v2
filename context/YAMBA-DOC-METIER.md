@@ -23307,3 +23307,57 @@ trou ; il le rend visible, daté et nommé.
 | ① | ⚠️ **Cocher `Fiches des scripts (node --test)`** dans la protection de branche : il est joué et ne bloque rien. Même attente que `Tests unitaires (api-gateway)` depuis A227 |
 | ② | ⛔ **Les sept fiches manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs` et `generate-openapi.ts` |
 | ③ | ➖ La **carte** de R14.3 reste à faire ; son style reviendra de git avec son composant |
+
+# R67 — La purge de la boîte d'envoi : ce qui est en jeu, c'est la preuve
+
+## Le besoin, dit sans jargon
+
+Chaque nuit, deux services suppriment les vieux « événements » techniques qu'ils ont déjà transmis.
+Un événement **non transmis** — parce qu'un relais était arrêté, ou parce qu'il a échoué plusieurs
+fois et a été **mis de côté** — ne doit **jamais** être supprimé : c'est la **piste d'audit**, ce qui
+permet de répondre plus tard à « qu'est-il arrivé à cette réservation ? ».
+
+La règle qui décide de cela existait **en deux exemplaires**, un par service. Ils étaient identiques,
+puis l'un a évolué. **Le risque n'était pas la copie, c'était ce qu'elle contient.**
+
+## Ce que le défaut coûterait, en clair
+
+La base de données traite « pas de date » comme « une date très ancienne ». Une purge écrite
+naïvement supprime donc, en plus des vieux événements transmis, **tous ceux qui n'ont jamais été
+transmis** — à n'importe quel âge.
+
+| ce qui disparaîtrait | la conséquence |
+|---|---|
+| les événements qu'un relais arrêté n'avait pas encore publiés | ils ne seront jamais publiés : notifications, e-mails, mises à jour perdues |
+| les événements **mis de côté** après plusieurs échecs | **la preuve de ce qui s'est passé disparaît** |
+
+Le correctif existe depuis la recette n° 4 (anomalie **bloquante**). Le danger de la duplication était
+qu'une personne « simplifie » une des deux copies : **rien ne casserait, rien ne serait signalé, et
+l'absence ne se découvrirait qu'au jour où l'on cherche une preuve.**
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-OUT-130** | Un événement **non transmis** n'est jamais supprimé par la purge, quel que soit son âge. Il est conservé indéfiniment : c'est une pièce d'audit. |
+| **RG-OUT-131** | La durée de conservation est un **réglage de plateforme**, jamais un nombre écrit dans le code : la changer depuis l'administration doit changer le comportement. |
+| **RG-OUT-132** | La règle qui décide de la suppression n'a **qu'un seul domicile** dans le produit, quel que soit le nombre de services qui purgent. |
+| **RG-OUT-133** | Chaque tâche nocturne **montre son nom et son horaire dans son propre fichier**, pour que la page « État des services » dise la vérité. Une tâche invisible sur cette page est une tâche dont personne ne sait si elle tourne. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je demande à la purge ce qu'elle supprimerait | **deux conditions**, jamais une : « transmis » **et** « ancien » |
+| 2 | je règle la conservation à 90 jours, puis à 7 | **deux bornes différentes** — le réglage est bien lu |
+| 3 | je lui donne un type d'événement, puis une liste d'un seul | **exactement la même demande** à la base |
+| 4 | je lui donne deux types | **une seule requête**, pas deux |
+| 5 | je cherche ailleurs dans le produit une suppression filtrée sur « transmis le » | **il n'y en a aucune autre** |
+| 6 | j'ouvre la page « État des services » | les deux tâches y figurent, avec le **même horaire** que leur fichier |
+| 7 | je démarre les six services | **six sur six** répondent |
+
+## Ce qui reste
+
+⛔ **La purge n'a jamais été vue tourner.** Elle s'exécute à 3 h 55 du matin et aucune recette ne l'a
+jouée. Les fiches prouvent que la requête dit la bonne chose ; elles ne prouvent pas qu'on l'a vue
+supprimer la bonne ligne. *Une requête éprouvée en fiche n'est pas une requête vue supprimer.*

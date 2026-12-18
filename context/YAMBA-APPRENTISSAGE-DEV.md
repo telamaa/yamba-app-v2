@@ -56646,3 +56646,179 @@ resté à 22.
 · `.github/workflows/ci.yml` — comparer `scripts-tests` et `i18n-messages` : même forme, même raison ;
 · D122 — « la CI construit ce qu'elle déploie », le garde que R65 aurait dû consulter plus tôt ;
 · A224 lot 5 — l'ancêtre de tous les recensements de ce dépôt.
+
+# R67 — Où passe la frontière entre ce qui se partage et ce qui reste
+
+Chapitre sur une question qu'on croit tranchée d'avance : *« deux copies, donc on factorise »*. Ici la
+bonne réponse est **« on factorise la moitié »**, et la raison est intéressante.
+
+## 1. D'abord, remesurer l'obstacle
+
+Le fichier portait sa propre excuse :
+
+> *« la factoriser dans `@packages` est un lot à part (il faudrait y déplacer `cutoffFor`, le
+> battement et le catalogue de crons) »*
+
+```sh
+git grep -n '^import' -- apps/message-service/src/cron/outbox-retention.cron.ts
+# les SEPT imports pointent déjà des paquets partagés
+```
+
+> **Leçon** : *un obstacle écrit sans être mesuré est un obstacle qu'on invente.* Troisième fois en
+> deux lots. Une excuse écrite dans un en-tête a la force d'un fait : **elle se vérifie comme un fait.**
+
+## 2. Identifier ce qui est dangereux dans une duplication
+
+Pas la longueur. Pas le nombre de lignes. **Ce que la copie décide.**
+
+```ts
+AND: [{ publishedAt: { not: null } }, { publishedAt: { lt: cutoffFor(now, days) } }]
+```
+
+Sur MongoDB, `null` précède les dates dans l'ordre des types BSON : `null < toute date` est **vrai**.
+Sans le `not: null`, la purge supprime la piste d'audit — **sans erreur, sans log, sans test rouge**.
+
+> **Leçon** : dans une duplication, on cherche **la ligne dont la mauvaise version est silencieuse**.
+> Un défaut qui lève une exception se trouve ; un défaut qui supprime une preuve ne se trouve qu'au
+> moment où l'on cherche la preuve.
+
+## 3. Une garde peut DICTER la frontière du partage
+
+A178 balaie `apps/*/src/cron/*.cron.ts` et lit, **du texte du fichier de service** :
+
+```ts
+const name = /withHeartbeat\([^{]*\{[^}]*name: "([a-z-]+)"/.exec(source)?.[1] ?? "<nom introuvable>";
+const schedule = /SCHEDULE = "([^"]+)"/.exec(source)?.[1] ?? "<expression introuvable>";
+```
+
+Déplacer le démarrage dans un paquet rendrait `<cron sans battement>`. **Deux réponses étaient
+possibles** :
+
+| réponse | ce qu'elle coûte |
+|---|---|
+| apprendre à la garde à suivre l'indirection | une garde plus complexe, donc plus fragile, pour tous les crons futurs |
+| **laisser la déclaration dans le service** | un littéral d'horaire dupliqué — **mais comparé au catalogue par trois assertions** |
+
+La seconde a été retenue, et la raison n'est pas la paresse : *un cron doit montrer son battement dans
+le fichier qui le déclare*, sinon la page d'état admin ment. La garde n'est pas un obstacle au design,
+**elle exprime un invariant du produit**.
+
+> **Leçon** : *on ne grossit pas le harnais pour une règle : on vise la règle* (D280). Et le corollaire
+> neuf : **avant de contourner une garde, demander ce qu'elle protège** — parfois elle a raison contre
+> la refactorisation.
+
+### Duplication gardée ≠ duplication oubliée
+
+Ce qui reste dupliqué est **identique à l'octet** et une fiche le compare :
+
+```ts
+const corps = (service: string) => {
+  const texte = readFileSync(join(DEPOT, "apps", service, "src/cron/outbox-retention.cron.ts"), "utf-8");
+  const i = texte.indexOf("import cron");
+  expect(i).toBeGreaterThan(0);   // sans la garde, la tranche serait vide (D98)
+  return texte.slice(i);
+};
+expect(corps("deal-service")).toBe(corps("message-service"));
+```
+
+Noter le `expect(i).toBeGreaterThan(0)` : c'est la leçon D98 — `slice(indexOf(x))` rend le fichier
+ENTIER quand l'ancre manque, et la comparaison passe alors pour une autre raison que la bonne.
+
+## 4. Rendre une requête éprouvable : le dépôt injecté
+
+```ts
+export type DepotDEvenements = {
+  deleteMany(args: { where: { … } }): Promise<{ count: number }>;
+};
+
+export async function purgePublishedOutbox(
+  aggregateType: string | readonly string[],
+  now: Date = new Date(),
+  settings: SettingsReader = platformSettings(),
+  depot: DepotDEvenements = prisma.outboxEvent as unknown as DepotDEvenements
+): Promise<number>
+```
+
+Trois propriétés tiennent tout :
+
+| # | |
+|---|---|
+| ① | **le type décrit le strict minimum** — pas `PrismaClient`, juste le `deleteMany` dont on a besoin ; un objet littéral suffit en fiche |
+| ② | **les défauts pointent le vrai** — aucun appelant ne change |
+| ③ | **l'instant est injecté** — une fiche n'attend pas 3 h 55 |
+
+Le gabarit existait déjà dans le dépôt (`DepotAPurger`, D158 1G, `auth-service`). *Le dépôt avait la
+forme, il suffisait de la reprendre* — et c'est le réflexe à prendre avant d'inventer : **chercher si
+le problème a déjà été résolu ici.**
+
+### Et la distinction qui EST le lot
+
+`outbox-purge.spec.ts` éprouvait la règle **pure** (`isOutboxEventPurgeable`). Elle était verte. La
+requête, elle, n'était éprouvée par personne.
+
+> **Leçon** : *une règle pure éprouvée ne dit rien de la requête qui la trahit.* C'est exactement
+> comment ANO-CRON-05 est passée en recette — **la règle disait la vérité, la requête disait autre
+> chose.** Quand une règle pure et une requête expriment la même chose, il faut une fiche pour
+> **chacune**, et surtout une qui compare les deux.
+
+## 5. Écrire un détecteur de copie : trois jets, et les deux premiers instruisent
+
+| jet | ce qu'il visait | ce qu'il a donné |
+|---|---|---|
+| ① | la **collection** : `outboxEvent.deleteMany` | **rate le module** (dépôt injecté : le nom de la table n'apparaît pas) et attrape **deux seeds** qui suppriment par `correlationId` |
+| ② | `deleteMany` et `publishedAt` dans le même **FICHIER** | **quatre faux positifs** |
+| ③ | les deux dans le même **APPEL** | ✅ **zéro exception à déclarer** |
+
+Le troisième lit les arguments avec un comptage de parenthèses :
+
+```ts
+function appelsDeDeleteMany(source: string): string[] {
+  const appels: string[] = [];
+  for (const m of source.matchAll(/deleteMany\s*\(/g)) {
+    let i = (m.index as number) + m[0].length, profondeur = 1;
+    const debut = i;
+    while (i < source.length && profondeur > 0) {
+      if (source[i] === "(") profondeur += 1;
+      else if (source[i] === ")") profondeur -= 1;
+      i += 1;
+    }
+    if (profondeur === 0) appels.push(source.slice(debut, i - 1));
+  }
+  return appels;
+}
+```
+
+> **Leçon** : *on vise un usage, jamais un voisinage.* Et la version forte : **ANO-CRON-05 ne porte pas
+> sur la table, elle porte sur la sémantique de `publishedAt`.** Un détecteur qui vise la table
+> réclame des exceptions ; un détecteur qui vise **le défaut** n'en réclame aucune. Quand un détecteur
+> demande des exceptions, se demander d'abord s'il vise la bonne chose.
+
+## 6. Le piège des cinq endroits, et la seule vérification qui le voit
+
+Un nouvel alias `@packages/*` doit être déclaré dans `tsconfig.base.json` **et** dans le
+`webpack.config.js` de **chaque** service consommateur. Et le générique ne sauve pas :
+
+```js
+"@packages": resolve(__dirname, "../../packages"),   // → packages/outbox  ❌
+// le module vit sous packages/LIBS/outbox → entrée explicite obligatoire
+```
+
+`tsc` résout `tsconfig.base.json`, **`nx serve` non**. Le typecheck reste vert pendant que le service
+refuse de démarrer.
+
+```sh
+bash scripts/smoke-services.sh                                      # 6/6
+grep -oE 'require\("@packages/[^"]*"\)' apps/*/dist/main.js | sort -u   # (vide)
+```
+
+> **Leçon** : *un build vert n'est pas un service démarré* (leçon du 06/09, repayée à chaque alias).
+> Le second contrôle vaut le premier : il prouve que le bundle a **inliné** le module au lieu de
+> laisser un `require` qui échouerait au boot.
+
+## Pour aller plus loin
+
+· `packages/libs/outbox/retention.ts` — la requête, et l'en-tête qui dit où passe la frontière ;
+· `apps/deal-service/src/cron/outbox-retention.spec.ts` — les 14 fiches, le détecteur et son contre-essai ;
+· `apps/auth-service/src/utils/status.rules.spec.ts` — A178, la garde qui a dicté la frontière ;
+· `apps/auth-service/src/cron/retention.cron.ts` — le gabarit `DepotAPurger` (D158 1G) ;
+· D172 — les cinq endroits d'un même alias, et pourquoi la fumée est la seule preuve.

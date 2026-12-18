@@ -57853,3 +57853,140 @@ de confort local.
 `scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** fiches · **les huit projets Nx
 inchangés** (10 185 / 571) · typecheck **11/11** · `npm ci --dry-run` exit 0 · build des deux fronts
 vert · **−28 lignes** de CSS mort · **−2 dépendances**.
+
+# R67 — Une seule purge d'outbox, et la frontière du partage (PR à venir, D349)
+
+## Le constat, mesuré par `diff`
+
+| | deal-service | message-service |
+|---|---|---|
+| lignes | **37** | **71** |
+| `purgePublishedOutbox` | `aggregateType: string` | `aggregateType: string \| readonly string[]` |
+
+Identiques à l'octet jusqu'au 16/12/2026 ; **D340 a élargi la seule copie dont il avait besoin** (le
+message-service porte deux agrégats, `conversation` et `direct_thread`) **en nommant la divergence
+qu'il créait**. C'est la bonne pratique, et c'est ce qui a rendu la dette trouvable.
+
+## ⛔ L'obstacle écrit dans l'en-tête n'existait pas
+
+Le fichier justifiait lui-même de ne pas factoriser :
+
+> *« la factoriser dans `@packages` est un lot à part (il faudrait y déplacer `cutoffFor`, le
+> battement et le catalogue de crons) »*
+
+**Mesuré : il n'y a rien à déplacer.** Les sept imports sont **déjà** des paquets partagés —
+`cutoffFor` vit dans `@packages/libs/retention` depuis C-PR8c, `withHeartbeat` dans
+`@packages/libs/redis/cron-heartbeat`, le catalogue dans `@packages/api-contracts`.
+
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente.* **Troisième fois en deux
+> lots** : après « 40 fiches » (R64 — elles étaient 189) et « `leaflet` importé par zéro fichier »
+> (R65 — il l'était par le CSS).
+
+## ⛔ Ce qui était dangereux n'était pas la longueur
+
+C'était **la requête**. Elle porte **ANO-CRON-05**, anomalie BLOQUANTE de la recette n° 4 :
+
+```ts
+// Sur MongoDB, `null` précède les dates dans l'ordre des types BSON :
+// `null < n'importe quelle date` est VRAI.
+AND: [{ publishedAt: { not: null } }, { publishedAt: { lt: cutoffFor(now, days) } }]
+```
+
+Sans le `not: null`, la purge supprime **tous les événements jamais publiés**, à n'importe quel âge —
+ceux qu'un relais arrêté n'avait pas publiés, et les **PARQUÉS que la piste d'audit doit conserver**.
+
+> *Si quelqu'un « simplifie » une des deux copies, la piste d'audit se vide en silence.* Un défaut qui
+> ne casse rien, ne lève rien, et n'apparaît qu'au jour où l'on cherche une preuve.
+
+## La frontière : ce qui se partage, ce qui reste
+
+| | où | pourquoi |
+|---|---|---|
+| **quoi supprimer, et comment** | `packages/libs/outbox/retention.ts` | une requête que personne ne compare est une requête qui dérive |
+| **quand, et sous quel nom de battement** | `apps/<service>/src/cron/outbox-retention.cron.ts` | **A178 lit ce fichier textuellement** |
+
+### Pourquoi la déclaration ne bouge pas — c'est une garde, pas un goût
+
+`status.rules.spec.ts` (A178) balaie `apps/*/src/cron/*.cron.ts` et extrait, **du texte du fichier** :
+
+```ts
+const name = /withHeartbeat\([^{]*\{[^}]*name: "([a-z-]+)"/.exec(source)?.[1] ?? "<nom introuvable>";
+const schedule = /SCHEDULE = "([^"]+)"/.exec(source)?.[1] ?? "<expression introuvable>";
+```
+
+Déplacer le démarrage rendrait `<cron sans battement>` et **ferait tomber la garde**. Et ce n'est pas
+un accident de son écriture : *un cron doit montrer son battement dans le fichier qui le déclare*,
+sinon la page d'état admin ment.
+
+Le littéral d'horaire reste donc dupliqué — **mais gardé**, le catalogue en étant le juge, et *une
+duplication comparée n'est pas du même ordre qu'une requête que personne ne compare*. Les deux
+déclarations sont en outre **identiques à l'octet** sous leur en-tête, et une fiche les compare
+(gabarit `pricing-example.ts`, D99).
+
+> **On ne grossit pas le harnais pour une règle : on vise la règle** (D280).
+
+## Le dépôt est injecté, et le gabarit existait déjà
+
+```ts
+export async function purgePublishedOutbox(
+  aggregateType: string | readonly string[],
+  now: Date = new Date(),
+  settings: SettingsReader = platformSettings(),
+  depot: DepotDEvenements = prisma.outboxEvent as unknown as DepotDEvenements
+): Promise<number>
+```
+
+C'est **D158 1G** (`DepotAPurger`, `auth-service`) : *le dépôt avait la forme, il suffisait de la
+reprendre.* Les appelants n'en savent rien ; une fiche peut tout remplacer.
+
+## Les premières fiches sur la requête, et la distinction EST le lot
+
+Mesuré avant : `purgePublishedOutbox` n'était éprouvée par **personne**. `outbox-purge.spec.ts` fige
+la règle **pure** (`isOutboxEventPurgeable`), jamais le `deleteMany` qui l'applique.
+
+> *Une règle pure éprouvée ne dit rien de la requête qui la trahit* — et **c'est exactement comment
+> ANO-CRON-05 est passée en recette.**
+
+Les 14 fiches gardent : le `not: null` **et** l'ancienneté, dans un `AND` · la borne vient du
+**réglage** (deux valeurs, deux bornes) · une chaîne et une liste d'un élément produisent le **même**
+`where` · une seule requête par passe · et la requête n'a **qu'un domicile**.
+
+## ⚠️ Trois jets du détecteur de copie
+
+| jet | ce qu'il faisait |
+|---|---|
+| viser la **collection** (`outboxEvent.deleteMany`) | ⛔ **ratait le module** — son dépôt est injecté, le nom de la table n'apparaît pas — et attrapait **deux seeds** qui suppriment par `correlationId` |
+| les deux mots dans le même **fichier** | ⛔ **quatre faux positifs** : `privacy.service.ts` et trois seeds portent `deleteMany` et `publishedAt` à des endroits sans rapport |
+| le même **APPEL**, parenthèses équilibrées | ✅ et **zéro exception à déclarer** |
+
+> *On vise un usage, jamais un voisinage.* Et la leçon de forme : **ANO-CRON-05 ne porte pas sur la
+> table, elle porte sur la sémantique de `publishedAt`** — un détecteur qui vise la table demande des
+> exceptions ; un détecteur qui vise le défaut n'en demande aucune.
+
+## ✅ Et une fiche voisine a rougi, du bon côté
+
+`outbox-purge.spec.ts` lisait `./outbox-retention.cron.ts`. *Un renommage se termine dans les fichiers
+qui nomment le chemin* (D149) — et c'est le **bon** sens de l'échec : restée sur l'ancien chemin, elle
+serait verte sur un fichier où la requête n'est plus.
+
+## ⚠️ La vérification qui compte ici est la fumée
+
+Un nouvel alias `@packages/*` doit figurer dans `tsconfig.base.json` **ET** dans le
+`webpack.config.js` de **chaque** service consommateur (D172). Le générique `"@packages"` ne suffit
+pas : il pointerait `packages/outbox`, quand le module vit sous `packages/libs/`.
+
+```sh
+bash scripts/smoke-services.sh        # 6/6
+grep -oE 'require\("@packages/[^"]*"\)' apps/deal-service/dist/main.js | sort -u   # (vide)
+```
+
+> *Un build vert n'est pas un service démarré.*
+
+## Chiffres
+
+`outbox-retention.spec.ts` **14** (nouvelle) · deal-service **1 130 → 1 144 / 74** · **les sept autres
+projets inchangés à la fiche** · total **10 185 → 10 199 / 572** · typecheck **11/11** · **smoke 6/6**
+· zéro dépendance.
+
+**Reste nommé** : ⛔ *la purge n'a jamais été vue tourner.* Elle s'exécute à 3 h 55 et aucune recette ne
+l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer.*

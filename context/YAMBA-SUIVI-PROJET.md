@@ -2609,3 +2609,45 @@ reposent sur du code que rien n'éprouve* ;
 `scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** fiches · **les huit projets Nx
 inchangés** (10 185 / 571) · typecheck **11/11** · `npm ci --dry-run` exit 0 · build des deux fronts
 vert · **−2 dépendances**, **−28 lignes** de CSS mort.
+
+## 18/12/2026 — R67 / D349 : une seule purge d'outbox, et la frontière du partage
+
+**Quatre dettes du § ④ soldées dans la journée** (le dépouilleur, `leaflet`, `scripts/`, les deux
+copies), et **trois des sept étaient mal écrites**.
+
+| | |
+|---|---|
+| la divergence | identiques à l'octet jusqu'au 16/12 · D340 a élargi la seule copie dont il avait besoin, **en nommant la divergence qu'il créait** |
+| le remède | la **requête** dans `@packages/outbox/retention` (dépôt injecté, gabarit D158 1G) · les deux **déclarations** de cron restent, identiques à l'octet, comparées par une fiche |
+| la mesure | deal **1 130 → 1 144 / 74** · les sept autres **inchangés** · total **10 185 → 10 199 / 572** · typecheck **11/11** · **smoke 6/6** |
+
+### Cinq choses à garder
+
+**① L'obstacle écrit n'existait pas.** Le fichier justifiait de ne pas factoriser par *« il faudrait
+déplacer `cutoffFor`, le battement et le catalogue »* : ses **sept** imports étaient déjà partagés.
+*Un obstacle écrit sans être mesuré est un obstacle qu'on invente* — troisième fois en deux lots.
+
+**② Ce qui était dangereux n'était pas la longueur, c'était la requête.** Elle porte ANO-CRON-05 : sur
+MongoDB `null` précède les dates, donc un `lt` nu supprime la piste d'audit — **sans erreur, sans log,
+sans test rouge**. *Dans une duplication, on cherche la ligne dont la mauvaise version est silencieuse.*
+
+**③ Une garde peut DICTER la frontière du partage, et avoir raison.** A178 lit le fichier de service
+textuellement ; déplacer le démarrage la ferait tomber. Et ce n'est pas un accident de son écriture :
+*un cron doit montrer son battement dans le fichier qui le déclare.* **Avant de contourner une garde,
+demander ce qu'elle protège.** Le littéral d'horaire reste dupliqué, mais **gardé** par le catalogue.
+
+**④ Une règle pure éprouvée ne dit rien de la requête qui la trahit.** `outbox-purge.spec.ts` était
+verte sur la règle pure pendant que la requête n'était éprouvée par personne — *c'est exactement comme
+ça qu'ANO-CRON-05 est passée en recette.* Les 14 fiches sont les premières sur la requête.
+
+**⑤ Trois jets du détecteur de copie, et les deux premiers instruisent.** Viser la **collection**
+ratait le module (dépôt injecté) et attrapait deux seeds ; viser les deux mots dans le même **fichier**
+donnait quatre faux positifs. Il vise le même **APPEL** — et **zéro exception** une fois la cible
+juste. *Quand un détecteur réclame des exceptions, se demander d'abord s'il vise la bonne chose.*
+
+### Dettes NOMMÉES
+
+· ⛔ **la purge n'a jamais été vue tourner** : 3 h 55, aucune recette ne l'a jouée — *une requête
+éprouvée en fiche n'est pas une requête vue supprimer* ;
+· ➖ il reste **deux** dettes de code au § ④, et **toutes deux sont des migrations** (la chaîne `glob`
+sous jest, et les ≈ 40 libellés de `CarrierOnboardingWizard.tsx` en `isFr ? … : …`).

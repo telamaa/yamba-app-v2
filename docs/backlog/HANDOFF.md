@@ -6,7 +6,19 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (95) — R65 ET R66 SONT LIVRÉS (#790) : DEUX DETTES DU § ④ SOLDÉES.**
+**Dernière mise à jour : 18/12/2026 (96) — R67 EST LIVRÉ : LA PURGE D'OUTBOX N'A PLUS QU'UN DOMICILE.**
+**Quatre dettes du § ④ soldées dans la journée** (le dépouilleur, `leaflet`, `scripts/`, les deux
+copies). Il reste **deux** dettes de code, et toutes deux sont des migrations.
+
+> ⛔ **TROIS DES SEPT DETTES DU § ④ ÉTAIENT MAL ÉCRITES.** `UserProfileView` était **close**,
+> « `leaflet` importé par zéro fichier » était **faux**, et l'obstacle que `outbox-retention.cron.ts`
+> écrivait contre sa propre factorisation (*« il faudrait déplacer `cutoffFor`, le battement et le
+> catalogue »*) **n'existait pas** : les sept imports du fichier étaient déjà partagés.
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente.*
+
+---
+
+**Mise à jour précédente : 18/12/2026 (95) — R65 ET R66 SONT LIVRÉS (#790) : DEUX DETTES DU § ④ SOLDÉES.**
 `leaflet` sort du dépôt (**et la dette écrite était FAUSSE** : `global.css` l'importait), et la CI
 joue enfin les fiches de `scripts/`. Reste **une seule** dette de code au § ④.
 
@@ -51,7 +63,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `ed979adb` — **#790** (R65 + R66), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
+| dernier commit | `79cb800d` — **#791** · branche `chore/r67-une-seule-purge-doutbox` en vol |
+| plateforme | **10 199 fiches / 572 suites** (+14, deal-service seul) · scripts **31** · typecheck **11/11** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -111,7 +124,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ✅ ~~le dépouilleur de commentaires fragile~~ | **CLOS par R64** (18/12). Le chiffre était faux de 149 : **189 fiches**, vingt-deux noms. **205 importent le module** |
 | les **20 modérées** de la chaîne `glob` | elles exigent `glob@14` **sous jest** : une migration de jest, pas une passe d'audit |
 | `CarrierOnboardingWizard.tsx` | traduit en `isFr ? … : …` et non en next-intl (**≈ 40 libellés**) |
-| **deux copies divergentes** de `outbox-retention.cron.ts` | message-service accepte une liste, deal-service non — *nommé le jour où la divergence a été créée* |
+| ✅ ~~deux copies d'`outbox-retention.cron.ts`~~ | **CLOS par R67** (18/12) — la **requête** vit dans `@packages/outbox/retention`, les deux **déclarations** de cron restent (A178 les lit textuellement) et sont **identiques à l'octet**, comparées par une fiche. ⛔ Et **l'obstacle que le fichier écrivait contre sa factorisation n'existait pas** |
 | ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
 | ✅ ~~`leaflet`~~ | **CLOS par R65** (18/12) — et ⛔ **la dette était FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait six sélecteurs. Le paquet, l'import et le style mort sont sortis **ensemble** ; le retirer seul aurait cassé le build des deux fronts |
 | ✅ ~~`scripts/`~~ | **CLOS par R66** (18/12) — contexte `Fiches des scripts (node --test)`, **31 fiches**, job sans `npm ci`. ⚠️ **Il reste à le COCHER** dans la protection de branche. Et le recensement nomme les **7 scripts sur 8** sans fiche, dont **deux qui nourrissent un contrôle requis** |
@@ -129,6 +142,62 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R67 — LA REQUÊTE QUI PURGE L'OUTBOX N'A PLUS QU'UN DOMICILE (D349)
+>
+> | | |
+> |---|---|
+> | la divergence | identiques à l'octet jusqu'au 16/12 · D340 a élargi la seule copie dont il avait besoin (`string` → `string \| readonly string[]`) **en nommant la divergence qu'il créait** |
+> | l'obstacle écrit | ⛔ **inexistant** : les **sept** imports du fichier étaient déjà des paquets partagés, `cutoffFor` compris |
+> | ce qui se partage | **la requête** — `@packages/outbox/retention`, dépôt injecté (gabarit D158 1G) |
+> | ce qui reste | **la déclaration du cron**, identique à l'octet dans les deux services, comparée par une fiche |
+>
+> ### ⛔ CE QUI ÉTAIT DANGEREUX N'ÉTAIT PAS LA LONGUEUR
+>
+> La requête porte **ANO-CRON-05** (anomalie BLOQUANTE, recette n° 4) : sur MongoDB `null` précède les
+> dates, donc un `publishedAt: { lt: … }` nu supprime **tous les événements jamais publiés** — y
+> compris les **PARQUÉS que la piste d'audit doit conserver**. *Si quelqu'un « simplifie » une des deux
+> copies, la piste d'audit se vide en silence* : un défaut qui ne casse rien, ne lève rien, et
+> n'apparaît qu'au jour où l'on cherche une preuve.
+>
+> ### ⚠️ POURQUOI LA DÉCLARATION NE BOUGE PAS — C'EST UNE GARDE, PAS UN GOÛT
+>
+> **A178 lit le fichier de service TEXTUELLEMENT** (`withHeartbeat(… name: "…")` et `SCHEDULE = "…"`,
+> confrontés au `CRON_CATALOGUE`). Déplacer le démarrage rendrait `<cron sans battement>` et **ferait
+> tomber la garde** — et ce n'est pas un accident de son écriture : *un cron doit montrer son battement
+> dans le fichier qui le déclare*, sinon la page d'état admin ment. Le littéral d'horaire reste donc
+> **dupliqué mais GARDÉ**. *On ne grossit pas le harnais pour une règle : on vise la règle* (D280).
+>
+> ### ⚠️ TROIS JETS DU DÉTECTEUR DE COPIE, ET LES DEUX PREMIERS INSTRUISENT
+>
+> | jet | ce qu'il faisait |
+> |---|---|
+> | viser la **collection** | ⛔ **ratait le module** (dépôt injecté, le nom de la table n'apparaît pas) et attrapait **deux seeds** qui suppriment par `correlationId` |
+> | les deux mots dans le même **fichier** | ⛔ **quatre faux positifs** — `deleteMany` et `publishedAt` y vivent à des endroits sans rapport |
+> | le même **APPEL**, parenthèses équilibrées | ✅ et **zéro exception à déclarer**, là où le premier jet en aurait demandé deux |
+>
+> *On vise un usage, jamais un voisinage.* Le détecteur porte **son contre-essai**.
+>
+> ### ✅ ET UNE FICHE VOISINE A ROUGI, DU BON CÔTÉ
+>
+> `outbox-purge.spec.ts` lisait `./outbox-retention.cron.ts` pour garder ANO-CRON-05 ; la requête ayant
+> déménagé, elle a échoué. *Un renommage se termine dans les fichiers qui nomment le chemin* (D149) —
+> et c'est le **bon** sens de l'échec : restée sur l'ancien chemin, elle serait verte sur un fichier où
+> la requête n'est plus.
+>
+> ### ⚠️ LA VÉRIFICATION QUI COMPTE ICI EST LA FUMÉE
+>
+> Un nouvel alias `@packages/*` doit figurer dans `tsconfig.base.json` **ET** dans le
+> `webpack.config.js` de **chaque** service consommateur (D172). Le générique `"@packages"` ne suffit
+> pas : il pointerait `packages/outbox`, quand le module vit sous `packages/libs/`. **`smoke 6/6`**, et
+> plus aucun `require("@packages/…")` externe dans les bundles. *Un build vert n'est pas un service
+> démarré.*
+>
+> **Chiffres** : `outbox-retention.spec.ts` **14** (nouvelle, les **premières** sur la requête) · deal
+> **1 130 → 1 144 / 74** · les sept autres projets **inchangés à la fiche** · typecheck **11/11**.
+>
+> ⛔ **Reste nommé** : *la purge n'a jamais été vue tourner.* Elle s'exécute à 3 h 55 et aucune recette
+> ne l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer.*
 
 > ### ✅ R65 ET R66 — DEUX DETTES DU § ④ SOLDÉES, ET LA PREMIÈRE ÉTAIT FAUSSE (#790, D348)
 >
