@@ -42,7 +42,22 @@
  * sur la console Atlas, avec `find` sur **les vues seules**.
  */
 
-import { MongoClient } from "mongodb";
+/* ⛔ PAS D'`import` STATIQUE DE `mongodb` ICI, ET LA RAISON EST MESURÉE.
+ *
+ * Le job `Fiches des scripts (node --test)` tourne **délibérément sans
+ * `npm ci`** (modèle d'`i18n-messages`, R66) : il n'a **aucun `node_modules`**.
+ * Un `import { MongoClient } from "mongodb"` en tête de fichier empêche donc le
+ * module de se CHARGER, et les fiches échouent avant d'avoir rien éprouvé —
+ * mesuré sur la PR #803 : `ERR_MODULE_NOT_FOUND: Cannot find package 'mongodb'`,
+ * **90 fiches vertes sur ce poste et rouges en CI**.
+ *
+ * *Une fiche verte sur mon poste n'est pas une fiche verte en CI* — frère de la
+ * leçon « un build vert n'est pas un service démarré », et de D351, où 10 211
+ * fiches étaient vertes parce que jest charge sa propre copie de `minimatch`.
+ *
+ * Le pilote est donc chargé **à l'intérieur de la fonction qui en a besoin** :
+ * les RÈGLES restent importables sans aucune dépendance, ce qui est tout
+ * l'intérêt de ce contrôle. */
 
 /* ════════════════════ LES CHAMPS QU'UNE VUE NE DOIT JAMAIS PORTER ══════════
  * Motifs de NOM, pas liste de champs : un nouveau champ nommé `recipientEmail`
@@ -172,6 +187,8 @@ async function main() {
   }
   const uri = process.env.DATABASE_URL;
   if (!uri) throw new Error("DATABASE_URL absent");
+  // Chargé ICI, jamais en tête de fichier : voir l'explication plus haut.
+  const { MongoClient } = await import("mongodb");
   const client = new MongoClient(uri);
   try {
     await client.connect();

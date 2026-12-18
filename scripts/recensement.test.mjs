@@ -41,7 +41,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -152,4 +152,42 @@ test('plus aucune exception ne porte le mot DETTE — les deux lourdes sont sold
   const lourdes = Object.entries(SANS_FICHE).filter(([, raison]) => /DETTE/.test(raison));
   assert.deepEqual(lourdes.map(([nom]) => nom), [],
     'une dette lourde est déclarée : couvre-la, ou assume-la en retirant cette fiche');
+});
+
+/**
+ * ⛔ AUCUN SCRIPT ÉPROUVÉ NE PORTE UN `import` STATIQUE DE PAQUET (R75.2).
+ * ======================================================================
+ * **Le job `Fiches des scripts (node --test)` tourne délibérément SANS
+ * `npm ci`** — c'est le modèle d'`i18n-messages`, choisi par R66 pour qu'il
+ * dure quelques secondes. Il n'a donc **aucun `node_modules`**.
+ *
+ * Conséquence, mesurée sur la PR **#803** : un `import { MongoClient } from
+ * "mongodb"` en tête de `vues-decisionnelles.mjs` a fait échouer le contrôle
+ * avec `ERR_MODULE_NOT_FOUND`, alors que **les 90 fiches étaient vertes sur le
+ * poste**. *Une fiche verte sur mon poste n'est pas une fiche verte en CI* —
+ * frère de « un build vert n'est pas un service démarré », et de D351, où
+ * 10 211 fiches étaient vertes parce que jest charge sa propre copie de
+ * `minimatch`.
+ *
+ * ⚠️ **La correction ponctuelle ne suffisait pas** : le prochain script
+ * retomberait dedans. La règle est donc posée pour TOUS — un paquet se charge
+ * par `await import(...)` **au point d'emploi**, jamais en tête de fichier.
+ * *Ce qui empêche la répétition est la structure, pas la mémoire.*
+ */
+test('aucun script éprouvé ne porte un `import` statique de paquet', () => {
+  const fautifs = [];
+  for (const nom of scripts()) {
+    if (!nom.endsWith('.mjs')) continue; // seuls les .mjs sont chargés par node --test
+    const source = readFileSync(join(ICI, nom), 'utf8');
+    for (const ligne of source.split('\n')) {
+      const m = /^import\s[^'"]*from\s+['"]([^'"]+)['"]/.exec(ligne.trim());
+      if (!m) continue;
+      const cible = m[1];
+      // Les modules intégrés et les chemins relatifs sont toujours résolubles.
+      if (cible.startsWith('node:') || cible.startsWith('.') || cible.startsWith('/')) continue;
+      fautifs.push(`${nom} → ${cible}`);
+    }
+  }
+  assert.deepEqual(fautifs, [],
+    'ce job n\'installe aucune dépendance : charge le paquet par `await import(...)` au point d\'emploi');
 });
