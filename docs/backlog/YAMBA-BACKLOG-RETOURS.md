@@ -6414,7 +6414,9 @@ importé par aucun écran, aucun service, aucun bundle.
 > s'agit d'une migration du harnais et non d'une passe d'audit. **Décision prise, je l'exécute** —
 > et la mesure a déplacé le sujet. **Inscrit AVANT une ligne de code.**
 
-- **R69.1** ⬜ **LA PASSE D'AUDIT QUE « LA CHAÎNE `glob` » MASQUAIT — DOUZE AVIS HAUTS SUR LE CLIENT HTTP DU SITE.**
+- **R69.1** 🔵 **LIVRÉ — `npm audit` 55 → 45, hautes 8 → 4.** `axios` (12 avis), `brace-expansion`
+  (3), `smol-toml` (2), `semver` (1) et **`glob`** (3) sont fermés. ⛔ `minimatch` a été **essayé,
+  mesuré, puis retiré** : il cassait le build des six services.
 
 ### ⛔️ CE QUE DIT `CLAUDE.md`, ET CE QUE DIT LA MESURE
 
@@ -6482,7 +6484,7 @@ pas sur le remède »*) décrit **exactement** ce cas, et son propre cadrage est
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ⬜ | **PR à venir** | — | tout |
+| ➖ | ➖ | 🔵 `axios` **1.18.1 → 1.22.0** | 🔵 idem (le même paquet) | **PR à venir** (D351) | ✅ `contournements-de-dependances` **19 → 24** · user-ui **2 065 → 2 070 / 122** · les sept autres **inchangés** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** · **SMOKE 6/6** | ⛔ **`minimatch`** : 20 modérées fermables, **retiré** car il casse le build (`makeRe is not a function`) · ⛔ **`nodemailer` 9 → 10**, **`effect` 3 → 4**, **`css-what` → 8** : trois majeurs, trois décisions du propriétaire · ⛔ le **rétrogradage de Nx** reste refusé |
 
 ## R68 — `CarrierOnboardingWizard` passe en next-intl (18/12/2026, dette du § ④)
 

@@ -2697,3 +2697,40 @@ et le namespace n'est pas le nom du fichier. **Or le second angle mort vivait au
 · ⛔ **aucune garde n'interdit le retour d'`isFr`** : elle demanderait 35 exceptions, et *un détecteur
 qui réclame 35 exceptions ne vise pas la bonne chose* ;
 · 🔵 **l'écran n'a pas été vu en anglais** — les 46 clés sont éprouvées, l'écran ne l'a pas été.
+
+## 18/12/2026 — R69 / D351 : la passe que « la chaîne glob » cachait
+
+**Sixième et dernière dette de code du § ④.** `npm audit` **55 → 45**, hautes **8 → 4**.
+
+| | l'écrit | la mesure |
+|---|---|---|
+| modérées | *« les 20 de la chaîne `glob` »* | **47** |
+| causes | *« toutes de `glob` »* | **dix** |
+| les hautes | *« Nx, Prisma, `nodemailer@10` »* | **`axios` n'y était pas, et il en porte douze** |
+
+### Quatre choses à garder
+
+**① La trouvaille n'est pas `glob`, c'est `axios`** — dépendance **directe**, installée en 1.18.1,
+douze avis hauts (SSRF par `maxRedirects: 0` non appliqué, injection d'en-têtes, contournement de
+proxy), **et 1.22.0 publié dans le caret déclaré**. Resté invisible parce que `nx` l'épingle à
+l'exact : npm rapportait le correctif **sur le parent**. *Un chiffre périmé se corrige ; un cadrage
+périmé désarme.*
+
+**② `glob` était annoncé hors de portée, et il ne l'était pas.** L'override en 14.0.9 passe — ni
+`test-exclude` ni `jest-config` ne s'en aperçoivent. *Un obstacle écrit sans être mesuré est un
+obstacle qu'on invente* — **quatrième fois de la journée**.
+
+**③ Un contournement qui unifie une version unifie aussi une API.** `minimatch` fermait vingt
+modérées de plus et cassait le build des six services (`makeRe is not a function`) : des consommateurs
+demandent `^3.0.4` et `^5.0.1`. **Essayé, mesuré, retiré**, et le récit de son échec est écrit dans la
+garde — *une tentative abandonnée sans trace est une tentative qu'on refera.*
+
+**④ Trois vérifications, trois questions différentes.** Les **10 211 fiches étaient vertes** avec
+l'override fautif, parce que jest charge sa propre copie ; **c'est le build qui a tranché**. *Un
+harnais vert n'est pas un bundle construit* — frère de *un build vert n'est pas un service démarré*.
+
+### Dettes NOMMÉES
+
+`nodemailer` 9 → 10 (API à éprouver sur quinze gabarits) · `effect` 3 → 4 (Expo, **toute la branche 3
+est vulnérable**) · `css-what` → 8 (svgo, majeur depuis 6 **et** 7) · `minimatch` (20 modérées contre
+le build) · le **rétrogradage de Nx**, toujours refusé. **Quatre décisions du propriétaire.**

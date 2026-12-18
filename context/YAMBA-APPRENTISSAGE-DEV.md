@@ -56968,3 +56968,130 @@ rien aujourd'hui reste un angle mort.*
 · `apps/user-ui/src/lib/i18n/namespaces.ts` — pourquoi un module plutôt qu'une deuxième copie ;
 · `apps/user-ui/src/lib/i18n/parametres-fournis.spec.ts` — R54.1, l'autre moitié de la question ;
 · D83 — la clé calculée qui fait lire son chemin au visiteur.
+
+# R69 — Lire un `npm audit` sans se faire désarmer
+
+Chapitre sur une passe de dépendances qui a trouvé l'inverse de ce qu'elle cherchait. L'intérêt est
+dans **la lecture de l'outil**, et dans les trois vérifications qui ne répondent pas à la même
+question.
+
+## 1. `fixAvailable` ne dit pas ce qu'on croit
+
+```jsonc
+// npm audit --json, entrée « axios »
+{
+  "range": "1.0.0 - 1.19.0",
+  "fixAvailable": { "name": "@nx/js", "version": "22.7.12", "isSemVerMajor": true },
+  "effects": ["nx"]
+}
+```
+
+Lu vite, cela dit : *« le correctif d'axios, c'est `@nx/js@22.7.12`, et c'est un majeur »* — donc un
+**rétrogradage** de Nx, donc « hors de portée ».
+
+Lu juste, cela dit : *« npm a trouvé un chemin de résolution qui passe par `@nx/js` »*. Et ce chemin
+n'est pas le seul :
+
+```sh
+npm ls axios
+# ├── axios@1.18.1        ← DÉPENDANCE DIRECTE, déclarée ^1.13.6
+# └─┬ nx@23.2.0
+#   └── axios@1.18.1 deduped
+
+npm view axios version    # 1.22.0  → DANS le caret déclaré
+```
+
+> **Leçon** : *le drapeau tombe sur le PARENT, pas sur le remède.* Avant de croire un `fixAvailable`,
+> deux commandes : **`npm ls <paquet>`** (qui le demande ?) et **`npm view <paquet> version`** (que
+> peut-on poser ?). Dix secondes contre des mois.
+
+### Pourquoi la version corrigée n'était pas déjà là
+
+Le caret autorisait 1.22.0 ; le **verrou** figeait 1.18.1. `npm install` ne remonte pas dans un caret
+tout seul — il respecte le verrou. Il faut `npm update <paquet>`, ou relever le plancher :
+
+```diff
+-    "axios": "^1.13.6",
++    "axios": "^1.22.0",
+```
+
+> **Leçon** : *un plancher délibéré se lit dans le manifeste, un verrou se lit dans un fichier que
+> personne n'ouvre.* Le second suffit à l'installation ; le premier **documente l'intention**.
+
+## 2. Un cadrage périmé coûte plus cher qu'un chiffre périmé
+
+Nos notes portaient la date de leur chiffre — bonne pratique — mais aussi une **conclusion** :
+
+> *« Les 8 hautes qui restent sont une MIGRATION : familles Nx et Prisma plus `nodemailer@10`. »*
+
+Le chiffre était daté ; la conclusion ne l'était pas. Et elle avait un effet : elle **dispensait de
+relire la liste**.
+
+> **Leçon** : *un chiffre périmé se corrige ; un cadrage périmé désarme.* Une note qui dit « il n'y a
+> rien à faire » doit être traitée comme une mesure — elle porte sa date, et on la refait.
+
+## 3. Un `override` unifie une version **et** une API
+
+Le remède pour une vulnérabilité transitive est un `override`. Il marche très bien… jusqu'à ce qu'il
+force un **majeur** à un consommateur qui ne l'a pas demandé :
+
+```
+NX   minimatch_1.minimatch.makeRe is not a function
+```
+
+```sh
+# qui demande quoi, avant de forcer
+node -e "const d=require('./package-lock.json');
+  const c={}; for (const [k,v] of Object.entries(d.packages))
+    { const r=(v.dependencies||{}).minimatch; if (r) c[r]=(c[r]||0)+1; }
+  console.log(c)"
+# { '10.2.5': 4, '^11.0.5': 2, '^9.0.3': 1, '^5.0.1': 1, '^3.0.4': 1, … }
+```
+
+`^3.0.4` et `^5.0.1` attendent `makeRe` **sur l'export par défaut** ; la 11 l'expose en export nommé.
+
+> **Leçon** : **un contournement qui unifie une version unifie aussi une API.** Avant de poser un
+> `override`, compter les plages demandées — un arbre à six versions est un arbre à six API possibles.
+
+## 4. Trois vérifications, trois questions différentes
+
+C'est la leçon la plus réutilisable du chapitre. Avec l'override de `minimatch` en place :
+
+| vérification | verdict | pourquoi |
+|---|---|---|
+| **les 10 211 fiches** | ✅ **vertes** | jest charge **sa propre copie** de minimatch |
+| **les 8 builds** | ⛔ **rouge** | webpack résout l'arbre réel |
+| la fumée | *jamais atteinte* | il n'y avait pas de bundle |
+
+> **Leçon** : *un harnais vert n'est pas un bundle construit* — frère exact de *un build vert n'est pas
+> un service démarré* (06/09). Les fiches disent que **la logique est juste**, le build qu'elle **se
+> compile**, la fumée qu'elle **démarre**. Après toute modification de l'arbre de dépendances, les
+> trois, dans cet ordre.
+
+Et la séquence complète d'une passe de dépendances, telle qu'elle a servi ici :
+
+```sh
+npm install                      # l'arbre
+npm ci --dry-run                 # la SEULE commande qui dise ce que la CI dira
+npx nx run-many --target=typecheck --all --skip-sync
+npx nx run-many -t build --projects=…   # les HUIT, pas seulement les fronts
+bash scripts/smoke-services.sh   # les six bundles démarrent
+npm run generate:openapi && git status   # D226 bis : que GÉNÈRE le code, maintenant ?
+```
+
+## 5. Un essai abandonné laisse sa trace
+
+L'override de `minimatch` fermait vingt vulnérabilités. Le retirer sans rien écrire aurait garanti que
+quelqu'un le repose dans six mois. Sa raison, dans la garde, est donc **le récit de son échec** —
+avec l'erreur exacte, les plages demandées, et pourquoi les fiches ne l'ont pas vu.
+
+> **Leçon** : *une tentative abandonnée sans trace est une tentative qu'on refera.* Et c'est le
+> pendant de la règle existante : *un contournement gardé après la disparition de sa raison est pire
+> qu'un contournement qui n'a jamais marché.*
+
+## Pour aller plus loin
+
+· `package.json` — les neuf `overrides`, et `apps/user-ui/src/lib/gouvernance/contournements-de-dependances.spec.ts`, qui exige leur raison ;
+· `CLAUDE.md`, § `npm audit` — le cadrage corrigé, et le piège du `fixAvailable` ;
+· D226 / D226 bis — la passe précédente, et la question « que GÉNÈRE le code maintenant ? » ;
+· R63 — le premier `override` posé contre un épinglage exact de Nx (`follow-redirects`), même motif qu'`axios` ici.

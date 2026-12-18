@@ -6,7 +6,19 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (97) — R68 EST LIVRÉ (#794) : « DEVENIR VOYAGEUR » PASSE EN next-intl.**
+**Dernière mise à jour : 18/12/2026 (98) — R69 EST LIVRÉ : `npm audit` 55 → 45, ET LE § ④ EST VIDE.**
+**Les SIX dettes de code du § ④ sont soldées.** Et la dernière a trouvé ce que son propre énoncé
+cachait : **douze avis hauts sur `axios`**, le client HTTP de toutes les pages.
+
+> ⛔ **CINQ DES SEPT ÉNONCÉS DU § ④ ÉTAIENT INEXACTS.** `UserProfileView` était **close**, « `leaflet`
+> importé par zéro fichier » était **faux**, l'obstacle de `outbox-retention` **n'existait pas**,
+> « ≈ 40 libellés » en nommait **479**, et « les 20 modérées de la chaîne `glob` » en cachait **47**
+> venant de **dix** causes — dont `axios`, **jamais nommé**.
+> *Une dette écrite se remesure avant d'être crue* — cinq fois sur sept, en une journée.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (97) — R68 EST LIVRÉ (#794) : « DEVENIR VOYAGEUR » PASSE EN next-intl.**
 **Cinq dettes du § ④ soldées dans la journée.** Il n'en reste qu'**une** de code — la chaîne `glob`
 sous jest — et c'est une migration.
 
@@ -75,8 +87,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `b2041a90` — **#794** (R68), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
-| plateforme | **10 205 fiches / 573 suites** · scripts **31** · typecheck **11/11** · **smoke 6/6** · builds **2/2** |
+| dernier commit | `863e5a1e` — **#795** · branche `chore/r69-la-passe-que-glob-cachait` en vol |
+| plateforme | **10 210 fiches / 573 suites** · scripts **31** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -134,7 +146,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | dette | mesure |
 |---|---|
 | ✅ ~~le dépouilleur de commentaires fragile~~ | **CLOS par R64** (18/12). Le chiffre était faux de 149 : **189 fiches**, vingt-deux noms. **205 importent le module** |
-| les **20 modérées** de la chaîne `glob` | elles exigent `glob@14` **sous jest** : une migration de jest, pas une passe d'audit |
+| ✅ ~~les 20 modérées de la chaîne `glob`~~ | **CLOS par R69** (18/12) — et l'énoncé était faux deux fois : **47** modérées, **dix** causes racines, et `glob@14.0.9` **passe** (ni `test-exclude` ni `jest-config` ne s'en aperçoivent). ⛔ Reste `minimatch` (20 modérées), **essayé puis retiré** : il casse le build des six services |
 | ✅ ~~`CarrierOnboardingWizard.tsx`~~ | **CLOS par R68** (18/12) — **46 clés** dans `carrier.json`, `isFr` de **56 à 5**. ⛔ Mais la dette nommait **un** fichier sur **36** : il reste **423 ternaires** ailleurs (`create-trip.copy.ts` 149, `dashboard.copy.ts` 142, `booking.copy.ts` 111) — **périmètre au propriétaire** |
 | ✅ ~~deux copies d'`outbox-retention.cron.ts`~~ | **CLOS par R67** (18/12) — la **requête** vit dans `@packages/outbox/retention`, les deux **déclarations** de cron restent (A178 les lit textuellement) et sont **identiques à l'octet**, comparées par une fiche. ⛔ Et **l'obstacle que le fichier écrivait contre sa factorisation n'existait pas** |
 | ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
@@ -154,6 +166,69 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R69 — LA PASSE QUE « LA CHAÎNE glob » CACHAIT (D351)
+>
+> | | l'écrit | la mesure |
+> |---|---|---|
+> | modérées | *« les **20** de la chaîne `glob` »* | **47** |
+> | causes | *« elles viennent **toutes** de `glob` »* | ⛔ **DIX** |
+> | les hautes | *« familles Nx et Prisma plus `nodemailer@10` »* | ⛔ **`axios` n'y était pas nommé, et il en porte DOUZE** |
+>
+> ### ⛔ LA TROUVAILLE N'EST PAS `glob`, C'EST `axios`
+>
+> Dépendance **DIRECTE** du site, installée en **1.18.1**, vulnérable jusqu'à 1.19.0 — **SSRF**
+> (`maxRedirects: 0` non appliqué par l'adaptateur `fetch`), **injection d'en-têtes**, pollution de
+> prototype, contournement de proxy et de DNS. **Et 1.22.0 était publié, dans le caret déclaré.**
+>
+> Pourquoi il est resté invisible, et c'est **le piège écrit trois paragraphes plus haut dans le même
+> fichier** : `axios` est aussi une dépendance de `nx@23.2.0`, **qui l'épingle à l'exact**, donc npm
+> rapporte `fixAvailable: { name: "@nx/js", version: "22.7.12", isSemVerMajor: true }` — un
+> **rétrogradage de Nx**. *Le drapeau tombe sur le PARENT, pas sur le remède*, et un `npm ls axios` le
+> disait en une seconde.
+>
+> > **Un chiffre périmé se corrige ; un CADRAGE périmé désarme.** Celui-ci concluait « les hautes sont
+> > des rétrogradages Nx » et faisait passer à côté de douze avis sur le client HTTP de **toutes les
+> > pages**, pendant des mois. Le cadrage de `CLAUDE.md` est corrigé, pas seulement son chiffre.
+>
+> ### ⛔ `glob` ÉTAIT ANNONCÉ HORS DE PORTÉE, ET IL NE L'ÉTAIT PAS
+>
+> *« ≥ 14.0.6 est MAJEUR, hors de portée sans casser jest »* — **mesuré : 14.0.9 passe.** Les huit
+> batteries, les huit builds et la fumée sont verts, et ni `test-exclude` (`^10.4.1`) ni `jest-config`
+> (`^13.0.6`) ne s'en aperçoivent. *Un obstacle écrit sans être mesuré est un obstacle qu'on invente* —
+> **quatrième fois de la journée.**
+>
+> ### ⛔ MAIS `minimatch` A ÉTÉ ESSAYÉ, MESURÉ, PUIS RETIRÉ — ET C'EST LE BUILD QUI A TRANCHÉ
+>
+> Il fermait **vingt modérées de plus** (45 → 25) et cassait le build des six services :
+>
+> ```
+> NX   minimatch_1.minimatch.makeRe is not a function
+> ```
+>
+> Six versions dans l'arbre, et des consommateurs qui demandent `^3.0.4` et `^5.0.1`, où `makeRe` est
+> une propriété de l'export par défaut. **Un contournement qui unifie une version unifie aussi une
+> API.**
+>
+> ⚠️ **Et les fiches ne l'ont pas vu** : les **10 211** étaient vertes avec l'override en place, parce
+> que jest charge sa propre copie. *Un harnais vert n'est pas un bundle construit* — le frère de *un
+> build vert n'est pas un service démarré* (06/09). **Le retrait est écrit dans la garde**, avec
+> l'erreur exacte : *une tentative abandonnée sans trace est une tentative qu'on refera.*
+>
+> ### CE QUI RESTE EST UNE MIGRATION, ET ELLE EST NOMMÉE PAQUET PAR PAQUET
+>
+> | paquet | pourquoi il reste |
+> |---|---|
+> | `nodemailer` 9 → **10** | majeur sur le **mailer transactionnel** : 12 avis, mais une API à éprouver sur quinze gabarits |
+> | `effect` 3 → **4** | tiré par **Expo** — **toute la branche 3 est vulnérable**, aucune issue en portée |
+> | `css-what` → **8** | tiré par **svgo**, majeur depuis 6 **et** 7 |
+> | `minimatch` | ci-dessus : 20 modérées contre le build des six services |
+> | le **rétrogradage de Nx** | doctrine permanente — *jamais `npm audit fix --force`* |
+>
+> **Chiffres** : `npm audit` **55 → 45** (modérées 47 → 41, **hautes 8 → 4**) · cinq `overrides` neufs,
+> chacun **avec sa raison écrite** · `contournements-de-dependances` **19 → 24** · user-ui
+> **2 065 → 2 070 / 122** · les sept autres **inchangés** · `npm ci --dry-run` **exit 0** · typecheck
+> **11/11** · **builds 8/8** · **smoke 6/6**.
 
 > ### ✅ R68 — « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl (#794, D350)
 >

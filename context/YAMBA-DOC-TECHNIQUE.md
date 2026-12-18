@@ -58118,3 +58118,136 @@ exceptions ne vise pas la bonne chose* (R67). Le chiffre est écrit au backlog �
 **parfait** · zéro dépendance.
 
 🔵 **L'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été.
+
+# R69 — La passe d'audit que « la chaîne glob » cachait (PR à venir, D351)
+
+## L'écrit, et la mesure
+
+| | `CLAUDE.md` | mesuré le 18/12 |
+|---|---|---|
+| modérées restantes | *« les **20** de la chaîne `glob` »* | **47** |
+| cause | *« elles viennent **toutes** de `glob` »* | ⛔ **DIX causes racines** |
+| les 8 hautes | *« familles Nx et Prisma plus `nodemailer@10` »* | ⛔ **`axios` n'y est pas nommé** |
+
+## ⛔ La trouvaille n'est pas `glob`, c'est `axios`
+
+```sh
+npm ls axios
+# ├── axios@1.18.1          ← DÉPENDANCE DIRECTE, déclarée ^1.13.6
+# ├─┬ imagekit@6.0.0
+# │ └── axios@1.18.1 deduped
+# └─┬ nx@23.2.0
+#   └── axios@1.18.1 deduped
+```
+
+**Douze avis hauts**, sur le client HTTP de toutes les pages du site :
+
+| l'avis | ce qu'il permet |
+|---|---|
+| `maxRedirects: 0` non appliqué par l'adaptateur `fetch` | **SSRF par redirection** |
+| en-têtes hérités après un intercepteur minimal | **injection d'en-têtes** |
+| adaptateur HTTP/2 qui contourne le `lookup` DNS et le proxy configurés | sortie hors des contrôles réseau |
+| entrées `NO_PROXY` en CIDR ignorées | contournement d'exclusion de proxy |
+| quatre gadgets de **pollution de prototype** | altération des requêtes sortantes |
+| deux **ReDoS** (`fromDataURI`, `shouldBypassProxy`) | gel de la boucle d'événements |
+
+**Et `1.22.0` était publié, dans le caret déclaré `^1.13.6`.**
+
+### Pourquoi il est resté invisible
+
+```
+npm audit → axios : fixAvailable = { name: "@nx/js", version: "22.7.12", isSemVerMajor: true }
+```
+
+`axios` est **aussi** une dépendance de `nx@23.2.0`, **qui l'épingle à l'exact** (`"axios": "1.18.1"`,
+sans caret). npm résout donc le correctif **par le dépendant** et propose un **rétrogradage de Nx** —
+alors que la déclaration directe autorisait déjà la version corrigée.
+
+C'est **le piège que `CLAUDE.md` décrit trois paragraphes plus haut** (*« npm rapporte ce drapeau sur
+le PARENT, pas sur le remède »*), et son propre cadrage est tombé dedans.
+
+> **Un chiffre périmé se corrige ; un CADRAGE périmé désarme.** Celui-ci concluait « les hautes sont
+> des rétrogradages Nx » — on en déduit « l'audit est du bruit » et on passe devant douze avis sur le
+> client HTTP de toutes les pages, pendant des mois. *Le cadrage est corrigé, pas seulement le chiffre.*
+
+### Un plancher délibéré se lit dans le manifeste
+
+```diff
+-    "axios": "^1.13.6",
++    "axios": "^1.22.0",
+```
+
+Relever le seul verrou aurait suffi à l'installation. *Un verrou se lit dans un fichier que personne
+n'ouvre* — même forme que `react` à `^19.3.0` (D146).
+
+## Ce qui a été fermé, et comment
+
+| paquet | avis | plage vulnérable | remède |
+|---|---|---|---|
+| `axios` | **12 hauts** | 1.0.0 – 1.19.0 | plancher `^1.22.0` **+ override** (la copie nichée de Nx) |
+| `brace-expansion` | 3 hauts | 4.0.0 – 5.0.11 | override `^5.1.6` — l'arbre en portait **quatre** versions |
+| `smol-toml` | 2 hauts | ≤ 1.8.0 | override `^1.9.1` |
+| `semver` | 1 modéré | 7.0.0 – 7.8.5 | override `^7.8.6` — écrase aussi une 6.3.2 |
+| **`glob`** | 3 modérés | ≤ 14.0.5 | override **`^14.0.9`** |
+
+**`npm audit` : 55 → 45**, hautes **8 → 4**.
+
+### ⛔ `glob` était annoncé hors de portée, et il ne l'était pas
+
+> *« La cible ≥ 14.0.6 est MAJEURE pour glob, hence out of reach without breaking jest. »*
+
+**Mesuré** : l'override en 14.0.9 passe. `test-exclude` demande `^10.4.1`, `jest-config` `^13.0.6`, et
+**ni l'un ni l'autre ne s'en aperçoit** — huit batteries, huit builds et la fumée sont verts.
+
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente* — **quatrième fois de la journée**,
+> après R64 (« 40 fiches » → 189), R65 (« importé par zéro fichier » → faux) et R67 (« il faudrait
+> déplacer `cutoffFor` » → déjà partagé).
+
+## ⛔ Mais `minimatch` a été essayé, mesuré, puis retiré
+
+L'override `^11.0.18` fermait **vingt modérées de plus** (45 → 25). Puis :
+
+```
+NX   minimatch_1.minimatch.makeRe is not a function
+```
+
+Six versions dans l'arbre (3.1.5, 5.1.9, 9.0.9, 10.2.5, 10.2.6, 11.0.10), et des consommateurs qui
+demandent `^3.0.4` et `^5.0.1` — où `makeRe` est une **propriété de l'export par défaut**, pas un
+export nommé.
+
+> **Un contournement qui unifie une version unifie aussi une API.**
+
+### ⚠️ Et ce sont les FICHES qui ne l'ont pas vu
+
+Les **10 211** étaient **vertes** avec l'override en place : jest charge sa propre copie de
+`minimatch`, celle que le bundle webpack n'utilise pas. **C'est le BUILD qui a tranché.**
+
+> *Un harnais vert n'est pas un bundle construit* — le frère exact de *un build vert n'est pas un
+> service démarré* (leçon du 06/09). **Trois vérifications, trois questions différentes** : les fiches
+> disent que la logique est juste, le build qu'elle se compile, la fumée qu'elle démarre.
+
+Le **retrait est écrit dans la garde**, à la place de la raison qu'aurait eue l'override, avec
+l'erreur exacte : *une tentative abandonnée sans trace est une tentative qu'on refera.*
+
+## Chaque contournement porte sa raison
+
+`contournements-de-dependances.spec.ts` (R63) a **rougi tant qu'elles manquaient**. Chacune des cinq
+dit la plage vulnérable, le nombre d'avis, et **ce que l'unification impose aux autres consommateurs** :
+`brace-expansion` passait de quatre versions à une, `semver` écrase une 6.3.2.
+
+## Ce qui reste, nommé paquet par paquet
+
+| paquet | pourquoi |
+|---|---|
+| `nodemailer` 9 → **10** | majeur sur le **mailer transactionnel** : douze avis, mais une API à éprouver sur quinze gabarits |
+| `effect` 3 → **4** | tiré par **Expo** — **toute la branche 3 est vulnérable**, donc aucune issue en portée |
+| `css-what` → **8** | tiré par **svgo**, majeur depuis 6 **et** 7 |
+| `minimatch` | 20 modérées contre le build des six services |
+| le **rétrogradage de Nx** | doctrine permanente : *jamais `npm audit fix --force`* |
+
+## Chiffres
+
+`npm audit` **55 → 45** (modérées 47 → 41, **hautes 8 → 4**) · `contournements-de-dependances`
+**19 → 24** · user-ui **2 065 → 2 070 / 122** · **les sept autres projets inchangés à la fiche** ·
+total **10 210 / 573** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** ·
+**smoke 6/6**.
