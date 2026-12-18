@@ -40,6 +40,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     tracking, // D69 — page destinataire
     errors, // pages d'erreur et page introuvable
     blocage, // D245 — ne plus faire affaire
+    marketing, // R55.1 ⑤ (D346) — « Comment ça marche », « À propos », le blog
   ] = await Promise.all([
     import(`../../messages/${locale}/common.json`),
     import(`../../messages/${locale}/home.json`),
@@ -74,6 +75,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/tracking.json`), // D69
     import(`../../messages/${locale}/errors.json`),
     import(`../../messages/${locale}/blocage.json`), // D245
+    import(`../../messages/${locale}/marketing.json`), // R55.1 ⑤ (D346)
   ]);
   return {
     locale,
@@ -111,6 +113,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       tracking: tracking.default, // D69
       errors: errors.default,
       blocage: blocage.default, // D245 — ne plus faire affaire
+      marketing: marketing.default, // R55.1 ⑤ (D346)
     },
   };
 });

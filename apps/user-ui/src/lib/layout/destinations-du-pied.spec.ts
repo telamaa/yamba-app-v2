@@ -115,8 +115,26 @@ describe("`/contact` mène quelque part, et le reste est masqué", () => {
     expect(LIEN_DE_CONTACT).toBe(`mailto:${adresse}`);
   });
 
-  it("les cinq destinations mesurées mortes le 15/12 sont masquées", () => {
-    for (const href of ["/about", "/blog", "/how-it-works", "/legal/notice", "/help"]) {
+  /**
+   * ⚠️ **CETTE FICHE ÉPINGLAIT UNE PHOTOGRAPHIE, PAS UNE RÈGLE.** Elle exigeait
+   * que les **cinq** destinations mesurées mortes le 15/12 restent masquées — et
+   * R55.1 écrit, trois paragraphes plus haut, que *« retirer une entrée du
+   * registre rallume le lien »*. Elle contredisait donc le mécanisme qu'elle
+   * gardait : le jour où une page naît, elle rougit **pour la bonne nouvelle**.
+   *
+   * *Une fiche qui fige un état interdit le changement ; une fiche qui porte la
+   * règle le rend vérifiable.* Elle énonce désormais l'état **daté** du registre,
+   * et la garde de fond (registre ↔ disque, plus bas) fait le travail de vérité.
+   */
+  it("état du registre au 18/12/2026 : trois rallumées, deux encore masquées", () => {
+    // ✅ Rallumées par R55.1 ⑤ (D346) : les pages existent, avec leur contenu.
+    for (const href of ["/about", "/blog", "/how-it-works"]) {
+      expect(destinationServie(href)).toBe(true);
+    }
+    // ⛔ Toujours masquées, et pour des raisons qui n'appartiennent pas au code :
+    // les mentions légales attendent les NEUF données société (R57.1), et `/help`
+    // attend son arbitrage (R51.1).
+    for (const href of ["/legal/notice", "/help"]) {
       expect(destinationServie(href)).toBe(false);
     }
   });
