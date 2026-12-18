@@ -116,7 +116,7 @@ describe("② les comptes écrits sont ceux des matrices", () => {
 
   it.each([
     ["TypeScript", 9],
-    ["Tests unitaires", 8],
+    ["Tests unitaires", 9],
   ])("`%s` : la charte annonce le nombre réel", (famille, attendu) => {
     /**
      * **DEUX CHIFFRES SE CONTREDISAIENT DANS LE MÊME PARAGRAPHE** avant D225 :
@@ -133,15 +133,16 @@ describe("② les comptes écrits sont ceux des matrices", () => {
     expect(ligne.exec(charte)?.[1]).toBe(String(attendu));
   });
 
-  it("et le total fait bien les 23 jobs que `ci.yml` déplie", () => {
+  it("et le total fait bien les 24 jobs que `ci.yml` déplie", () => {
     /**
      * La règle de comptage du dépôt : on compare des LISTES, jamais des
      * totaux — mais le total doit quand même tomber juste.
      *
-     * **23 joués, 21 requis** : deux tournent sur chaque PR sans rien bloquer
+     * **24 joués, 21 requis** : TROIS tournent sur chaque PR sans rien bloquer
      * tant que personne ne les a cochés dans la protection de branche —
-     * `Tests unitaires (api-gateway)` (A227, 08/12/2026) et `Fiches des
-     * scripts (node --test)` (R66, 18/12/2026). *Un job ajouté à `ci.yml` ne
+     * `Tests unitaires (api-gateway)` (A227, 08/12/2026), `Fiches des
+     * scripts (node --test)` (R66, 18/12/2026) et `Tests unitaires (admin-ui)`
+     * (R75.1, 18/12/2026). *Un job ajouté à `ci.yml` ne
      * devient jamais requis tout seul* (D122, #438) — et cette fiche ne peut
      * pas lire la protection hors ligne, donc elle garde le maillon qu'elle
      * peut : le nombre de jobs JOUÉS, et le fait que la charte les nomme tous.
@@ -150,7 +151,7 @@ describe("② les comptes écrits sont ceux des matrices", () => {
      * son travail : ajouter un job sans toucher ici est précisément l'écart
      * qu'elle existe pour rendre impossible.
      */
-    expect(jobsDeLaCI()).toHaveLength(23);
+    expect(jobsDeLaCI()).toHaveLength(24);
   });
 });
 

@@ -125,10 +125,12 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `a9f4b3ff` — **#801** · branches `chore/r72-1-le-code-mort-du-tunnel` et `chore/r74-lheure-dun-message` en vol |
-| plateforme | **10 244 fiches / 574 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
+| dernier commit | `b58b4564` — **#802 OUVERTE, 21/21 requis VERTS, confrontés par nom, en attente de FUSION** (le geste a été refusé à l'outil deux fois : il revient au propriétaire) |
+| plateforme | **10 291 fiches / 576 suites** · dont ⛔ **`admin-ui` 47 / 2, de ZÉRO** (R75.1) · scripts **90** (51 ce matin — R73.4 puis R75.2) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **12/12** (c'était 11) · builds des fronts **2/2** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
-| plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
+| les branches | `chore/r74-lheure-dun-message` **poussée, PR #802 ouverte** · `chore/r72-1-le-code-mort-du-tunnel` **jamais poussée — R74 la CONTIENT** (`merge-base --is-ancestor` le dit) · `chore/r73-backoffice-au-backlog` **locale, à rebaser après la fusion de #802** |
+
+> ⛔ **Deux lignes « plateforme » se contredisaient ici** — celle-ci disait « 10 185 / 571 » et « `npm audit` 55 » trois lignes sous « 10 244 / 574 » et « 45 ». *Deux chiffres contradictoires dans un même paragraphe coûtent plus qu'un chiffre absent : ils font douter des deux* (D225). La périmée est **remplacée**, pas doublée.
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -141,14 +143,17 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ## ① CE QUE L'UTILISATEUR A DEMANDÉ ET QUI N'EST TOUJOURS PAS LIVRÉ
 
-> ### ✅ 18/12/2026 — **IL N'Y A PLUS RIEN DANS CETTE COLONNE.** Les deux demandes qui l'occupaient
-> depuis des jours sont livrées : **R41.6** (#781 → #784) et **R55.1 ⑤** (#786). Ce qui reste n'est
-> plus du code mais **deux validations et une recette**, listées au § ② et au § ③.
+> ### ⚠️ 18/12/2026, SOIR — **LA COLONNE S'EST RE-REMPLIE, EXACTEMENT COMME SON AVERTISSEMENT LE DISAIT.**
+> Elle était vide ce matin (**R41.6** #781 → #784 et **R55.1 ⑤** #786 livrées). **R73 l'occupe
+> désormais** : le chantier back-office est **inscrit et pas commencé**.
 >
-> ⚠️ *Une colonne vide se re-remplit* : la première demande suivante revient ici, avant d'être codée.
+> *L'avertissement « une colonne vide se re-remplit » a tenu douze heures.* Il est gardé tel quel,
+> parce qu'il a eu raison : **c'est une prévision vérifiée, pas une formule.**
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
+| 🔵 | **R75 — « il me manque une visualisation de type Grafana »**. ✅ **R75.1 LIVRÉ (D358)** : vue **« Comparer »** (toutes les mesures sur UNE échelle), forme **« Barres »**, et ⛔ **le HARNAIS du back-office ouvert — 47 fiches là où `admin-ui` en avait ZÉRO**, le dernier des trois fronts. ⛔ **Le lot s'écarte de ce qu'il proposait** : pas de bibliothèque de graphiques — les quatre candidates acceptent React 19, mais **le harnais ne rend aucun composant**, donc elles auraient mis tout le dessin dans du code non gardé. La géométrie sort dans `lib/graphiques.ts` (pur). ⚠️ **PERSONNE n'a vu ces deux écrans** — d'où 🔵. **R75.2 (Metabase lecture seule) attend R73.4 (sauvegarde)** | backlog § R75 + **D358** |
+| 🟡 | **R73 — Back-office et supervision**. ✅ **LE VERDICT EST RENDU (D357)**, prix relevés sur les sites officiels le 18/12 : **① l'interface d'admin — GARDER `admin-ui` et le consolider, ne PAS basculer** (à 7 opérateurs, toutes les offres gratuites s'arrêtent à 5 : Retool ≈ **564 €/an**, Appsmith ≈ **$1 260/an**, React-Admin et Refine MIT mais **les quatre font REFAIRE les 25 pages**) ; **② la supervision — OUI un outil, mais PAS Datadog** (facturé à l'hôte et au Go, **1 jour** de rétention gratuite ; l'hébergement UE existe pourtant — EU1 Allemagne). ⛔ **D357 CORRIGE D356**, qui concluait « refonte totale » : *la mesure disait mal GARDÉE, pas mal ARCHITECTURÉE*. **Aucun abonnement recommandé.** Trois lots proposés, tous en attente de validation : consolider `admin-ui` (harnais + types générés + fiche des 47 libellés), unifier la journalisation (`pinoHttp` sur gateway, auth et trip), ouvrir la **sauvegarde** — ⛔ *le trou le plus grave, et il ne coûte rien à ouvrir* | backlog § R73 + **D355 → D357** |
 | ① | ✅ **R41.6 EST COMPLET ET FUSIONNÉ** — ① ② (#781), ③ (#782), ⑥ (#783), ④ (#784). **Il ne reste que la RECETTE**, et elle a un enjeu : un **parcours réparé** à regarder — **accepter une demande depuis le téléphone**, qui rendait 400 depuis le 27/11 | backlog § R41.6 |
 | ② | ✅ **R55.1 ⑤ EST LIVRÉ (#786)** — les trois pages existent, les trois liens sont rallumés, et les huit étapes n'ont plus qu'un domicile. **Deux choses t'attendent** : ⛔ **valider le contenu** (*je propose, tu valides*) et ⛔ **décider du rythme du blog** — sans rythme, le libellé devient « Guides » en une ligne | backlog § R55.1 |
 
@@ -164,6 +169,12 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑥ | **la migration** Nx / Prisma / `nodemailer@10` | ⚠️ **deux des trois seraient des RÉTROGRADAGES** (`@nx/js@22.7.12` contre 23.2.0, `prisma@6.12.0` contre 6.19.3) — c'est une décision, pas une passe |
 | ⑦ | **cocher `Tests unitaires (api-gateway)`** dans la protection de branche | il est joué depuis A227 et ne bloque rien |
 | ⑧ | **cocher `Fiches des scripts (node --test)`** dans la protection de branche | joué depuis R66 (18/12) et ne bloque rien — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
+| ⑭ | ⛔ **l'utilisateur Atlas en LECTURE SEULE** pour le décisionnel (R75.2) | les **4 vues** sont définies et gardées par **30 fiches** ; il manque un rôle portant `find` sur **les vues seules** — jamais sur les sources, jamais le compte applicatif. Et **Metabase n'est pas démarré** : ce poste plafonne Docker à 2 CPU / 4 Go, et *on ne se contredit pas d'un lot à l'autre* — un service de plus attend que la sauvegarde soit soldée |
+| ⑫ | ⛔ **le PALIER du cluster Atlas** (M0 / Flex / dédié) | il se lit sur la **console Atlas**, pas dans le dépôt, et il décide de tout le domaine 5 : **M0** n'a qu'une sauvegarde **facturée en private preview** (4 jours, et **mise en pause du cluster après 30 jours d'inactivité**) · **Flex** en a une non désactivable (8 jours) · **seul le dédié** restaure à l'instant près. *On ne conclut pas à une absence de sauvegarde à partir d'une absence de code* |
+| ⑬ | ⛔ **l'EXERCICE DE RESTAURATION** | `mongodump` et `mongorestore` sont **absents de ce poste** (« MongoDB Database Tools », non installés avec le serveur) : la copie et la restauration **n'ont pas été jouées**. *Tant qu'on n'a pas restauré, on ne sait pas si l'on a une sauvegarde* — c'est le vrai livrable du domaine, et il te revient |
+| ⑪ | **cocher `Tests unitaires (admin-ui)`** dans la protection de branche | joué depuis R75.1 (18/12) et ne bloque rien. **Troisième job dans ce cas** avec `api-gateway` (A227) et `Fiches des scripts` (R66) — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
+| ⑨ | ✅ **LEVÉ le 18/12 au soir** — la liste des douze domaines de R73 | *« décide en tant qu'expert »* : ce n'était pas une attente, c'était une **délégation**. Tranchée et gravée (**D355**), avec l'état de chacun **mesuré** |
+| ⑩ | **la FUSION de #802** | le geste `gh pr merge --squash` a été **refusé à l'outil deux fois** ce soir. La PR est **verte (21/21 requis, par nom)** et `MERGEABLE · CLEAN` — il ne manque que le geste |
 
 ## ③ LA RECETTE — rien de la nuit du 16 au 17 n'a été vu à l'écran
 
@@ -188,6 +199,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ✅ ~~`CarrierOnboardingWizard.tsx`~~ | **CLOS par R68** (18/12) — **46 clés** dans `carrier.json`, `isFr` de **56 à 5**. ⛔ Mais la dette nommait **un** fichier sur **36** : il reste **423 ternaires** ailleurs (`create-trip.copy.ts` 149, `dashboard.copy.ts` 142, `booking.copy.ts` 111) — **périmètre au propriétaire** |
 | ✅ ~~deux copies d'`outbox-retention.cron.ts`~~ | **CLOS par R67** (18/12) — la **requête** vit dans `@packages/outbox/retention`, les deux **déclarations** de cron restent (A178 les lit textuellement) et sont **identiques à l'octet**, comparées par une fiche. ⛔ Et **l'obstacle que le fichier écrivait contre sa factorisation n'existait pas** |
 | ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
+| 🟡 **`apps/admin-ui` : le harnais EXISTE, la couverture non** — *promue le 18/12 (D356), ouverte le 18/12 (D358)* | **66 fichiers, 6 419 lignes, ZÉRO fiche**, ni `jest.config.ts` ni `tsconfig.spec.json`, **absente de la matrice de tests de `ci.yml`** — sur la surface où l'on rembourse, suspend et efface. **C'est A223/A224 jamais soldés pour le back-office.** ⚠️ **La dette était déjà écrite dans l'en-tête de `le-focus-ne-part-plus-sur-le-site.spec.ts`** et n'avait jamais été promue — *une dette écrite dans un en-tête de fiche est une dette que personne ne relit*. Chiffre qui tranche : **47 contre 47** — `ACTION_LABEL` miroite `ADMIN_ACTIONS` à la main, juste aujourd'hui, gardé par personne. **D357 a renversé D356 : on GARDE et on consolide.** ✅ **R75.1 a ouvert le harnais** (47 fiches, job `Tests unitaires (admin-ui)`, cible `typecheck` double). ⛔ **Mais 2 fichiers sur 66 sont couverts** : restent les types réécrits à la main (397 lignes contre 57 chemins OpenAPI), le miroir **47 contre 47** d'`ACTION_LABEL`, et les **15 fichiers** qui portent un calcul monétaire — c'est **R73.2**. *Un harnais ouvert n'est pas une dette soldée : c'est une dette qu'on peut enfin payer.* |
 | ✅ ~~`leaflet`~~ | **CLOS par R65** (18/12) — et ⛔ **la dette était FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait six sélecteurs. Le paquet, l'import et le style mort sont sortis **ensemble** ; le retirer seul aurait cassé le build des deux fronts |
 | ✅ ~~`scripts/`~~ | **CLOS par R66** (18/12) — contexte `Fiches des scripts (node --test)`, **31 fiches**, job sans `npm ci`. ⚠️ **Il reste à le COCHER** dans la protection de branche. Et le recensement nomme les **7 scripts sur 8** sans fiche, dont **deux qui nourrissent un contrôle requis** |
 

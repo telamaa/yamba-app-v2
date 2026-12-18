@@ -1,0 +1,31 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/jest",
+    // R75.1 — mêmes neutralisations qu'A223 (mobile) et A224 (site) :
+    // `tsconfig.base.json` est écrit pour des projets COMPOSITES qui n'émettent
+    // que des déclarations ; ici le programme ne sert qu'à VÉRIFIER (ts-jest
+    // transpile fiche par fiche, sans jamais lire ces options). `noEmit` est
+    // incompatible avec `emitDeclarationOnly` : les trois se neutralisent.
+    "composite": false,
+    "emitDeclarationOnly": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "types": ["jest", "node"],
+    "baseUrl": ".",
+    "rootDir": "../../",
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "esModuleInterop": true,
+    "ignoreDeprecations": "6.0",
+    "jsx": "react-jsx",
+    "lib": ["es2022", "dom"],
+    // `admin-ui` n'importe AUCUN `@packages` : un seul alias, et
+    // `alias.spec.ts` VÉRIFIE que ce fichier et `jest.config.ts` restent
+    // alignés — *deux endroits pour une même résolution divergent* (A223).
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["jest.config.ts", "src/**/*.spec.ts", "src/**/*.spec.tsx"]
+}

@@ -23646,3 +23646,85 @@ forme par produit.
 ⚠️ **Le palier « jour de la semaine » ne se voit pas un lundi ni un mardi** — ces jours-là, il n'existe
 aucun jour entre le lundi de la semaine et la veille. Ce n'est pas un défaut : le palier n'a pas
 d'objet ces jours-là, et l'outil de test le dit explicitement.
+
+
+---
+
+## R75 — Voir plusieurs mesures ensemble, et ne pas se faire mentir par un graphique
+
+**Le besoin** : *« dans l'interface actuelle je trouve qu'il me manque une visualisation de type
+Grafana »*. Le pilotage affichait treize mesures dans treize petits cadres, **sans aucun moyen de les
+confronter**.
+
+### Les règles de gestion
+
+| # | règle |
+|---|---|
+| **RG-GRAPH-1** | Une comparaison de plusieurs mesures se fait sur **UNE seule échelle**. Deux échelles différentes font atteindre le même sommet à 3 litiges et à 3 000 inscriptions, et l'œil en conclut qu'ils varient ensemble. |
+| **RG-GRAPH-2** | L'échelle part **toujours de zéro**. Une échelle tronquée transforme une variation de 2 % en falaise. |
+| **RG-GRAPH-3** | Un graphique qui ne peut pas tout tracer **dit ce qu'il omet**. La palette compte huit teintes distinguables ; au-delà, les mesures non tracées sont **comptées et annoncées**. |
+| **RG-GRAPH-4** | Un graphique **énonce ses points en texte** (`aria-label`). Une image sans texte est muette pour un lecteur d'écran, et l'opérateur n'a alors aucun accès à la donnée. |
+| **RG-GRAPH-5** | Les périodes s'affichent en **UTC**, parce que les séries sont agrégées sur des bornes UTC. Un « 29 juin » sous une barre qui compte à partir du 30 est un mensonge d'une seule journée — le plus difficile à repérer. |
+| **RG-GRAPH-6** | Une semaine à cheval sur deux années porte **les deux années**. |
+| **RG-GRAPH-7** | Des **comptages discrets** se lisent en barres : une courbe les relie, donc elle suggère des valeurs intermédiaires qui n'existent pas. |
+
+### Tests d'acceptation
+
+- Sur une période où toutes les valeurs sont nulles, le graphique s'affiche **vide mais présent** — et
+  non disparu (le `NaN` d'une division par zéro fait disparaître un élément SVG **sans erreur**).
+- Sur une période d'**un seul point**, un point est peint : l'écran ne doit pas affirmer « rien »
+  alors que la donnée existe.
+- En vue « Comparer », une mesure cent fois plus petite qu'une autre **reste au plancher** — c'est la
+  vérité du rapport d'échelle, et son total est rappelé dans la légende pour rester lisible.
+- Une semaine du 28/12/2026 s'affiche « 28 déc. 2026 → 3 janv. 2027 ».
+
+⛔ **Recette non jouée** : ces écrans sont livrés et couverts par 47 fiches, **personne ne les a vus**.
+
+
+---
+
+## R73.4 — Pouvoir revenir en arrière
+
+**Le besoin** : la plateforme n'avait **aucune ligne** sur la restauration de sa base, alors que ses
+règles non négociables exigent des « migrations additives et réversibles ».
+
+| # | règle |
+|---|---|
+| **RG-SAUV-1** | Une restauration ne s'applique **jamais** sur la base d'origine. La cible est nommée explicitement et diffère de la source, casse ignorée. |
+| **RG-SAUV-2** | Une restauration exige une **confirmation explicite** (`--je-confirme`). |
+| **RG-SAUV-3** | Une archive de la base n'est **jamais** écrite dans un dossier suivi par git. Le contrôle anti-fuite ne vise que les fichiers de secrets : une archive passerait sans un mot, et elle contient **tous** les secrets plus les données personnelles de tous les membres. |
+| **RG-SAUV-4** | Une purge de rétention **conserve toujours la copie la plus récente**, même périmée. |
+| **RG-SAUV-5** | Les outils manquants sont **annoncés au diagnostic**, jamais découverts au moment du besoin. |
+
+### Tests d'acceptation
+
+- `--restaurer` sur la base de source est **refusé**, y compris avec une casse différente ou des
+  espaces autour du nom.
+- `--restaurer` sans `--base` est refusé : il n'existe **aucune cible par défaut**.
+- Une purge sur un dossier ne contenant que des archives périmées en **conserve une**.
+- `--verifier` nomme les outils absents et **sort en échec**.
+
+⛔ **Non joué** : la copie et la restauration elles-mêmes, les outils MongoDB étant absents du poste.
+**L'exercice de restauration appartient au propriétaire.**
+
+
+---
+
+## R75.2 — Poser une question nouvelle sans exposer une donnée personnelle
+
+| # | règle |
+|---|---|
+| **RG-VUE-1** | Un outil décisionnel ne lit **jamais** les collections sources : il lit des **vues en lecture seule**. |
+| **RG-VUE-2** | Une vue est définie en **liste BLANCHE** (inclusion). Une exclusion échoue ouverte : le champ personnel ajouté demain coulerait dans la vue. |
+| **RG-VUE-3** | Chaque vue **dit pourquoi elle existe**, en plus de vingt caractères. Une vue sans raison est un accès qu'on ne saura plus justifier. |
+| **RG-VUE-4** | Aucun champ de contact, d'identité, de destinataire, de secret ou de texte libre saisi par un membre n'entre dans une vue. |
+| **RG-VUE-5** | L'utilisateur de l'outil porte `find` sur **les vues seules** — jamais sur les sources, jamais le compte applicatif. |
+
+### Tests d'acceptation
+
+- Chaque champ d'une liste blanche **existe réellement** dans son modèle Prisma.
+- Aucun champ du modèle dont le nom évoque une donnée personnelle n'est présent dans la vue.
+- Un nom de champ vide, nul ou non textuel est **refusé** (le doute profite à la fermeture).
+- Le script n'écrit rien sans `--je-confirme`.
+
+⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.

@@ -91,3 +91,11 @@ data/geoip/
 # il ne se relit pas dans un diff. *On versionne ce qui se relit, pas ce qui se
 # reconstruit.*
 docs/setup/*.pdf
+
+# R73.4 — les archives de la base. JAMAIS suivies par git, et la raison dépasse
+# l'hygiène : le contrôle REQUIS « Anti-fuite (fichiers sensibles) » ne vise que
+# `.env`, `secret`, `.pem` et `.key` — une archive de la base entière passerait
+# SANS UN MOT. C'est pire qu'un secret : c'est tous les secrets, plus les
+# données personnelles de tous les membres. `scripts/sauvegarde.mjs` REFUSE
+# d'écrire dans un dossier non ignoré, et une fiche vérifie cette ligne-ci.
+sauvegardes/

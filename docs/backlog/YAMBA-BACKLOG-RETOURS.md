@@ -6408,6 +6408,489 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R75 — Il manque une visualisation « type Grafana » au back-office (18/12/2026)
+
+> **Retour du propriétaire, 18/12/2026** : *« dans l'interface actuelle je trouve qu'il me manque une
+> visualisation de type Graffana … »*. **Inscrit AVANT une ligne de code.**
+
+- **R75.1** 🔵 **LIVRÉ — les graphiques du pilotage, et le HARNAIS du back-office avec eux** (D358).
+  ⛔ **Et le lot s'écarte de ce qu'il proposait** : pas de bibliothèque de graphiques. Vérifié au
+  registre npm, `recharts`, `react-chartjs-2`, `@visx` et `echarts` acceptent **tous** React 19 — la
+  compatibilité n'était pas l'obstacle. Ce qui a tranché : **le harnais ne rend aucun composant**
+  (A223/A224), donc une bibliothèque aurait mis **tout le dessin dans du code non gardé**, sur la
+  surface où l'on rembourse. *On n'ajoute pas du code inéprouvable à un projet dont le défaut est de
+  n'être pas éprouvé.* La géométrie SORT dans `lib/graphiques.ts` (pur, zéro import) et le composant ne
+  fait plus que **peindre**.
+- **R75.2** 🟡 **LA BARRIÈRE EST POSÉE, L'OUTIL N'EST PAS DÉMARRÉ** (D360). `scripts/vues-decisionnelles.mjs`
+  définit **4 vues en lecture seule** (membres, trajets, deals, litiges — **73 champs**, tous
+  non personnels) et **30 fiches** les confrontent au schéma Prisma réel.
+  ⛔ **Liste BLANCHE, jamais noire** : une exclusion échoue *ouverte* (le champ personnel ajouté demain
+  coule dans la vue), une inclusion échoue *fermée*. Vérifié sur la documentation MongoDB : *« You don't
+  need the `find` privilege on the source collection »* — une vue est une **vraie frontière**.
+  ⚠️ **Deux gestes restent au propriétaire** : ① créer l'**utilisateur Atlas en lecture seule** portant
+  `find` sur **les vues seules** ; ② décider du démarrage de Metabase — ce poste plafonne Docker à
+  2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé** : *on ne se contredit pas d'un lot à l'autre.*
+
+### ⛔ LE CONSTAT : `/pilotage` DESSINE SES COURBES EN SVG À LA MAIN
+
+Mesuré : **aucune bibliothèque de graphiques** dans le dépôt (ni `recharts`, ni `chart.js`, ni `d3`,
+ni `echarts`…). `PilotageView.tsx` porte un `LineChart` **écrit à la main en SVG** (`<path>`, `<rect>`,
+infobulle au survol, `role="img"` avec un libellé accessible) — **344 lignes** pour **une seule forme
+de graphique**, répétée par métrique.
+
+✅ **Et le serveur, lui, sert déjà la matière** : `/admin/kpis`, `/admin/pilotage/series`,
+`/admin/pilotage/corridors` et **`/admin/pilotage/drilldown`**, calculés côté serveur avec un cache
+Redis de 60 s. **Le manque est dans l'affichage, pas dans la donnée.**
+
+### ▶︎ CE QUI MANQUE VRAIMENT — deux besoins différents sous un seul mot
+
+| # | le besoin | ce qu'il coûte |
+|---|---|---|
+| ① | **des graphiques plus riches** (barres, empilé, carte de chaleur, table) | une **bibliothèque de graphiques** dans `admin-ui` — **0 €**, un lot, aucun service de plus |
+| ② | ⛔ **poser une question NOUVELLE sans attendre une PR** | **aucun code maison ne le donnera jamais** : aujourd'hui, toute nouvelle question = un développeur + un déploiement |
+
+> **C'est le ② qui fait dire « il me manque Grafana ».** Le ① se répare avec une dépendance ; le ②
+> est une **limite structurelle** de `/pilotage` — *un tableau de bord codé en dur répond aux questions
+> qu'on avait en l'écrivant.*
+
+### ⛔ GRAFANA EST LE MAUVAIS OUTIL ICI — vérifié le 18/12/2026 sur le site officiel
+
+| | ce que dit la documentation officielle |
+|---|---|
+| Grafana **auto-hébergé** | *« On self-managed Grafana, it requires a **Grafana Enterprise license** that includes the plugin »* |
+| Grafana **Cloud** | *« included with the **Advanced** plan or available on the **Pro** plan with the **Enterprise Plugins add-on** »* |
+
+> **Grafana ne sait PAS lire votre MongoDB gratuitement.** Le Grafana libre n'a **aucune** source de
+> données MongoDB. Et son terrain de force — les séries temporelles d'un magasin de métriques type
+> Prometheus — **n'existe pas encore chez Yamba** : les services n'exportent aucune métrique.
+> *On ne branche pas un outil de métriques sur des métriques qui n'existent pas* (même leçon que pour
+> Datadog et les journaux, D357 2A).
+
+### ✅ METABASE EST LE BON — vérifié le 18/12/2026
+
+| | relevé officiel |
+|---|---|
+| **Open Source auto-hébergé** | **gratuit**, **utilisateurs illimités**, licence **AGPL**, *« Query builder, SQL editor, dashboards, visualizations, 20+ database connectors »* |
+| **MongoDB** | connecteur **natif et officiel**, de *« the oldest supported version […] through the latest stable version »*, **aucune restriction d'édition** |
+| **Cloud Starter** | **$100/mois** (ou **$1 080/an**) + **$6/utilisateur** au-delà de 5 — ⛔ **inutile ici** |
+
+### ⛔ ET LA CONDITION QUI N'EST PAS NÉGOCIABLE — un outil en lecture contourne trois gardes
+
+**D356 refusait « tout panneau qui introspecte la base ». Ce refus visait les chemins d'ÉCRITURE** —
+un tableau de bord en lecture seule ne peut pas corrompre une machine à états. **La nuance est écrite
+plutôt que laissée au lecteur.** Mais la lecture a son propre risque, et il est précis :
+
+> Lire MongoDB en direct **contourne** ① les DTO en liste blanche, ② la permission
+> `exports.personal` (**PRIVACY ou SUPER_ADMIN**, motif **≥ 20 caractères**) et ③ la ligne de journal
+> **`EXPORTED`**. **Un opérateur pourrait lire des e-mails, des téléphones et des instantanés de
+> destinataire sans permission et sans trace.** *Un outil en lecture seule n'est pas un outil sans
+> conséquence.*
+
+**Donc, et c'est la condition de la recommandation** : un **utilisateur MongoDB dédié, en lecture
+seule, restreint aux collections et champs NON personnels** — jamais le compte applicatif. À défaut,
+pointé sur une **projection** plutôt que sur les collections brutes.
+
+⚠️ **Et une mise en garde de séquence, par cohérence avec D357** : Metabase est **un service de plus à
+exploiter**, sur une plateforme qui n'a **aucune stratégie de sauvegarde** (domaine 5) **ni gestion des
+secrets** (domaine 6). *Le recommander avant d'ouvrir la sauvegarde serait se contredire* — d'où
+l'ordre proposé ci-dessous.
+
+### ▶︎ CE QUI EST PROPOSÉ — et tout attend validation (R73, contrainte ①)
+
+| ordre | lot | coût |
+|---|---|---|
+| ① | **une bibliothèque de graphiques dans `admin-ui`** — répond au besoin ①, sans nouveau service, et `/pilotage` a déjà `series`, `corridors` et `drilldown` | **0 €** |
+| ② | **ouvrir la sauvegarde** (R73.4, domaine 5) — *avant* d'ajouter un service à exploiter | **0 €** |
+| ③ | **Metabase auto-hébergé en lecture seule**, utilisateur Mongo dédié et restreint — répond au besoin ② | **0 €/mois** |
+
+⛔ **Ni abonnement, ni compte créé, ni intégration tant que le propriétaire n'a pas validé.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
+
+## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
+
+> **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
+> **« Back-office et supervision avec des outils éprouvés, au moindre coût »**, à traiter
+> *« en architecte logiciel senior et en expert métier de Yamba »*.
+> **Inscrit AVANT une ligne de code — et AVANT l'audit lui-même.**
+
+- **R73.1** 🟡 **EN COURS — le CADRAGE est fait, l'audit ne l'est pas.** Les douze domaines sont
+  tranchés et leur état mesuré (§ ⑦, **D355**) ; la comparaison d'outils n'a pas commencé.
+  ⛔ **Analyse seule** : aucun code, aucun compte, aucun abonnement, aucune suppression.
+
+### ⛔ ① L'IDENTIFIANT DEMANDÉ ÉTAIT « R20 », ET R20 EST PRIS
+
+La demande disait « R20 ». **R20 existe depuis le 11/12/2026** — « Les e-mails doivent suivre la
+langue du COMPTE, pas celle de l'appareil », ligne 203 de ce fichier. Le chantier prend donc
+**R73**, premier identifiant libre après R72.
+
+> *Ne jamais supprimer ni réattribuer un identifiant.* Un identifiant réutilisé met **deux chantiers
+> sous un seul nom**, et les commits de l'un finissent par citer l'autre. **L'écart est écrit ici
+> plutôt que corrigé en silence**, pour qu'un « R20 » prononcé en conversation renvoie encore au bon
+> chantier.
+
+### ⛔ ② L'ÉNONCÉ COMPLET N'EST PLUS RÉCUPÉRABLE — MESURÉ, PAS SUPPOSÉ
+
+La demande est arrivée dans une fenêtre de contexte **compactée depuis**. Cherché dans les
+**28 transcriptions** du projet : `BACKOFFICE-CIBLE`, `moindre coût` et `offres gratuites`
+n'apparaissent **que dans le résumé de compaction**, dans **aucun** message d'origine.
+
+> **D'où les trois régimes qui suivent, et c'est la raison d'être de cette section** : ce qui est
+> **cité mot pour mot**, ce qui est **rapporté** (la structure attendue, dans mes mots), et ce qui
+> **MANQUE** — nommé comme manquant. *Un énoncé reconstitué de mémoire et présenté comme une citation
+> est pire qu'un énoncé perdu : il se défend tout seul.* C'est la contrainte ③ du chantier appliquée
+> au chantier lui-même.
+
+### ③ CITÉ MOT POUR MOT — les contraintes, et elles priment sur le reste
+
+| # | contrainte, **verbatim** |
+|---|---|
+| ⛔ ① | « **Analyse et recommandations uniquement : aucune intégration, aucun compte créé, aucun abonnement, aucune suppression de code tant que je n'ai pas validé.** » |
+| ⛔ ② | « **Vérifie les fonctionnalités, les prix, les limites des offres gratuites et l'hébergement UE de chaque outil sur leur site officiel plutôt que de répondre de mémoire, et indique la date de vérification** » |
+| ⛔ ③ | « **Distingue ce que tu as vérifié de ce que tu supposes.** » |
+| ⛔ ④ | « **La sécurité n'est pas négociable pour économiser : SSO avec double authentification, rôles, journal d'audit et protection des données restent obligatoires.** » |
+| ⑤ | le PDF livré **« sans aucun secret »** |
+| ⑥ | « **Réponds en français, de façon structurée et concise.** » |
+
+**La ① est bloquante et vaut pour TOUT le chantier** : R73 ne produit **aucun code, aucun compte,
+aucun abonnement, aucune suppression** avant validation explicite. *Un lot de R73 qui modifie le
+produit est hors périmètre, quelle que soit sa qualité.*
+
+**La ② interdit de répondre de mémoire sur un prix.** Un tarif, une limite d'offre gratuite ou une
+région d'hébergement se lisent **sur le site officiel**, avec leur **date de vérification** — c'est
+la règle déjà transversale du backlog (« vérifier les API dans la doc officielle, pas de mémoire »)
+étendue au commercial, où elle mord plus fort : *un prix périme plus vite qu'une API, et sans rien
+casser qui le signale.*
+
+### ④ RAPPORTÉ — la structure attendue (dans mes mots, à confirmer)
+
+| # | attendu |
+|---|---|
+| ① | un **audit de l'existant maison**, **en citant les fichiers** |
+| ② | **12 domaines** à couvrir |
+| ③ | **2 à 3 outils éprouvés par domaine**, avec **tableau comparatif** |
+| ④ | une **architecture cible** + un **plan de migration** |
+| ⑤ | **deux scénarios de budget** : **0 €** et **payant minimum** |
+| ⑥ | livrable `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md` **+ un PDF** |
+| ⑦ | priorité des coûts : **déjà payé → offre gratuite SaaS → open source auto-hébergé → payant le moins cher en dernier recours** |
+
+### ✅ ⑤ LA LISTE MANQUAIT — ELLE EST TRANCHÉE EN EXPERT, SUR DEMANDE (18/12/2026)
+
+**La LISTE des douze domaines n'a pas survécu** à la compaction : le résumé en conservait le
+**nombre**, pas les noms. *Douze noms inventés qui se lisent comme la demande du propriétaire sont
+exactement ce que la contrainte ③ interdit* — la liste a donc été **demandée** plutôt que devinée.
+
+> **Le propriétaire a répondu « enchaîne sur les douze domaines, décide en tant qu'expert ».**
+> La liste est arbitrée au **§ ⑦**, et elle ne prétend plus être la sienne : *c'est une décision
+> d'architecte, prise sur délégation explicite, et gravée au registre (**D355**).*
+>
+> ⚠️ **Le manque reste écrit ci-dessus plutôt qu'effacé.** Un trou comblé dont on retire la trace
+> redevient un trou invisible — et quelqu'un relira un jour ces douze noms en croyant lire la demande
+> d'origine. **Ce n'est pas elle. C'est mon arbitrage.**
+
+### ⚠️ ⑥ CHALLENGE D'EXPERT — LE BACK-OFFICE EXISTE DÉJÀ, ET ÇA CHANGE LA QUESTION
+
+Avant de comparer le moindre outil, un constat **compté ce jour** :
+
+| surface maison | mesure |
+|---|---|
+| pages du back-office (`apps/admin-ui/src/app/**/page.tsx`) | **25** |
+| services portant des routes `/admin` | **4** — auth, trip, deal, message |
+| crons (`apps/*/src/cron/*.cron.ts`) | **16** |
+| bibliothèques partagées (`packages/libs/*`) | **31** |
+
+Les 25 pages couvrent déjà : `admins` · `alerts` · `audit` · `conversations/[bookingId]` ·
+`deals/[id]` · `disputes` (+ fiche) · `finances` (+ `report`) · `pilotage` · `privacy` · `reports` ·
+`sessions` · `settings` (+ `docs`) · `status` · `tickets` · `trips` (+ fiche) · `users` (+ fiche) ·
+`invite` · `login`.
+
+> **La question n'est donc PAS « quels outils acheter » mais « quel domaine est DÉJÀ couvert, et à
+> quel coût d'entretien ».** Un outil qui double une page existante ne fait pas économiser : il ajoute
+> une seconde vérité, et le dépôt a déjà payé cinq fois le prix d'une vérité en double (D110 : *une
+> source de vérité que l'on n'importe pas est un commentaire*). **Chaque ligne du comparatif devra
+> conclure REMPLACE / COMPLÈTE / DOUBLONNE**, et un DOUBLONNE est un refus, pas une option.
+
+**Et l'inverse est vrai aussi** : une brique maison qui coûte plus cher à entretenir que son
+équivalent gratuit est une dette, pas un actif. *Le chantier tranche dans les deux sens.*
+
+### ✅ ⑦ LES DOUZE DOMAINES — TRANCHÉS, ET UN TIERS DE LA LISTE A CHANGÉ
+
+⛔ **La dérivation du matin a été REFAITE, pas tamponnée.** Elle était calquée sur les 25 pages
+existantes — et *un recensement calqué sur l'existant ne peut pas voir une ABSENCE* : les quatre plus
+gros trous du dépôt n'ayant **aucune page**, ils n'avaient **aucun nom**. Les douze sont donc coupés
+sur les **cinq questions auxquelles un back-office répond**, jamais sur l'arborescence du dépôt.
+
+| famille | la question posée | domaines |
+|---|---|---|
+| **A** | qui a le droit d'agir, et comment on le prouve | **1** |
+| **B** | ce qui se passe techniquement | **2 → 5** |
+| **C** | ce qui protège l'exploitation du pire | **6** |
+| **D** | piloter l'activité | **7 → 9** |
+| **E** | l'argent et la loi | **10 → 12** |
+
+| # | domaine | état **mesuré** | ce qui existe déjà, **par fichier** |
+|---|---|---|---|
+| **1** | **Identité, accès, rôles et preuve des gestes** | 🟡 **partiel — 2FA oui, SSO NON** | `packages/middleware/isAdminAuthenticated.ts` · `packages/libs/totp` (RFC 6238, secret chiffré AES, codes de secours) · `ADMIN_PERMISSIONS` dans `admin-users.schema.ts` · `packages/libs/admin-audit`, **écrit dans la MÊME transaction** que le geste |
+| **2** | **Journalisation et traçabilité** | ⛔ **la MOITIÉ de la flotte** | `pinoHttp` + `genReqId` dans **deal · notification · message** (0 `console.*`) — ⛔ **gateway, auth et trip : aucun pino, 94 `console.*`** (3 · 53 · 38). ✅ `x-correlation-id` **existe déjà** : le gateway le génère (`randomUUID`), deal le propage, l'outbox le porte |
+| **3** | **Erreurs applicatives** | ✅ **couvert** | `packages/error-handler` + `initSentry` (inerte sans `SENTRY_DSN`) ; les 5xx sont tagués du service **et** de l'identifiant de corrélation |
+| **4** | **Disponibilité, crons et ALERTE** | 🟡 **surveillance oui, astreinte NON** | `packages/libs/health` · `cron-heartbeat.ts` (**16 crons**, TTL 7 j) · sonde publique `GET /api/status` · page `/status` · cron `ops-alerts` — ⚠️ **canal unique : un e-mail vers une boîte support**, une fois par règle et par jour. Aucune escalade, aucune astreinte |
+| **5** | **Sauvegarde et restauration** | ⛔ **ABSENT — mesuré à ZÉRO** | **rien.** **2 612 fichiers suivis** examinés : aucune occurrence de `mongodump`, `mongorestore`, `point-in-time` ni `PITR` — **et aucun document du dépôt n'en parle** |
+| **6** | **Gestion des secrets** | ⛔ **absent** | **57 variables** dans `.env.example`, **un seul `.env` à la racine**, aucun coffre. ⚠️ **La CI garde la FUITE et jamais la GESTION** : `Anti-fuite (fichiers sensibles)` est **REQUIS** et refuse tout `.env` / `.pem` / `.key` suivi — *empêcher la fuite n'est pas gérer le cycle de vie* |
+| **7** | **Analytique produit et consentement** | ✅ **couvert** | `packages/libs/analytics` — projection en **liste blanche**, jamais un spread de charge utile · `apps/user-ui/src/lib/analytics.ts` — `posthog-js` en import **dynamique**, seulement après consentement |
+| **8** | **Décisionnel et tableaux de bord métier** | 🟡 **maison, sans exploration** | `/admin/kpis` · `/admin/pilotage/*` (séries et corridors calculés côté serveur, cache Redis 60 s) · page `/pilotage` — **tout est du code de service** : aucune question nouvelle ne se pose sans une PR |
+| **9** | **Files d'opérations : support, litiges, signalements** | ✅ **couvert maison** | `/admin/tickets` (trip) · `/admin/disputes/*` (deal) · `/admin/conversations/*` (message) · pages `/tickets`, `/disputes`, `/reports` |
+| **10** | **Finances et rapprochement** | ✅ **couvert, et l'outil est DÉJÀ PAYÉ** | `/admin/finances` · `PaymentProvider.inspect` (rapprochement **en lecture seule**) · `packages/libs/csv` (RFC 4180 + neutralisation des préfixes de formule) · page `/finances/report` — **le Dashboard Stripe est déjà payé**, donc premier de l'ordre de priorité |
+| **11** | **Protection des données et conformité** | ✅ **couvert** | `privacy.service.ts` — export + effacement en **UNE** transaction, bloqueurs en **liste fermée** (`ErasureBlocker`) · page `/privacy` · `packages/libs/retention` |
+| **12** | **Communication sortante et délivrabilité** | ✅ **couvert** | `packages/libs/email` (trois fournisseurs derrière une interface) · webhooks **Svix** → `EmailDelivery` · `emailSuppressedAt` posé sur rebond dur ou plainte |
+
+#### ⛔ CE QUI A CHANGÉ PAR RAPPORT À LA DÉRIVATION DU MATIN — quatre ajouts, deux fusions
+
+| geste | domaine | pourquoi |
+|---|---|---|
+| ➕ **ajouté** | **2 · Journalisation** | mesuré : **la moitié de la flotte** n'a aucun journal structuré, et c'est `auth-service` — authentification, sessions admin, journal d'audit, export et effacement RGPD — **qui journalise en `console.log` 53 fois**. ⚠️ Et le dépôt fait tourner **deux majeures de pino côte à côte** (`10.3.1` à la racine, `9.14.0` dans trois services) |
+| ➕ **ajouté** | **4 · l'ALERTE, jointe à la supervision** | la surveillance existe, **l'astreinte non** : un e-mail vers une boîte support n'est pas un canal d'alerte. *Un signal qui arrive dans une boîte aux lettres arrive quand on la relit.* |
+| ➕ **ajouté** | **5 · Sauvegarde et restauration** | ⛔ **le plus gros trou, et il n'avait pas de nom.** Un dépôt dont les règles non négociables exigent des « migrations additives et réversibles » n'a **aucune ligne** sur la restauration de sa base |
+| ➕ **ajouté** | **6 · Gestion des secrets** | 57 variables, un fichier, aucun coffre — et une garde **requise** qui surveille la fuite, ce qui **donne l'illusion que le sujet est traité** |
+| 🔗 **fusionné** | **1 ← identité + rôles + journal d'audit** | la question d'outil est **une seule** : un fournisseur d'identité apporte le SSO et la double authentification et **porte des groupes**, mais il n'apporte **ni** catalogue de permissions métier **ni** trace des gestes métier. Séparés, deux domaines auraient eu pour réponse honnête « aucun outil » — *un domaine dont la réponse est « aucun outil » encombre un comparatif au lieu de l'informer* |
+| 🔗 **fusionné** | **9 ← support + litiges + signalements** | trois files, **un seul métier d'opérateur**, une seule famille d'outils (file d'attente / helpdesk). Les séparer aurait produit trois tableaux comparatifs identiques |
+
+> **Net : douze avant, douze après — et un TIERS de la liste a changé.** *Tamponner une dérivation
+> écrite en une passe aurait coûté quatre domaines, dont celui qui protège la base de données.*
+
+#### ⚠️ ET MON PROPRE OUTIL DE MESURE A MENTI DEUX FOIS, DANS LA MÊME SESSION
+
+Un premier balayage a rendu **« pino : 0 import »** et **« correlation : 0 »** — j'allais écrire
+« pino est déclaré mais inutilisé », ce qui est **faux** : `pinoHttp` est câblé avec `genReqId` dans
+trois services. Causes : une variable de chemins **non développée**, et un `\s` dans un motif `grep -E`
+(**les ERE POSIX n'ont pas `\s`**). Un troisième compte a rendu **« 158 fichiers »** sur la sauvegarde,
+tous faux positifs d'un motif trop large.
+
+> **Un outil de mesure qui échoue en silence rend un ZÉRO qui ressemble à une absence.** D'où la règle
+> appliquée pour les deux absences déclarées ici (**5** et **6**) : *on affiche les LIGNES, jamais un
+> compte* — c'est ce contre-essai, et lui seul, qui a transformé « 158 » en un zéro vérifiable sur
+> 2 612 fichiers.
+
+### ⛔ LE SEUL MANQUE DE SÉCURITÉ MESURÉ — ET IL EST DANS LA CONTRAINTE ④
+
+La contrainte ④ exige **« SSO avec double authentification »**. Mesuré : **la double authentification
+existe** (TOTP RFC 6238, secret chiffré AES, codes de secours — `packages/libs/totp`, vecteurs RFC
+dans `apps/auth-service/src/utils/totp.spec.ts`), **le SSO n'existe pas**. La connexion admin est
+`mot de passe + TOTP`, pas un fournisseur d'identité.
+
+> **Trois des quatre exigences de sécurité sont déjà tenues** — rôles, journal d'audit, protection des
+> données — **et la quatrième est à moitié tenue.** C'est le premier résultat du chantier, et il est
+> acquis avant de l'avoir ouvert : *on mesure l'existant avant de budgéter le remplacement.*
+
+### ⛔ ⑧ LE PROPRIÉTAIRE A CHALLENGÉ MA PRÉMISSE — ET IL A RAISON (18/12/2026)
+
+> *« challenge totalement, on peut changer totalement le back office from scratch actuel pour avoir
+> quelque chose de plus solide »*
+
+**J'avais écrit « un DOUBLONNE est un refus » en supposant les 25 pages ACQUISES.** C'était une
+prémisse, pas une mesure. Mesurée, elle tombe.
+
+#### ⛔ L'ACTIF N'EST PAS LE BACK-OFFICE : C'EST SON API. LE PASSIF, C'EST SON INTERFACE.
+
+| | lignes | fiches | contrat | CI |
+|---|---|---|---|---|
+| **l'API `/admin`** — auth 2 911 · deal 1 763 · trip 677 · message 261 | **5 612** | **20 dédiées**, 23 fichiers concernés | ✅ **57 chemins** OpenAPI générés depuis Zod | ✅ `Contrats OpenAPI` **REQUIS** |
+| **l'interface `apps/admin-ui`** | **6 419** (66 fichiers) | ⛔ **0** — ni `jest.config.ts` ni `tsconfig.spec.json` | ⛔ **1 fichier sur 66** importe `@packages/api-contracts` | ⛔ **absente de la matrice de tests** |
+
+**C'est A223 et A224 jamais soldés pour le back-office.** Le harnais a été ouvert pour le mobile
+(2 109 lignes pures, A223) puis pour le site (A224, de 0 à 208 fiches) — **`admin-ui` n'a jamais eu
+son lot**, alors que c'est la surface où l'on **rembourse de l'argent**, **suspend un compte** et
+**efface des données personnelles**.
+
+⚠️ **Et le dépôt le SAVAIT, par écrit.** `le-focus-ne-part-plus-sur-le-site.spec.ts` porte en en-tête :
+*« DETTE NOMMÉE : `apps/admin-ui` n'a aucune cible de test (le contrôle `Tests unitaires (admin-ui)`
+n'existe pas dans `ci.yml`) »*. **Nommée dans une fiche, jamais promue au backlog.** *Une dette écrite
+dans un en-tête de fiche est une dette que personne ne relit* — cinquième fois dans ce flux de travail
+que **le dépôt avait déjà la réponse**.
+
+#### ⚠️ LA COUVERTURE QUI EXISTE EST PAR RICOCHET, ET ELLE NE GARDE PAS CE QU'ON CROIT
+
+**Huit fiches lisent `admin-ui/src`** — et j'ai failli écrire « personne », ce qui aurait été **faux**.
+Quatre unitaires le lisent **depuis d'autres projets** avec `readFileSync` (jamais un `import` : *une
+dépendance au travers d'une frontière de projet est une dépendance de BUILD*, D93) et trois sont des
+scénarios Playwright, **hors CI**.
+
+> Elles visent **trois composants** (`UserFileView`, `DisputeFileView`, `PlatformSettingsEditor`) sur
+> des chaînes précises. *Cela garde l'ÉGALITÉ de deux fichiers, jamais le COMPORTEMENT d'une règle*
+> (A224, mot pour mot) — et **63 des 66 fichiers ne sont vus par rien.**
+
+#### ⛔ LE CHIFFRE QUI RÉSUME TOUT : 47 CONTRE 47
+
+`ADMIN_ACTIONS` vit dans `packages/libs/admin-audit/src/index.ts` : **47 valeurs**. `ACTION_LABEL`
+dans `admin-ui/src/lib/format.ts` : **47 entrées**, recopiées **à la main**. Confrontées ce jour :
+**le miroir est complet.**
+
+> **Juste aujourd'hui, maintenu à la main, gardé par personne.** La **48ᵉ** action ajoutée côté serveur
+> fera lire un **identifiant technique brut** à l'opérateur dans le journal d'audit — la famille du
+> défaut D83. Et ce n'est pas un cas isolé : `format.ts` fait **533 lignes** de dictionnaires qui
+> MIROITENT des énumérations serveur (`TRUST_LEVEL_LABEL` ← `packages/libs/trust`,
+> `PAYOUT_STATUS_LABEL`, `REPORT_STATUS_LABEL`, `DIVERGENCE_LABEL`…), et `types.ts` **397 lignes** de
+> formes d'API réécrites alors que **57 chemins OpenAPI** sont générés depuis Zod.
+>
+> *Une source de vérité que l'on n'importe pas est un commentaire* (D110) — **ici à l'échelle d'une
+> application entière.** Et **15 fichiers** d'`admin-ui` portent un calcul monétaire (`cents`, `/ 100`,
+> commission) sans qu'une seule fiche les exécute.
+
+#### ✅ LA DÉCISION : REFONTE TOTALE DE L'INTERFACE — ET INTERDICTION ABSOLUE DE TOUCHER À LA BASE
+
+**OUI à « from scratch », et le périmètre est nommé : l'INTERFACE, jamais l'API.** Les 6 419 lignes
+sont, pour une large part, un **doublon maintenu à la main** de ce que le serveur sait déjà dire.
+
+⛔ **MAIS un outil branché sur MongoDB serait MOINS solide, pas plus** — et c'est le cœur de
+l'arbitrage. Il constituerait un **SECOND CHEMIN D'ÉCRITURE** contournant tout ce que le dépôt a payé :
+
+| ce qui serait contourné | où ça vit |
+|---|---|
+| le journal d'audit écrit **dans la MÊME transaction** que le geste | `packages/libs/admin-audit` |
+| les DTO en **liste blanche stricte** (jamais spread+delete) | règle non négociable |
+| les **16 transitions liées à un acteur** de la machine à états | `deal-service` |
+| le **snapshot de prix immuable** d'une réservation | règle non négociable |
+| l'**effacement RGPD en UNE transaction**, bloqueurs en liste fermée | `privacy.service.ts` |
+| « **jamais rétroactif** » des réglages de plateforme | D62 |
+| l'**outbox écrit dans la même transaction** que le changement d'état | règle non négociable |
+
+> *Un back-office qui écrit en base ne rend pas Yamba plus solide : il met un SECOND ÉCRIVAIN derrière
+> les machines à états.* **C'est l'exact contraire de ce que la demande cherche.**
+
+#### ▶︎ LE CRITÈRE DE SÉLECTION QUI EN DÉCOULE — il élimine la moitié du marché avant tout comparatif
+
+| | famille | verdict |
+|---|---|---|
+| ✅ | **admin bâti sur VOTRE API** — *data provider* REST/OpenAPI, jeton admin, permissions du serveur | **recevable** : le serveur garde **toutes** ses garanties, et l'`admin-ui` actuel devient remplaçable écran par écran |
+| ⚠️ | **constructeurs d'outils internes** — ils savent parler REST **ou** base | **recevable SOUS CONTRAINTE** : restreints au REST. ⚠️ *C'est une discipline, pas une garantie* — rien n'empêchera le branchement direct six mois plus tard |
+| ⛔ | **panneaux pilotés par la BASE** (introspection du schéma) | **refus de principe, quelle que soit leur qualité** — ils sont le second chemin d'écriture |
+
+**Aucun nom d'outil n'est écrit ici** : la contrainte ② exige que fonctionnalités, prix, limites des
+offres gratuites et hébergement UE soient **lus sur le site officiel et datés**. *Un nom d'outil cité
+de mémoire est déjà une recommandation.*
+
+#### ⚠️ ET CELA CHANGE L'ORDRE DU CHANTIER — réponse à « enchaîne sur les outils des cinq domaines ? »
+
+**Non, pas dans cet ordre.** La décision d'interface **répond à elle seule** au domaine **8**
+(décisionnel : un outil d'admin ou de BI apporte l'exploration qui manque) **et à la moitié manquante
+du domaine 1** (le SSO). Comparer d'abord les outils des cinq domaines ferait **jeter une partie du
+travail**.
+
+**Ordre retenu : ① l'interface, ② puis les cinq domaines** — dont deux seront déjà partiellement
+tranchés.
+
+### ✅ ⑨ LE COMPARATIF DE L'INTERFACE — ET LE VERDICT EST « GARDER » (18/12/2026)
+
+> **Retour du propriétaire :** *« même si je ne comprends pas bien tes retours. ça ne dis pas
+> clairement est ce qu'il est preferable de basculer sur des outils comme datalog ou atre ou
+> conserver le form scratch actuel sur lequel je suis mitigé »*
+
+⛔ **Deux fautes de ma part, nommées avant le fond.** ① J'ai rendu un **diagnostic** là où un
+**arbitrage** était demandé — tout y était, et la décision n'en sortait pas. ② J'avais **mélangé deux
+questions** sous un seul chantier, ce qui fait confondre Datadog (supervision technique) avec un
+remplaçant du back-office. *Une analyse dont il faut extraire la recommandation n'est pas une
+recommandation.*
+
+#### ▶︎ LES DEUX QUESTIONS, SÉPARÉES, ET LEUR RÉPONSE EN UNE LIGNE
+
+| | la question | **la réponse** |
+|---|---|---|
+| **A** | l'**interface d'admin** : basculer sur un outil, ou garder le maison ? | ✅ **GARDER, et consolider.** Ne pas basculer |
+| **B** | la **supervision technique** (Datadog & co) : outil ou maison ? | ✅ **OUI un outil** — mais ⛔ **pas Datadog**, trop cher pour l'étape où en est Yamba |
+
+#### A — L'INTERFACE : LE COMPARATIF, PRIX RELEVÉS SUR LES SITES OFFICIELS LE 18/12/2026
+
+**Hypothèse de calcul : 7 opérateurs** (`seed-admins.ts` crée les sept comptes back-office du cahier
+02-ADMIN) — le seuil compte, car les offres gratuites s'arrêtent à **5 utilisateurs**.
+
+| option | licence / prix **vérifié** | coût à 7 opérateurs | hébergement UE | ce qu'il faut refaire |
+|---|---|---|---|---|
+| **Garder `admin-ui`** | déjà écrit, déjà payé | **0 €/mois** | ✅ votre infra | **rien** — 25 pages qui marchent |
+| **Retool** | Free « up to 5 users » ; Team **9 €** (annuel) / **11 €** par *builder*/mois et **5 €** / **6 €** par *internal user* ; Business **46 €** / **60 €** par builder | ⛔ **hors offre gratuite** — ≈ **47 €/mois** en Team (3 builders + 4 internes) soit **≈ 564 €/an** | ⚠️ **non indiqué** sur la page de tarifs ; auto-hébergement **réservé à Enterprise** | **les 25 pages** |
+| **Appsmith** | Free « $0 », « Up to 5 users for cloud » ; Business **$15/mois/utilisateur** jusqu'à 99 ; Enterprise **$2 500/mois** pour 100 | ⛔ **hors offre gratuite** — **$105/mois**, soit **≈ $1 260/an**. ✅ **Community auto-hébergée : gratuite** | ⚠️ **non indiqué** ; l'auto-hébergement le résout, au prix d'un service de plus à exploiter | **les 25 pages** |
+| **React-Admin** | **MIT**, *« Forever. This is open-source (MIT) »*, 170+ composants ; Enterprise **« Starts from 145 €/month »** | **0 €** en MIT (**1 740 €/an** si Enterprise) | ✅ votre infra | **les 25 pages**, en réécriture |
+| **Refine** | **MIT** (vérifié sur le dépôt officiel) | **0 €** | ✅ votre infra | **les 25 pages**, en réécriture |
+
+#### ⛔ POURQUOI « GARDER » L'EMPORTE — quatre raisons, dans l'ordre de leur poids
+
+| # | |
+|---|---|
+| ① | **Votre premier critère de coût est « les outils déjà payés ».** `admin-ui` est écrit, il marche, et ses 25 pages sont **passées en recette**. Les quatre options payantes coûtent **564 € à 1 740 €/an** pour obtenir **les mêmes écrans** |
+| ② | ⛔ **Le défaut mesuré n'est pas l'architecture, c'est l'ABSENCE DE GARDES** — et ça, c'est **un lot**, pas une réécriture. Un harnais de test (le précédent A224 a mené `user-ui` de **0 à 208 fiches**), des types **générés** depuis les 57 chemins OpenAPI au lieu de 397 lignes écrites à la main, et **une fiche** qui confronte `ACTION_LABEL` à `ADMIN_ACTIONS` (les 47 contre 47). *On ne jette pas une chose parce qu'elle est mal gardée : on la garde.* |
+| ③ | **Les écrans les plus lourds sont ceux où les constructeurs d'outils sont les PLUS faibles** : `DealMoneyView` (381 lignes), `PilotageView` (344), `DisputeFileView` (234), `PlatformSettingsEditor` (282). Ce ne sont pas des tableaux CRUD — c'est un dossier d'argent, un arbitrage de litige, un éditeur de réglages non rétroactifs |
+| ④ | ⛔ **Un outil auto-hébergé AGGRAVE précisément vos deux trous** : les domaines **5** (sauvegarde) et **6** (secrets) sont **absents**. Ajouter un service à exploiter à une plateforme qui n'a **aucune stratégie de restauration** augmente ce en quoi elle est déjà la plus faible |
+
+> ⚠️ **Ce que « garder » ne veut PAS dire : laisser en l'état.** Les 6 419 lignes à zéro fiche restent
+> un défaut réel sur la surface où l'on rembourse et où l'on efface. **Garder = consolider**, et c'est
+> le lot **R73.2** proposé ci-dessous.
+
+#### B — LA SUPERVISION : OUI UN OUTIL, ET DATADOG N'EST PAS CELUI-LÀ
+
+| | prix **vérifié le 18/12/2026** |
+|---|---|
+| **Datadog Infrastructure** | Pro **« $15 per host, per month »** (annuel), Enterprise **« $23 »** |
+| **Datadog APM** | **« $31 per host, per month »** avec l'infra attachée |
+| **Datadog Logs** | **« $0.10 per ingested or scanned GB »** + **« $1.70 per million log events »** en indexation standard (15 jours) |
+| **offre gratuite** | **« up to five Basic hosts with 1-day metric retention »** — ⚠️ **1 jour** de rétention |
+| **hébergement UE** | ✅ **oui — EU1, `https://app.datadoghq.eu`, « EU (Germany) »** |
+
+> **L'hébergement UE est bon, le modèle de prix ne l'est pas pour vous** : il facture **à l'hôte** et
+> **au gigaoctet**, c'est-à-dire qu'il **croît avec le trafic** — sur une plateforme sans revenu, c'est
+> le plus mauvais moment pour une facture indexée sur l'usage. Et **1 jour** de rétention gratuite ne
+> permet pas d'enquêter sur un incident de la veille.
+>
+> ✅ **Ce qui est déjà en place et suffit** : **Sentry** est câblé dans les six services
+> (`initSentry`, inerte sans `SENTRY_DSN`) — le domaine **3** est couvert. Ce qui manque est le
+> domaine **2** (la moitié de la flotte sans journal structuré) et le **4** (l'astreinte), et ces
+> deux-là se règlent d'abord **dans le code** (`pinoHttp` sur gateway, auth et trip : les trois autres
+> services montrent déjà comment) **avant** tout abonnement. *Un outil ne collecte pas des journaux
+> qui n'existent pas.*
+
+#### ▶︎ CE QUI EST PROPOSÉ, ET CE QUI ATTEND VOTRE VALIDATION
+
+- **R73.2** ⬜ **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
+  miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
+- **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
+  majeure de pino**. ⛔ *attend votre validation.*
+- **R73.4** 🟡 **OUVERT (D359) — `scripts/sauvegarde.mjs`, 24 fiches, et une NUANCE importante.**
+  ⛔ **« Zéro occurrence dans 2 612 fichiers » parlait du DÉPÔT, pas d'Atlas.** Relevé le 18/12 sur la
+  documentation officielle : **M0** n'a qu'une sauvegarde **facturée, en private preview**, **4 jours**
+  (et le cluster est **mis en pause après 30 jours d'inactivité**) ; **Flex** a **8 jours**, non
+  désactivable ; **seul le dédié** restaure à l'instant près. ⛔ **Le palier est une question pour toi** :
+  il se lit sur la console Atlas. Les **trois refus** livrés valent plus que la copie — jamais sur la
+  base d'origine, jamais sans `--je-confirme`, jamais dans un dossier suivi par git (⛔ **`Anti-fuite`
+  ne verrait PAS une archive de la base**). ⚠️ **`mongodump` est absent de ce poste** : la copie et la
+  restauration **n'ont pas été jouées** — `--verifier` le diagnostique et sort en échec.
+  **L'exercice de restauration te revient, et c'est le vrai livrable du domaine.**
+- ⛔ **Aucun abonnement n'est recommandé à ce stade.** Les comparatifs des domaines 4, 5, 6 et 8
+  suivront, prix relevés et datés, **après** votre arbitrage sur A et B.
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE, DANS L'ORDRE
+
+1. ✅ **FAIT — les douze domaines sont tranchés** (§ ⑦, **D355**), sur délégation explicite du
+   propriétaire. *Ce n'est pas sa liste : c'est mon arbitrage, et c'est écrit comme tel.*
+2. ✅ **FAIT en première passe — l'état de chaque domaine est MESURÉ** (§ ⑦, colonne « état ») :
+   **six couverts**, **trois partiels**, ⛔ **deux absents** (sauvegarde, secrets) et ⛔ **un à moitié
+   absent** (journalisation). Reste à chiffrer le **coût d'entretien** de ce qui est couvert —
+   *une brique maison plus chère que son équivalent gratuit est une dette, pas un actif.*
+3. ⛔ **L'INTERFACE D'ABORD** (§ ⑧, **D356**) — le propriétaire a challengé la prémisse et il a
+   raison : `admin-ui` fait **6 419 lignes à 0 fiche**, dont un doublon à la main de l'API. Comparer
+   **2 à 3 outils** parmi les **admin bâtis sur une API REST** — ⛔ **tout panneau qui introspecte la
+   base est refusé de principe**, il serait un SECOND chemin d'écriture derrière les machines à états.
+4. **Puis les cinq domaines non couverts** — dont le **8** et la moitié du **1** seront déjà tranchés
+   par l'étape 3. Chaque prix, chaque limite d'offre gratuite et chaque région d'hébergement **lus sur
+   le site officiel, datés**, et chaque ligne concluant **REMPLACE / COMPLÈTE / DOUBLONNE**.
+5. **Architecture cible + plan de migration**, puis **deux budgets** (0 € et payant minimum).
+6. Écrire `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md`, **sans aucun secret**, puis le PDF.
+
+⛔ **Et rien d'autre.** Pas d'intégration, pas de compte, pas d'abonnement, pas de suppression de
+code : contrainte ①, et elle tient jusqu'à validation explicite.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog et registre seuls* | ➖ *un audit ne porte pas de fiche* | 🟡 **douze domaines TRANCHÉS (D355), état MESURÉ, et le périmètre de la refonte TRANCHÉ (D356).** Restent, **dans cet ordre** : ① les **2 à 3 outils d'interface** bâtis sur l'API (prix, offres gratuites et hébergement UE **lus sur les sites officiels et datés**) ; ② les cinq domaines non couverts (**2 · 4 · 5 · 6 · 8**) ; ③ l'architecture cible et le plan de migration **écran par écran** ; ④ les deux budgets ; ⑤ le livrable + le PDF. ⛔ **Aucun code, aucun compte, aucun abonnement, aucune suppression tant que le propriétaire n'a pas validé** |
+
 ## R74 — L'heure d'un message, et la date de son groupe (18/12/2026, recette iPhone + web)
 
 > **Retour de l'utilisateur, 18/12/2026**, en testant sur iPhone physique et sur le web :

@@ -58608,3 +58608,208 @@ user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** · typecheck **1
 **parfait** · build du site **vert** · zéro dépendance.
 
 🔵 **Vu à l'écran** par le propriétaire — web et iPhone physique — avec le jeu d'essai en base.
+
+
+---
+
+## R75.1 — Les graphiques du pilotage, et le harnais du back-office (D358, 18/12/2026)
+
+**Le besoin, dans les mots du propriétaire** : *« dans l'interface actuelle je trouve qu'il me manque
+une visualisation de type Grafana »*.
+
+### Ce qui existait, mesuré avant d'écrire
+
+`PilotageView.tsx` dessinait ses courbes **en SVG à la main** : **aucune** bibliothèque de graphiques
+dans le dépôt (ni `recharts`, ni `chart.js`, ni `d3`, ni `echarts`). Treize mesures (8 d'activité,
+5 de finance), **une seule forme** de graphique, répétée par mesure. Le serveur, lui, servait déjà la
+matière : `/admin/kpis`, `/admin/pilotage/series`, `/corridors` et `/drilldown`, avec un cache Redis
+de 60 s. **Le manque était dans l'affichage, pas dans la donnée.**
+
+### ⛔ Pourquoi PAS une bibliothèque de graphiques — et c'est l'inverse de ce que le lot proposait
+
+Vérifié au registre npm **avant d'écrire** : `recharts@3.11.3`, `react-chartjs-2@6.0.1`,
+`@visx/shape@4.0.0` et `echarts-for-react@3.1.0` déclarent **tous** `react ^19`. **La compatibilité
+n'était pas l'obstacle.**
+
+Ce qui a tranché est le **harnais** : celui du back-office est `testEnvironment: node` et **ne rend
+aucun composant** (frontière d'A223/A224). Une bibliothèque dessine dans un composant — elle aurait
+donc mis **100 % du dessin dans du code non gardé**, sur la surface où un opérateur rembourse de
+l'argent, c'est-à-dire **exactement là où il en manquait déjà 6 419 lignes**.
+
+> *On n'ajoute pas du code inéprouvable à un projet dont le défaut est de n'être pas éprouvé.*
+
+D'où l'inverse : **garder le SVG et en SORTIR les mathématiques**. `src/lib/graphiques.ts` est pur,
+zéro import ; le composant ne fait plus que **peindre**. C'est la troisième application de la règle
+d'A223 — *quand une frontière empêche d'éprouver un écran, c'est la RÈGLE qui sort, pas le harnais
+qui grossit* (déjà `tunnel.ts` D93, `search-facets.ts` D100, `parcel-weight.ts` D101).
+
+### Les quatre mensonges d'un graphique, tous silencieux
+
+| # | le mensonge | la garde |
+|---|---|---|
+| ① | un **plafond à zéro** divise par zéro ; `NaN` dans un attribut SVG **fait disparaître l'élément sans erreur** | `plafondDeLEchelle` ne rend jamais 0 |
+| ② | une **échelle qui ne part pas de zéro** exagère une variation | `ordonnee` borne à `[0, plafond]` |
+| ③ | ⛔ **deux séries à DEUX échelles inventent une corrélation** — 3 litiges et 3 000 inscriptions au même sommet | `plafondCommun`, et une fiche qui pose ce cas exact |
+| ④ | une **courbe d'UN point ne dessine aucun segment** : `d="M64.0,120.0"` est valide **et ne peint rien** | `courbeEstInvisible`, et le composant peint alors un point |
+
+### Ce qui a été ajouté à l'écran
+
+- **la vue « Comparer »** — toutes les mesures de l'onglet sur **une seule échelle**, palette bornée à
+  **huit** teintes distinguables, et le reste **nommé comme non tracé**. *C'est cela que « il me manque
+  Grafana » désigne d'abord : voir plusieurs mesures ENSEMBLE.*
+- **la forme « Barres »** — pour des comptages discrets : *une courbe relie des points, donc elle
+  invente des valeurs intermédiaires entre deux semaines, qui n'existent pas.*
+- une **correction trouvée en déménageant** : une semaine à cheval sur deux années porte désormais les
+  **deux** (« 28 déc. 2026 → 3 janv. 2027 »), là où l'ancienne version écrivait « 28 déc. → 3 janv.
+  2027 » et laissait croire que le 28 décembre était de 2027.
+
+### ✅ Le harnais du back-office — le dernier des trois fronts
+
+`jest.config.ts` + `tsconfig.spec.json`, **zéro dépendance nouvelle**, cible `typecheck` **double**
+comme le mobile et le site (`TypeScript (fiches de test)` passe de **11 à 12 projets**), et le job
+`Tests unitaires (admin-ui)` ajouté à `ci.yml` — ⚠️ **joué, pas encore requis** : *un job ajouté à
+`ci.yml` ne devient jamais requis tout seul.*
+
+**47 fiches / 2 suites**, là où `apps/admin-ui` en avait **zéro**.
+
+### ⚠️ Trois gardes existantes ont rougi, les trois à raison
+
+| | |
+|---|---|
+| `la-gouvernance-dit-vrai.spec.ts` | tient les comptes de la CI **en dur** et a vu l'ajout. Ses deux nombres sont à jour **parce qu'elle a rougi** |
+| `les-fiches-sont-typecheckees.spec.ts` | a trouvé que `tsconfig.spec.json` n'était **référencé par aucune solution**. `admin-ui` rejoint les exceptions avec la forme que la fiche bénit — **et à partir de trois ce n'est plus une exception, c'est le patron de la maison** |
+| `alias.spec.ts` (écrite dans ce lot) | **a rougi sur son propre lecteur** avant d'avoir servi : il découpait de `"paths"` jusqu'à la fin du fichier et ramassait `"include"` comme un alias |
+
+### Deux pièges de plate-forme repayés
+
+① **Nx traite CHAQUE clé sous `targets` comme une cible** : un `"_commentaire"` en JSON a cassé le
+graphe de projets entier (`Cannot use 'in' operator`). *Un fichier sans commentaires n'en accepte pas
+un déguisé.* ② Le **build de production a réécrit `apps/user-ui/next-env.d.ts`** — piège documenté
+dans `CLAUDE.md`, qui a mordu, et qui a été vu parce que `git status` a été lu **après** la batterie.
+
+**Batterie** : typecheck **12/12** · `user-ui` **2 102 / 124** · `admin-ui` **47 / 2** · builds des
+fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Jamais vu à l'écran** : la vue « Comparer » et la forme « Barres » sont livrées et couvertes,
+**personne ne les a regardées** — d'où le statut 🔵.
+
+
+---
+
+## R73.4 — La sauvegarde, et les trois refus qui valent plus que la copie (D359, 18/12/2026)
+
+### ⛔ D'abord une nuance : « zéro occurrence » parlait du DÉPÔT, pas d'Atlas
+
+D355 avait mesuré **2 612 fichiers suivis par git** sans une occurrence de `mongodump`,
+`mongorestore`, `point-in-time` ni `PITR`. C'est exact — **et cela ne dit pas qu'aucune sauvegarde
+n'existe.** La base est sur Atlas (`mongodb+srv`), et Atlas sauvegarde **selon le palier du cluster**.
+
+Relevé le **18/12/2026** sur la documentation officielle :
+
+| palier | ce que dit la documentation |
+|---|---|
+| **M0 (gratuit)** | sauvegarde **facturée**, en *private preview* — « might not be available for your cluster » · snapshot quotidien, **4 jours** · ⛔ cluster **mis en pause après 30 jours d'inactivité** |
+| **Flex (M2/M5)** | snapshot quotidien **non désactivable**, **8 jours**, à partir de 24 h après création |
+| **Dédié (M10+)** | Cloud Backup par défaut ; **restauration à l'instant près réservée au dédié**, en supplément |
+
+> ⛔ **Le palier est une question pour le propriétaire** : il se lit sur la console Atlas.
+> *On ne conclut pas à une absence de sauvegarde à partir d'une absence de code.*
+> Ce que **aucun palier partagé** ne donne : une copie **hors du fournisseur**.
+
+### Les trois refus
+
+| # | refus | pourquoi |
+|---|---|---|
+| ① | ⛔ **jamais sur la base d'origine** | une restauration **écrase** : la lancer sur la production remplace les données vivantes par un instantané plus ancien, **sans erreur et sans retour**. Comparaison **insensible à la casse** — MongoDB la distingue, un opérateur pressé non |
+| ② | **jamais sans `--je-confirme`** | *le geste le plus destructeur du dépôt doit être le plus difficile à faire par accident* |
+| ③ | ⛔ **jamais dans un dossier suivi par git** | **et le contrôle REQUIS `Anti-fuite (fichiers sensibles)` ne l'attraperait PAS** : son motif vise `.env`, `secret`, `.pem`, `.key`. Une archive de la base est **pire qu'un secret** — c'est tous les secrets, plus les données personnelles de tous les membres |
+
+Et une quatrième règle, de ménage : `archivesAPurger` **garde toujours la plus récente, même
+périmée**. *Une règle de ménage ne doit pas pouvoir vider le placard.* Une fenêtre absurde (0,
+négative, `NaN`) ne purge **rien**.
+
+### On n'éprouve pas un geste destructeur en le jouant
+
+Les règles sont exportées **pures**, les effets **injectés** — forme de `@packages/outbox/retention`
+(R67, D158 1G). **24 fiches** ; `scripts/` passe de **51 à 75**.
+
+### ⛔ Ce qui n'a PAS pu être vérifié, et qui est dit
+
+`mongodump` et `mongorestore` sont **absents de ce poste** (ils viennent de « MongoDB Database Tools »,
+qui **ne sont pas installés avec le serveur**). La copie et la restauration **n'ont pas été jouées**.
+`--verifier` diagnostique et **sort en échec** plutôt que de laisser un `mongodump` échouer plus tard :
+
+```
+DATABASE_URL          : présent
+base nommée           : development
+outils MongoDB        : ⛔ absents — mongodump, mongorestore
+dossier de sortie     : …/sauvegardes
+                        ✅ dans le dépôt mais ignoré par git (« sauvegardes »)
+```
+
+> **L'exercice de restauration reste à jouer par le propriétaire, et c'est le vrai livrable du
+> domaine.** *Tant qu'on n'a pas restauré, on ne sait pas si l'on a une sauvegarde.*
+
+
+---
+
+## R75.2 — Des vues en lecture seule, et pourquoi la liste est BLANCHE (D360, 18/12/2026)
+
+### Le mécanisme, vérifié sur la documentation officielle
+
+> *« To query a view, you must have the `find` privilege on the view namespace. **You don't need the
+> `find` privilege on the source collection** or any namespaces referenced in the view pipeline. »*
+> — documentation MongoDB, relevée le 18/12/2026
+
+Une vue est donc une **vraie frontière de contrôle d'accès**, pas une convention : l'utilisateur de
+l'outil décisionnel peut lire `vue_membres` **sans aucun accès** à la collection `User`.
+
+### ⛔ Liste BLANCHE, jamais noire — et c'est l'inverse de l'exemple officiel
+
+La documentation illustre l'exclusion (`$project: { ssn: 0 }`). Mesuré sur `prisma/schema.prisma` :
+**35 modèles, dont 28** portent au moins un champ de contact, d'identité ou de destinataire — et le
+schéma grossit à chaque lot.
+
+| | comportement le jour où un champ personnel est ajouté |
+|---|---|
+| **exclusion** | ⛔ échoue **OUVERTE** : le champ n'est dans aucune liste noire, donc il **coule dans la vue** |
+| **inclusion** | ✅ échoue **FERMÉE** : le champ est simplement absent, et quelqu'un doit le demander |
+
+> *Une barrière de confidentialité doit échouer du côté où l'erreur ne coûte rien.* C'est la doctrine
+> des **DTO en liste blanche stricte** — règle non négociable du dépôt — appliquée à la base.
+
+### Les quatre vues
+
+| vue | source | champs | ce qu'elle ne porte jamais |
+|---|---|---|---|
+| `vue_membres` | `User` | **18** | aucune identité : ni nom, ni e-mail, ni téléphone, ni date de naissance |
+| `vue_trajets` | `Trip` | **21** | le **pays**, jamais l'adresse, le document ni la référence de voyage |
+| `vue_deals` | `Booking` | **23** | ni destinataire, ni colis, ni code de livraison |
+| `vue_litiges` | `Dispute` | **11** | ni description ni déclaration — du texte libre saisi par un membre |
+
+### Ce qu'un accès direct contournerait
+
+① les DTO en liste blanche · ② la permission `exports.personal` (**PRIVACY ou SUPER_ADMIN**, motif
+**≥ 20 caractères**) · ③ la ligne de journal **`EXPORTED`**.
+
+> *Un outil en lecture seule n'est pas un outil sans conséquence.* **Et cela précise D356** : son refus
+> de « tout panneau qui introspecte la base » visait l'**écriture** ; la lecture a son propre risque.
+
+### ⛔ La fiche a attrapé une faute dans mes propres listes blanches
+
+Elle confronte chaque champ au **schéma Prisma réel**. Trouvé : `vue_trajets` nommait
+`departureDate` et `arrivalDate`, qui **n'existent pas** (`Trip` porte `departureAt` / `arrivalAt`),
+et `currency` au lieu de `currencyCode`.
+
+> **Un champ mal orthographié ne lève rien** : la vue le projette vide, et le tableau de bord affiche
+> une colonne de néant **qu'on croit juste**. *Une projection silencieuse est pire qu'une erreur.*
+
+La garde est **croisée** : on part de la liste pour vérifier l'existence, **et du schéma** pour
+vérifier qu'aucun champ personnel n'y a été laissé. **90 fiches** dans `scripts/` (51 le matin même).
+
+### ⚠️ Ce qui n'est PAS fait, et qui revient au propriétaire
+
+① l'**utilisateur Atlas en lecture seule** portant `find` sur **les vues seules** — jamais sur les
+sources, jamais le compte applicatif ; ② le **démarrage de Metabase** : ce poste plafonne Docker à
+2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé**. *On ne se contredit pas d'un lot à
+l'autre* — j'ai écrit qu'un service de plus aggrave les trous ouverts, cela vaut aussi pour celui-ci.
