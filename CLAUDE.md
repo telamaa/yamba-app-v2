@@ -104,7 +104,7 @@ npx prisma db push                 # sync schema to MongoDB (no migrations — M
 npm run generate:openapi           # regenerate the FIVE openapi.json (trip, deal, notification, message, auth — A145) from the global Zod registry; CI diffs them
 ```
 
-Test platform baseline — **RE-MEASURED 18/12/2026, 8 projects: 10 205 fiches / 573 suites** (+ **31** script fiches, R66), measured on `chore/r68-onboarding-en-next-intl` (R68), **each project played ISOLATED** — auth-service **1 063** (90) · trip-service **657** (42) · deal-service **1 144** (74) · notification-service **154** (13) · message-service **258** (26) · user-ui **2 065** (122) · mobile **4 788** (202) · api-gateway **76** (4). R64 moved **user-ui alone** (+29, `sans-commentaires.spec.ts`) and left the seven others unchanged to the fiche, although it edited **189 spec files across all eight** — *a baseline also says where the work went*, and here it says the work was a TOOL, not a behaviour. ⚠️ **deal-service rendered 15 reds inside a `run-many --all` and is 1 095/1 095 GREEN played alone** (no cache): a parallelism artefact of this machine, not a defect — CI plays each project in its own job. *A red is replayed in isolation before it is believed.*
+Test platform baseline — **RE-MEASURED 18/12/2026, 8 projects: 10 210 fiches / 573 suites** (+ **31** script fiches, R66), measured on `chore/r69-la-passe-que-glob-cachait` (R69), **each project played ISOLATED** — auth-service **1 063** (90) · trip-service **657** (42) · deal-service **1 144** (74) · notification-service **154** (13) · message-service **258** (26) · user-ui **2 070** (122) · mobile **4 788** (202) · api-gateway **76** (4). R64 moved **user-ui alone** (+29, `sans-commentaires.spec.ts`) and left the seven others unchanged to the fiche, although it edited **189 spec files across all eight** — *a baseline also says where the work went*, and here it says the work was a TOOL, not a behaviour. ⚠️ **deal-service rendered 15 reds inside a `run-many --all` and is 1 095/1 095 GREEN played alone** (no cache): a parallelism artefact of this machine, not a defect — CI plays each project in its own job. *A red is replayed in isolation before it is believed.*
 
 > **The previous line read 8 590 / 494, measured 13/12, and it was short by 1 402 fiches in four days** — user-ui 1 439 → 1 930, mobile 4 371 → 4 759, deal 819 → 1 095, auth 934 → 1 063, message 157 → 258, notification 137 → 154. **`trip-service` and `api-gateway` are unchanged to the fiche**, and that is the useful part: *a baseline also says where the work went.* Nothing in that window touched trips or the gateway — the whole stretch is the two fronts, the messaging (D339/D340, R61.2) and the Stripe journey (R62 lots 1 → 5, D341).
 
@@ -146,7 +146,10 @@ No linter is configured (Nx generators use `linter: none`). Root `.env` holds al
 - **After ANY dependency change, run `npm ci --dry-run` — not just `npm install`.** The CI installs with `npm ci` (npm 10.9.8), which **refuses a lockfile out of sync with the manifests** and which **installs peerDependencies** (npm 7+). `npm install --legacy-peer-deps` does neither: it skips peers, so it never RECORDS them in the lock, and the lockfile it writes is structurally incompatible with `npm ci`. Measured 01/12/2026 on the SDK 58 migration: a lock generated that way took PR #462 to **2 green checks out of 21**, all nineteen failures being the same install step — `Missing: eslint@10.16.0 from lock file` and its whole tree, plus `vite` and `esbuild`. A package declared in a manifest must appear in the lock **whatever the repo does with it** (this repo has no linter, and `npm ci` does not care). **And the deeper lesson: `--legacy-peer-deps` was never needed.** The `ERESOLVE` that justified it was a CONSEQUENCE of an incoherent tree (`expo-router`/`@expo/ui` stuck at 57, two `react`, two `@types/react`), not a cause — once the tree was repaired, a plain `npm install` resolved. *A workaround kept after its reason disappears is worse than one that never worked: nothing reminds you it is there.* Verify with `npm ci --dry-run`, because it is the only command that says what CI will say.
 - Never `npm audit fix --force` inside a feature PR (dedicated `chore/deps` PR). Toolchain since 05/09/2026: Nx 23.2, TypeScript 6.0 (`ignoreDeprecations: "6.0"` in every tsconfig), `overrides` in the root package.json for `uuid` / `deepmerge-ts` / `qs`. **`npm audit` is NOT at 0 — and the figure below carries its DATE, because it changes without a line of this repo moving.** *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225).
 
-> **Measured 17/12/2026, AFTER the `chore/deps` pass of R63: 55** — 47 moderate, **8 high, 0 critical, 0 low**. Before that pass, the same day: **57** — 47 moderate, 9 high, **1 CRITICAL** (`mongodb`, three advisories: SRV validation redirecting database traffic outside the expected domain, a timeout exposing other users' replies, and an OIDC `ENVIRONMENT` confusion bypassing `ALLOWED_HOSTS` and leaking human-callback bearer tokens — CVSS 6.5).
+> **Measured 18/12/2026, AFTER the R69 pass: 45** — 41 moderate, **4 high, 0 critical, 0 low**. R69 closed
+> **axios** (12 high advisories), `brace-expansion` (3), `smol-toml` (2), `semver` (1) and **`glob`** (3).
+>
+> **Previous figure, kept as history — measured 17/12/2026, after the `chore/deps` pass of R63: 55** — 47 moderate, **8 high, 0 critical, 0 low**. Before that pass, the same day: **57** — 47 moderate, 9 high, **1 CRITICAL** (`mongodb`, three advisories: SRV validation redirecting database traffic outside the expected domain, a timeout exposing other users' replies, and an OIDC `ENVIRONMENT` confusion bypassing `ALLOWED_HOSTS` and leaking human-callback bearer tokens — CVSS 6.5).
 >
 > **And the drift from 48 to 57 owed NOTHING to this repo.** The 05/12 figure was measured right after D226; twelve days later, with `dev`'s own lockfile and not one line of this repo moved, the same command said **57**. Measured on both sides before concluding (`git checkout dev -- package.json package-lock.json && npm audit`) — *a figure that jumps after an action was not necessarily caused by it*, and the control measurement is the only way to attribute it.
 >
@@ -162,9 +165,31 @@ The Nx-family trap is real and unchanged: their "fix" is a **downgrade** to `nx@
 
 **That last one was MISSING, and the CI found what the battery did not** (D226 bis): `zod` 4.4.3 → 4.6.7 came along with the pass and changed the GENERATED contract by 16 455 lines, while the seven test suites, the eleven typechecks, the smoke and the two builds were all green. Three deltas, classified before regenerating: `anyOf[string,null]` → `type:[string,null]` (equivalent in JSON Schema 2020-12), the `date-time` pattern now REQUIRING seconds (zod fixing itself against RFC 3339 — no caller affected: trip inputs go through `optionalDateLike`, which uses `new Date(v)`, not `.datetime()`), and an e-mail pattern rewritten with negative lookaheads (same verdict on nine confronted cases). *A dry run says what will be INSTALLED, never what the code will GENERATE* — so the question « what does my code WRITE now? » belongs to every dependency pass.
 
-**The 8 high and 47 moderate that remain are a MIGRATION, not an audit pass**: Nx and Prisma families plus `nodemailer@10`, each fix a major bump — i.e. a **rollback** for two of the three. A separate decision, and never inside a feature PR.
+⛔ **AND THAT FRAMING WAS WRONG — R69 MEASURED IT, AND THE ERROR WAS EXPENSIVE.** It read: *« The 8 high
+and 47 moderate that remain are a MIGRATION, not an audit pass: Nx and Prisma families plus
+`nodemailer@10` »*. Measured 18/12: **ten root causes, not three**, and **`axios` was not among the
+names** — a DIRECT dependency of the site carrying **twelve high advisories** (SSRF through
+`maxRedirects: 0` unenforced by the fetch adapter, header injection, prototype pollution, DNS/proxy
+bypass), installed at **1.18.1** while the declared caret `^1.13.6` already allowed the fixed **1.22.0**.
 
-> ⚠️ **AND `fixAvailable: true` DOES NOT MEAN « a non-major fix exists »** — R63 measured it. npm reports that flag on the **PARENT**, not on the remedy: the 20 moderate ones left all come from **`glob`** (vulnerable `<= 14.0.5`), while `test-exclude` requires `^10.4.1` and `jest-config` `^13.0.6`. The target **≥ 14.0.6 is MAJOR for glob**, hence out of reach without breaking jest. *A flag read on the wrong object turns a migration into a to-do list.*
+Why it stayed invisible is **the very trap written three paragraphs above**: `axios` is also a
+dependency of `nx@23.2.0`, which pins it EXACTLY, so npm reported
+`fixAvailable: { name: "@nx/js", version: "22.7.12", isSemVerMajor: true }` — *the flag lands on the
+PARENT, not on the remedy*. One `npm ls axios` said it in a second.
+
+> *A stale figure is corrected; a stale framing disarms.* This one concluded « the highs are Nx
+> rollbacks » and walked past twelve advisories on the HTTP client of every page, for months.
+
+**What remains after R69 is genuinely a migration**, and it is named package by package: `nodemailer`
+9 → **10** (major, on the transactional mailer — twelve advisories but an API change to prove against
+fifteen templates), `effect` 3 → **4** (pulled by Expo; the WHOLE 3 branch is vulnerable, so there is
+no in-range exit), `css-what` → **8** (pulled by svgo, major from both 6 and 7), `minimatch` (the
+override was tried, closed 20 more moderates, and **broke the six service builds** —
+`minimatch.makeRe is not a function`; consumers want `^3.0.4` and `^5.0.1`, where `makeRe` sits on the
+default export) and the **Nx rollback**, which remains refused. A separate decision, and never inside
+a feature PR.
+
+> ⚠️ **AND `fixAvailable: true` DOES NOT MEAN « a non-major fix exists »** — R63 measured it. npm reports that flag on the **PARENT**, not on the remedy. The example used to read: *« the 20 moderate ones left all come from `glob` […] out of reach without breaking jest »* — and **R69 measured that twice wrong**: they were **47**, from **ten** root causes, and the `glob` override to **14.0.9 passes** (the eight batteries, the eight builds and the smoke are green; `test-exclude` asks `^10.4.1` and `jest-config` `^13.0.6`, and neither noticed). *An obstacle written without being measured is an obstacle one invents.* The flag itself remains a real trap — see the `axios` case below. *A flag read on the wrong object turns a migration into a to-do list.*
 >
 > ⚠️ **AND « major » does not mean « upgrade ».** npm calls major anything outside the declared range, **downgrade included**: the audit offers `@nx/js@22.7.12` against the **23.2.0** in use, and `prisma@6.12.0` against **6.19.3**. The Nx trap was written here on 18/09; **it holds for Prisma too**, which was written nowhere. Only `nodemailer@10` is a genuine upgrade.
 
