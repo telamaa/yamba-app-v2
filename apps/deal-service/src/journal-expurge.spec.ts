@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PassThrough } from "node:stream";
 import { EventEmitter } from "node:events";
@@ -7,6 +7,9 @@ import { pinoHttp } from "pino-http";
 // `@packages/libs/source/...` est une seconde orthographe du même chemin, et la
 // garde de R64 la refuse. *Un domicile unique ne l'est pas s'il a deux adresses.*
 import { sansCommentaires } from "@packages/source/sans-commentaires";
+
+/** La racine du dépôt, au niveau du MODULE : les `describe` ont leur propre portée. */
+const RACINE_SERVICES = resolve(__dirname, "../../..");
 
 import {
   CHEMINS_REDIGES,
@@ -176,7 +179,12 @@ describe("⛔ TOUS les services qui journalisent passent par la fabrique", () =>
     const avecCustomProps = SERVICES.filter((s) => source(s).includes("customProps"));
     expect(avecCustomProps).toEqual([]);
     const avecFabrique = SERVICES.filter((s) => source(s).includes("identifiantDeCorrelation"));
-    expect(avecFabrique.length).toBeGreaterThanOrEqual(3);
+    // R73.3 ② — CINQ services désormais, pas trois : `auth` et `trip` ont rejoint
+    // la fabrique. Le compte est resserré sur la mesure, pour qu'un retrait rougisse.
+    expect(avecFabrique.length).toBeGreaterThanOrEqual(5);
+    // Et les deux nouveaux sont nommés : c'est l'objet même de ce lot.
+    expect(avecFabrique).toContain("auth-service");
+    expect(avecFabrique).toContain("trip-service");
   });
 });
 
@@ -213,5 +221,92 @@ describe("l'identifiant de corrélation", () => {
     const req = faireReq();
     const id = identifiantDeCorrelation(req, faireRes());
     expect(req.headers["x-correlation-id"]).toBe(id);
+  });
+});
+
+/* ══ R73.3 ② — ET LE `console.*` COMPTE AUTANT QUE LE JOURNAL STRUCTURÉ ═════ */
+
+/**
+ * ⛔ **QUATRE ADRESSES E-MAIL PARTAIENT EN CLAIR DANS DES `console.*`, ET DEUX
+ * ONT ÉTÉ TROUVÉES PAR CE BALAYAGE — PAS PAR UNE RELECTURE.**
+ *
+ * R73.3 ① avait fermé le journal **structuré** (`pino-http` + `redact`). Mais
+ * `auth-service` et `trip-service` s'expriment aussi par **94 `console.*`**, que
+ * `redact` ne voit pas : ce sont des chaînes déjà formées quand elles arrivent
+ * au journal.
+ *
+ * Mesuré le 18/12/2026 :
+ *   · `send-auth-email.ts` ×2 — `${to}`, dans le service qui envoie les codes ;
+ *   · `onboarding-email.service.ts` — `${user.email}`, **à chaque envoi RÉUSSI** ;
+ *   · `trip-notifications.service.ts` — `${recipient.email}`, pour **chaque**
+ *     destinataire d'une alerte de trajet.
+ *
+ * Les deux premières se lisaient dans le fichier que ce lot ouvrait ; **les deux
+ * autres ne se voyaient pas** — elles vivent dans des services différents, sous
+ * des noms différents. *Un balayage trouve ce qu'une relecture ne voit pas,
+ * parce qu'il ne se fatigue pas et qu'il ne suppose rien.*
+ *
+ * Le remède existait déjà : **`redactContacts`** (§ 5.12, écrit pour les
+ * lectures admin). *La première question n'est pas « comment » mais « où est-ce
+ * déjà fait ».*
+ */
+describe('⛔ aucun `console.*` n’interpole une donnée de contact sans l’expurger', () => {
+  const SERVICES = ['api-gateway', 'auth-service', 'trip-service', 'deal-service', 'notification-service', 'message-service'];
+
+  /** Les noms de variables qui désignent une coordonnée ou un secret. */
+  // ⚠️ `\bto\b` est dans le motif parce que `send-auth-email.ts` nomme sa
+  // variable exactement `to` — et c'est elle qui portait l'adresse. Borné, il
+  // n'attrape ni `total` ni `token` par accident.
+  const SENSIBLE = /email|phone|\btel\b|\bto\b|token|secret|password|cookie|hash|recipient|adresse|address/i;
+
+  function fichiersDeService(service: string): string[] {
+    const base = resolve(RACINE_SERVICES, `apps/${service}/src`);
+    const out: string[] = [];
+    const parcourir = (dossier: string) => {
+      for (const entree of readdirSync(dossier, { withFileTypes: true })) {
+        const chemin = resolve(dossier, entree.name);
+        if (entree.isDirectory()) parcourir(chemin);
+        else if (entree.name.endsWith('.ts') && !entree.name.endsWith('.spec.ts')) out.push(chemin);
+      }
+    };
+    parcourir(base);
+    return out;
+  }
+
+  it('le balayage lit bien les six services', () => {
+    // *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+    const total = SERVICES.reduce((n, s) => n + fichiersDeService(s).length, 0);
+    expect(total).toBeGreaterThanOrEqual(200);
+  });
+
+  it('⛔ et il ne trouve AUCUNE interpolation sensible non expurgée', () => {
+    const fautifs: string[] = [];
+    for (const service of SERVICES) {
+      for (const fichier of fichiersDeService(service)) {
+        const source = readFileSync(fichier, 'utf8');
+        source.split('\n').forEach((ligne, i) => {
+          if (!ligne.includes('console.') || ligne.includes('redactContacts')) return;
+          for (const m of ligne.matchAll(/\$\{([^}]+)\}/g)) {
+            if (SENSIBLE.test(m[1])) {
+              fautifs.push(`${fichier.split('/apps/')[1]}:${i + 1} \${${m[1].trim()}}`);
+            }
+          }
+        });
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  it('le motif ATTRAPE — contre-essai sur des noms réels du dépôt', () => {
+    for (const nom of ['to', 'user.email', 'recipient.email', 'phoneE164', 'deliveryCodeHash', 'passwordHash']) {
+      expect(SENSIBLE.test(nom)).toBe(true);
+    }
+  });
+
+  it('et il ne sur-attrape pas — les diagnostics ordinaires restent libres', () => {
+    // *Un faux positif coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+    for (const nom of ['bookingId', 'count', 'status', 'tripId', 'ms', 'name']) {
+      expect(SENSIBLE.test(nom)).toBe(false);
+    }
   });
 });

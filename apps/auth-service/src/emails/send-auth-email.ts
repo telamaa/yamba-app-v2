@@ -18,7 +18,7 @@
  * développement normal n'est pas concerné.
  */
 import { isEmailConfigured, sendTransactionalEmail } from "@packages/email";
-import { resolveLocale } from "@packages/api-contracts";
+import { redactContacts, resolveLocale } from "@packages/api-contracts";
 import type { AuthEmail } from "./auth-emails";
 
 export async function sendAuthEmail(
@@ -27,7 +27,12 @@ export async function sendAuthEmail(
   email: AuthEmail
 ): Promise<boolean> {
   if (!isEmailConfigured()) {
-    console.warn(`[auth-email] SMTP not configured — "${email.subject}" to ${to} skipped`);
+    // ⛔ R73.3 ② — L'ADRESSE DU DESTINATAIRE PARTAIT EN CLAIR DANS LE JOURNAL.
+    // Mesuré le 18/12/2026 : ces deux lignes imprimaient `${to}` tel quel, dans le
+    // service qui envoie les codes de vérification. `redactContacts` existait déjà
+    // (§ 5.12, utilisé par les lectures admin) — *la première question n'est pas
+    // « comment » mais « où est-ce déjà fait ».*
+    console.warn(redactContacts(`[auth-email] SMTP not configured — "${email.subject}" to ${to} skipped`));
     return false;
   }
   try {
@@ -39,7 +44,15 @@ export async function sendAuthEmail(
     });
     return true;
   } catch (error) {
-    console.error(`[auth-email] Failed to send "${email.subject}" to ${to}:`, error);
+    // ⚠️ Le MESSAGE de l'erreur est expurgé lui aussi : un refus SMTP cite très
+    // souvent le destinataire (« 550 5.1.1 <a@b.c> unknown »). La pile n'est pas
+    // imprimée — c'est Sentry qui la porte (`captureServerError`) ; *un journal
+    // d'exploitation n'est pas un débogueur.*
+    console.error(
+      redactContacts(
+        `[auth-email] Failed to send "${email.subject}" to ${to}: ${error instanceof Error ? error.message : String(error)}`
+      )
+    );
     return false;
   }
 }

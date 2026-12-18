@@ -58974,3 +58974,70 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R73.3 ② — Le journal arrive chez `auth` et `trip`, et quatre adresses partaient en clair (D365, 18/12/2026)
+
+### Deux services n'avaient AUCUN journal structuré
+
+`auth-service` — authentification, sessions d'administration, journal d'audit, RGPD — et
+`trip-service` s'exprimaient par **94 `console.*`**. Une requête qui les traversait était donc
+**intraçable**, alors que le gateway génère un `x-correlation-id` et que trois services le propageaient
+déjà.
+
+> ⛔ **L'ordre des deux lots n'était pas un détail** : brancher `pinoHttp` **avant** R73.3 ① aurait
+> écrit **les identifiants de connexion de chaque membre dans les journaux du service qui les
+> délivre.**
+
+Le middleware est monté **avant CORS** : *une requête que CORS refuse doit se voir elle aussi, sinon le
+journal ne montre que ce qui a réussi.*
+
+### Et aucun manifeste n'a été touché, parce que la mesure l'a dit
+
+Premier réflexe : déclarer `pino` chez les deux, comme leurs trois frères. **Mesuré :
+`auth-service` déclare ZÉRO dépendance** et fonctionne — ces deux services résolvent depuis la racine.
+Les déclarer aurait **aggravé** la coexistence de deux majeures de pino (`10.3.1` racine contre
+`9.14.0` chez trois services).
+
+Vérifié empiriquement plutôt que supposé : typecheck **12/12**, **builds 8/8**, **fumée 6/6**.
+
+> *L'unification des deux majeures reste un lot À PART : c'est une passe de dépendances, pas un lot de
+> fonctionnalité* (R73.3 ③).
+
+### ⛔ Quatre adresses e-mail partaient en clair dans des `console.*`
+
+**`redact` ne voit pas un `console.log`** : la chaîne est déjà formée quand elle arrive au journal.
+
+| fichier | ce qui partait |
+|---|---|
+| `send-auth-email.ts` ×2 | `${to}` — **dans le service qui envoie les codes de vérification** |
+| `onboarding-email.service.ts` | `${user.email}` — **à chaque envoi RÉUSSI** |
+| `trip-notifications.service.ts` | `${recipient.email}` — pour **chaque** destinataire d'une alerte |
+
+> **Les deux premières se lisaient dans le fichier que le lot ouvrait ; les deux autres ne se voyaient
+> pas** — autres services, autres noms. ***Un balayage trouve ce qu'une relecture ne voit pas : il ne
+> se fatigue pas, et il ne suppose rien.***
+
+**Et le remède existait déjà** : `redactContacts` (§ 5.12, écrit pour les lectures admin) masque
+adresses et numéros dans du texte libre. *La première question n'est pas « comment » mais « où est-ce
+déjà fait ».*
+
+Le **message de l'erreur** est expurgé lui aussi — un refus SMTP cite très souvent le destinataire
+(« 550 5.1.1 <a@b.c> unknown »), vérifié par contre-essai. La pile n'est plus imprimée : *un journal
+d'exploitation n'est pas un débogueur*, et Sentry la porte.
+
+### ⚠️ Et le contre-essai de la garde l'a corrigée
+
+La garde balaie les six services et refuse tout `console.*` interpolant une variable au nom sensible
+sans `redactContacts`. Son contre-essai a **rougi** : **`\bto\b` manquait au motif** — or c'est
+exactement le nom de la variable qui portait l'adresse dans `send-auth-email.ts`.
+
+> *Un motif qui n'attrape pas le cas qui l'a fait naître est un motif vert pour rien.*
+
+Et la garde compte désormais **cinq** services passant par la fabrique, `auth` et `trip` **nommés** :
+un retrait rougit.
+
+**Batterie** : `deal-service` **1 163** (19 fiches de journal) · typecheck **12/12** · **builds 8/8** ·
+**fumée 6/6**.
