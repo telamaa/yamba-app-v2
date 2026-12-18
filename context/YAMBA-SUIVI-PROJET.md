@@ -2651,3 +2651,49 @@ juste. *Quand un détecteur réclame des exceptions, se demander d'abord s'il vi
 éprouvée en fiche n'est pas une requête vue supprimer* ;
 · ➖ il reste **deux** dettes de code au § ④, et **toutes deux sont des migrations** (la chaîne `glob`
 sous jest, et les ≈ 40 libellés de `CarrierOnboardingWizard.tsx` en `isFr ? … : …`).
+
+## 18/12/2026 — R68 / D350 : « Devenir Voyageur » en next-intl, et la garde des clés servies
+
+**Cinquième dette du § ④ soldée dans la journée.** Il n'en reste qu'**une** de code (la chaîne `glob`
+sous jest), et c'est une migration.
+
+| | |
+|---|---|
+| l'étendue écrite | *« ≈ 40 libellés »*, **un** fichier |
+| l'étendue mesurée | **36 fichiers**, **781** occurrences, dont **479 ternaires de libellé** |
+| le lot | le fichier **demandé** : 46 clés, `isFr` **56 → 5**, le fichier **694 → 629** lignes |
+| la mesure | user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · total **10 205 / 573** · build des fronts **vert** |
+
+### Cinq choses à garder
+
+**① Une clé morte n'est pas une clé gratuite.** Trois clés `onboarding.*` existaient, lues par
+personne, et deux avaient **divergé de l'écran** (« Profil » contre « Ton profil »). Les reprendre
+aurait changé l'écran en silence. **Et j'allais en créer une quatrième** : `stripeSkip`, rendue nulle
+part. *On ne migre pas une clé qu'on ne rend pas.*
+
+**② Un dictionnaire de langue porte des phrases, et rien d'autre.** `bioLimit` reste un **nombre** lu
+du module ; les trois bornes passent en **paramètre ICU**. *Un nombre dans un dictionnaire est un
+nombre qu'un traducteur peut casser*, et *l'interpolation appartient à celui qui traduit.*
+
+**③ Un `isFr` n'est pas toujours une dette.** Il en reste cinq, nommés : quatre pour
+`messageDuRefus`, dont la signature sert dix fichiers, et un pour `language={lang}` — une **valeur de
+langue**, pas un libellé.
+
+**④ Deux fiches ont rougi, et le geste n'est pas le même.** L'une lisait le composant : **recâblée**
+sur les dictionnaires (D149), elle y gagne. L'autre exigeait la chaîne « DETTE NOMMÉE » :
+**supprimée**. *Une fiche qui rougit pour une bonne nouvelle garde un état, pas une règle* — et **une
+dette soldée dont la mention reste exigée empêche de la solder.**
+
+**⑤ La même approximation tombe du côté opposé selon l'usage.** Le détecteur de clés absentes a
+annoncé **201**, puis **54**, puis **0** : deux `const t` de portées différentes partagent leur nom,
+et le namespace n'est pas le nom du fichier. **Or le second angle mort vivait aussi dans
+`parametres-fournis.spec.ts`, où il produit des faux NÉGATIFS.** *Avant de réutiliser une heuristique
+éprouvée ailleurs, demander de quel côté tombent ses erreurs dans le nouvel usage.*
+
+### Dettes NOMMÉES
+
+· ⛔ **35 fichiers, 423 ternaires** — périmètre au propriétaire (`create-trip.copy.ts` 149,
+`dashboard.copy.ts` 142, `booking.copy.ts` 111) ;
+· ⛔ **aucune garde n'interdit le retour d'`isFr`** : elle demanderait 35 exceptions, et *un détecteur
+qui réclame 35 exceptions ne vise pas la bonne chose* ;
+· 🔵 **l'écran n'a pas été vu en anglais** — les 46 clés sont éprouvées, l'écran ne l'a pas été.

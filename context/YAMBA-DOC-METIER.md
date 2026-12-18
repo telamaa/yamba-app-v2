@@ -23361,3 +23361,57 @@ l'absence ne se découvrirait qu'au jour où l'on cherche une preuve.**
 ⛔ **La purge n'a jamais été vue tourner.** Elle s'exécute à 3 h 55 du matin et aucune recette ne l'a
 jouée. Les fiches prouvent que la requête dit la bonne chose ; elles ne prouvent pas qu'on l'a vue
 supprimer la bonne ligne. *Une requête éprouvée en fiche n'est pas une requête vue supprimer.*
+
+# R68 — « Devenir Voyageur » : ce que la langue d'un écran engage
+
+## Le besoin, dit sans jargon
+
+L'écran par lequel un membre devient Voyageur portait ses deux langues **écrites dans le code**, sous
+la forme « si français, telle phrase, sinon telle autre ». Tout le reste du site lit ses phrases dans
+des **dictionnaires** — un fichier par domaine, un par langue.
+
+Ce n'est pas une question de goût :
+
+| ce que change un dictionnaire | pour qui |
+|---|---|
+| une phrase se corrige **sans toucher au code** | celui qui écrit les textes |
+| un contrôle vérifie que **les deux langues disent la même chose** | la CI, à chaque PR |
+| une **troisième langue** se pose en ajoutant un fichier | le jour où elle arrive |
+| un libellé **oublié dans une langue** se voit | avant qu'un membre ne le lise |
+
+## Ce que la migration a trouvé
+
+| # | |
+|---|---|
+| ① | **Trois phrases attendaient déjà dans le dictionnaire, et personne ne les lisait** — et deux ne disaient plus la même chose que l'écran (« Profil » contre « **Ton profil** »). Les reprendre telles quelles aurait **changé l'écran en silence** |
+| ② | **Une phrase n'est affichée nulle part** et j'allais la ranger quand même. Elle est écartée : une phrase qu'on n'affiche pas est une phrase qu'un traducteur traduira pour rien |
+| ③ | **Deux nombres n'avaient rien à faire dans un dictionnaire de langue** (la longueur maximale d'une bio, son minimum) : un traducteur peut casser un nombre sans le savoir. Ils reviennent à la règle qui les possède |
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-I18N-140** | Toute phrase visible vient d'un **dictionnaire**, jamais d'une condition écrite dans le code. |
+| **RG-I18N-141** | Un dictionnaire porte des **phrases**, pas des nombres : une longueur, un seuil ou un montant appartiennent à la règle métier, et lui sont **passés en paramètre**. |
+| **RG-I18N-142** | Une phrase **non affichée** n'entre pas au dictionnaire, et une phrase qui n'y est plus affichée en **sort**. |
+| **RG-I18N-143** | Toute phrase demandée par un écran **existe** dans le dictionnaire : à défaut, le membre lit un identifiant technique à la place d'une phrase. |
+| **RG-I18N-144** | Quand une phrase cite une valeur, c'est le **dictionnaire** qui dit où elle se place — jamais l'écran qui assemble deux morceaux. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ouvre « Devenir Voyageur » en français | les mêmes phrases qu'avant, **au mot près** |
+| 2 | je passe en anglais | **tout** est traduit, y compris les deux titres du mode « Stripe seul » |
+| 3 | je corrige une phrase dans le dictionnaire | l'écran suit, **sans toucher au code** |
+| 4 | j'oublie une phrase dans une des deux langues | **le contrôle de CI le dit** |
+| 5 | je demande une phrase qui n'existe pas | **un contrôle le dit**, avant qu'un membre ne lise l'identifiant |
+| 6 | je change la longueur maximale d'une bio dans la règle | **le message d'erreur suit** — il ne la recopie pas |
+| 7 | je cherche une phrase du dictionnaire qui n'est affichée nulle part | **il n'y en a aucune** pour cet écran |
+
+## Ce qui reste
+
+| # | |
+|---|---|
+| ① | ⛔ **35 autres fichiers du site** portent encore leurs deux langues dans le code — **423 phrases**. Les trois plus gros : la création de trajet (149), le tableau de bord (142), la réservation (111). **Décision de périmètre : elle appartient au propriétaire** |
+| ② | 🔵 **L'écran n'a pas été vu en anglais.** Les 46 phrases sont éprouvées une par une ; l'écran, non |

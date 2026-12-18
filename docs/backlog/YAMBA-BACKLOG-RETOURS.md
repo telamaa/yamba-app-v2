@@ -6413,7 +6413,9 @@ importé par aucun écran, aucun service, aucun bundle.
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur CarrierOnboardingWizard »*.
 > **Inscrit AVANT une ligne de code.**
 
-- **R68.1** ⬜ **L'ÉCRAN « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl, COMME LE RESTE DU SITE.**
+- **R68.1** 🔵 **LIVRÉ — 46 libellés dans `carrier.json`, `isFr` de 56 à 5 occurrences.** Et la
+  migration a trouvé **quatre clés mortes** : trois existantes au libellé périmé, et une que
+  j'allais créer.
 
 ### ⛔️ LA DETTE EST RÉELLE, ET SON ÉTENDUE EST DOUZE FOIS CELLE QUI EST ÉCRITE
 
@@ -6485,7 +6487,7 @@ demande est une faute ; l'élargir sans le dire en est une autre.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | 🔵 **46 clés, `isFr` 56 → 5** | ➖ | **PR à venir** (D350) | ✅ `cles-servies.spec.ts` **7** (nouvelle) · `activation-integree` **20 → 19** (une fiche **supprimée**, pas reconduite) · user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · build des fronts **VERT** · miroir i18n **parfait** | ⛔ **les 35 autres fichiers, 423 ternaires** — périmètre au propriétaire · 🔵 **l'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été |
 
 ## R67 — Deux copies divergentes d'`outbox-retention.cron.ts` (18/12/2026, dette du § ④)
 

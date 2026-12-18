@@ -6,7 +6,19 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (96) — R67 EST LIVRÉ (#792) : LA PURGE D'OUTBOX N'A PLUS QU'UN DOMICILE.**
+**Dernière mise à jour : 18/12/2026 (97) — R68 EST LIVRÉ : « DEVENIR VOYAGEUR » PASSE EN next-intl.**
+**Cinq dettes du § ④ soldées dans la journée.** Il n'en reste qu'**une** de code — la chaîne `glob`
+sous jest — et c'est une migration.
+
+> ⛔ **QUATRE DES SEPT DETTES DU § ④ ÉTAIENT MAL ÉCRITES**, et la cinquième sous-estimait son objet de
+> douze fois : `UserProfileView` était **close**, « `leaflet` importé par zéro fichier » était
+> **faux**, l'obstacle de `outbox-retention` **n'existait pas**, et « `CarrierOnboardingWizard`,
+> ≈ 40 libellés » nommait **un** fichier sur **36** (**479** ternaires).
+> *Une dette écrite se remesure avant d'être crue* — cinq fois sur sept, aujourd'hui.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (96) — R67 EST LIVRÉ (#792) : LA PURGE D'OUTBOX N'A PLUS QU'UN DOMICILE.**
 **Quatre dettes du § ④ soldées dans la journée** (le dépouilleur, `leaflet`, `scripts/`, les deux
 copies). Il reste **deux** dettes de code, et toutes deux sont des migrations.
 
@@ -63,8 +75,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `64e2e8a0` — **#792** (R67), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
-| plateforme | **10 199 fiches / 572 suites** (+14, deal-service seul) · scripts **31** · typecheck **11/11** · **smoke 6/6** |
+| dernier commit | `b2ec9047` — **#793** · branche `chore/r68-onboarding-en-next-intl` en vol |
+| plateforme | **10 205 fiches / 573 suites** · scripts **31** · typecheck **11/11** · **smoke 6/6** · builds **2/2** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -123,7 +135,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 |---|---|
 | ✅ ~~le dépouilleur de commentaires fragile~~ | **CLOS par R64** (18/12). Le chiffre était faux de 149 : **189 fiches**, vingt-deux noms. **205 importent le module** |
 | les **20 modérées** de la chaîne `glob` | elles exigent `glob@14` **sous jest** : une migration de jest, pas une passe d'audit |
-| `CarrierOnboardingWizard.tsx` | traduit en `isFr ? … : …` et non en next-intl (**≈ 40 libellés**) |
+| ✅ ~~`CarrierOnboardingWizard.tsx`~~ | **CLOS par R68** (18/12) — **46 clés** dans `carrier.json`, `isFr` de **56 à 5**. ⛔ Mais la dette nommait **un** fichier sur **36** : il reste **423 ternaires** ailleurs (`create-trip.copy.ts` 149, `dashboard.copy.ts` 142, `booking.copy.ts` 111) — **périmètre au propriétaire** |
 | ✅ ~~deux copies d'`outbox-retention.cron.ts`~~ | **CLOS par R67** (18/12) — la **requête** vit dans `@packages/outbox/retention`, les deux **déclarations** de cron restent (A178 les lit textuellement) et sont **identiques à l'octet**, comparées par une fiche. ⛔ Et **l'obstacle que le fichier écrivait contre sa factorisation n'existait pas** |
 | ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
 | ✅ ~~`leaflet`~~ | **CLOS par R65** (18/12) — et ⛔ **la dette était FAUSSE** : `global.css:1` faisait `@import "leaflet/dist/leaflet.css"` et portait six sélecteurs. Le paquet, l'import et le style mort sont sortis **ensemble** ; le retirer seul aurait cassé le build des deux fronts |
@@ -142,6 +154,68 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R68 — « DEVENIR VOYAGEUR » LIT SES LIBELLÉS DANS next-intl (D350)
+>
+> | | |
+> |---|---|
+> | l'étendue écrite | *« `CarrierOnboardingWizard.tsx`, ≈ 40 libellés »* — **un** fichier |
+> | l'étendue mesurée | **36 fichiers**, **781** occurrences d'`isFr`, dont **479 ternaires de libellé** |
+> | ce que le lot fait | **le fichier demandé** : 46 clés dans `carrier.json`, `isFr` **56 → 5**, le fichier **694 → 629** lignes |
+> | ce qu'il nomme | les **35 autres** avec leur chiffre — *réduire le périmètre d'une demande est une faute ; l'élargir sans le dire en est une autre* |
+>
+> ### ⛔ QUATRE CLÉS MORTES, DONT UNE QUE J'ALLAIS CRÉER
+>
+> `carrier.json` portait déjà **trois** clés `onboarding.*` — domaine **chargé** par `request.ts`, **lu
+> par personne** — et deux avaient un libellé **périmé** (« Profil » contre « **Ton profil** »,
+> « Paiements » contre « **Paiement** »). *Une clé morte n'est pas une clé gratuite : elle porte un
+> libellé que la migration adopterait en silence.* La migration part des chaînes **vivantes**.
+>
+> Et `stripeSkip` n'est rendue **nulle part** (le bouton affiche `finishLater`, même texte) : mon
+> premier dictionnaire la portait. **47 → 46.** *On ne migre pas une clé qu'on ne rend pas* — sans quoi
+> le lot écrit la dette qu'il dénonce.
+>
+> ### CE QUI N'ENTRE PAS DANS UN DICTIONNAIRE DE LANGUE
+>
+> `bioLimit` et `bioMinLength` sont des **nombres consommés** : ils retournent au module
+> `profil-voyageur`. *Un nombre dans un dictionnaire de langue est un nombre qu'un traducteur peut
+> casser.* Les trois bornes des messages d'erreur passent en **paramètre ICU**, alimenté depuis le même
+> module — *un front qui recopie une borne ment le jour où elle change.*
+>
+> ### ✅ DEUX FICHES EXISTANTES ONT ROUGI, ET LES DEUX AVAIENT RAISON
+>
+> | fiche | la réponse |
+> |---|---|
+> | « les trois libellés neufs existent dans les DEUX langues » | elle lisait le **composant** (D149) ; elle lit désormais **les deux dictionnaires** — ce que le lecteur recevra. Elle y **gagne** |
+> | ⛔ « la dette d'i18n de cet écran est écrite, pas tue » | **SUPPRIMÉE, pas reconduite.** Elle exigeait la chaîne « DETTE NOMMÉE » et est partie au rouge le jour où la dette a été payée. *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* (R55.1 ⑤) — **une dette soldée dont la mention reste exigée empêche de la solder** |
+>
+> ### ⚠️ LA GARDE QUI MANQUAIT, ET LE DÉTECTEUR A MENTI DEUX FOIS
+>
+> Une clé **absente** ne casse rien : elle fait **lire le chemin de la clé** au visiteur (famille D83).
+> Aucun des 24 contrôles ne le dit — `tsc` type toute chaîne, le miroir FR/EN compare les dictionnaires
+> **entre eux**, et le harnais ne rend rien (A224). `cles-servies.spec.ts` le dit : **3 015 messages,
+> 202 fichiers examinés, ZÉRO clé absente.**
+>
+> | jet | ce qu'il annonçait |
+> |---|---|
+> | ① | **201** clés absentes — deux `const t` de **portées différentes** partagent leur nom, la table garde la dernière |
+> | ② | **54** — **le namespace n'est pas le nom du fichier** (`trip-detail.json` → `tripDetail`) |
+> | ③ | **0** — les fichiers à plusieurs traducteurs sont **écartés** plutôt que mal résolus |
+>
+> *Il aurait fallu 201 exceptions pour un détecteur qui ne visait pas juste.*
+>
+> ### ⚠️ ET LE MÊME ANGLE MORT VIVAIT AILLEURS, DU CÔTÉ OPPOSÉ
+>
+> `parametres-fournis.spec.ts` devinait aussi le namespace par le nom de fichier — mais l'erreur y
+> produit des faux **NÉGATIFS** (elle SAUTE ce qu'elle ne résout pas). **La même approximation est
+> tolérable d'un côté et inutilisable de l'autre, parce que ses erreurs tombent du côté opposé.** La
+> table sort dans un module **pur partagé** ; mesuré avant correction, l'angle mort ne cachait **aucun**
+> défaut — *un angle mort qui ne cache rien aujourd'hui reste un angle mort.*
+>
+> **Chiffres** : `cles-servies.spec.ts` **7** (nouvelle) · user-ui **2 059 → 2 065 / 122** · les sept
+> autres projets **inchangés** · typecheck **11/11** · **build des fronts vert** · miroir i18n parfait.
+>
+> 🔵 **L'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été.
 
 > ### ✅ R67 — LA REQUÊTE QUI PURGE L'OUTBOX N'A PLUS QU'UN DOMICILE (#792, D349)
 >
