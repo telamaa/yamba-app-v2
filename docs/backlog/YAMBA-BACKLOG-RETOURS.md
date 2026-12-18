@@ -6408,6 +6408,75 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R71 — `generate-openapi.ts` : un diff garde une transition, jamais un état (18/12/2026)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur generate-openapi »* — la **dernière**
+> dette lourde de `scripts/`, nommée par R66 et reconduite par R70. **Inscrit AVANT le code.**
+
+- **R71.1** ⬜ **LES CINQ CONTRATS NE SE CROISENT PAS, ET TROIS LISTES LE PROUVENT.**
+
+### ⛔️ CE QUE LE CONTRÔLE REQUIS NE PEUT PAS VOIR
+
+`generate-openapi.ts` nourrit le contexte **REQUIS** `Contrats OpenAPI (generate + diff)` : la CI
+régénère les cinq documents et **échoue si le disque diverge**. Cela attrape toute dérive de
+**SORTIE** — et rien d'autre. Deux erreurs de **SÉLECTION** lui échappent :
+
+| # | l'erreur | ce qui se passe |
+|---|---|---|
+| ① | **un service oublié dans `TARGETS`** | son `openapi.json` n'est **jamais réécrit**, donc il ne diverge jamais — *le diff compare ce qu'on a régénéré, pas ce qu'on aurait dû régénérer* |
+| ② | **un câble CROISÉ** (`name: "message-service"`, `out: ".../deal-service/openapi.json"`) | voir la mesure ci-dessous |
+
+### ⚠️ ET LE SECOND CAS A ÉTÉ MESURÉ — L'AFFIRMATION ÉTAIT TROP FORTE
+
+Mon premier énoncé disait que la CI **ne verrait jamais** un câble croisé. **Injecté pour de vrai :**
+
+```
+apps/deal-service/openapi.json | 398 insertions(+), 2339 deletions(-)
+```
+
+Le contrat de `deal` étant déjà commité, l'écraser par celui de `message` produit un diff énorme : le
+contrôle requis **échoue**. *L'affirmation est corrigée plutôt que défendue.*
+
+**Ce que le diff ne voit pas, c'est l'ÉTAT D'APRÈS.** Si quelqu'un commet le câble croisé **avec** le
+fichier régénéré, chaque passe suivante réécrit le même contenu au même endroit, `git diff` est vide,
+et **la CI reste verte pour toujours** — avec le contrat d'un service à la place d'un autre.
+
+> **Un diff garde une TRANSITION, jamais un ÉTAT.** Il dit « cela vient de changer », jamais « cela est
+> juste ». *Un contrôle déterministe sur une sortie fausse certifie la faute, dès la deuxième
+> exécution.*
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Confronter TROIS listes** — les services qui savent construire un document (le fichier
+   `src/openapi/build-openapi.ts` existe), les entrées de `TARGETS`, les `openapi.json` **suivis par
+   git**. *On compare deux LISTES, jamais deux totaux* (D164).
+2. **Capturer `name` ET `out` dans le MÊME objet** : tout l'intérêt est de vérifier qu'ils désignent
+   le même service, et deux captures séparées **perdraient l'appariement** qu'on veut éprouver.
+3. **Demander à l'ARTEFACT de se nommer** : `info.title` de chaque document doit citer son propre
+   service. *On demande au produit plutôt qu'au script quand on le peut* — un câble croisé qui aurait
+   échappé à la lecture du texte se verrait dans le titre livré.
+4. **Épingler le tri des schémas** (D327, **15 211 lignes de bruit** pour un champ ajouté) — et
+   **vérifier que les artefacts SONT triés**, parce qu'une règle vaut par son résultat.
+5. **Un contre-essai** : le détecteur doit rougir sur la table fautive qu'on redoute.
+
+### ⛔ CE QUE LE LOT NE FAIT PAS
+
+Il **ne refactorise pas** le script : c'est du TypeScript lancé par `tsx`, que `node --test` ne charge
+pas, et *on ne refactorise pas une garde requise pour l'éprouver* (R70). La fiche lit **la table
+déclarée** et **ce qu'elle produit**, jamais la mécanique interne.
+
+### ⚠️ ET CE LOT FERA ROUGIR LE RECENSEMENT UNE TROISIÈME FOIS
+
+`generate-openapi.ts` était la **seconde** des deux dettes lourdes. Une fois couverte, la liste
+devient **vide** — et *une boucle sur une liste vide est verte pour la pire des raisons.* La fiche
+« toute dette lourde restante est NOMMÉE » doit donc **changer de nature** : exiger qu'aucune
+exception ne porte plus ce mot. **Quand une garde n'a plus d'objet, on change sa nature — on ne la
+laisse pas boucler sur rien.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+
 ## R70 — La garde de R68 était un doublon, et plus faible (18/12/2026, trouvé en soldant R66)
 
 > **Trouvé en autonomie**, en ouvrant la dette que **R66** avait nommée : *« `check-i18n-messages.mjs`
