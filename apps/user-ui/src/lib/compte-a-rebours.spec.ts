@@ -11,6 +11,7 @@
  * personne ne le soupçonne.
  */
 import { HEURES_AVANT_ALERTE, presseDeRepondre, tempsRestant } from "./compte-a-rebours";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const T0 = new Date("2026-12-14T10:00:00.000Z");
 const dans = (ms: number) => new Date(T0.getTime() + ms);
@@ -140,7 +141,7 @@ describe("la règle reste pure, et c'est ce qui la rend fiable", () => {
     // pourquoi un minuteur est proscrit, et il le nomme. Une fiche qui cherche
     // une chaîne sans dépouiller rougit sur sa propre justification — sixième
     // fois dans ce dépôt, et cette fois elle m'est arrivée à moi.
-    const nu = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const nu = sansCommentaires(src);
     expect(nu).not.toMatch(/^\s*import\s/m);
     expect(nu).not.toMatch(/setInterval|setTimeout/);
     expect(nu.length).toBeGreaterThan(500);

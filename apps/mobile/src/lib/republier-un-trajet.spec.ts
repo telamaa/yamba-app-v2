@@ -26,12 +26,11 @@ import {
   republicationDuTrajet,
 } from './publish-reverse';
 import { sectionDuTrajet } from './sections-de-trajets';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
 /** *On vise un usage, jamais une orthographe.* */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const LISTE = 'apps/mobile/src/app/trips/mine.tsx';
 const REVERSE = 'apps/mobile/src/lib/publish-reverse.ts';
@@ -285,7 +284,7 @@ describe('offreDeRepublication — le droit du serveur, la place du passé', () 
    * seconde vérité à maintenir.
    */
   it('n’écrit aucune condition de statut : elle lit la section', () => {
-    const source = nu(lire(REGLES));
+    const source = sansCommentaires(lire(REGLES));
     const debut = source.indexOf('export function offreDeRepublication');
     expect(debut).toBeGreaterThanOrEqual(0);
     const corps = source.slice(debut, source.indexOf('\n}', debut));
@@ -301,7 +300,7 @@ describe('offreDeRepublication — le droit du serveur, la place du passé', () 
    * appliquées au même trajet non plus.
    */
   it('ne lit pas l’horloge elle-même', () => {
-    const source = nu(lire(REGLES));
+    const source = sansCommentaires(lire(REGLES));
     const debut = source.indexOf('export function offreDeRepublication');
     const corps = source.slice(debut, source.indexOf('\n}', debut));
     expect(corps).not.toContain('new Date(');
@@ -312,7 +311,7 @@ describe('offreDeRepublication — le droit du serveur, la place du passé', () 
 /* ══ ③ LES BRANCHEMENTS ═══════════════════════════════════════════════════ */
 
 describe('l’écran agit, la règle décide', () => {
-  const ECRAN = nu(lire(LISTE));
+  const ECRAN = sansCommentaires(lire(LISTE));
 
   it('la liste appelle les deux règles, avec l’instant de l’écran', () => {
     expect(ECRAN).toContain('offreDeRepublication(trajet, maintenant)');
@@ -366,7 +365,7 @@ describe('l’écran agit, la règle décide', () => {
    * clandestin.*
    */
   it.each([REVERSE, REGLES])('%s ne porte aucune phrase', (chemin) => {
-    const source = nu(lire(chemin));
+    const source = sansCommentaires(lire(chemin));
     const chaines = [...source.matchAll(/'([^'\n]{4,})'/g)].map((m) => m[1]);
     expect(chaines.length).toBeGreaterThan(0);
     expect(chaines.filter((c) => c.includes(' '))).toEqual([]);

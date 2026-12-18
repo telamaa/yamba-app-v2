@@ -9,6 +9,7 @@ import {
   moisDeLaLigne,
   periodesDisponibles,
 } from "./periode-de-portefeuille";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * periode-de-portefeuille.spec.ts — R42 / D328
@@ -61,9 +62,7 @@ describe("être dans une période est un préfixe de SEGMENT", () => {
    * 31 juillet à 23:59 aussi, sans qu'aucun fuseau ne s'en mêle.
    */
   it("le module ne construit aucune Date", () => {
-    const src = lire("apps/deal-service/src/services/periode-de-portefeuille.ts")
-      .replace(/\/\*[\s\S]*?\*\//g, " ")
-      .replace(/^[ \t]*\/\/.*$/gm, " ");
+    const src = sansCommentaires(lire("apps/deal-service/src/services/periode-de-portefeuille.ts"));
     expect(src).not.toContain("new Date");
     expect(src).not.toContain("getUTCMonth");
   });

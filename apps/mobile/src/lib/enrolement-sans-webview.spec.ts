@@ -27,12 +27,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
 const lire = (c: string) => readFileSync(c, 'utf8');
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /** Les DEUX entrées natives qui ouvrent l'enrôlement Stripe. */
 const NATIFS = [
@@ -53,17 +52,17 @@ describe('① le natif ouvre le navigateur du SYSTÈME, jamais une WebView', () 
   });
 
   it.each(NATIFS)('%s passe par openAuthSessionAsync', (chemin) => {
-    expect(nu(lire(chemin))).toContain('WebBrowser.openAuthSessionAsync');
+    expect(sansCommentaires(lire(chemin))).toContain('WebBrowser.openAuthSessionAsync');
   });
 
   it.each(NATIFS)('%s ne contient aucune WebView', (chemin) => {
-    expect(nu(lire(chemin))).not.toMatch(/\bWebView\b/);
+    expect(sansCommentaires(lire(chemin))).not.toMatch(/\bWebView\b/);
   });
 
   /** Une redirection vers le site serait l'autre façon de perdre l'utilisateur :
    *  la consigne permanente dit « ni WebView, ni redirection vers le site ». */
   it.each(NATIFS)('%s ne renvoie pas vers le site', (chemin) => {
-    expect(nu(lire(chemin))).not.toMatch(/Linking\.openURL\(['"`]https?:\/\/(?!connect\.stripe)/);
+    expect(sansCommentaires(lire(chemin))).not.toMatch(/Linking\.openURL\(['"`]https?:\/\/(?!connect\.stripe)/);
   });
 });
 
@@ -80,12 +79,12 @@ describe('② le site garde l’enrôlement dans le MÊME onglet', () => {
    * que personne ne regarde est un parcours abandonné.*
    */
   it.each(SITE)('%s redirige dans le même onglet', (chemin) => {
-    const src = nu(lire(chemin));
+    const src = sansCommentaires(lire(chemin));
     expect(src).toMatch(/window\.location\.href\s*=/);
   });
 
   it.each(SITE)('%s n’ouvre pas l’enrôlement dans un nouvel onglet', (chemin) => {
-    const src = nu(lire(chemin));
+    const src = sansCommentaires(lire(chemin));
     // `window.open(..., "_blank")` est légitime AILLEURS (profil public,
     // tableau de bord Stripe) — mais pas dans ces deux écrans d'enrôlement.
     expect(src).not.toMatch(/window\.open\(/);

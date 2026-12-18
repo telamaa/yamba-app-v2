@@ -23,6 +23,7 @@ import {
   doitSeRafraichir,
   instantRelatif,
 } from '@/lib/instant-relatif';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /** Un repère LOCAL à midi : aucun cas ci-dessous ne se joue près de minuit par
  *  accident, et ceux qui le font le disent. */
@@ -321,7 +322,7 @@ describe('⑧ les deux fronts disent la MÊME chose, et le site utilise le NATIF
   const brut = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
   /** Le code sans ses commentaires — dixième fois que la leçon se paie. */
   const code = (racine: string, c: string): string =>
-    brut(racine, c).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ');
+    sansCommentaires(brut(racine, c));
 
   it('les deux règles pures sont identiques, octet pour octet', () => {
     // Septième et huitième fichiers purs dupliqués du dépôt.

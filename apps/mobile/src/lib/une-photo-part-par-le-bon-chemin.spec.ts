@@ -26,11 +26,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const API = 'apps/mobile/src/lib/api/upload.api.ts';
 const ECRAN = 'apps/mobile/src/app/booking/payment/index.tsx';
@@ -47,7 +46,7 @@ const dico = (langue: 'fr' | 'en'): unknown =>
 /* ─────────────────────── ① le chemin que le SDK documente ───────────────── */
 
 describe('① le fichier part comme le SDK installé le documente', () => {
-  const code = nu(lire(API));
+  const code = sansCommentaires(lire(API));
 
   it('un `File` d’`expo-file-system`, qui EST un `Blob`', () => {
     expect(code).toContain("from 'expo-file-system'");
@@ -87,7 +86,7 @@ describe('① le fichier part comme le SDK installé le documente', () => {
 /* ───────────────────── ② deux jambes, deux codes ────────────────────────── */
 
 describe('② notre serveur n’est pas ImageKit', () => {
-  const code = nu(lire(API));
+  const code = sansCommentaires(lire(API));
 
   it('l’autorisation a son propre code de refus', () => {
     expect(code).toContain("'INVALID_TYPE' | 'TOO_LARGE' | 'AUTH_FAILED' | 'FAILED'");
@@ -110,7 +109,7 @@ describe('② notre serveur n’est pas ImageKit', () => {
 
   it('une autorisation INCOMPLÈTE est un refus d’autorisation, pas d’envoi', () => {
     // Les cinq champs sont exigés avant de toucher au réseau d'ImageKit.
-    const corps = nu(lire(API));
+    const corps = sansCommentaires(lire(API));
     const garde = corps.indexOf('!auth.publicKey');
     const envoi = corps.indexOf('upload.imagekit.io');
     expect(garde).toBeGreaterThan(-1);
@@ -121,7 +120,7 @@ describe('② notre serveur n’est pas ImageKit', () => {
 /* ────────────────────────── ③ l'échec parle, en dev ─────────────────────── */
 
 describe('③ l’échec dit où il a eu lieu', () => {
-  const code = nu(lire(API));
+  const code = sansCommentaires(lire(API));
 
   it('les quatre sorties d’échec journalisent', () => {
     /**
@@ -164,7 +163,7 @@ describe('④ aucune clé calculée ne manque', () => {
   it('la liste des codes de l’écran est celle du module', () => {
     // Le préfixe est posé par l'écran ; les codes viennent de l'API. Si un
     // cinquième code naissait sans sa phrase, c'est ⓸ qui rougirait.
-    expect(nu(lire(ECRAN))).toContain('`UPLOAD_${result.code}`');
+    expect(sansCommentaires(lire(ECRAN))).toContain('`UPLOAD_${result.code}`');
   });
 
   it.each(['fr', 'en'] as const)('le mode test se dit comme un ÉTAT en %s', (langue) => {
@@ -184,8 +183,8 @@ describe('④ aucune clé calculée ne manque', () => {
 /* ──────────── ⑤ ce que le lot ne devait PAS changer ─────────────────────── */
 
 describe('⑤ l’ordre, les plafonds et les dossiers sont intacts', () => {
-  const code = nu(lire(API));
-  const ecran = nu(lire(ECRAN));
+  const code = sansCommentaires(lire(API));
+  const ecran = sansCommentaires(lire(ECRAN));
 
   it('les photos partent AVANT l’argent (A45)', () => {
     /**

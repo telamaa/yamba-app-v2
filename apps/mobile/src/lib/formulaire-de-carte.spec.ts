@@ -96,9 +96,7 @@ describe('les contre-essais : la fiche sait rougir', () => {
    */
   it("un commentaire qui NOMME la prop ne rougit pas, mais le code OUI", () => {
     const commente = '{/** on ne pose jamais dangerouslyGetFullCardDetails */}\n<CardForm />';
-    const nu = commente
-      .replace(/\{\s*\/\*\*[\s\S]*?\*\/\s*\}/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const nu = sansCommentaires(commente);
     expect(nu).not.toContain('dangerouslyGetFullCardDetails');
     expect(commente).toContain('dangerouslyGetFullCardDetails');
   });

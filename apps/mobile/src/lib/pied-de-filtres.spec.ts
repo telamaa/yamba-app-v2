@@ -40,6 +40,7 @@ import {
   HAUTEUR_DE_PASTILLE,
   MARGE_TACTILE_DE_PASTILLE,
 } from './search-filters';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ECRAN = resolve(__dirname, '../app/(tabs)/index.tsx');
 const REGLES = resolve(__dirname, 'search-filters.ts');
@@ -49,10 +50,8 @@ const lire = (chemin: string): string => readFileSync(chemin, 'utf8');
 /** Le texte SANS ses commentaires : cinq d'entre eux citent les règles pour
  *  les expliquer, et un détecteur qui lit les commentaires se trompe — c'est
  *  arrivé six fois dans ce dépôt, trois fois dans un détecteur. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
-const ecran = () => nu(lire(ECRAN));
+const ecran = () => sansCommentaires(lire(ECRAN));
 
 /* ══ ① R13.2 — la cible tactile se CALCULE ═══════════════════════════════ */
 
@@ -77,7 +76,7 @@ describe('R13.2 — une pastille atteint la cible tactile du système', () => {
   it('la marge est DÉRIVÉE de la constante du dépôt, jamais écrite en chiffre', () => {
     // *Ce qui empêche une charte de se défaire n'est pas la mémoire, c'est la
     // structure* (D105). Si `CIBLE_TACTILE_MINIMALE` bouge, la marge suit.
-    const source = nu(lire(REGLES));
+    const source = sansCommentaires(lire(REGLES));
     const ligne = source
       .split('\n')
       .find((l) => l.includes('MARGE_TACTILE_DE_PASTILLE') && l.includes('='));

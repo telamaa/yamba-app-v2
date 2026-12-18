@@ -25,12 +25,13 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(
   join(__dirname, "../../../../packages/libs/payments/src/index.ts"),
   "utf8"
 );
-const nu = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const nu = sansCommentaires(SOURCE);
 
 describe("R41.16 ③ — l'authentification forte est écrite, pas subie", () => {
   it("la fiche a bien lu le fournisseur", () => {

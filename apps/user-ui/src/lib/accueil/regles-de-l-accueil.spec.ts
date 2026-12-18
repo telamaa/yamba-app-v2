@@ -34,17 +34,16 @@ import {
   prixDAppel,
   tailleInterdite,
 } from "@/lib/accueil/regles-de-l-accueil";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const DOSSIER = join(SRC, "components", "accueil-v2");
 
-const nu = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 function fichiersDeLAccueil(): { nom: string; source: string }[] {
   return readdirSync(DOSSIER)
     .filter((f) => f.endsWith(".tsx"))
-    .map((nom) => ({ nom, source: nu(readFileSync(join(DOSSIER, nom), "utf8")) }));
+    .map((nom) => ({ nom, source: sansCommentaires(readFileSync(join(DOSSIER, nom), "utf8")) }));
 }
 
 /* ══ ① LA RÈGLE ═══════════════════════════════════════════════════════════ */

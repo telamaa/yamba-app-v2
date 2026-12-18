@@ -29,14 +29,13 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const SCRIPT = join(RACINE, "scripts/previsualiser-emails.ts");
 
 const lire = (chemin: string): string => readFileSync(chemin, "utf-8");
 /** Le texte SANS ses commentaires : ils CITENT les noms qu'on interdit. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
   it("le script existe et fait quelque chose", () => {
@@ -47,7 +46,7 @@ describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
     // *On vise un usage, jamais une orthographe* : on dépouille les
     // commentaires d'abord, parce qu'ils citent `getEmailProvider()` pour
     // expliquer précisément qu'il n'est jamais appelé.
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     for (const interdit of [
       "getEmailProvider",
       "sendTransactionalEmail",
@@ -60,7 +59,7 @@ describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
   });
 
   it("il n'ouvre aucune connexion sortante", () => {
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).not.toMatch(/\bfetch\s*\(/);
     expect(code).not.toMatch(/\bhttps?\.request\b/);
     expect(code).not.toMatch(/\bnet\.|\btls\./);
@@ -74,13 +73,13 @@ describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
     // n'importe où et rougissait sur `AUTH_EMAIL_KEYS` : un faux positif, dans
     // un détecteur, pour la septième fois dans ce dépôt. *On vise un usage,
     // jamais une orthographe.*
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).not.toMatch(/process\.env\.(SMTP|RESEND|STRIPE|EMAIL)_/);
     expect(code).not.toMatch(/process\.env\[/);
   });
 
   it("il n'écrit QUE dans `tmp/`, qui est ignoré par git", () => {
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).toContain('join(process.cwd(), "tmp", "emails")');
     const ignore = lire(join(RACINE, ".gitignore"));
     expect(ignore.split("\n").map((l) => l.trim())).toContain("tmp");
@@ -89,13 +88,13 @@ describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
   it("il rend l'objet ET le préheader, parce que c'est ce qu'on voit verrouillé", () => {
     // L'outil doit servir la règle R19.1 : si l'index ne montrait que le corps,
     // il ne permettrait pas de vérifier ce qui s'affiche sur un écran verrouillé.
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).toContain("e.subject");
     expect(code).toContain("e.content.preheader");
   });
 
   it("il produit les DEUX versions : HTML et texte", () => {
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).toContain("renderTransactionalEmail");
     expect(code).toContain("texteDepuisContenu");
     expect(code).toMatch(/\.html`/);
@@ -105,7 +104,7 @@ describe("la prévisualisation ne peut envoyer aucun e-mail", () => {
   it("il ÉCRIT les échecs au lieu de les taire", () => {
     // Une entrée qu'on ne sait pas fabriquer est une information. Un `catch`
     // muet transformerait un e-mail manquant en e-mail inexistant.
-    const code = nu(lire(SCRIPT));
+    const code = sansCommentaires(lire(SCRIPT));
     expect(code).toContain("⚠️ non rendu");
   });
 });

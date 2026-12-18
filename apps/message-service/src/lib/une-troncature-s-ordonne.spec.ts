@@ -31,6 +31,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const DEPOT = resolve(__dirname, '..', '..', '..', '..');
 const SERVICES = [
@@ -50,24 +51,6 @@ const SERVICES = [
  */
 const EXCEPTIONS: Record<string, string> = {};
 
-/**
- * **LE DÉPOUILLEMENT DES COMMENTAIRES, et il s'est payé ici même.**
- *
- * Le premier jet de ce balayage lisait la source brute. Les commentaires que
- * D260 vient d'écrire CITENT `take: 200` pour expliquer pourquoi il n'y est
- * plus — et le détecteur les a pris pour du code. *On vise un usage, jamais
- * une orthographe*, et c'est la sixième fois dans ce dépôt que le piège est
- * **dans le détecteur lui-même**.
- *
- * Les longueurs sont PRÉSERVÉES (espaces et sauts de ligne) : un dépouillement
- * qui raccourcit décale tous les numéros de ligne qu'on rapporte ensuite.
- */
-function sansCommentaires(source: string): string {
-  const blanchir = (bloc: string) => bloc.replace(/[^\n]/g, ' ');
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, blanchir)
-    .replace(/(^|[^:])\/\/[^\n]*/g, (m, avant: string) => avant + blanchir(m.slice(avant.length)));
-}
 
 /** Tous les `.ts` de production des cinq services. */
 function fichiers(dossier: string): string[] {

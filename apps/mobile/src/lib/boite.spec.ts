@@ -30,6 +30,7 @@ import {
   roleDuLecteur,
   type NotificationDeLaBoite,
 } from '@/lib/boite';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
@@ -263,9 +264,7 @@ describe('④ l’âge est une unité et un NOMBRE, jamais une phrase', () => {
     // sur le commentaire du module, qui cite « il y a 3 h » pour expliquer
     // que c'est le dictionnaire qui l'écrit. HUITIÈME fois ce mois-ci qu'un
     // mot est visé là où il faut viser un usage — on dépouille.
-    const net = readFileSync(join(MOBILE, 'src/lib/boite.ts'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '');
+    const net = sansCommentaires(readFileSync(join(MOBILE, 'src/lib/boite.ts'), 'utf8'));
     expect(net.length).toBeGreaterThan(800);
     expect(net).not.toMatch(/il y a |min ago|ago'/);
   });

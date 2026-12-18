@@ -34,6 +34,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { langueDeLEnvoi } from "./langue-de-lenvoi";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /* ══ La règle, avec des valeurs TOUJOURS différentes ══════════════════════ */
 
@@ -114,14 +115,12 @@ const RACINE = resolve(__dirname, "../../../..");
 const CONTROLEURS = join(RACINE, "apps/auth-service/src/controller");
 
 /** Le texte sans ses commentaires : ils CITENT les noms qu'on interdit. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 function controleurs(): Array<readonly [string, string]> {
   return readdirSync(CONTROLEURS)
     .filter((f) => f.endsWith(".ts") && !f.endsWith(".spec.ts"))
     .sort()
-    .map((f) => [f, nu(readFileSync(join(CONTROLEURS, f), "utf-8"))] as const);
+    .map((f) => [f, sansCommentaires(readFileSync(join(CONTROLEURS, f), "utf-8"))] as const);
 }
 
 describe("balayage — aucun contrôleur ne lit la langue de l'appareil directement", () => {
@@ -147,7 +146,7 @@ describe("balayage — aucun contrôleur ne lit la langue de l'appareil directem
   it("`localeFromHeaders` n'existe plus — elle a été SUPPRIMÉE, pas dépréciée", () => {
     // Elle lisait l'appareil et quatre appels s'en servaient pour un e-mail.
     // La laisser « au cas où » rouvrirait le choix que D273 ferme.
-    const aide = nu(readFileSync(join(RACINE, "apps/auth-service/src/utils/auth.helper.ts"), "utf-8"));
+    const aide = sansCommentaires(readFileSync(join(RACINE, "apps/auth-service/src/utils/auth.helper.ts"), "utf-8"));
     expect(aide).not.toMatch(/export\s+const\s+localeFromHeaders/);
     for (const [nom, code] of controleurs()) {
       expect(code.includes("localeFromHeaders")).toBe(false);
@@ -169,7 +168,7 @@ describe("balayage — aucun contrôleur ne lit la langue de l'appareil directem
 describe("la porte est PURE, donc éprouvable (frontière A223)", () => {
   it("elle n'importe aucune infrastructure", () => {
     const src = readFileSync(join(RACINE, "apps/auth-service/src/utils/langue-de-lenvoi.ts"), "utf-8");
-    const imports = [...nu(src).matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
+    const imports = [...sansCommentaires(src).matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
     expect(imports).toEqual(["@packages/api-contracts"]);
     for (const interdit of ["prisma", "redis", "nodemailer", "express", "@packages/email"]) {
       expect(imports.join(" ")).not.toContain(interdit);

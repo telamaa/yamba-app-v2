@@ -11,6 +11,7 @@ import {
   versLeReglage,
   type MotifDeVibration,
 } from './vibrations';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * vibrations.spec.ts — UN RÉGLAGE QUI N'A AUCUN CHEMIN DE CONTOURNEMENT (D217)
@@ -31,7 +32,7 @@ import {
 const SRC = resolve(__dirname, '..');
 
 function nu(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  return sansCommentaires(source);
 }
 
 function lire(relatif: string): string {

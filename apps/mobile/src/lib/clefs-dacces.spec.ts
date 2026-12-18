@@ -137,10 +137,7 @@ describe('les règles partagées sont les MÊMES des deux côtés', () => {
         if (profondeur === 0) break;
       }
     }
-    return source
-      .slice(ouvrante + 1, i)
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '')
+    return sansCommentaires(source.slice(ouvrante + 1, i))
       .replace(/['"]/g, "'")
       .replace(/\s+/g, '');
   };

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * les-fiches-sont-typecheckees.spec.ts — UN PROJET QUI A DES FICHES LES TYPECHECKE
@@ -46,61 +47,6 @@ import { join, resolve } from "node:path";
 const RACINE = resolve(__dirname, "../../../..");
 const APPS = join(RACINE, "apps");
 
-/**
- * Un `tsconfig` est du JSON **avec commentaires et virgules traînantes**. Il
- * faut donc les retirer avant `JSON.parse` — et **pas avec une expression
- * régulière**.
- *
- * ── CE QUE LE PREMIER JET A CASSÉ, ET C'EST INSTRUCTIF ──────────────────────
- * Il dépouillait les commentaires avec `/\/\*[\s\S]*?\*\//g`. Or
- * `apps/admin-ui/tsconfig.json` contient :
- *
- *     "paths": { "@/*": ["src/*"] }
- *
- * Le `/*` est **dans une chaîne**. L'expression l'a pris pour un début de
- * commentaire et a tout mangé jusqu'au `*​/` suivant — qui est dans
- * `["src/*"]`. Le JSON devenait invalide, et la fiche ne démarrait même pas.
- *
- * > **Un dépouilleur de commentaires qui ignore les chaînes de caractères
- * > détruit exactement les fichiers qu'il doit lire.**
- *
- * C'est la **quatrième fois ce mois-ci** qu'un détecteur de ce dépôt contient
- * le défaut qu'il cherche (A224 lot 5, A225, D247, ici). D'où ce scanner : il
- * tient l'état « suis-je dans une chaîne ? », ce qu'aucune expression régulière
- * ne sait faire.
- */
-function sansCommentaires(brut: string): string {
-  let out = "";
-  let dansChaine = false;
-  let echappe = false;
-  for (let i = 0; i < brut.length; i += 1) {
-    const c = brut[i] as string;
-    if (dansChaine) {
-      out += c;
-      if (echappe) echappe = false;
-      else if (c === "\\") echappe = true;
-      else if (c === '"') dansChaine = false;
-      continue;
-    }
-    if (c === '"') {
-      dansChaine = true;
-      out += c;
-      continue;
-    }
-    if (c === "/" && brut[i + 1] === "/") {
-      while (i < brut.length && brut[i] !== "\n") i += 1;
-      out += "\n";
-      continue;
-    }
-    if (c === "/" && brut[i + 1] === "*") {
-      const fin = brut.indexOf("*/", i + 2);
-      i = fin === -1 ? brut.length : fin + 1;
-      continue;
-    }
-    out += c;
-  }
-  return out;
-}
 
 function lireTsconfig(chemin: string): { references?: Array<{ path?: string }> } {
   // Les virgules traînantes, qu'un `tsconfig` autorise et que JSON refuse. Ce

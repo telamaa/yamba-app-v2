@@ -25,6 +25,7 @@ import {
   refusPourPrendreEnCharge,
   type EtatDEnrolement,
 } from "./garde-d-enrolement";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const etat = (over: Partial<EtatDEnrolement> = {}): EtatDEnrolement => ({
   pageExiste: true,
@@ -106,9 +107,7 @@ describe("prendre en charge — le profil ET le compte de versement", () => {
 
 describe("les deux portes du service lisent la bonne garde", () => {
   const lire = (f: string) =>
-    readFileSync(join(__dirname, f), "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+    sansCommentaires(readFileSync(join(__dirname, f), "utf8"));
 
   it("l'acceptation appelle refusPourAccepter", () => {
     expect(lire("deal-lifecycle.service.ts")).toContain("refusPourAccepter(");
@@ -155,10 +154,7 @@ describe("le refus déplacé emporte son message, sur les DEUX fronts", () => {
    */
   const RACINE = resolve(__dirname, "../../../..");
   const lireF = (c: string) =>
-    readFileSync(resolve(RACINE, c), "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+    sansCommentaires(readFileSync(resolve(RACINE, c), "utf8"));
 
   const ECRANS = [
     "apps/user-ui/src/components/carrier/deal/views/pickup/DealPickupClient.tsx",

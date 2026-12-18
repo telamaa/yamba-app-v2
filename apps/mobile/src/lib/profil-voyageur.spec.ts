@@ -37,14 +37,13 @@ import {
   profilEnvoyable,
   type BrouillonDeProfil,
 } from './profil-voyageur';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (c: string): string => readFileSync(join(RACINE, c), 'utf-8');
 /** Le texte sans ses commentaires : ils CITENT les noms qu'on interdit —
  *  mon propre en-tête nomme `gesteDuSeuilDePublication` pour expliquer qu'il
  *  a disparu. *On vise un usage, jamais une orthographe.* */
-const nu = (t: string): string =>
-  t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /** Un brouillon complet et valide — chaque essai n'en change qu'UN champ. */
 const BON: BrouillonDeProfil = {
@@ -236,7 +235,7 @@ describe('on publie LIBREMENT, et le parcours s’impose à l’acceptation', ()
    * décider où va une porte, on cherche si le serveur en a déjà une.*
    */
   it('le seuil de publication NE consulte PLUS le parcours Voyageur', () => {
-    const seuil = nu(lire('apps/mobile/src/app/(tabs)/publish.tsx'));
+    const seuil = sansCommentaires(lire('apps/mobile/src/app/(tabs)/publish.tsx'));
     expect(seuil).not.toContain('gesteDuParcoursVoyageur');
     expect(seuil).not.toContain('gesteDuSeuilDePublication');
     expect(seuil).not.toContain('/devenir-voyageur');
@@ -247,7 +246,7 @@ describe('on publie LIBREMENT, et le parcours s’impose à l’acceptation', ()
   it('l’acceptation d’un deal AGIT sur `CARRIER_ONBOARDING_REQUIRED`', () => {
     // *Un `catch` qui traite tous les refus de la même façon transforme une
     // consigne en panne* : ce refus arrivait en « échec », sans issue.
-    const deal = nu(lire('apps/mobile/src/app/deal/[id]/index.tsx'));
+    const deal = sansCommentaires(lire('apps/mobile/src/app/deal/[id]/index.tsx'));
     expect(deal).toContain("erreur.code === 'CARRIER_ONBOARDING_REQUIRED'");
     expect(deal).toContain("router.push('/devenir-voyageur')");
     // On n'affiche PAS le code au membre : on ouvre la porte (D83).
@@ -271,7 +270,7 @@ describe('on publie LIBREMENT, et le parcours s’impose à l’acceptation', ()
   it('la porte des Paramètres reste, et son aide dit la règle RÉELLE', () => {
     // Une obligation sans anticipation possible est une mauvaise surprise : on
     // doit pouvoir s'y préparer AVANT d'avoir un deal à refuser.
-    const reglages = nu(lire('apps/mobile/src/app/parametres.tsx'));
+    const reglages = sansCommentaires(lire('apps/mobile/src/app/parametres.tsx'));
     expect(reglages).toContain('gesteDuParcoursVoyageur');
     expect(reglages).toContain("router.push('/devenir-voyageur')");
     const fr = JSON.parse(lire('apps/mobile/messages/fr/voyageur.json')) as {
@@ -333,7 +332,7 @@ describe('les deux copies du module sont IDENTIQUES', () => {
     const assistant = lire('apps/user-ui/src/components/carrier/CarrierOnboardingWizard.tsx');
     expect(assistant).toMatch(/from "@\/lib\/profil-voyageur"/);
     expect(assistant).toContain('fautesDuProfil(');
-    const nu = assistant.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const nu = sansCommentaires(assistant);
     // Les littéraux ne doivent plus traîner : ils sont dans le module.
     expect(nu).not.toMatch(/bioLimit:\s*500/);
     expect(nu).not.toMatch(/bioMinLength:\s*20/);

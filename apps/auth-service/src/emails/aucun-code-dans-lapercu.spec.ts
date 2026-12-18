@@ -35,11 +35,10 @@ import { join, resolve } from "node:path";
 import { SUPPORTED_LOCALES } from "@packages/api-contracts";
 
 import { AUTH_EMAILS, AUTH_EMAIL_KEYS, type AuthEmailDictionary } from "./auth-emails";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(chemin, "utf-8");
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /** Six chiffres d'affilée : la forme de tous les codes de l'app (OTP, remise). */
 const SIX_CHIFFRES = /\d{6}/;
@@ -160,7 +159,7 @@ describe("les objets des AUTRES services ne citent aucune variable de code", () 
             continue;
           }
           if (!/\.(ts|ejs)$/.test(entree) || entree.endsWith(".spec.ts")) continue;
-          for (const ligne of nu(lire(chemin)).split("\n")) {
+          for (const ligne of sansCommentaires(lire(chemin)).split("\n")) {
             if (/\bsubject\s*:/.test(ligne) && !/subject\??\s*:\s*string/.test(ligne)) {
               lignes.push(`${service}/${entree} :: ${ligne.trim()}`);
             }

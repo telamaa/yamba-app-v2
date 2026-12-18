@@ -15,11 +15,10 @@ import {
   repartirParLignes,
   vautLaPeineDeReplier,
 } from './pastilles-en-lignes';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const FICHE = 'apps/mobile/src/app/trip/[id].tsx';
 const REGLE = 'apps/mobile/src/lib/pastilles-en-lignes.ts';
@@ -122,12 +121,12 @@ describe('vautLaPeineDeReplier — un accordéon qui cache UNE pastille coûte p
 
   it('…et l’écran n’affiche le bouton QUE dans ce cas', () => {
     // *Un accordéon vide est un bouton qui ne mène à rien.*
-    expect(nu(lire(FICHE))).toContain('{onReplie && (');
+    expect(sansCommentaires(lire(FICHE))).toContain('{onReplie && (');
   });
 });
 
 describe('le câblage de l’écran', () => {
-  const fiche = () => nu(lire(FICHE));
+  const fiche = () => sansCommentaires(lire(FICHE));
 
   it('chaque pastille DIT où elle s’est posée', () => {
     // *Un nombre qui dépend de l'écran se demande à l'écran* (la démarche de
@@ -186,7 +185,7 @@ describe('le câblage de l’écran', () => {
   });
 
   it('la règle est PURE — elle ne mesure rien elle-même', () => {
-    const s = nu(lire(REGLE));
+    const s = sansCommentaires(lire(REGLE));
     expect(s).not.toContain('react');
     expect(s).not.toContain('Dimensions');
     expect(s).not.toContain('onLayout');

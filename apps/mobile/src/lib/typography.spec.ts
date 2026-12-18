@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 
 import { FONT_ASSETS, Font, fontFor } from '@/constants/typography';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -51,9 +52,7 @@ describe('① plus aucun `fontWeight` dans l’application', () => {
         // pas de graisse faisait rougir la fiche. Huitième détecteur trop
         // grossier de ce dépôt ce mois-ci, et toujours la même correction —
         // viser l'USAGE, jamais l'orthographe (A224 lot 5, D110, D131).
-        const code = readFileSync(f, 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, ' ')
-          .replace(/\/\/[^\n]*/g, ' ');
+        const code = sansCommentaires(readFileSync(f, 'utf8'));
         return code.includes('fontWeight');
       })
       .map((f) => relative(SRC, f));

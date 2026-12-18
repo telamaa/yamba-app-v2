@@ -33,6 +33,7 @@ import {
   formatMoneyFromCents,
   formatPerKg,
 } from '@/lib/pricing-example';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../..');
 
@@ -50,15 +51,6 @@ function fichiers(dossier: string, extensions: string[]): string[] {
   return trouves;
 }
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  // Le garde du dépouilleur : il doit retirer les commentaires, pas le code.
-  // On ne mesure PAS un ratio — plusieurs fichiers de ce dépôt sont surtout
-  // du commentaire, et un seuil de longueur rougissait sur eux pour rien.
-  // Ce qui prouve qu'il reste du code, c'est qu'il reste une déclaration.
-  expect(net).toMatch(/\b(import|export|const|function|return)\b/);
-  return net;
-}
 
 /* ══ ① Le comportement ═══════════════════════════════════════════════════ */
 

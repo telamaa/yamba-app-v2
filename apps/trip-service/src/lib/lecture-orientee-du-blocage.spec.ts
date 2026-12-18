@@ -20,10 +20,11 @@ import { join } from "node:path";
 
 import { ouPourLaPaire, ouPourLeBlocagePose, ouPourLeMembre } from "@packages/libs/blocage";
 import { blocagePose, type BlocageDb } from "@packages/libs/blocage/load";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const CONTROLEUR = readFileSync(join(__dirname, "../controllers/trip.controller.ts"), "utf8");
 /** Le code SEUL : les commentaires de ce lot CITENT le sens interdit pour l'expliquer. */
-const CODE_SEUL = CONTROLEUR.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const CODE_SEUL = sansCommentaires(CONTROLEUR);
 
 /** Une base en mémoire : la lecture est pure, elle n'a besoin d'aucun Mongo. */
 function baseAvec(lignes: Array<{ blockerUserId: string; blockedUserId: string }>): BlocageDb {

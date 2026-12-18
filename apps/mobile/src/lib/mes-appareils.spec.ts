@@ -24,11 +24,10 @@ import {
   nombreDAutresAppareils,
   type AppareilServi,
 } from './mes-appareils';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (c: string): string => readFileSync(join(RACINE, c), 'utf-8');
-const nu = (t: string): string =>
-  t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN = 'apps/mobile/src/app/securite/appareils.tsx';
 
@@ -112,7 +111,7 @@ describe('les quatre états : « rien » n’est pas « on ne sait pas »', () =
   });
 
   it('et l’écran affiche « on ne sait rien », pas « aucun appareil »', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     const bloc = src.slice(src.indexOf("etat === 'erreur'"), src.indexOf("etat === 'erreur'") + 400);
     expect(bloc.length).toBeGreaterThan(100);
     expect(bloc).toContain("t('appareils.erreur')");
@@ -126,9 +125,9 @@ describe('les quatre états : « rien » n’est pas « on ne sait pas »', () =
     const generique = lire('apps/mobile/src/lib/etat-de-liste.ts');
     expect(generique).toContain('QUATRE ÉTATS');
     expect(generique).toContain('02/12');
-    expect([...nu(generique).matchAll(/^\s*import\s/gm)]).toHaveLength(0);
+    expect([...sansCommentaires(generique).matchAll(/^\s*import\s/gm)]).toHaveLength(0);
     // Et l'écran des clés continue de marcher, par le même module.
-    expect(nu(lire('apps/mobile/src/lib/clefs-dacces.ts'))).toContain('etatDeLaListe(');
+    expect(sansCommentaires(lire('apps/mobile/src/lib/clefs-dacces.ts'))).toContain('etatDeLaListe(');
   });
 });
 
@@ -147,7 +146,7 @@ describe('aucune fenêtre sudo n’est inventée', () => {
   });
 
   it('et l’écran n’en met pas non plus', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).not.toContain('demanderLeCodeSudo');
     expect(src).not.toContain('CodeInput');
   });
@@ -155,19 +154,19 @@ describe('aucune fenêtre sudo n’est inventée', () => {
 
 describe('ce que l’écran DOIT faire', () => {
   it('il enchaîne sur une déconnexion locale quand la courante tombe', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain('signOut()');
     // Et il le fait AVANT de recharger une liste qui n'existe plus.
     expect(src.indexOf('signOut()')).toBeLessThan(src.lastIndexOf('charger()'));
   });
 
   it('il ne retrie PAS : le serveur trie déjà', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).not.toMatch(/\.sort\(/);
   });
 
   it('chaque geste est CONFIRMÉ, et par le système (D143, D175)', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain('Alert.alert(');
     expect(src).toContain("style: 'destructive'");
     expect(src).toContain("style: 'cancel'");
@@ -176,25 +175,25 @@ describe('ce que l’écran DOIT faire', () => {
   it('la session courante est NOMMÉE, et reste révocable', () => {
     // Le serveur l'accepte : on ne l'interdit pas — *le serveur reste seul
     // juge* — mais on la nomme et on confirme différemment.
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain("t('appareils.celuiCi')");
     expect(src).toContain("t('appareils.confirmerCeluiCi')");
   });
 
   it('« déconnecter les autres » n’apparaît que s’il y en a', () => {
     // *Un bouton qui ne peut rien faire est une promesse* (D178 0A).
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain('ilYADAutresAppareils(liste)');
   });
 
   it('aucun formateur de date n’est recopié', () => {
-    const src = nu(lire(ECRAN));
+    const src = sansCommentaires(lire(ECRAN));
     expect(src).toContain('ancienneteDe(');
     expect(src).not.toMatch(/toLocaleDateString|Intl\.DateTimeFormat|new Intl/);
   });
 
   it('il n’envoie personne sur le site (consigne permanente du 11/10)', () => {
-    expect(nu(lire(ECRAN))).not.toMatch(/yamba\.app|openBrowser|WebBrowser|Linking\.openURL/);
+    expect(sansCommentaires(lire(ECRAN))).not.toMatch(/yamba\.app|openBrowser|WebBrowser|Linking\.openURL/);
   });
 });
 
@@ -211,7 +210,7 @@ describe('le contrat, lu là où il est défini', () => {
   });
 
   it('le mobile peut ÉMETTRE les quatre', () => {
-    const api = nu(lire('apps/mobile/src/lib/api/privacy.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/privacy.api.ts'));
     expect(api).toContain("'/auth/me/sessions'");
     expect(api).toContain('/auth/me/sessions/${jti}');
     expect(api).toContain("'/auth/me/sessions/all'");
@@ -238,7 +237,7 @@ describe('le contrat, lu là où il est défini', () => {
   });
 
   it('la porte existe depuis la page Sécurité', () => {
-    const securite = nu(lire('apps/mobile/src/app/securite/index.tsx'));
+    const securite = sansCommentaires(lire('apps/mobile/src/app/securite/index.tsx'));
     expect(securite).toContain("router.push('/securite/appareils')");
     expect(securite).toContain("t('appareils.rangee')");
   });
@@ -249,7 +248,7 @@ describe('les libellés existent dans les DEUX dictionnaires', () => {
     JSON.parse(lire(`apps/mobile/messages/${langue}/tabs.json`)) as Record<string, Record<string, string>>;
 
   it('toutes les clés de l’écran, en français ET en anglais', () => {
-    const utilisees = [...nu(lire(ECRAN)).matchAll(/t\('appareils\.([a-zA-Z]+)'/g)].map((m) => m[1]);
+    const utilisees = [...sansCommentaires(lire(ECRAN)).matchAll(/t\('appareils\.([a-zA-Z]+)'/g)].map((m) => m[1]);
     expect(utilisees.length).toBeGreaterThanOrEqual(12);
     for (const langue of ['fr', 'en'] as const) {
       for (const cle of new Set(utilisees)) {

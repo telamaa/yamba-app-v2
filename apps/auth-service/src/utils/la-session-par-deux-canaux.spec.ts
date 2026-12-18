@@ -32,11 +32,10 @@ import jwt from "jsonwebtoken";
 import type { Request } from "express";
 
 import { currentMemberJti, sudoKey } from "./sudo";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), "utf8");
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 const ACCES = "secret-acces-de-fiche";
 const REFRESH = "secret-refresh-de-fiche";
@@ -149,8 +148,8 @@ describe("D200 — le `jti` de la session se lit par les deux canaux", () => {
   /* ────────── ④ le recensement : aucune lecture ne connaît qu'un canal ──── */
 
   it("④ l’extraction est celle du middleware, pas une seconde version", () => {
-    const sudo = nu(lire("apps/auth-service/src/utils/sudo.ts"));
-    const middleware = nu(lire("packages/middleware/isAuthenticated.ts"));
+    const sudo = sansCommentaires(lire("apps/auth-service/src/utils/sudo.ts"));
+    const middleware = sansCommentaires(lire("packages/middleware/isAuthenticated.ts"));
     for (const source of [sudo, middleware]) {
       expect(source).toContain('authorization');
       expect(source).toContain('Bearer ');
@@ -199,7 +198,7 @@ describe("D200 — le `jti` de la session se lit par les deux canaux", () => {
     for (const chemin of fichiers) {
       const relatif = chemin.slice(RACINE.length + 1);
       if (nommees.has(relatif)) continue;
-      const source = nu(readFileSync(chemin, "utf8"));
+      const source = sansCommentaires(readFileSync(chemin, "utf8"));
       // Lit-il un JETON dans un cookie ? (pas n'importe quel cookie)
       if (!/req\.cookies[^\n]*(access_token|refresh_token)/.test(source)) continue;
       // …et sait-il lire l'autre canal ?

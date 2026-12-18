@@ -135,9 +135,7 @@ describe("R41.13 ⑥ — aucun appel sortant d'écriture sans clé d'idempotence
       "../services/orphan-holds.service.ts",
       "../services/deal-settlement.service.ts",
     ]) {
-      const src = readFileSync(resolve(__dirname, fichier), "utf8")
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const src = sansCommentaires(readFileSync(resolve(__dirname, fichier), "utf8"));
       const cles = [...src.matchAll(/idempotencyKey:\s*([^,\n}]+)/g)].map((m) => m[1]);
       for (const cle of cles) {
         expect(cle).not.toMatch(/randomBytes|randomUUID|Date\.now|Math\.random|new Date/);

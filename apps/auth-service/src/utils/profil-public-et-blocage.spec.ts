@@ -16,10 +16,11 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(join(__dirname, "../controller/user-public.controller.ts"), "utf8");
 /** Le code SEUL : les commentaires de ce lot CITENT le sens interdit pour l'expliquer. */
-const CODE_SEUL = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const CODE_SEUL = sansCommentaires(SOURCE);
 
 describe("le profil public sert `blockedByMe`, et seulement lui", () => {
   it("le champ est au DTO", () => {

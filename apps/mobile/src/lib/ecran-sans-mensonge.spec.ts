@@ -24,23 +24,12 @@ import { join, resolve } from 'node:path';
 
 import { BILLING_FLOOR_KG, billedKg } from '@/lib/pricing-example';
 import { MIN_SHOWN_VIEWS, showsViews } from '@/lib/trip-format';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
 const TRIP_SERVICE = resolve(MOBILE, '../trip-service');
 
-/**
- * Le code SANS ses commentaires.
- *
- * D237 — indispensable pour toute assertion NÉGATIVE : le premier jet rougissait
- * sur les commentaires qui CITENT le défaut corrigé (« il lisait
- * `sort !== 'earliest'` »). C'est le piège trouvé par A224 lot 5 dans son propre
- * détecteur, puis par D110 — *on vise un usage, jamais une orthographe*, et un
- * commentaire n'est pas un usage.
- */
-function sansCommentaires(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<![:"'])\/\/[^\n]*/g, '');
-}
 
 /** Les valeurs d'une liste TypeScript `const X = ['a', 'b'] as const` ou d'une union. */
 function litLesValeurs(source: string, ancre: string): string[] {

@@ -25,13 +25,14 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import jestConfig from '../../jest.config';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE_ROOT = resolve(__dirname, '../..');
 
 /** Les tsconfig du dépôt portent des commentaires : `JSON.parse` ne suffit pas. */
 function readTsconfig(name: string): { compilerOptions: { paths: Record<string, string[]> } } {
   const raw = readFileSync(join(MOBILE_ROOT, name), 'utf8');
-  const withoutComments = raw.replace(/^\s*\/\/.*$/gm, '');
+  const withoutComments = sansCommentaires(raw);
   return JSON.parse(withoutComments);
 }
 

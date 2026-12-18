@@ -20,6 +20,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const MOBILE = resolve(SITE, '..', 'mobile');
@@ -103,46 +104,6 @@ function fichiers(dossier: string): string[] {
   });
 }
 
-/** Dépouille les commentaires sans toucher aux chaînes (la leçon d'A226). */
-function sansCommentaires(source: string): string {
-  let sortie = '';
-  let i = 0;
-  let chaine: string | null = null;
-  while (i < source.length) {
-    const c = source[i];
-    const suivant = source[i + 1];
-    if (chaine !== null) {
-      sortie += c;
-      if (c === '\\') {
-        sortie += suivant ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === chaine) chaine = null;
-      i += 1;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      chaine = c;
-      sortie += c;
-      i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '/') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
-      i += 2;
-      continue;
-    }
-    sortie += c;
-    i += 1;
-  }
-  return sortie;
-}
 
 function balayer(racine: string, ecritures: readonly string[]) {
   const tous = fichiers(join(racine, 'src'));

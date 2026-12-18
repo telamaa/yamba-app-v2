@@ -24,6 +24,7 @@ import {
   SUR_FOND_CLAIR,
   SUR_FOND_SOMBRE,
 } from "@/lib/texte/contraste-des-textes";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "..", "..");
 const lire = (relatif: string) => readFileSync(join(SRC, relatif), "utf-8");
@@ -132,9 +133,7 @@ describe("③ plus aucune paire de gris n’est posée du mauvais côté", () =>
     const fautifs: string[] = [];
     for (const fichier of sources()) {
       if (fichier === DOMICILE) continue; // le domicile CITE les paires qu'il interdit
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       for (const permutee of Object.keys(PAIRE_JUSTE)) {
         const [b, d] = [permutee.match(/text-([a-z]+-\d00)/)![1], permutee.match(/dark:text-([a-z]+-\d00)/)![1]];
         // la paire compte même SÉPARÉE par d'autres classes : on vise un usage,
@@ -257,9 +256,7 @@ describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
     );
     const fantomes: string[] = [];
     for (const fichier of sources()) {
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       for (const m of net.matchAll(/(?:dark:|hover:|focus:|group-hover:)?text-mango(-[a-z-]+)?(?![\w-])/g)) {
         const suffixe = m[1] ?? "";
         if (!declares.has(suffixe)) fantomes.push(`${fichier} · text-mango${suffixe}`);
@@ -297,9 +294,7 @@ describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
     const fautifs: string[] = [];
     for (const fichier of sources()) {
       if (fichier === "lib/charte-de-couleurs.ts") continue; // le domicile PORTE les valeurs
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       if (/(?<![\w:-])text-mango(?![\w-])/.test(net)) fautifs.push(`${fichier} · classe text-mango`);
       if (/color:\s*MANGO\.(repos|survol)/.test(net)) fautifs.push(`${fichier} · couleur en ligne`);
     }
@@ -332,9 +327,7 @@ describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
     const fautifs: string[] = [];
     for (const fichier of sources()) {
       if (fichier in EXCEPTIONS) continue;
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       for (const m of net.matchAll(/style=\{\{[^{}]*\bcolor:\s*MANGO\./g)) {
         fautifs.push(`${fichier} · ${m[0].slice(0, 40)}`);
       }
@@ -396,9 +389,7 @@ describe("⑥ le COUPLE décide, pas la couleur (R39.3, D308)", () => {
   it("le mangue au repos ne se cache pas derrière une variante arbitraire", () => {
     const fautifs: string[] = [];
     for (const fichier of sources()) {
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       for (const m of net.matchAll(/\[&[^\]]*\]:text-mango(?![\w-])/g)) {
         fautifs.push(`${fichier} · ${m[0]}`);
       }
@@ -420,9 +411,7 @@ describe("⑥ le COUPLE décide, pas la couleur (R39.3, D308)", () => {
       "components/trips/create/TripFormUi.tsx",
     ];
     for (const fichier of PISTES) {
-      const net = lire(fichier)
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+      const net = sansCommentaires(lire(fichier));
       // La piste existe bien — **une piste TEINTÉE, quelle que soit sa teinte**.
       // Épingler `bg-slate-100` interdirait l'autre remède légitime (éclaircir le
       // fond : `slate-600` sur `slate-50` rend 7,24). *Une fiche qui épingle la

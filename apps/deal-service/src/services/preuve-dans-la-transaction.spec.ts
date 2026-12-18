@@ -18,6 +18,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SERVICE = resolve(__dirname, "../..");
 const CREATION = join(SERVICE, "src/services/deal-request.service.ts");
@@ -25,8 +26,6 @@ const CREATION = join(SERVICE, "src/services/deal-request.service.ts");
 const source = (): string => readFileSync(CREATION, "utf8");
 
 /** Dépouille les commentaires — un balayage qui lit ses propres explications rougit sur lui-même. */
-const nu = (s: string): string =>
-  s.replace(/\/\*\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 describe("① les ancres sont uniques — on le vérifie AVANT de s'en servir", () => {
   it.each([
@@ -35,7 +34,7 @@ describe("① les ancres sont uniques — on le vérifie AVANT de s'en servir", 
     "tx.consentLog.createMany(",
     "tx.outboxEvent.create(",
   ])("« %s » n'apparaît qu'une fois", (ancre) => {
-    expect(nu(source()).split(ancre)).toHaveLength(2);
+    expect(sansCommentaires(source()).split(ancre)).toHaveLength(2);
   });
 });
 
@@ -46,7 +45,7 @@ describe("② la preuve est écrite DANS la transaction de la réservation", () 
      * l'écriture doit précéder l'outbox, qui est le dernier geste de la
      * transaction — si elle passait APRÈS, elle serait hors du bloc.
      */
-    const s = nu(source());
+    const s = sansCommentaires(source());
     const debutTransaction = s.indexOf("prisma.$transaction(async (tx) => {");
     const creationBooking = s.indexOf("tx.booking.create(");
     const consentement = s.indexOf("tx.consentLog.createMany(");
@@ -65,7 +64,7 @@ describe("② la preuve est écrite DANS la transaction de la réservation", () 
      * écrirait la preuve HORS de la transaction. Une annulation de la
      * réservation laisserait alors une preuve orpheline — ou l'inverse.
      */
-    expect(nu(source())).not.toMatch(/\bprisma\.consentLog\b/);
+    expect(sansCommentaires(source())).not.toMatch(/\bprisma\.consentLog\b/);
   });
 });
 
@@ -82,7 +81,7 @@ describe("③ aucun autre endroit du service n'écrit un consentement hors trans
           continue;
         }
         if (!entree.endsWith(".ts") || entree.endsWith(".spec.ts")) continue;
-        trouvees.push({ chemin: complet, code: nu(readFileSync(complet, "utf8")) });
+        trouvees.push({ chemin: complet, code: sansCommentaires(readFileSync(complet, "utf8")) });
       }
     };
     parcourir(join(SERVICE, "src"));
@@ -155,7 +154,7 @@ describe("④ le refus arrive AVANT l'argent", () => {
      * (forme de D341 1J). Refuser après l'autorisation obligerait à la libérer,
      * c'est-à-dire à défaire un geste d'argent pour un défaut de document.
      */
-    const s = nu(source());
+    const s = sansCommentaires(source());
     const garde = s.indexOf("documentsPerimes(");
     const argent = s.indexOf("provider.retrieve(");
     expect(garde).toBeGreaterThan(-1);
@@ -165,7 +164,7 @@ describe("④ le refus arrive AVANT l'argent", () => {
 
 describe("⑤ la preuve du VOYAGEUR est écrite dans la transaction d'acceptation — R41.6 ⑥ (D344)", () => {
   const ACCEPTATION = join(SERVICE, "src/services/deal-lifecycle.service.ts");
-  const acceptation = (): string => nu(readFileSync(ACCEPTATION, "utf8"));
+  const acceptation = (): string => sansCommentaires(readFileSync(ACCEPTATION, "utf8"));
 
   it("les ancres sont uniques — on le vérifie AVANT de s'en servir", () => {
     const s = acceptation();

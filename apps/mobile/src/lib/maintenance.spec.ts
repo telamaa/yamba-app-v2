@@ -27,9 +27,9 @@ import {
   minutesAvantReessai,
   secondesAvantReessai,
 } from './maintenance';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
-const nu = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 const lire = (p: string) => readFileSync(resolve(SRC, p), 'utf8');
 
 /** Le refus TEL QUE la passerelle le sert — relevé dans `libs/maintenance.ts`. */
@@ -110,7 +110,7 @@ describe('messageDeMaintenance — le texte de l’administrateur, pas le nôtre
   });
 
   it('ne recopie aucune phrase : le module ne porte AUCUN texte', () => {
-    const source = nu(lire('lib/maintenance.ts'));
+    const source = sansCommentaires(lire('lib/maintenance.ts'));
     /**
      * **`[^'\n]` ET NON `[^']` — mon premier jet traversait les retours à la
      * ligne** et avalait des blocs de code entiers entre deux apostrophes
@@ -160,7 +160,7 @@ describe('le délai — servi par le serveur, jamais recopié', () => {
    * serveur sert `retryAfterSeconds`, et lui seul.
    */
   it('ne contient aucune durée en dur', () => {
-    const source = nu(lire('lib/maintenance.ts'));
+    const source = sansCommentaires(lire('lib/maintenance.ts'));
     expect(source).not.toMatch(/\b(300|600|RETRY_AFTER|DELAI_PAR_DEFAUT)\b/);
   });
 });
@@ -215,7 +215,7 @@ describe('cEstUneEcriture — ce qui prouve la levée', () => {
 /* ══ ② LA MÉMOIRE ═════════════════════════════════════════════════════════ */
 
 describe('la mémoire : un seul endroit sait', () => {
-  const STORE = nu(lire('lib/maintenance-store.ts'));
+  const STORE = sansCommentaires(lire('lib/maintenance-store.ts'));
 
   /**
    * **ELLE NE SE RÉVEILLE PAS POUR RIEN.** Deux refus identiques ne doivent pas
@@ -255,7 +255,7 @@ describe('la mémoire : un seul endroit sait', () => {
 /* ══ ③ LES BRANCHEMENTS, ET LA DÉCISION QU'ILS GARDENT ════════════════════ */
 
 describe('le client réagit, et PERSONNE ne sonde', () => {
-  const CLIENT = nu(lire('lib/api/client.ts'));
+  const CLIENT = sansCommentaires(lire('lib/api/client.ts'));
 
   it('un refus de maintenance est signalé, avec la langue du lecteur', () => {
     expect(CLIENT).toContain('cEstUneMaintenance(erreur)');
@@ -295,7 +295,7 @@ describe('le client réagit, et PERSONNE ne sonde', () => {
           continue;
         }
         if (!/\.tsx?$/.test(entree.name) || /\.spec\./.test(entree.name)) continue;
-        const source = nu(readFileSync(chemin, 'utf8'));
+        const source = sansCommentaires(readFileSync(chemin, 'utf8'));
         if (/['"`]\/maintenance/.test(source)) fautifs.push(`${chemin}: appelle /maintenance`);
         if (/setInterval/.test(source) && /maintenance/i.test(source)) {
           fautifs.push(`${chemin}: sonde la maintenance`);
@@ -307,10 +307,10 @@ describe('le client réagit, et PERSONNE ne sonde', () => {
 });
 
 describe('le bandeau : un seul endroit le dit', () => {
-  const BANDEAU = nu(lire('components/bandeau-de-maintenance.tsx'));
+  const BANDEAU = sansCommentaires(lire('components/bandeau-de-maintenance.tsx'));
 
   it('il est monté UNE fois, à la racine', () => {
-    const racine = nu(lire('app/_layout.tsx'));
+    const racine = sansCommentaires(lire('app/_layout.tsx'));
     expect([...racine.matchAll(/<BandeauDeMaintenance \/>/g)]).toHaveLength(1);
     // Et nulle part ailleurs : *une condition globale se dit à un seul endroit.*
     const ailleurs: string[] = [];
@@ -326,7 +326,7 @@ describe('le bandeau : un seul endroit le dit', () => {
         // monterait un second bandeau est exactement le défaut visé.
         if (chemin === resolve(SRC, 'app/_layout.tsx')) continue;
         if (chemin.endsWith('bandeau-de-maintenance.tsx')) continue;
-        if (nu(readFileSync(chemin, 'utf8')).includes('BandeauDeMaintenance')) ailleurs.push(chemin);
+        if (sansCommentaires(readFileSync(chemin, 'utf8')).includes('BandeauDeMaintenance')) ailleurs.push(chemin);
       }
     })(SRC);
     expect(ailleurs).toEqual([]);

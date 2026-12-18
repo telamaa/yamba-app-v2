@@ -17,7 +17,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { sansCommentaires, sourcePiegeuse } from '@packages/source/sans-commentaires';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const DEPOT = resolve(__dirname, '../../../../..');
 const MODULE = join(DEPOT, 'packages/libs/source/sans-commentaires.ts');
@@ -177,28 +177,83 @@ describe('③ les quatre motifs historiques, rejoués sur le cas qui les prend e
   });
 });
 
-/* ══ ④ LA LIMITE, DITE PLUTÔT QUE TUE ══════════════════════════════════ */
+/* ══ ④ LA LIMITE QUI N'EXISTE PLUS, ET CELLE QUI RESTE ═════════════════ */
 
-describe('④ ce que le module ne sait pas faire, et qu’il écrit', () => {
-  it('un `/*` dans une chaîne ouvre un faux commentaire — épinglé, pas nié', () => {
-    // Ce n'est pas un analyseur lexical. Le comportement est ÉPINGLÉ pour
-    // qu'il ne surprenne personne : une fiche qui balaie une source inconnue
-    // doit demander `sourcePiegeuse` avant de croire son dépouillage.
+describe('④ les chaînes sont inviolables — la limite a été RETIRÉE, pas documentée', () => {
+  it('⛔ `value.startsWith("//")` survit — mesuré sur un fichier de sécurité', () => {
+    // `apps/user-ui/src/lib/auth/safe-redirect.ts` refuse les redirections
+    // ouvertes par ce test. Un dépouilleur à expressions régulières coupait au
+    // `//` et la ligne devenait `…startsWith(" ` : toute fiche cherchant cette
+    // protection ne la trouvait plus.
+    const source = 'if (value.startsWith("//") || value.includes("://")) return null;';
+    expect(sansCommentaires(source)).toBe(source);
+  });
+
+  it('⛔ un `/*` dans une chaîne n’ouvre PLUS un faux commentaire', () => {
+    // Le premier jet de ce module documentait fièrement ce défaut comme une
+    // « limite assumée, qu'aucune fiche ne rencontre ». Le dépôt portait un
+    // démenti en SEPT exemplaires : sept fiches avaient écrit le parcours
+    // caractère par caractère, parce qu'elles en avaient besoin.
+    // *Une limite qu'on documente sans la mesurer est une limite qu'on invente.*
     const source = 'const motif = "/*";\nconst vrai = 1;\nconst fin = "*/";';
-    expect(sansCommentaires(source)).not.toContain('vrai');
+    expect(sansCommentaires(source)).toBe(source);
   });
 
-  it('`sourcePiegeuse` nomme le cas, et sa propre limite', () => {
-    expect(sourcePiegeuse('const motif = "/*";')).toBe(true);
-    expect(sourcePiegeuse('const a = 1; // rien de piégeux')).toBe(false);
-    // Elle est GROSSIÈRE et le dit : un déséquilibre prouve, l'équilibre non.
-    expect(sourcePiegeuse('const a = "/*"; const b = "*/";')).toBe(false);
+  it('un gabarit et une apostrophe sont des chaînes comme les autres', () => {
+    expect(sansCommentaires('const a = `http://x // y`;')).toBe('const a = `http://x // y`;');
+    expect(sansCommentaires("const a = '// pas un commentaire';")).toBe(
+      "const a = '// pas un commentaire';",
+    );
   });
 
-  it('l’en-tête du module NOMME la limite — une limite tue est un piège', () => {
-    const entete = readFileSync(MODULE, 'utf-8').slice(0, 4000);
-    expect(entete).toContain('analyseur lexical');
-    expect(entete).toContain('sourcePiegeuse');
+  it('un guillemet ÉCHAPPÉ ne ferme pas la chaîne', () => {
+    // Sans la règle de l'échappement, `"\\""` fermerait la chaîne sur son
+    // propre guillemet et tout le reste du fichier serait lu hors chaîne.
+    const source = 'const a = "il dit \\"// bonjour\\"";';
+    expect(sansCommentaires(source)).toBe(source);
+  });
+
+  it('⛔ UN LITTÉRAL D’EXPRESSION RÉGULIÈRE N’EST PAS UNE CHAÎNE — le défaut des SEPT', () => {
+    // `apps/mobile/src/lib/export-de-mes-donnees.ts:105` écrit
+    // `/filename="([^"]*)"/.exec(…)`. Un parcours qui ne connaît que les
+    // chaînes y voit une ouverture jamais refermée : tout le reste du fichier
+    // devient « contenu de chaîne » et plus rien n'y est dépouillé.
+    //
+    // ⚠️ Les SEPT lexeurs que ce module remplace portaient tous ce défaut, et
+    // aucune de leurs fiches ne le montrait — *chacune ne lisait que SES
+    // fichiers.* C'est le regroupement qui l'a rendu visible, et c'est
+    // `export-de-mes-donnees.spec.ts` qui est partie au rouge en le disant.
+    const source = [
+      'const entre = /filename="([^"]*)"/.exec(disposition);',
+      '/** un commentaire qui vient APRÈS le littéral */',
+      'const a = 1;',
+    ].join('\n');
+    const nu = sansCommentaires(source);
+    expect(nu).toContain('/filename="([^"]*)"/');
+    expect(nu).not.toContain('un commentaire qui vient APRÈS');
+  });
+
+  it('une classe de caractères met le `/` en sommeil, et les drapeaux suivent', () => {
+    expect(sansCommentaires('const r = /[/]/g; // note')).toBe('const r = /[/]/g; ');
+  });
+
+  it('une DIVISION n’est pas un littéral — c’est le jeton précédent qui tranche', () => {
+    // Après une valeur (identifiant, nombre, `)`, `]`), un `/` divise.
+    expect(sansCommentaires('const x = total / 2; // note')).toBe('const x = total / 2; ');
+    expect(sansCommentaires('const x = f(a) / b; // note')).toBe('const x = f(a) / b; ');
+  });
+
+  it('⛔ LES DEUX LIMITES QUI RESTENT sont ÉPINGLÉES, et dites dans l’en-tête', () => {
+    // Pourquoi des cas et non un balayage : un balayage sain exigerait
+    // l'analyseur COMPLET de TypeScript. Trois harnais ont été essayés sur les
+    // 1 957 fichiers du dépôt — plages de commentaires, flux de jetons,
+    // re-analyse du résultat — et les trois rendaient des faux positifs (38 à
+    // 765), tous nés de la même cause : un analyseur BRUT ne sait lire ni le
+    // JSX ni un gabarit `${…}`. *Un balayage à faux positifs finit désactivé ;
+    // mieux vaut un cas qui dit vrai qu'un balayage qu'on ne croit plus.*
+    const entete = readFileSync(MODULE, 'utf-8').slice(0, 6000);
+    expect(entete).toContain('CE QUI RESTE HORS DE PORTÉE');
+    expect(entete).toContain('gabarit');
   });
 });
 
@@ -213,7 +268,30 @@ describe('⑤ le module reste PUR', () => {
   });
 });
 
-/* ══ ⑥ LA GARDE : AUCUNE 55ᵉ COPIE ═════════════════════════════════════ */
+/* ══ ⑥ LA GARDE : AUCUNE COPIE, SOUS AUCUN NOM ═════════════════════════ */
+
+/**
+ * Ce qui FAIT un dépouilleur, quel que soit le nom de la variable qui le porte.
+ *
+ * Les deux `.replace` qui citent un délimiteur de commentaire **sans dépouiller**
+ * ne sont pas visés : `https?:\/\/\S+` retire des URL, et `\/\*\*|\*\/` ne
+ * retire que les délimiteurs — il EXTRAIT le texte d'un commentaire au lieu de
+ * l'enlever. *Un faux positif dans un balayage coûte autant qu'un trou, parce
+ * qu'on finit par le désactiver.*
+ */
+const MOTIFS_DE_DEPOUILLAGE = [
+  /\.replace\(\s*\/\\\/\\\*\[\\s\\S\]/, //  /\/\*[\s\S]*?\*\//g
+  /\.replace\(\s*\/\\\{\\\/\\\*/, //          /\{\/\*…\*\/\}/g
+  /\.replace\(\s*\/\\\{\\s\*\\\/\\\*/, //    /\{\s*\/\*…/g
+  /\.replace\(\s*\/\^\[ \\t\]\*\\\/\\\//, //  /^[ \t]*\/\/.*$/gm
+  /\.replace\(\s*\/\^\\s\*\\\/\\\//, //        /^\s*\/\/.*$/gm
+  /\.replace\(\s*\/\\\/\\\/\[\^\\n\]/, //     /\/\/[^\n]*/g
+  /\.replace\(\s*\/\\\/\\\/\.\*\$/, //          /\/\/.*$/gm
+  /\.replace\(\s*\/\(\^\|\[\^:/, //              /(^|[^:…])\/\/…/gm
+  /\.replace\(\s*\/\(\?<!\[:/, //                 /(?<![:"'])\/\/…/g
+  /\.replace\(\s*\/\(\^\|\[\\s\{\(\]\)\\\/\\\*/, // /(^|[\s{(])\/\*…/g
+];
+
 
 /** Toutes les fiches du dépôt, tous projets confondus. */
 function fiches(): string[] {
@@ -242,30 +320,55 @@ describe('⑥ le dépouilleur n’a qu’un domicile', () => {
 
   it('le balayage a bien balayé — une fiche qui compte prouve qu’elle a compté', () => {
     // Sans ce plancher, un chemin faux rendrait la garde VERTE sur zéro fiche.
-    // Le dépôt en portait 570 suites au 18/12/2026.
     expect(toutes.length).toBeGreaterThan(400);
   });
 
-  it('aucune fiche ne redéclare son propre dépouilleur', () => {
-    // On vise l'USAGE (une DÉCLARATION), jamais le mot : une fiche a le droit
-    // de NOMMER `sansCommentaires` — elle l'importe. Ce qui est interdit est
-    // de le réécrire. Et la source est dépouillée avant d'être lue, sinon
-    // cette fiche-ci rougirait sur ses propres explications (A224 lot 5).
+  it('aucune fiche ne redéclare un dépouilleur, sous AUCUN nom', () => {
+    // ⚠️ La garde vise la DÉCLARATION, et elle a dû l'apprendre trois fois.
+    // Le recensement d'origine cherchait `const sansCommentaires` : il a raté
+    // un dépouilleur nommé `code`, puis TRENTE déclarés en `function`, puis
+    // les vingt-deux autres noms (`nu` à lui seul en portait 60).
+    // *On vise un usage, jamais une orthographe* — ici l'usage est le MOTIF.
     const fautives = toutes.filter((chemin) => {
-      const source = sansCommentaires(readFileSync(chemin, 'utf-8'));
-      return /\b(?:const|let|var|function)\s+sansCommentaires\b/.test(source);
+      if (chemin === __filename) return false;
+      return MOTIFS_DE_DEPOUILLAGE.some((m) => m.test(readFileSync(chemin, 'utf-8')));
     });
     expect(fautives.map((c) => c.replace(DEPOT + '/', ''))).toEqual([]);
   });
 
+  it('…et la garde se prouve sur un cas fabriqué, sinon elle ne garde rien', () => {
+    // Contre-essai : une garde qui ne rougit jamais est indiscernable d'une
+    // garde absente. On lui donne les quatre formes historiques.
+    const faux = [
+      `const nu = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');`,
+      `function code(s) { return s.replace(/^[ \\t]*\\/\\/.*$/gm, ''); }`,
+      `const src = x.replace(/\\{\\/\\*[\\s\\S]*?\\*\\/\\}/g, '');`,
+      `const nu = s.replace(/\\/\\/[^\\n]*/g, ' ');`,
+    ];
+    for (const cas of faux) {
+      expect([cas, MOTIFS_DE_DEPOUILLAGE.some((m) => m.test(cas))]).toEqual([cas, true]);
+    }
+    // …et elle laisse passer les deux `.replace` qui ne dépouillent RIEN.
+    for (const legitime of [
+      `const sansLiens = s.replace(/https?:\\/\\/\\S+/g, "");`,
+      `const texte = s.replace(/\\/\\*\\*|\\*\\//g, "");`,
+    ]) {
+      expect([legitime, MOTIFS_DE_DEPOUILLAGE.some((m) => m.test(legitime))]).toEqual([
+        legitime,
+        false,
+      ]);
+    }
+  });
+
   it('toute fiche qui s’en sert l’IMPORTE de son domicile unique', () => {
-    const utilisatrices = toutes.filter((chemin) =>
-      sansCommentaires(readFileSync(chemin, 'utf-8')).includes('sansCommentaires'),
+    const utilisatrices = toutes.filter(
+      (chemin) =>
+        chemin !== __filename &&
+        sansCommentaires(readFileSync(chemin, 'utf-8')).includes('sansCommentaires'),
     );
-    // Au moins les 54 d'origine, moins celles qui auraient disparu depuis.
-    expect(utilisatrices.length).toBeGreaterThan(40);
+    // Les 189 d'origine, moins celles qui auraient disparu depuis.
+    expect(utilisatrices.length).toBeGreaterThan(150);
     for (const chemin of utilisatrices) {
-      if (chemin === __filename) continue;
       expect([chemin.replace(DEPOT + '/', ''), readFileSync(chemin, 'utf-8')]).toEqual([
         chemin.replace(DEPOT + '/', ''),
         expect.stringContaining('@packages/source/sans-commentaires'),

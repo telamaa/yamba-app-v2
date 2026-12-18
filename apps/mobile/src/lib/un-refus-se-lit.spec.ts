@@ -45,11 +45,10 @@ import {
   REFUS_DE_SAISIE,
   SESSION_PERDUE,
 } from '@/lib/fenetre-sudo';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const ECRAN = 'apps/mobile/src/app/versements.tsx';
 
@@ -163,7 +162,7 @@ describe('② aucune clé calculée ne manque à un dictionnaire', () => {
 /* ─────────── ③ l'écran lit ses refus et nomme ses gestes ─────────────────── */
 
 describe('③ l’écran ne dit plus une seule phrase pour tout', () => {
-  const code = nu(lire(ECRAN));
+  const code = sansCommentaires(lire(ECRAN));
 
   it('le `catch` muet a disparu', () => {
     // La phrase unique est l'ancien comportement : elle ne doit plus répondre
@@ -222,7 +221,7 @@ describe('④ la règle est éprouvable', () => {
     // Le harnais `node` d'A223 ne peut pas charger un module qui tire
     // `react-native` : *quand un test ne peut pas charger ton code, il te dit
     // où est la frontière — on déplace le code, pas la frontière* (D102).
-    expect(nu(lire('apps/mobile/src/lib/fenetre-sudo.ts'))).not.toMatch(/^\s*import\s/m);
+    expect(sansCommentaires(lire('apps/mobile/src/lib/fenetre-sudo.ts'))).not.toMatch(/^\s*import\s/m);
   });
 
   /* ══ R24.1 / D276 — l'OUVERTURE de la fenêtre ═════════════════════════ */
@@ -283,7 +282,7 @@ describe('④ la règle est éprouvable', () => {
       }
     }
     const demandeurs = fichiers
-      .filter((f) => nu(readFileSync(f, 'utf8')).includes('verifierLeCodeSudo('))
+      .filter((f) => sansCommentaires(readFileSync(f, 'utf8')).includes('verifierLeCodeSudo('))
       .map((f) => f.slice(RACINE.length + 1))
       .sort();
     // R24.1 / D276 — le quatrième : changer son mot de passe. R24.5 / D279 — le

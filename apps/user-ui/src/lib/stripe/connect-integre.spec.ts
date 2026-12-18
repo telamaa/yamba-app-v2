@@ -24,16 +24,12 @@ import {
   apparenceDeConnect,
   peutMonterUnComposantConnect,
 } from "@/lib/stripe/connect-integre";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const lire = (chemin: string) => readFileSync(chemin, "utf-8");
 const MODULE = resolve(SRC, "lib/stripe/connect-integre.ts");
 
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
-    .replace(/^\s*\/\/.*$/gm, "");
-}
 
 describe("① l'apparence vient de la charte", () => {
   it.each([true, false])("sombre=%s : la couleur primaire est un jeton du mangue", (sombre) => {

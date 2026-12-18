@@ -24,12 +24,11 @@ import {
   reportFailureKey,
   versionEnvoyable,
 } from './report-form';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
 /** *On vise un usage, jamais une orthographe* — payé dix fois ce mois-ci. */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const CONTRAT = 'packages/libs/api-contracts/src/booking/booking-settlement.schema.ts';
 const ECRAN = 'apps/mobile/src/app/deal/[id]/ma-version.tsx';
@@ -126,7 +125,7 @@ describe('le litige du Voyageur est PROJETÉ — il ne l’était pas du tout', 
   it('LE DOSSIER DE L’EXPÉDITEUR N’EST PAS PROJETÉ, et ce n’est pas un oubli', () => {
     // Le contrat l'écrit : « never the shipper's file » (A68). Le Voyageur voit
     // la CATÉGORIE, jamais le récit ni les photos de l'autre partie.
-    const source = nu(lire('apps/mobile/src/lib/mes-demandes.ts'));
+    const source = sansCommentaires(lire('apps/mobile/src/lib/mes-demandes.ts'));
     const bloc = source.slice(source.indexOf('function litigeDuServeur'));
     for (const interdit of ['description', 'photoUrls', 'shipperStatement', 'desiredOutcome']) {
       expect(bloc).not.toContain(interdit);
@@ -201,7 +200,7 @@ describe('ni le droit de répondre, ni le délai ne sont recalculés', () => {
     // Le délai est un PARAMÈTRE DE PLATEFORME (`dispute.responseDelayHours`,
     // D62) : *recopier un délai réglable côté client, c'est inventer une seconde
     // vérité qui ne saura jamais qu'elle a changé.*
-    const source = nu(lire(ECRAN)) + nu(lire(REGLES)) + nu(lire('apps/mobile/src/lib/mes-demandes.ts'));
+    const source = sansCommentaires(lire(ECRAN)) + sansCommentaires(lire(REGLES)) + sansCommentaires(lire('apps/mobile/src/lib/mes-demandes.ts'));
     expect(source).not.toMatch(/\b72\b/);
     expect(source).not.toMatch(/DELAI_DE_REPONSE|RESPONSE_DELAY|HEURES_POUR_REPONDRE/i);
     // Et le serveur, lui, le lit bien dans les paramètres.
@@ -211,7 +210,7 @@ describe('ni le droit de répondre, ni le délai ne sont recalculés', () => {
   });
 
   it('`peutRepondre` est LU, jamais déduit d’une date', () => {
-    const source = nu(lire('apps/mobile/src/lib/mes-demandes.ts'));
+    const source = sansCommentaires(lire('apps/mobile/src/lib/mes-demandes.ts'));
     const bloc = source.slice(source.indexOf('function litigeDuServeur'));
     expect(bloc).toContain('brut.canRespond === true');
     expect(bloc).not.toContain('Date.now()');
@@ -225,7 +224,7 @@ describe('ni le droit de répondre, ni le délai ne sont recalculés', () => {
   });
 
   it('l’écran de dépôt ne lit AUCUNE horloge non plus', () => {
-    expect(nu(lire(ECRAN))).not.toContain('Date.now()');
+    expect(sansCommentaires(lire(ECRAN))).not.toContain('Date.now()');
   });
 
   it('et le contrat dit bien que le front REFLÈTE', () => {
@@ -250,7 +249,7 @@ describe('les trois bornes viennent du contrat, par un seul domicile', () => {
 
   it('L’ÉCRAN NE REDÉCLARE AUCUN DES TROIS NOMBRES', () => {
     // *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain("from '@/lib/report-form'");
     expect(s).not.toMatch(/const\s+(MIN|MAX)_[A-Z_]*\s*=\s*\d/);
     expect(s).not.toMatch(/=\s*(50|2000)\b/);
@@ -271,7 +270,7 @@ describe('les trois bornes viennent du contrat, par un seul domicile', () => {
   it('les photos partent dans LE DOSSIER DU SITE, pas dans un dossier parallèle', () => {
     // « deux dossiers ImageKit pour la même preuve rendraient une moitié des
     // réservations illisible selon le front qui les a créées. »
-    expect(nu(lire(ECRAN))).toContain('uploadDisputePhoto');
+    expect(sansCommentaires(lire(ECRAN))).toContain('uploadDisputePhoto');
     expect(lire('apps/mobile/src/lib/api/upload.api.ts')).toContain("FOLDER_DISPUTE = '/deals/dispute'");
     expect(lire('apps/user-ui/src/components/carrier/deal/views/settled/DisputeStatementCard.tsx')).toContain(
       '"/deals/dispute"'
@@ -351,25 +350,25 @@ describe('le câblage des deux écrans', () => {
   });
 
   it('le détail du deal est la SEULE porte vers l’écran de dépôt', () => {
-    expect(nu(lire(DETAIL)).split("router.push(`/deal/${demande.id}/ma-version`)")).toHaveLength(2);
+    expect(sansCommentaires(lire(DETAIL)).split("router.push(`/deal/${demande.id}/ma-version`)")).toHaveLength(2);
   });
 
   it('la porte n’apparaît QUE sur l’état `aEcrire`', () => {
     // *Un bouton qui mène à un refus connu d'avance n'est pas un bouton, c'est
     // un piège* : sur `envoyee`, `plusLeTemps` ou `tranchee`, le serveur
     // refuserait.
-    const s = nu(lire(DETAIL));
+    const s = sansCommentaires(lire(DETAIL));
     const bloc = s.slice(s.indexOf("etatDuLitige === 'aEcrire'"));
     expect(bloc.indexOf('ma-version')).toBeGreaterThan(-1);
     expect(bloc.indexOf('ma-version')).toBeLessThan(bloc.indexOf('</Section>'));
   });
 
   it('le bloc du litige ne s’affiche pas sur un deal qui se porte bien', () => {
-    expect(nu(lire(DETAIL))).toContain('demande.litige !== null &&');
+    expect(sansCommentaires(lire(DETAIL))).toContain('demande.litige !== null &&');
   });
 
   it('l’état vient de la règle PURE, il n’est pas refait dans l’écran', () => {
-    const s = nu(lire(DETAIL));
+    const s = sansCommentaires(lire(DETAIL));
     expect(s).toContain('etatDeMaVersion(demande.litige)');
     expect(s).not.toMatch(/canRespond|respondedAt/);
   });
@@ -377,7 +376,7 @@ describe('le câblage des deux écrans', () => {
   it('un envoi réussi ne redevient JAMAIS un formulaire', () => {
     // *Un formulaire réaffiché après un envoi réussi invite à l'envoyer deux
     // fois* — et le serveur refuserait le second (`TRANSITION_NOT_ALLOWED`).
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('setTicket(resultat.ticketNumber)');
     expect(s).toContain('ticket !== null ?');
   });
@@ -391,7 +390,7 @@ describe('le câblage des deux écrans', () => {
   });
 
   it('un refus de permission reste une Alert, pas un message d’écran (D211)', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('Alert.alert(');
     expect(s).toContain('permissionRefusee');
   });

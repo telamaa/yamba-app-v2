@@ -25,6 +25,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../..');
 const SRC = join(SITE, 'src');
@@ -39,51 +40,6 @@ const MARQUES_DE_CHAMP = ['<input', '<textarea', '<select', 'CityAutocomplete', 
  */
 const EXCEPTIONS: readonly { fichier: string; raison: string }[] = [];
 
-/**
- * Dépouille les commentaires **sans toucher aux chaînes** — un scanner, pas une
- * expression régulière. Le motif naïf `/\/\*[\s\S]*?\*\//g` détruit
- * `"@/*": ["src/*"]` et tout ce qui suit (A226). Ici le piège le plus proche est
- * une URL : `'https://…'` contient `//`.
- */
-function sansCommentaires(source: string): string {
-  let sortie = '';
-  let i = 0;
-  let chaine: string | null = null;
-  while (i < source.length) {
-    const c = source[i];
-    const suivant = source[i + 1];
-    if (chaine !== null) {
-      sortie += c;
-      if (c === '\\') {
-        sortie += suivant ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === chaine) chaine = null;
-      i += 1;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      chaine = c;
-      sortie += c;
-      i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '/') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
-      i += 2;
-      continue;
-    }
-    sortie += c;
-    i += 1;
-  }
-  return sortie;
-}
 
 function fichiersTsx(dossier: string): string[] {
   return readdirSync(dossier).flatMap((entree) => {

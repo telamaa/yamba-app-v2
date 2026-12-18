@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { YambaTripResultSchema } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * D130 1A — LA DEVISE EST UN CODE, PAS UN CARACTÈRE.
@@ -42,9 +43,7 @@ describe("D130 1A — le champ `currency` de la recherche", () => {
   it("aucun symbole monétaire ne subsiste dans les sources du service", () => {
     // Le balayage vise le SENS : un caractère de devise dans du code (pas dans
     // un commentaire) est une mise en forme faite au mauvais endroit.
-    const code = lire("apps/trip-service/src/lib/trip-mappers.ts")
-      .replace(/\/\*[\s\S]*?\*\//g, " ")
-      .replace(/\/\/[^\n]*/g, " ");
+    const code = sansCommentaires(lire("apps/trip-service/src/lib/trip-mappers.ts"));
     expect(code).not.toMatch(/["'`][€$£][ "'`]/);
   });
 });

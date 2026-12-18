@@ -23,6 +23,7 @@ import {
 } from '@packages/libs/accuses-de-lecture/etats';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const ECRIT_A = '2026-12-04T14:30:00.000Z';
 const RECU_A = '2026-12-04T14:32:00.000Z';
@@ -183,7 +184,7 @@ describe('⑥ la précision : pleine à la comparaison, minute à l’affichage'
 
   it('et la source n’est PAS tronquée dans le module — une fiche garde la décision', () => {
     const module = readFileSync(resolve(__dirname, '../../../..', 'packages/libs/accuses-de-lecture/etats.ts'), 'utf8');
-    const nu = module.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const nu = sansCommentaires(module);
     // Personne ne doit « corriger » cela dans six mois en arrondissant la source.
     expect(nu).not.toMatch(/slice\(0,\s*16\)/);
     expect(nu).not.toMatch(/setSeconds|setMilliseconds|60_000|60000/);

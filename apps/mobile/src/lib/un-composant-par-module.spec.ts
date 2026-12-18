@@ -33,6 +33,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -47,10 +48,6 @@ function fichiers(dossier: string): string[] {
 
 const SOURCES = [...fichiers(join(SRC, 'app')), ...fichiers(join(SRC, 'components'))];
 
-/** Le source sans ses commentaires — sinon on lit une explication pour du code. */
-function sansCommentaires(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-}
 
 type Imbrique = { fichier: string; nom: string; ligne: number; champ: boolean };
 

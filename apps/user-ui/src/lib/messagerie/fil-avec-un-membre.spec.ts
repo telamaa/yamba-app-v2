@@ -20,6 +20,7 @@ import {
   lienVersLeFilDirect,
   type FilConnu,
 } from "@/lib/messagerie/fil-avec-un-membre";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const fil = (bookingId: string, membre: string): FilConnu => ({
   bookingId,
@@ -194,7 +195,7 @@ describe("les quatre états du bouton, exclusifs et exhaustifs", () => {
    */
   it("l'état « conditionne » a bien disparu du module", () => {
     const source = readFileSync(resolve(__dirname, "fil-avec-un-membre.ts"), "utf8");
-    const corps = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const corps = sansCommentaires(source);
     expect(corps).not.toContain("conditionne");
   });
 });
@@ -235,7 +236,7 @@ describe("les DEUX montages du bouton, et ce qu'ils doivent tous les deux faire"
     expect(source).toContain("lienVersLeFil(");
     // Et jamais la route écrite à la main à côté de sa source de vérité :
     // *une source de vérité que l'on n'importe pas est un commentaire* (D110).
-    const corps = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const corps = sansCommentaires(source);
     expect(corps).not.toContain("?conversation=");
   });
 });

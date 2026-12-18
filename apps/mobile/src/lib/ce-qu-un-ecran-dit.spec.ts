@@ -20,11 +20,10 @@ import { join, resolve } from 'node:path';
 
 import { TOTAUX_DE_L_EXPEDITEUR, TOTAUX_DU_VOYAGEUR } from '@/lib/bilan';
 import { CATALOGUE_DICONES } from '@/lib/icones';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const dico = (langue: 'fr' | 'en', espace: string): Record<string, any> =>
   JSON.parse(lire(`apps/mobile/messages/${langue}/${espace}.json`));
@@ -38,12 +37,12 @@ describe('① le nombre de Deals terminés n’a qu’un nom', () => {
      * servi.* Le contrôleur public écrit `completedDealsCount` — lu, pas
      * supposé.
      */
-    const controleur = nu(lire('apps/auth-service/src/controller/user-public.controller.ts'));
+    const controleur = sansCommentaires(lire('apps/auth-service/src/controller/user-public.controller.ts'));
     expect(controleur).toContain('completedDealsCount');
   });
 
   it('le type du téléphone porte ce mot-là', () => {
-    const source = nu(lire('apps/mobile/src/lib/reputation.ts'));
+    const source = sansCommentaires(lire('apps/mobile/src/lib/reputation.ts'));
     expect(source).toContain('dealsTermines: number;');
     expect(source).not.toMatch(/\bcoursesTerminees\b/);
   });
@@ -70,7 +69,7 @@ describe('① le nombre de Deals terminés n’a qu’un nom', () => {
     expect(fichiers.length).toBeGreaterThan(150);
 
     const fautifs = fichiers
-      .filter((f) => /\bcourses?Terminees?\b|Courses terminées/i.test(nu(readFileSync(f, 'utf8'))))
+      .filter((f) => /\bcourses?Terminees?\b|Courses terminées/i.test(sansCommentaires(readFileSync(f, 'utf8'))))
       .map((f) => f.slice(RACINE.length + 1));
     expect(fautifs).toEqual([]);
   });
@@ -101,7 +100,7 @@ describe('① le nombre de Deals terminés n’a qu’un nom', () => {
 
 describe('② « 5 Dec 2010 » ne s’affiche plus sous une interface française', () => {
   it('le contrôle iOS reçoit la langue par l’environnement SwiftUI', () => {
-    const ios = nu(lire('apps/mobile/src/components/reglages/selecteur-de-date.tsx'));
+    const ios = sansCommentaires(lire('apps/mobile/src/components/reglages/selecteur-de-date.tsx'));
     expect(ios).toContain("environment({ key: 'locale', value: langue })");
     expect(ios).toContain("from '@expo/ui/swift-ui/modifiers'");
   });
@@ -120,7 +119,7 @@ describe('② « 5 Dec 2010 » ne s’affiche plus sous une interface française
   it('la langue passe par la SIGNATURE — donc aucun appelant ne peut l’oublier', () => {
     // D105 : ce qui compte passe par la signature. `langue` est REQUIS, et le
     // compilateur l'a réclamé aux trois points d'appel.
-    const ios = nu(lire('apps/mobile/src/components/reglages/selecteur-de-date.tsx'));
+    const ios = sansCommentaires(lire('apps/mobile/src/components/reglages/selecteur-de-date.tsx'));
     expect(ios).toMatch(/\n\s*langue: string;/);
     expect(ios).not.toMatch(/\n\s*langue\?: string;/);
   });
@@ -132,7 +131,7 @@ describe('② « 5 Dec 2010 » ne s’affiche plus sous une interface française
     ];
     let total = 0;
     for (const chemin of appelants) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       const selecteurs = (source.match(/<SelecteurDeDate/g) ?? []).length;
       const langues = (source.match(/langue=\{locale\}/g) ?? []).length;
       expect(langues).toBe(selecteurs);
@@ -152,7 +151,7 @@ describe('② « 5 Dec 2010 » ne s’affiche plus sous une interface française
     const android = lire('apps/mobile/src/components/reglages/selecteur-de-date.android.tsx');
     expect(android).toContain('Dette nommée');
     expect(android).toContain('CompositionLocalProvider');
-    expect(nu(android)).toContain('formatDayMonthYear(valeur, locale)');
+    expect(sansCommentaires(android)).toContain('formatDayMonthYear(valeur, locale)');
   });
 });
 
@@ -193,13 +192,13 @@ describe('③ aucun total du bilan ne porte une étoile', () => {
   it('l’écran LIT l’icône du module, il ne la décide plus', () => {
     // *Une icône décidée dans l'écran est une icône que la fiche ne peut pas
     // lire* — le module est pur, le harnais d'A223 le charge.
-    const ecran = nu(lire('apps/mobile/src/app/bilan.tsx'));
+    const ecran = sansCommentaires(lire('apps/mobile/src/app/bilan.tsx'));
     expect(ecran).toContain('icone={total.icone}');
     expect(ecran).not.toContain("'etoile'");
   });
 
   it('le module reste PUR — le harnais doit pouvoir l’éprouver', () => {
-    const module = nu(lire('apps/mobile/src/lib/bilan.ts'));
+    const module = sansCommentaires(lire('apps/mobile/src/lib/bilan.ts'));
     const imports = module.match(/^import [^\n]*$/gm) ?? [];
     // Un seul import toléré : le TYPE du catalogue d'icônes, lui-même pur.
     for (const ligne of imports) expect(ligne).toContain("'@/lib/icones'");

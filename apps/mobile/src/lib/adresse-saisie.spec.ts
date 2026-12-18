@@ -23,6 +23,7 @@ import {
   paysQuiCorrespondent,
   sansAccents,
 } from '@/lib/adresse-saisie';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * adresse-saisie.spec.ts — une adresse, deux façons de la donner (D240).
@@ -361,10 +362,7 @@ describe('⑤ les deux copies du module sont la MÊME', () => {
     );
     const debut = contrat.indexOf('export const PlaceDetailsResponseSchema');
     expect(debut).toBeGreaterThanOrEqual(0); // sans la garde, la tranche serait vide (D98)
-    const bloc = contrat
-      .slice(debut, contrat.indexOf('.strict()', debut))
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/[^\n]*/g, '');
+    const bloc = sansCommentaires(contrat.slice(debut, contrat.indexOf('.strict()', debut)));
     /**
      * On vise l'INTERSECTION, pas une liste écrite à la main — et c'est ce qui
      * rend cette fiche indépendante de l'ordre des fusions : les quatre champs

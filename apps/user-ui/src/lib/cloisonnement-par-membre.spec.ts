@@ -20,6 +20,7 @@ import {
 } from './cloisonnement-par-membre';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const A = '69e2847355ce6c6ed0c24eea';
 const B = '6a5c1d3b8faeca66b436c0eb';
@@ -179,9 +180,7 @@ describe('R00.5 ⑥ la famille `yamba:form:` s’écrit comme elle se lit', () =
       .filter((f) => f.endsWith('.ts') && !f.includes('.spec.'))
       .map((nom) => ({
         nom,
-        source: readFileSync(join(HOOKS, nom), 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/^[ \t]*\/\/.*$/gm, ''),
+        source: sansCommentaires(readFileSync(join(HOOKS, nom), 'utf8')),
       }));
   }
 
@@ -221,12 +220,10 @@ describe('R00.5 ⑥ la famille `yamba:form:` s’écrit comme elle se lit', () =
    * éprouvée juste au-dessus.
    */
   it('le hook et l’écrivain passent tous deux par `cleDeFormulaire`', () => {
-    const source = readFileSync(
+    const source = sansCommentaires(readFileSync(
       resolve(__dirname, '..', 'hooks', 'usePersistedFormState.ts'),
       'utf8'
-    )
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^[ \t]*\/\/.*$/gm, '');
+    ));
     expect([...source.matchAll(/cleDeFormulaire\(/g)]).toHaveLength(2);
     // Et plus personne ne recompose la clé à la main dans ce fichier.
     expect(source).not.toMatch(/cleCloisonnee\(/);

@@ -26,6 +26,7 @@
  * minimum · +24,47 € ». *Un montant sans sa cause se lit comme une taxe.*
  */
 import { PRICING_PARAMS, quoteShipperPrice } from "@packages/pricing";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const devis = (weightKg: number, sizeClass: "S" | "M" | "L", pricePerKgCents = 450) =>
   quoteShipperPrice(
@@ -127,10 +128,7 @@ describe("③ l'écran nomme la cause, des DEUX côtés", () => {
     ["le site", "apps/user-ui/src/components/booking/steps/StepParcel.tsx"],
     ["le natif", "apps/mobile/src/app/booking/parcel.tsx"],
   ])("%s lit sizeMinKg au lieu de l'écrire", (_nom, chemin) => {
-    const src = lire(chemin)
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+    const src = sansCommentaires(lire(chemin));
     expect(src).toMatch(/sizeMinKg/);
     expect(src).not.toMatch(/sizeMinKg\s*=\s*\{/);
   });

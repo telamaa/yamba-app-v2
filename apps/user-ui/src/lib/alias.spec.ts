@@ -14,12 +14,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const APP = resolve(__dirname, '../..');
 
 /** Lit un JSON avec commentaires (les tsconfig du dépôt en portent). */
 function litJsonc(chemin: string): Record<string, unknown> {
-  const brut = readFileSync(chemin, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const brut = sansCommentaires(readFileSync(chemin, 'utf8'));
   return JSON.parse(brut);
 }
 

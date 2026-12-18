@@ -44,6 +44,7 @@ import {
   type ChoseClassable,
   type TypeDeChose,
 } from "@packages/carrefour/ordre";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "../..");
 const MOBILE = resolve(SITE, "../mobile");
@@ -52,8 +53,6 @@ const lire = (racine: string, chemin: string): string =>
   readFileSync(join(racine, chemin), "utf8");
 
 /** Le code, sans les commentaires — ils citent les règles pour les expliquer. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /* ─────────────────────── ① l'ordre est unique et nommé ──────────────────── */
 
@@ -129,13 +128,13 @@ describe("② personne ne réécrit l’ordre chez soi", () => {
     expect(fichiers.length).toBeGreaterThan(50);
 
     const fautifs = fichiers.filter((chemin) =>
-      /RESPOND:\s*\d|PICKUP:\s*\d|DELIVER:\s*\d|RATE:\s*\d/.test(nu(readFileSync(chemin, "utf8")))
+      /RESPOND:\s*\d|PICKUP:\s*\d|DELIVER:\s*\d|RATE:\s*\d/.test(sansCommentaires(readFileSync(chemin, "utf8")))
     );
     expect(fautifs.map((c) => c.slice(racine.length + 1))).toEqual([]);
   });
 
   it("le site importe l’ordre partagé et ne trie plus lui-même", () => {
-    const source = nu(lire(SITE, "src/components/dashboard/home/home.types.ts"));
+    const source = sansCommentaires(lire(SITE, "src/components/dashboard/home/home.types.ts"));
     expect(source).toMatch(/from "@packages\/carrefour\/ordre"/);
     expect(source).toMatch(/classerLesChoses\(/);
     // Plus de comparateur local : c'était lui qui divergeait.
@@ -143,7 +142,7 @@ describe("② personne ne réécrit l’ordre chez soi", () => {
   });
 
   it("le téléphone l’importe aussi, et expose un ordre DÉRIVÉ", () => {
-    const source = nu(lire(MOBILE, "src/lib/carrefour.ts"));
+    const source = sansCommentaires(lire(MOBILE, "src/lib/carrefour.ts"));
     expect(source).toMatch(/from '@packages\/carrefour\/ordre'/);
     // *Un déménagement qui casse ses appelants se discute ; un déménagement
     // invisible se fait* (D180 1A) — ses 2 942 fiches sont restées vertes.
@@ -177,7 +176,7 @@ describe("② personne ne réécrit l’ordre chez soi", () => {
      * n'en garde qu'un.* (Trouvé en mutant.)
      */
     const tsconfigDuSite = JSON.parse(
-      lire(SITE, "tsconfig.json").replace(/^\s*\/\/.*$/gm, "")
+      sansCommentaires(lire(SITE, "tsconfig.json"))
     ) as { include?: string[] };
     expect(tsconfigDuSite.include ?? []).toContain("../../packages/libs/carrefour/ordre.ts");
   });
@@ -291,12 +290,12 @@ describe("④ ce qui diffère encore est recensé", () => {
      * l'entrée devra sortir du recensement — *une exception qui survit à son
      * objet est un mensonge silencieux* (A224 lot 5).
      */
-    expect(nu(lire(SITE, "src/components/dashboard/home/home.types.ts"))).toMatch(
+    expect(sansCommentaires(lire(SITE, "src/components/dashboard/home/home.types.ts"))).toMatch(
       /return "transmettre"/
     );
     // On vise ce que le téléphone PRODUIT (`type: '…'` poussé dans la liste),
     // pas la simple présence du mot : il le nomme pour l'EXCLURE.
-    expect(nu(lire(MOBILE, "src/lib/carrefour.ts"))).not.toMatch(/type:\s*'transmettre'/);
+    expect(sansCommentaires(lire(MOBILE, "src/lib/carrefour.ts"))).not.toMatch(/type:\s*'transmettre'/);
   });
 
   it("l’ordre du téléphone est DÉRIVÉ du partagé, et filtré de ce qu’il n’offre pas", () => {
@@ -307,7 +306,7 @@ describe("④ ce qui diffère encore est recensé", () => {
      * et elle avait raison. L'ordre y est donc dérivé par FILTRE — les rangs
      * restent ceux du paquet, seuls les types absents en sortent.
      */
-    const source = nu(lire(MOBILE, "src/lib/carrefour.ts"));
+    const source = sansCommentaires(lire(MOBILE, "src/lib/carrefour.ts"));
     expect(source).toMatch(/ORDRE_PARTAGE\.filter\(/);
     // Et ce qu'il retire est exactement ce que le recensement nomme.
     const retires = [...source.matchAll(/PAS_ENCORE_SUR_LE_TELEPHONE[^=]*=\s*\[([^\]]*)\]/g)]
@@ -320,7 +319,7 @@ describe("④ ce qui diffère encore est recensé", () => {
   });
 
   it("le téléphone produit bien les cinq autres", () => {
-    const source = nu(lire(MOBILE, "src/lib/carrefour.ts"));
+    const source = sansCommentaires(lire(MOBILE, "src/lib/carrefour.ts"));
     for (const type of ORDRE.filter((t) => t !== "transmettre")) {
       expect(source).toContain(`'${type}'`);
     }

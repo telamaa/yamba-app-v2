@@ -31,6 +31,7 @@ import {
   versementDeLaReponse,
   type EtatDeLaSaisie,
 } from '@/lib/remise';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const MIDI = Date.parse('2026-11-27T12:00:00.000Z');
@@ -230,18 +231,6 @@ describe('④ les photos sont facultatives, jamais silencieuses', () => {
   });
 });
 
-/**
- * Un fichier bien écrit EXPLIQUE ce qu'il a cessé de faire : l'en-tête de
- * l'écran de remise raconte pourquoi `oneTimeCode` n'y est pas. Une fiche
- * qui cherche ce mot y rougit — SEPTIÈME occurrence de ce piège dans ce
- * dépôt ce mois-ci. On dépouille donc les commentaires avant de chercher.
- */
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  // Un dépouillement qui vide tout passerait toutes les fiches suivantes.
-  expect(net.length).toBeGreaterThan(source.length / 3);
-  return net;
-}
 
 describe('⑤ le contrat, et ce que l’écran n’affiche pas', () => {
   const ecran = sansCommentaires(

@@ -50,9 +50,7 @@ const lire = (p: string) => readFileSync(p, "utf8");
  * dépôt, et la première où le piège était dans ma propre garde.
  */
 function codeSeul(chemin: string): string {
-  return lire(chemin)
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "")
+  return sansCommentaires(lire(chemin))
     .replace(/^\s*import[\s\S]*?;\s*$/gm, "");
 }
 

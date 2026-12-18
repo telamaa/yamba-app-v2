@@ -26,13 +26,12 @@ import {
   RUBRIQUES,
   suiteDeLExport,
 } from './export-de-mes-donnees';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
 /** On cherche dans le CODE, jamais dans les commentaires : *on vise un usage,
  *  jamais une orthographe* — payé huit fois ce mois-ci. */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const CONTRAT = 'packages/libs/api-contracts/src/admin/admin-privacy.schema.ts';
 const MODULE = 'apps/mobile/src/lib/export-de-mes-donnees.ts';
@@ -239,7 +238,7 @@ describe('le plafond est au SERVEUR, et nulle part ailleurs', () => {
     // quelque part. *Deux faux positifs d'affilée dans la même fiche, par le
     // même geste : viser le mot qui ressemble au défaut au lieu du défaut.*
     // Ce qui est interdit est une **DURÉE**, pas le mot « plafond ».
-    const source = nu(lire(MODULE)) + nu(lire(ECRAN));
+    const source = sansCommentaires(lire(MODULE)) + sansCommentaires(lire(ECRAN));
     expect(source).not.toMatch(
       /MIN_INTERVAL|INTERVALLE|DELAI_ENTRE|HEURES_ENTRE|EXPORT_PAR_|UN_PAR_|PLAFOND_(HEURES|JOURS|MS|MINUTES)/i
     );
@@ -251,7 +250,7 @@ describe('le plafond est au SERVEUR, et nulle part ailleurs', () => {
     // Le contre-essai de la fiche précédente : `JOUR`, `HEURE` et `MINUTE`
     // existent, et la seule fonction qui les lit est `delaiAvant`. *Une unité
     // de formatage devient une règle le jour où quelqu'un d'autre la lit.*
-    const s = nu(lire(MODULE));
+    const s = sansCommentaires(lire(MODULE));
     for (const unite of ['MINUTE', 'HEURE', 'JOUR']) {
       const usages = [...s.matchAll(new RegExp(`\\b${unite}\\b`, 'g'))];
       // une déclaration + ses usages, tous dans `delaiAvant`
@@ -268,7 +267,7 @@ describe('le plafond est au SERVEUR, et nulle part ailleurs', () => {
   });
 
   it('l’écran ne compare JAMAIS une date pour décider d’empêcher le geste', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     // La seule lecture d'horloge autorisée sert à FORMULER un délai, pas à
     // décider : elle est passée à `delaiAvant`, et à rien d'autre.
     const horloges = [...s.matchAll(/Date\.now\(\)/g)];
@@ -277,7 +276,7 @@ describe('le plafond est au SERVEUR, et nulle part ailleurs', () => {
   });
 
   it('la date annoncée vient de `details.nextAt`, servi par le serveur', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('erreur.details?.nextAt');
     // Et le serveur la sert bien sous ce nom, avec ce code.
     const ctrl = lire('apps/auth-service/src/controller/privacy.controller.ts');
@@ -319,7 +318,7 @@ describe('suiteDeLExport — composition, pas duplication', () => {
     // c'est-à-dire le TROISIÈME nom pour la règle que D276 venait de fusionner
     // depuis deux fichiers (`fenetre-sudo` + `porte-sudo`, supprimé). *Une
     // source de vérité que l'on n'importe pas est un commentaire* (D110).
-    const s = nu(lire(MODULE));
+    const s = sansCommentaires(lire(MODULE));
     expect(s).toContain("from '@/lib/fenetre-sudo'");
     expect(s).toContain('suiteDuGeste(code)');
     expect(s).not.toContain("'SUDO_REQUIRED'");
@@ -331,7 +330,7 @@ describe('suiteDeLExport — composition, pas duplication', () => {
     // `cleDuRefus` rend une clé COMPLÈTE de l'espace `auth`, qui sert cinq
     // parcours depuis D97 : une sixième version aurait été la faute que D276
     // avait évitée.
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain("from '@/lib/fenetre-sudo'");
     expect(s).toContain('cleDuRefus(code_)');
     expect(s).toContain("useTranslations('auth')");
@@ -346,12 +345,12 @@ describe('suiteDeLExport — composition, pas duplication', () => {
     // `null` veut dire « aucun refus » pour la règle partagée. L'écran passe
     // donc `'INCONNU'` quand ce n'est pas une `ApiError` : *un silence n'est pas
     // un oui* (R18, les trois issues du rafraîchissement).
-    expect(nu(lire(ECRAN))).toContain("erreur instanceof ApiError ? erreur.code : 'INCONNU'");
+    expect(sansCommentaires(lire(ECRAN))).toContain("erreur instanceof ApiError ? erreur.code : 'INCONNU'");
     expect(suiteDeLExport('INCONNU')).toEqual({ suite: 'refus', code: 'INCONNU' });
   });
 
   it('le code saisi est gardé par la règle partagée, pas par une longueur recopiée', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).toContain('codeEnvoyable(code)');
     expect(s).not.toMatch(/code\.length\s*[<>]/);
   });
@@ -375,7 +374,7 @@ describe('gesteDuBouton — un bouton qui mène à un refus connu n’est pas un
 });
 
 describe('le fichier, et où il va', () => {
-  const ecran = () => nu(lire(ECRAN));
+  const ecran = () => sansCommentaires(lire(ECRAN));
 
   it('il est écrit dans le CACHE, jamais dans les documents', () => {
     // **L'app n'est pas un classeur.** Le fichier existe le temps que le membre
@@ -404,7 +403,7 @@ describe('le fichier, et où il va', () => {
 
   it('le corps est remis TEL QUEL — le client ne recompose pas l’export', () => {
     // *Un export est une pièce : on la transmet, on ne la recompose pas.*
-    const api = nu(lire('apps/mobile/src/lib/api/privacy.api.ts'));
+    const api = sansCommentaires(lire('apps/mobile/src/lib/api/privacy.api.ts'));
     expect(api).toContain('apiFetchTexte(');
     expect(ecran()).not.toContain('JSON.stringify');
     expect(ecran()).not.toContain('JSON.parse');
@@ -414,7 +413,7 @@ describe('le fichier, et où il va', () => {
     // *Deux clients dérivent* (D110, transposée au réseau). Et le site a payé
     // le piège inverse : avec `responseType: "blob"`, un refus arrivait en Blob
     // et son code n'était jamais lu (ANO-WEB-09).
-    const client = nu(lire('apps/mobile/src/lib/api/client.ts'));
+    const client = sansCommentaires(lire('apps/mobile/src/lib/api/client.ts'));
     const bloc = client.slice(client.indexOf('export async function apiFetchTexte'));
     expect(bloc).toContain('refreshSession()');
     expect(bloc).toContain('toApiError(response, correlationId)');
@@ -437,7 +436,7 @@ describe('le câblage de l’écran', () => {
   it('LA PORTE EST AU-DESSUS DE CELLE DE LA SUPPRESSION', () => {
     // *Des deux droits RGPD, l'app n'offrait que l'irréversible.* On propose de
     // partir avec ses données avant de proposer de les détruire.
-    const p = nu(lire('apps/mobile/src/app/parametres.tsx'));
+    const p = sansCommentaires(lire('apps/mobile/src/app/parametres.tsx'));
     expect(p.indexOf("router.push('/mes-donnees')")).toBeLessThan(
       p.indexOf("router.push('/suppression-de-compte')")
     );
@@ -456,7 +455,7 @@ describe('le câblage de l’écran', () => {
   });
 
   it('la page n’envoie personne sur le site (consigne permanente du 11/10)', () => {
-    const s = nu(lire(ECRAN));
+    const s = sansCommentaires(lire(ECRAN));
     expect(s).not.toMatch(/https?:\/\//);
     expect(s).not.toContain('WebBrowser');
     expect(s).not.toContain('openURL');

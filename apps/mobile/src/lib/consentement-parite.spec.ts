@@ -17,16 +17,15 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { LEGAL_VERSIONS } from '@packages/legal/versions';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(MOBILE, '../user-ui');
 
 const lire = (racine: string, c: string): string => readFileSync(join(racine, c), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
-const envoiMobile = (): string => nu(lire(MOBILE, 'src/lib/api/booking.api.ts'));
-const envoiSite = (): string => nu(lire(SITE, 'src/services/booking.api.ts'));
+const envoiMobile = (): string => sansCommentaires(lire(MOBILE, 'src/lib/api/booking.api.ts'));
+const envoiSite = (): string => sansCommentaires(lire(SITE, 'src/services/booking.api.ts'));
 
 describe('① le téléphone envoie les trois versions', () => {
   it('le champ du contrat est présent, les deux booléens ont disparu', () => {
@@ -81,7 +80,7 @@ describe('② les deux fronts envoient les MÊMES champs', () => {
 describe('③ le refus se LIT sur le téléphone', () => {
   it('il est dans la liste blanche de l’écran de paiement', () => {
     // *Une liste blanche qui oublie un code rend sa traduction inatteignable.*
-    expect(nu(lire(MOBILE, 'src/app/booking/payment/index.tsx'))).toContain(
+    expect(sansCommentaires(lire(MOBILE, 'src/app/booking/payment/index.tsx'))).toContain(
       'LEGAL_VERSION_OUTDATED'
     );
   });

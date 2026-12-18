@@ -27,6 +27,7 @@ import {
   apparenceDeConnect,
   peutMonterUnComposantConnect,
 } from "@/lib/stripe/connect-integre";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const RACINE = resolve(__dirname, "../../../../..");
@@ -36,12 +37,6 @@ const COMPOSANT = resolve(SRC, "components/dashboard/sections/VirementsIntegres.
 const ECRAN = resolve(SRC, "components/dashboard/sections/FinancesSection.tsx");
 const REGLE_SERVEUR = resolve(RACINE, "apps/auth-service/src/utils/session-de-compte.rules.ts");
 
-/** Le code sans ses commentaires — plusieurs citent les noms qu'on balaie. */
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
-    .replace(/^\s*\/\/.*$/gm, "");
-}
 
 describe("① l'usage est celui que le serveur accepte", () => {
   it("`rib` figure dans la liste fermée du serveur, lue chez lui", () => {

@@ -30,6 +30,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../../..");
 const lire = (relatif: string): string => readFileSync(resolve(RACINE, relatif), "utf8");
@@ -59,12 +60,6 @@ function argumentsDe(source: string, appel: string): string {
   return "";
 }
 
-/** Un appel CITÉ dans un commentaire n'est pas un appel. */
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/^\s*\/\/[^\n]*/gm, "");
-}
 
 describe("R41.1 — le tunnel demande si la franchise tient ENCORE", () => {
   /**

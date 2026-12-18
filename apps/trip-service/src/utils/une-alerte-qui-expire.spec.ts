@@ -35,13 +35,12 @@ import {
 } from "@packages/alertes/cycle-de-vie";
 
 import { CRON_CATALOGUE } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), "utf8");
 
 /** Le code, sans les commentaires — ils citent les règles pour les expliquer. */
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 const CRON = "apps/trip-service/src/cron/saved-route-expiry.cron.ts";
 const REQUETE = "apps/trip-service/src/services/trip-notifications.service.ts";
@@ -55,7 +54,7 @@ const dans = (jours: number): string => new Date(MIDI.getTime() + jours * JOUR).
 /* ─────────────── ① la requête d'appariement cesse à l'échéance ───────────── */
 
 describe("① une alerte échue ne sonne plus", () => {
-  const source = nu(lire(REQUETE));
+  const source = sansCommentaires(lire(REQUETE));
 
   it("la requête consulte la règle partagée", () => {
     expect(source).toContain('from "@packages/alertes/cycle-de-vie"');
@@ -128,7 +127,7 @@ describe("② le cron est visible de l’administration", () => {
   });
 
   it("il est MONTÉ dans `main.ts` — un cron non démarré ne bat jamais", () => {
-    const main = nu(lire("apps/trip-service/src/main.ts"));
+    const main = sansCommentaires(lire("apps/trip-service/src/main.ts"));
     expect(main).toContain("startSavedRouteExpiryCron");
     expect(main).toMatch(/startSavedRouteExpiryCron\(\);/);
   });
@@ -136,7 +135,7 @@ describe("② le cron est visible de l’administration", () => {
   it("chaque passe laisse un battement (`withHeartbeat`)", () => {
     // Sans enveloppe, le cron est invisible de la page d'état MÊME s'il
     // tourne : l'absence de battement s'y lit comme « jamais passé ».
-    const source = nu(lire(CRON));
+    const source = sansCommentaires(lire(CRON));
     expect(source).toContain("withHeartbeat(");
     expect(source).toContain('name: "saved-route-expiry"');
   });
@@ -145,7 +144,7 @@ describe("② le cron est visible de l’administration", () => {
 /* ─────────────────── ③ les deux e-mails ont enfin un appelant ────────────── */
 
 describe("③ la « Phase 7 » existe", () => {
-  const source = nu(lire(CRON));
+  const source = sansCommentaires(lire(CRON));
 
   it.each([
     ["sendSavedRouteExpiryWarningEmail", "l’avertissement à J-7"],
@@ -200,7 +199,7 @@ describe("③ la « Phase 7 » existe", () => {
      * avec `readFileSync` et jamais un `import` : une dépendance de build entre
      * `trip-service` et `user-ui` coupleraient deux contrôles de CI (D93).
      */
-    const courriel = nu(lire(MAILS));
+    const courriel = sansCommentaires(lire(MAILS));
     const liste = readFileSync(
       resolve(__dirname, "../../../user-ui/src/components/saved-routes/SavedRoutesList.tsx"),
       "utf8"
@@ -237,7 +236,7 @@ describe("④ `isActive: false` n’a qu’un écrivain", () => {
     expect(fichiers.length).toBeGreaterThan(100);
 
     const ecrivains = fichiers
-      .filter((f) => /\bisActive:\s*false\b/.test(nu(readFileSync(f, "utf8"))))
+      .filter((f) => /\bisActive:\s*false\b/.test(sansCommentaires(readFileSync(f, "utf8"))))
       .map((f) => f.slice(RACINE.length + 1));
     expect(ecrivains).toEqual([CRON]);
   });
@@ -249,7 +248,7 @@ describe("④ `isActive: false` n’a qu’un écrivain", () => {
      * `expiryWarningSentAt` à `null` rouvre le droit à un avertissement pour
      * la NOUVELLE échéance.
      */
-    const source = nu(lire(CONTROLEUR));
+    const source = sansCommentaires(lire(CONTROLEUR));
     const bloc = source.slice(source.indexOf("export const extendSavedRoute"));
     expect(bloc).toContain("isActive: true");
     expect(bloc).toContain("expiryWarningSentAt: null");
@@ -259,7 +258,7 @@ describe("④ `isActive: false` n’a qu’un écrivain", () => {
 /* ──────────────────── ⑤ le piège Prisma + Mongo, évité ───────────────────── */
 
 describe("⑤ aucun champ optionnel n’est filtré dans un `where`", () => {
-  const source = nu(lire(CRON));
+  const source = sansCommentaires(lire(CRON));
 
   it("le `where` ne porte que sur `expiresAt`, qui est REQUIS", () => {
     /**
@@ -342,7 +341,7 @@ describe("⑥ une passe ne refait pas ce qu’elle a fait", () => {
      * d'abord être une garde de PRÉSENCE* — sinon elle est verte pour la pire
      * des raisons, celle que ce dépôt nomme depuis D98.
      */
-    const source = nu(lire(CRON));
+    const source = sansCommentaires(lire(CRON));
     const eteint = source.indexOf("doitEtreEteinte(alerte, now)");
     // **D216 — ON VISE L'APPEL, PAS SA SIGNATURE.** Cette ligne cherchait
     // `doitEtrePrevenue(alerte, now)` au caractère près ; D216 lui a ajouté le
@@ -380,7 +379,7 @@ describe("⑥ une passe ne refait pas ce qu’elle a fait", () => {
      * *Quand une fiche surveille une divergence, demande d'abord si la
      * divergence peut être rendue impossible.* Il n'y a plus qu'une règle.
      */
-    const helper = nu(lire("apps/auth-service/src/utils/saved-route.helper.ts"));
+    const helper = sansCommentaires(lire("apps/auth-service/src/utils/saved-route.helper.ts"));
     expect(helper).not.toMatch(/DEFAULT_TTL_MONTHS/);
     expect(helper).toContain("@packages/alertes/cycle-de-vie");
     expect(helper).toContain("echeanceApresProlongation(");
@@ -398,7 +397,7 @@ describe("⑥ une passe ne refait pas ce qu’elle a fait", () => {
     const echeance = echeanceApresProlongation(new Date("2026-12-05T00:00:00.000Z"));
     expect(echeance.toISOString()).toBe("2027-06-05T00:00:00.000Z");
 
-    const regle = nu(lire("packages/libs/alertes/cycle-de-vie.ts"));
+    const regle = sansCommentaires(lire("packages/libs/alertes/cycle-de-vie.ts"));
     expect(regle).not.toMatch(/\.setMonth\(|\.setDate\(|\.setHours\(|\.setFullYear\(/);
     expect(regle).not.toMatch(/\.getMonth\(\)|\.getDate\(\)|\.getHours\(\)|\.getFullYear\(\)/);
     // PUR : deux services et deux fronts doivent pouvoir le charger.

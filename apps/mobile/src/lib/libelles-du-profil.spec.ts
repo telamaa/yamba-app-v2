@@ -14,6 +14,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = join(__dirname, '../../../..');
 const lire = (p: string) => readFileSync(join(RACINE, p), 'utf-8');
@@ -187,7 +188,7 @@ describe('la barre d’onglets teinte AUSSI ses libellés', () => {
     // commentaire qui explique pourquoi la chose est absente — *on dépouille la
     // source avant de chercher.*
     const barre = lire('apps/mobile/src/lib/barre-native.ts');
-    const nu = barre.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const nu = sansCommentaires(barre);
     expect(nu).toContain('return sombre ? MANGUE : MANGUE_SELECTION;');
     expect(nu).not.toContain('MANGUE_SOMBRE');
     // Et le récit, lui, est à JOUR : il dit que le libellé partage le jeton.

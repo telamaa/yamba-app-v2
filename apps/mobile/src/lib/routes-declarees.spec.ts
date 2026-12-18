@@ -20,6 +20,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const APP = resolve(__dirname, '../app');
 
@@ -45,9 +46,7 @@ function routeExiste(dossier: string, nom: string): boolean {
  *  de portée d'une lecture de source, et c'est `tsc` qui les tient : le tableau
  *  est `as const`, donc un onglet inventé ne compile pas (D143 1C). */
 const declarations = layouts().flatMap((chemin) => {
-  const source = readFileSync(chemin, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^[ \t]*\/\/.*$/gm, '');
+  const source = sansCommentaires(readFileSync(chemin, 'utf8'));
   const noms = [...source.matchAll(/<(?:Stack|Tabs|NativeTabs)\.Screen\s+name="([^"]+)"/g)].map(
     (m) => m[1]
   );
@@ -88,9 +87,7 @@ describe('et l’inverse : TOUTE route de premier niveau est déclarée', () => 
    * L'autre moitié du défaut est la plus silencieuse : une route absente de sa
    * pile se rend quand même, avec les options de personne.
    */
-  const racine = readFileSync(join(APP, '_layout.tsx'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
+  const racine = sansCommentaires(readFileSync(join(APP, '_layout.tsx'), 'utf8'));
   const declaresALaRacine = new Set(
     [...racine.matchAll(/<Stack\.Screen\s+name="([^"]+)"/g)].map((m) => m[1])
   );

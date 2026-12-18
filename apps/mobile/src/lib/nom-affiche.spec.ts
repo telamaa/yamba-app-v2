@@ -20,6 +20,7 @@ import {
   nomMisEnForme,
   nomPublicMisEnForme,
 } from '@/lib/nom-affiche';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 describe('① les cas que le retour de recette nomme', () => {
   it('une minuscule reçoit sa capitale', () => {
@@ -264,9 +265,7 @@ describe('⑦ la règle est la MÊME partout, et elle est câblée à la FRONTI�
    * qui contenait le défaut qu'il cherchait.
    */
   const code = (chemin: string): string =>
-    brut(chemin)
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/\/\/.*$/gm, ' ');
+    sansCommentaires(brut(chemin));
 
   it('la copie du mobile et le paquet partagé sont identiques, octet pour octet', () => {
     /**

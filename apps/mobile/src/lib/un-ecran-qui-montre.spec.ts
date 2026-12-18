@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 
 /**
@@ -27,10 +28,8 @@ import { join, resolve } from 'node:path';
 
 const MOBILE = resolve(__dirname, '../..');
 
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
-const code = (relatif: string): string => nu(readFileSync(join(MOBILE, relatif), 'utf8'));
+const code = (relatif: string): string => sansCommentaires(readFileSync(join(MOBILE, relatif), 'utf8'));
 
 const REMISE = 'src/app/deal/[id]/deliver.tsx';
 const PRISE = 'src/app/deal/[id]/pickup.tsx';

@@ -23,14 +23,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { sanitizeRedirect, withRedirect } from '@/lib/auth/safe-redirect';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SITE = resolve(__dirname, '../../..');
 const FORMULAIRE = join(SITE, 'src/components/auth/forms/LoginForm.tsx');
 const FENETRE = join(SITE, 'src/components/auth/shared/AuthGateModal.tsx');
 
 const lire = (chemin: string): string => readFileSync(chemin, 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 describe('① la fenêtre et la page sont LE MÊME composant', () => {
   it('la fenêtre monte `LoginForm`, elle ne refait pas de formulaire', () => {
@@ -40,7 +39,7 @@ describe('① la fenêtre et la page sont LE MÊME composant', () => {
      * porter au crédit d'A63. On l'épingle pour qu'une « simplification » ne
      * recrée pas un second formulaire.
      */
-    const fenetre = nu(lire(FENETRE));
+    const fenetre = sansCommentaires(lire(FENETRE));
     expect(fenetre).toContain('import LoginForm');
     expect(fenetre).toContain('<LoginForm variant="modal"');
     // Aucun champ de saisie propre : la fenêtre est une coquille.
@@ -48,7 +47,7 @@ describe('① la fenêtre et la page sont LE MÊME composant', () => {
   });
 
   it('et le formulaire n’a QUE deux variantes — page et fenêtre', () => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     expect(source).toContain('variant = "page"');
     expect(source).toContain('const isModal = variant === "modal"');
     // Une troisième variante serait une troisième expérience à tenir alignée.
@@ -71,7 +70,7 @@ describe('② les MÊMES options, et la fiche compare des ENSEMBLES', () => {
 
   /** Les moyens que le formulaire sait rendre, tous rendus confondus. */
   const moyensDuFormulaire = (): string[] => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     return Object.entries(MOYENS)
       .filter(([, motif]) => motif.test(source))
       .map(([nom]) => nom);
@@ -105,7 +104,7 @@ describe('② les MÊMES options, et la fiche compare des ENSEMBLES', () => {
      * cherche qu'**aucune** option ne soit retirée à la fenêtre. Formulé ainsi,
      * la fiche attrape aussi le sixième moyen que personne n'a encore écrit.
      */
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     const conditions = [...source.matchAll(/!isModal\s*&&\s*([A-Za-z]+)/g)];
     const porteurs = [...source.matchAll(/const\s+([A-Za-z]+)\s*=\s*!isModal\s*&&/g)].map((m) => m[1]);
     // Chaque `!isModal &&` doit être rattaché à une variable NOMMÉE et autorisée.
@@ -114,7 +113,7 @@ describe('② les MÊMES options, et la fiche compare des ENSEMBLES', () => {
   });
 
   it('et chaque exception porte sa raison, et a toujours un objet', () => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     for (const [nom, raison] of Object.entries(CONDITIONS_LEGITIMES)) {
       expect(raison.length).toBeGreaterThan(40);
       // Une exception qui n'a plus d'objet rougit (A224 lot 5).
@@ -123,7 +122,7 @@ describe('② les MÊMES options, et la fiche compare des ENSEMBLES', () => {
   });
 
   it('et le code e-mail est bien OFFERT en fenêtre', () => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     expect(source).toContain('const peutDemanderUnCode = isModal || heroVisual !== undefined;');
   });
 });
@@ -135,7 +134,7 @@ describe('③ la saisie du code reste UNE page, et le membre ne perd rien', () =
      * l'absence de surface pour le saisir : *un geste qui réussit à moitié est
      * pire qu'un geste qui renvoie ailleurs.*
      */
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     const handler = source.slice(
       source.indexOf('const onDemanderUnCode'),
       source.indexOf('const messageDuRefusDeCode') > source.indexOf('const onDemanderUnCode')
@@ -155,12 +154,12 @@ describe('③ la saisie du code reste UNE page, et le membre ne perd rien', () =
      * divergence. *On ne reconstruit pas une interface qu'on vient de fusionner
      * pour satisfaire une symétrie.*
      */
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     expect([...source.matchAll(/<OtpVerifyView/g)]).toHaveLength(1);
   });
 
   it('le lien porte la DESTINATION et l’ADRESSE déjà saisie', () => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     const aide = source.slice(
       source.indexOf('const pageDeConnexionPourLeCode'),
       source.indexOf('const messageDuRefusDeCode')
@@ -178,7 +177,7 @@ describe('③ la saisie du code reste UNE page, et le membre ne perd rien', () =
      * ce dépôt a payé quatre fois (D127, D128, D129, D131 : quatre façons pour un
      * champ de mourir entre deux extrémités).
      */
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     expect(source).toContain('searchParams.get("email")');
     expect(source).toContain('searchParams.get("redirect")');
   });
@@ -186,7 +185,7 @@ describe('③ la saisie du code reste UNE page, et le membre ne perd rien', () =
 
 describe('④ le garde-fou anti « open redirect » n’est pas contourné', () => {
   it('la destination de la fenêtre passe par `sanitizeRedirect`', () => {
-    const source = nu(lire(FORMULAIRE));
+    const source = sansCommentaires(lire(FORMULAIRE));
     expect(source).toContain('sanitizeRedirect(redirectOverride)');
   });
 
@@ -252,7 +251,7 @@ describe('⑤ la portée du lot : la fenêtre sert NEUF portes, et on les compte
     const porteurs = sourcesDuSite().filter((chemin) => {
       const nom = chemin.slice(chemin.lastIndexOf('/') + 1);
       if (PARTAGES.includes(nom)) return false;
-      const s = nu(readFileSync(chemin, 'utf8'));
+      const s = sansCommentaires(readFileSync(chemin, 'utf8'));
       return /<[A-Za-z]*AuthGateModal|SESSION_EXPIRED_EVENT/.test(s);
     });
     expect(porteurs.length).toBeGreaterThanOrEqual(9);
@@ -264,7 +263,7 @@ describe('⑤ la portée du lot : la fenêtre sert NEUF portes, et on les compte
      * a expiré » appartenaient à une session qui n'existe plus. *Les montrer
      * serait précisément la fuite.*
      */
-    const garde = nu(readFileSync(join(SITE, 'src/components/providers/SessionExpiredGate.tsx'), 'utf8'));
+    const garde = sansCommentaires(readFileSync(join(SITE, 'src/components/providers/SessionExpiredGate.tsx'), 'utf8'));
     expect(garde).toContain('nettoyerLaSession(queryClient)');
     expect(garde.indexOf('nettoyerLaSession')).toBeLessThan(garde.indexOf('setOpen(true)'));
   });

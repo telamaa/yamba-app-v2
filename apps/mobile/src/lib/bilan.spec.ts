@@ -312,10 +312,10 @@ describe('montantDuTotal — l’absence et le zéro ne se ressemblent pas', () 
    * `?? 0` APPLIQUÉ À UN CHAMP DE TOTAL qui est interdit, pas tous les `??`.
    */
   it('l’écran ne remplace plus une absence par un zéro', () => {
-    const src = readFileSync(
+    const src = sansCommentaires(readFileSync(
       resolve(__dirname, '../app/bilan.tsx'),
       'utf8'
-    ).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ');
+    ));
     expect(src).toContain('montantDuTotal(roleCourant, total.champ)');
     expect(src).not.toMatch(/\[total\.champ\]\s*\?\?\s*0/);
     expect(src).not.toMatch(/as unknown as Record<string, number>/);

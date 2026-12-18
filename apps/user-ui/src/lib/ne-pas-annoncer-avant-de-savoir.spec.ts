@@ -7,50 +7,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 const lire = (...p: string[]) => readFileSync(join(SRC, ...p), 'utf8');
 
-/** Dépouille les commentaires sans toucher aux chaînes (la leçon d'A226). */
-function sansCommentaires(source: string): string {
-  let sortie = '';
-  let i = 0;
-  let chaine: string | null = null;
-  while (i < source.length) {
-    const c = source[i];
-    const suivant = source[i + 1];
-    if (chaine !== null) {
-      sortie += c;
-      if (c === '\\') {
-        sortie += suivant ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === chaine) chaine = null;
-      i += 1;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      chaine = c;
-      sortie += c;
-      i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '/') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-      continue;
-    }
-    if (c === '/' && suivant === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
-      i += 2;
-      continue;
-    }
-    sortie += c;
-    i += 1;
-  }
-  return sortie;
-}
 
 describe('R18.4 ① l’expiration ne s’annonce que sur un refus', () => {
   const client = sansCommentaires(lire('lib', 'api-client.ts'));

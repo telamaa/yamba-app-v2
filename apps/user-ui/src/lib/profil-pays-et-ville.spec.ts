@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "../..");
 /**
@@ -21,9 +22,7 @@ const RACINE = resolve(SITE, "../..");
 const brut = (c: string): string =>
   readFileSync(c.startsWith("apps/") ? join(RACINE, c) : join(SITE, c), "utf8");
 const code = (c: string): string =>
-  brut(c)
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/.*$/gm, " ");
+  sansCommentaires(brut(c));
 
 const PROFIL = "src/components/dashboard/sections/Profile.tsx";
 const AUTOCOMPLETE = "src/components/search/CityAutocomplete.tsx";

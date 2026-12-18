@@ -24,6 +24,7 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SITE = resolve(__dirname, "..", "..");
 const ADMIN = resolve(SITE, "../admin-ui/src");
@@ -42,11 +43,7 @@ function sources(dossier: string): string[] {
 function codeAvantLaDirective(source: string): string | null {
   const i = Math.max(source.indexOf('"use client"'), source.indexOf("'use client'"));
   if (i === -1) return null;
-  return source
-    .slice(0, i)
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "")
-    .trim();
+  return sansCommentaires(source.slice(0, i)).trim();
 }
 
 describe('rien ne précède `"use client"`', () => {

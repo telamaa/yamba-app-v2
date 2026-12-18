@@ -53,9 +53,7 @@ describe('① le journal a huit actes, chacun avec son acteur', () => {
   });
 
   it('le module ne porte AUCUN texte — rien que des clés', () => {
-    const src = lire(MOBILE, 'src/lib/parcours-du-colis.ts')
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/^[ \t]*\/\/.*$/gm, ' ');
+    const src = sansCommentaires(lire(MOBILE, 'src/lib/parcours-du-colis.ts'));
     for (const mot of ['Voyageur ', 'Expéditeur', 'remis', 'livré']) {
       expect(src).not.toContain(`'${mot}`);
     }
@@ -189,7 +187,7 @@ describe('⑤ les deux fronts partagent le MÊME module', () => {
   });
 
   it('et il reste SANS AUCUN import', () => {
-    const src = lire(MOBILE, 'src/lib/parcours-du-colis.ts').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const src = sansCommentaires(lire(MOBILE, 'src/lib/parcours-du-colis.ts'));
     expect(src).not.toMatch(/^\s*import\s/m);
   });
 });

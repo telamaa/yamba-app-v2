@@ -21,6 +21,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const MARKETING = resolve(__dirname, "../../app/[locale]/(marketing)");
 
@@ -38,12 +39,10 @@ const ACCUEILS_DE_COMPARAISON = ["accueil-v2/page.tsx"];
 
 const lire = (relatif: string) => readFileSync(join(MARKETING, relatif), "utf-8");
 /** *On vise un usage, jamais une orthographe* : les commentaires sont dépouillés. */
-const nu = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^[ \t]*\/\/.*$/gm, " ");
 
 /** Déclare-t-elle `index: false` ? On lit la MÉTADONNÉE, pas une chaîne libre. */
 function refuseLIndexation(source: string): boolean {
-  const propre = nu(source);
+  const propre = sansCommentaires(source);
   if (!/export\s+const\s+metadata/.test(propre)) return false;
   return /robots\s*:\s*\{[^}]*index\s*:\s*false/.test(propre);
 }
@@ -68,7 +67,7 @@ describe("une seule porte d’entrée indexable", () => {
    */
   it("② bis — et elle n’est pas un chemin d’exploration", () => {
     for (const route of ACCUEILS_DE_COMPARAISON) {
-      expect(nu(lire(route))).toMatch(/follow\s*:\s*false/);
+      expect(sansCommentaires(lire(route))).toMatch(/follow\s*:\s*false/);
     }
   });
 

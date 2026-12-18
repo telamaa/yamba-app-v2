@@ -43,6 +43,7 @@ import {
   pointsManquants,
   type FormulairePriseEnCharge,
 } from '@/lib/prise-en-charge';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 const SITE = resolve(__dirname, '../../../user-ui');
@@ -353,8 +354,6 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
      * *Un garde-fou qui force une factorisation vaut mieux qu'une note de
      * dette* : la note se relit, la fiche rougit.
      */
-    const nu = (source: string): string =>
-      source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
     /**
      * **ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER**, et ce n'est pas une
@@ -376,7 +375,7 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
           const chemin = `${dossier}/${e.name}`;
           if (e.isDirectory()) descendre(chemin);
           else if (/\.tsx?$/.test(e.name) && !e.name.includes('.spec.')) {
-            if (nu(readFileSync(join(MOBILE, chemin), 'utf8')).includes("from 'expo-image-picker'")) {
+            if (sansCommentaires(readFileSync(join(MOBILE, chemin), 'utf8')).includes("from 'expo-image-picker'")) {
               trouves.push(chemin.slice('src/'.length));
             }
           }

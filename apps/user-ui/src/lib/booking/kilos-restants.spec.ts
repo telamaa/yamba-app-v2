@@ -12,6 +12,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../../..");
 const lire = (relatif: string): string => readFileSync(resolve(RACINE, relatif), "utf8");
@@ -21,11 +22,6 @@ const TELEPHONE = "apps/mobile/src/app/booking/parcel.tsx";
 const HOOK = "apps/user-ui/src/hooks/usePublicTrip.ts";
 const CLIENT = "apps/user-ui/src/app/[locale]/trips/[tripId]/book/BookingClient.tsx";
 
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/^\s*\/\/[^\n]*/gm, "");
-}
 
 /** Les ARGUMENTS d'un appel, parenthèses imbriquées comprises. */
 function argumentsDe(source: string, appel: string): string {

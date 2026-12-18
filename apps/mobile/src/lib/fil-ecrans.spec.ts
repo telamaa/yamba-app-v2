@@ -11,6 +11,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { RYTHME_DE_LA_LISTE_MS, RYTHME_DU_FIL_MS } from '@/lib/fil';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const MOBILE = resolve(__dirname, '../..');
 
@@ -30,11 +31,6 @@ function sourcesDe(racine: string): string[] {
   return trouves;
 }
 
-function sansCommentaires(source: string): string {
-  const net = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  expect(net.length).toBeGreaterThan(source.length / 4);
-  return net;
-}
 
 const FIL = 'src/app/conversation/[id].tsx';
 const LISTE = 'src/app/(tabs)/messages.tsx';

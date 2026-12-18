@@ -20,6 +20,7 @@ import {
   estUnEvenementDeCompteExterne,
   fautIlAlerterLeVoyageur,
 } from "./rib-du-webhook.rules";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const CREE = "account.external_account.created";
 const MAJ = "account.external_account.updated";
@@ -28,22 +29,6 @@ const BANQUE = { espece: "bank_account", last4: "4242", defaut: true };
 
 const lire = (chemin: string) => readFileSync(join(__dirname, chemin), "utf-8");
 
-/**
- * ⚠️ **LE CODE SANS SES COMMENTAIRES, ET CETTE FICHE A PAYÉ POUR L'APPRENDRE.**
- *
- * Son premier jet exigeait que la projection **ne contienne pas** `effetSurLeRib` — et elle a rougi
- * sur **son propre commentaire**, celui qui explique précisément *« la règle `effetSurLeRib`
- * décide »*. **Sixième fois ce mois-ci** (A224 lot 5 dans son propre détecteur, D110, R48.2 ②…).
- *
- * *On vise le code, jamais la prose qui l'entoure* — et le motif vise un **usage** : un commentaire
- * suit un blanc, un début de ligne ou une accolade (la correction de R48.2 ②, où `accept="image/*"`
- * avait fait manger la moitié d'un composant).
- */
-function sansCommentaires(source: string): string {
-  return source
-    .replace(/(^|[\s{(])\/\*[\s\S]*?\*\//g, "$1")
-    .replace(/^\s*\/\/.*$/gm, "");
-}
 
 /**
  * La BRANCHE du contrôleur, isolée.

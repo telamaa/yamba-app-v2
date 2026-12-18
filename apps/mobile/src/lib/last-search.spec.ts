@@ -24,6 +24,7 @@ import {
   shouldReplayLastSearch,
   type LastSearchIntent,
 } from '@/lib/last-search';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -124,9 +125,7 @@ describe('la mémoire s’efface avec la session', () => {
     const source = readFileSync(join(SRC, 'lib/last-search.ts'), 'utf8');
     expect(source).toContain("enregistrerUnOubli('last-search', forgetLastSearch)");
 
-    const session = readFileSync(join(SRC, 'lib/session-context.tsx'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/\/\/.*$/gm, ' ');
+    const session = sansCommentaires(readFileSync(join(SRC, 'lib/session-context.tsx'), 'utf8'));
     const debut = session.indexOf('const signOut');
     expect(debut).toBeGreaterThanOrEqual(0);
     // L'ancre reste `}, [` — la fin d'un `useCallback`, quoi qu'il y ait dans

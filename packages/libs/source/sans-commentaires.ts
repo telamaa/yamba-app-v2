@@ -2,54 +2,104 @@
  * sans-commentaires.ts — dépouiller un fichier source de ses commentaires (R64).
  * ==============================================================================
  * **Un seul dépouilleur pour tout le dépôt.** Avant ce module il y en avait
- * **54**, un par fiche — et ce n'étaient pas 54 copies, c'étaient 54 VARIANTES.
- * Mesuré le 18/12/2026, quatre axes de dérive, chacun avec son chiffre :
+ * **189**, un par fiche — et ce n'étaient pas 189 copies, c'étaient autant de
+ * VARIANTES, sous **vingt-deux noms** différents (`nu`, `code`, `src`,
+ * `CODE_SEUL`, `sansProse`, `corps`, `net`…). Mesuré le 18/12/2026.
  *
- * | axe | la dérive mesurée |
- * |---|---|
- * | commentaire de **ligne** | 30 fiches n'attrapaient que celui qui COMMENCE la ligne · 16 avalaient le saut de ligne précédent (`\s` contient `\n`) · **5 coupaient à `https://`** · 3 seulement gardaient les URL |
- * | commentaire **JSX** `{/* … *\/}` | 14 le dépouillaient, **40 non** |
- * | **JSDoc** `/** … *\/` | 2 fiches ne visaient QUE lui, donc un `/* … *\/` ordinaire survivait — or ce dépôt écrit ses bandeaux exactement comme ça |
- * | le **remplacement** | 36 mettaient `''`, qui RECOLLE les jetons · 17 mettaient `' '` |
+ * ## Pourquoi un dépouilleur, d'abord
  *
- * Pourquoi un dépouilleur, d'abord : une fiche qui balaie du source cherche un
- * **usage** et jamais une orthographe, et le piège n'est pas théorique — un
- * fichier EXPLIQUE souvent en commentaire le sens qu'il interdit. Sans
- * dépouillage, la fiche rougit sur sa propre explication. C'est arrivé **six
- * fois en un mois** dans ce dépôt, la dernière à l'intérieur même du détecteur
- * écrit pour l'éviter (A224 lot 5).
+ * Une fiche qui balaie du source cherche un **usage** et jamais une
+ * orthographe, et le piège n'est pas théorique : un fichier EXPLIQUE souvent en
+ * commentaire le sens qu'il s'interdit. Sans dépouillage, la fiche rougit sur
+ * sa propre explication — **six fois en un mois** dans ce dépôt, la dernière à
+ * l'intérieur même du détecteur écrit pour l'éviter (A224 lot 5).
  *
- * ## Les quatre règles, et ce qu'elles coûtent
+ * ## ⚠️ CE N'EST PAS UNE SUITE DE `.replace`, ET C'EST LA LEÇON DU LOT
  *
- * ① **Le JSX d'abord.** `{/* … *\/}` se retire AVANT `/* … *\/`, sinon il reste
- *    une paire d'accolades orpheline dans le texte dépouillé.
- * ② **Les URL et les littéraux sont gardés.** `(^|[^:"'`])\/\/` ne dépouille
- *    un `//` ni après un `:` (`https://`) ni après un guillemet (`"//"`).
- *    Sans la première garde, cinq fiches coupaient à `https://` ; sans la
- *    seconde, le `value.startsWith("//")` de `safe-redirect.ts` — une
- *    protection contre les redirections ouvertes — devenait introuvable.
- * ③ **On remplace par un ESPACE, jamais par du vide.** `foo/* c *\/bar` doit
- *    donner `foo bar` et non `foobar` : recoller deux jetons peut CRÉER une
- *    fausse correspondance autant qu'en détruire une vraie.
- * ④ **On ne mange pas le saut de ligne.** L'ancre est `[ \t]` et jamais `\s`,
- *    pour que les fiches qui comptent des lignes comptent les mêmes.
+ * Le premier jet de ce module enchaînait trois expressions régulières, et
+ * documentait fièrement sa limite : *« ce n'est pas un analyseur lexical, une
+ * source contenant `"/*"` ouvre un commentaire qui n'en est pas un — limite
+ * assumée, aucune des fiches ne la rencontre »*.
  *
- * ## ⛔ CE QUE CE MODULE NE SAIT PAS FAIRE, ET C'EST ÉCRIT
+ * **C'était faux, et le dépôt portait déjà la réponse en SEPT exemplaires.**
+ * `recensement-des-stockages`, `ne-pas-annoncer-avant-de-savoir`,
+ * `les-fiches-sont-typecheckees` et quatre autres avaient écrit un vrai
+ * parcours caractère par caractère, qui suit l'état « dans une chaîne ». Elles
+ * l'avaient écrit parce qu'elles en avaient BESOIN — l'une d'elles porte même
+ * la raison en une ligne : *« dépouille les commentaires sans toucher aux
+ * chaînes (la leçon d'A226) »*. **La leçon était gravée, et mon premier jet
+ * l'a réécrite à l'envers.** Le code ci-dessous est le leur, à un détail près
+ * (les accolades JSX).
  *
- * **Ce n'est pas un analyseur lexical : il ne connaît pas les chaînes de
- * caractères.** Une source contenant `"/*"` ou un motif de fichiers comme
- * `'src/**\/*.ts'` ouvre un commentaire qui n'en est pas un, et le dépouillage
- * court jusqu'au prochain `*\/` — potentiellement très loin.
+ * *La leçon est celle de D110, à la lettre : le dépôt avait déjà la solution, et
+ * la question n'était pas « comment la faire » mais « où est-elle déjà faite ».*
+ * Et celle d'A224 lot 5 : **une limite qu'on documente sans la mesurer est une
+ * limite qu'on invente.** Celle-ci avait un démenti dans sept fichiers.
  *
- * La limite est ASSUMÉE plutôt que corrigée, pour une raison mesurée : écrire
- * le lexeur demanderait de distinguer chaînes, gabarits et littéraux
- * d'expression régulière, soit l'essentiel d'un analyseur TypeScript, pour un
- * cas qu'aucune des 54 fiches ne rencontre aujourd'hui (vérifié : aucune des
- * sources balayées ne porte de `/*` hors commentaire). `sourcePiegeuse` dit
- * comment le vérifier avant d'ajouter une fiche, et une fiche de ce module
- * épingle le comportement pour qu'il ne SURPRENNE personne.
+ * ## Les quatre règles
  *
- * *Une limite nommée est une consigne ; une limite tue est un piège.*
+ * ① **Les chaînes sont inviolables.** `"//"`, `'/*'` et les gabarits sont
+ *    rendus intacts. Le cas est RÉEL et vient d'un fichier de sécurité :
+ *    `apps/user-ui/src/lib/auth/safe-redirect.ts` écrit
+ *    `value.startsWith("//")` pour refuser les redirections ouvertes — avec un
+ *    dépouilleur à expressions régulières, toute fiche cherchant cette
+ *    protection ne la trouvait plus.
+ * ② **Le commentaire de bloc devient un ESPACE, jamais du vide.**
+ *    `foo/* c *\/bar` donne `foo bar` et non `foobar` : recoller deux jetons
+ *    peut CRÉER une fausse correspondance autant qu'en détruire une vraie.
+ *    (36 des anciennes copies recollaient.)
+ * ③ **Le saut de ligne survit.** Une fiche qui compte des lignes compte les
+ *    mêmes. (16 des anciennes copies avalaient le saut de ligne précédent,
+ *    parce que `\s` contient `\n`.)
+ * ④ **Le commentaire JSX part avec ses accolades.** `{/* … *\/}` ne doit pas
+ *    laisser `{ }` derrière lui, que le texte dépouillé donnerait à lire comme
+ *    une expression JSX vide.
+ *
+ * ## ⛔ LES LITTÉRAUX D'EXPRESSION RÉGULIÈRE, ET POURQUOI IL A FALLU LES LIRE
+ *
+ * **Les sept lexeurs du dépôt portaient tous le même défaut, et le regrouper
+ * l'a révélé.** `apps/mobile/src/lib/export-de-mes-donnees.ts:105` écrit :
+ *
+ * ```ts
+ * const entre = /filename="([^"]*)"/.exec(disposition);
+ * ```
+ *
+ * Un parcours qui ne connaît que les chaînes voit le premier `"` de ce
+ * littéral comme une ouverture de chaîne — **jamais refermée**. Tout le reste
+ * du fichier devient « contenu de chaîne », donc rien n'y est plus dépouillé,
+ * et `export-de-mes-donnees.spec.ts` est parti au ROUGE en le disant : elle
+ * cherchait un symbole qui ne vit que dans un commentaire, et le trouvait.
+ *
+ * *Un défaut latent dans sept copies est un défaut qu'aucune ne révèle : chaque
+ * fiche ne lit que SES fichiers. Le regroupement est ce qui l'a rendu visible.*
+ *
+ * Le parcours reconnaît donc aussi les littéraux d'expression régulière, avec
+ * la seule ambiguïté que le langage impose : `/` ouvre un littéral OU divise,
+ * et seul le jeton précédent le dit. La règle appliquée est la règle usuelle —
+ * après un identifiant, un nombre, `)` ou `]`, c'est une division ; partout
+ * ailleurs, un littéral.
+ *
+ * ## ⛔ CE QUI RESTE HORS DE PORTÉE, NOMMÉ PLUTÔT QUE TU
+ *
+ * ① **`}` suivi d'un `/`** est tranché comme une division (fin d'objet) alors
+ *    qu'il peut être une fin de bloc suivie d'un littéral.
+ * ② **Un gabarit imbriqué** (`${…}` contenant lui-même un gabarit) est lu
+ *    comme une chaîne unique jusqu'au premier backtick fermant.
+ *
+ * **Les deux sont ÉPINGLÉES PAR DES CAS, et non balayées — et le choix est
+ * mesuré, pas commode.** Trois harnais de balayage ont été écrits et jetés sur
+ * les 1 957 fichiers du dépôt : confrontation aux plages de commentaires,
+ * comparaison des flux de jetons, et re-analyse du résultat. Les trois
+ * rendaient des faux positifs — de 38 à 765 — et tous pour la même raison : un
+ * analyseur BRUT ne sait lire ni le JSX ni un gabarit `${…}`, il faudrait
+ * l'analyseur complet de TypeScript. *Un balayage à faux positifs finit
+ * désactivé ; mieux vaut un cas qui dit vrai qu'un balayage qu'on ne croit
+ * plus.*
+ *
+ * Ce qui est dit ici est donc ce qui est épinglé, ni plus ni moins. La première
+ * version de ce module affirmait une limite que SEPT fichiers démentaient —
+ * *une limite non mesurée est une supposition*, et l'aveu vaut mieux que la
+ * mesure fausse qui l'a précédé.
  *
  * Module PUR : aucun `import`. Les harnais du mobile et du site tournent en
  * `testEnvironment: node` sans rendu (A223, A224) — un module qu'ils ne
@@ -57,87 +107,128 @@
  */
 
 /**
- * Le commentaire JSX `{/* … *\/}`, accolades comprises. Se retire EN PREMIER.
+ * Un `/` ouvre-t-il un littéral d'expression régulière, ou divise-t-il ?
  *
- * ⚠️ **L'accolade et le `/*` sont séparés par des espaces ou des tabulations,
- * JAMAIS par un saut de ligne** — et ce détail a coûté 17 604 caractères.
+ * Seul le jeton qui PRÉCÈDE le dit, et c'est l'ambiguïté que le langage impose.
+ * La règle usuelle : après une valeur — identifiant, nombre, `)` ou `]` — c'est
+ * une division ; partout ailleurs (`=`, `(`, `,`, `:`, `return`, un début de
+ * ligne…), c'est un littéral.
  *
- * Le premier jet écrivait `\s*`, qui contient `\n`. Or ce dépôt ouvre
- * couramment une accolade suivie d'un bloc de documentation :
- *
- * ```tsx
- * export default function CityAutocomplete({
- *   /** D247 — le composant TRADUIT une phrase… *\/
- *   value,
- * ```
- *
- * Le motif y voyait le début d'un commentaire JSX et courait jusqu'au premier
- * `*\/` suivi d'une accolade fermante — **17 604 caractères plus loin**, sur un
- * fichier de 29 Ko. `CityAutocomplete.tsx` tombait de 29 634 à 5 654
- * caractères, et la fiche qui l'a dit n'est pas l'une des miennes : c'est
- * `ladresse-se-tape-sur-le-site.spec.ts`, qui cherchait `<SaisieManuelleDuLieu`
- * et ne le trouvait plus. *Mes vingt et une fiches étaient vertes.*
- *
- * Conséquence écrite plutôt que tue : un commentaire JSX posé en
- * `{\n  /* … *\/\n}` n'est PAS reconnu comme tel. Son texte part quand même
- * (par le motif de bloc), seules les accolades restent — un faux négatif sans
- * danger, là où `\s*` donnait un faux positif qui mutilait le fichier.
+ * `}` est rangé du côté des valeurs (fin d'objet) : voir la limite ① de
+ * l'en-tête, et la fiche qui la remesure.
  */
-const COMMENTAIRE_JSX = /\{[ \t]*\/\*[\s\S]*?\*\/[ \t]*\}/g;
-
-/** Le commentaire de bloc `/* … *\/`, JSDoc `/** … *\/` compris. */
-const COMMENTAIRE_DE_BLOC = /\/\*[\s\S]*?\*\//g;
+function ouvreUnLitteral(dejaEcrit: string): boolean {
+  const precedent = /([^\s])\s*$/.exec(dejaEcrit)?.[1];
+  if (precedent === undefined) return true; // début de fichier
+  return !/[\w$)\]}]/.test(precedent);
+}
 
 /**
- * Le commentaire de fin de ligne, **URL et littéraux gardés**.
+ * La fin d'un littéral commencé en `debut`, ou `debut` si on n'en trouve pas.
  *
- * La capture `(^|[^:"'`])` est ce qui distingue `// un commentaire` du reste.
- * Elle est RENDUE (`$1`) parce qu'elle consomme le caractère qui précède.
- *
- * ① **`:` garde les protocoles.** `https://yamba.app` porte un `//` précédé
- *    d'un `:` ; un commentaire, jamais. Sans cette garde, cinq fiches du dépôt
- *    coupaient à `https://` et perdaient tout ce qui suit — une fiche qui
- *    vérifie qu'un lien est absolu était alors aveuglée par son dépouilleur.
- *
- * ② **Les guillemets gardent les littéraux**, et le cas est RÉEL, mesuré sur
- *    un fichier de sécurité : `apps/user-ui/src/lib/auth/safe-redirect.ts`
- *    écrit `value.startsWith("//")` pour refuser les redirections ouvertes.
- *    Avec la seule garde `[^:]`, le `"` passait et la ligne devenait
- *    `if (!value.startsWith("/") || value.startsWith(" ` — c'est-à-dire que
- *    toute fiche cherchant cette protection ne la trouvait plus.
- *
- * Contrepartie, écrite plutôt que tue : un commentaire **collé** à un
- * guillemet fermant (`const a = "x"// note`) n'est PAS retiré. Un faux négatif
- * laisse un commentaire dans le texte ; un faux positif MUTILE le code — et
- * entre les deux, c'est le second qui rend une fiche verte pour rien.
+ * Deux règles portent tout : un `\` emporte le caractère suivant, et une
+ * classe `[…]` met le `/` en sommeil — `/[/]/` est un littéral valide d'un seul
+ * caractère. Un saut de ligne, lui, ferme la question : aucun littéral ne
+ * franchit une ligne, donc un `/` isolé en fin de ligne était une division.
  */
-const COMMENTAIRE_DE_LIGNE = /(^|[^:"'`])\/\/.*$/gm;
+function finDuLitteral(source: string, debut: number): number {
+  let i = debut + 1;
+  let dansUneClasse = false;
+  while (i < source.length) {
+    const c = source[i];
+    if (c === '\n') return debut;
+    if (c === '\\') { i += 2; continue; }
+    if (c === '[') dansUneClasse = true;
+    else if (c === ']') dansUneClasse = false;
+    else if (c === '/' && !dansUneClasse) {
+      i += 1;
+      while (i < source.length && /[a-z]/.test(source[i])) i += 1; // les drapeaux
+      return i;
+    }
+    i += 1;
+  }
+  return debut;
+}
 
 /**
- * Rend `source` privée de ses commentaires, chacun remplacé par un espace.
+ * Rend `source` privée de ses commentaires.
  *
  * @param source le contenu d'un fichier, tel que `readFileSync(…, 'utf-8')` le rend
  */
-export const sansCommentaires = (source: string): string =>
-  source
-    .replace(COMMENTAIRE_JSX, ' ')
-    .replace(COMMENTAIRE_DE_BLOC, ' ')
-    .replace(COMMENTAIRE_DE_LIGNE, '$1 ');
+export function sansCommentaires(source: string): string {
+  let sortie = '';
+  let i = 0;
+  /** Le guillemet ouvrant courant, ou `null` hors chaîne. */
+  let chaine: string | null = null;
 
-/**
- * Dit si `source` porte un `/*` ou un `*\/` **hors commentaire** — le seul cas
- * que `sansCommentaires` traite mal (voir l'en-tête).
- *
- * À appeler dans une fiche quand on balaie une source dont on ne connaît pas
- * le contenu : elle répond « ce dépouillage est-il fiable ici ? » au lieu de
- * laisser la fiche verte sur un texte mutilé.
- *
- * La détection est volontairement GROSSIÈRE — elle compare le nombre
- * d'ouvertures et de fermetures après dépouillage. Un déséquilibre prouve
- * qu'un délimiteur vivait ailleurs que dans un commentaire ; l'équilibre ne
- * prouve rien, et c'est écrit plutôt que promis.
- */
-export const sourcePiegeuse = (source: string): boolean => {
-  const restant = source.replace(COMMENTAIRE_JSX, ' ').replace(COMMENTAIRE_DE_BLOC, ' ');
-  return restant.includes('/*') || restant.includes('*/');
-};
+  while (i < source.length) {
+    const c = source[i];
+    const suivant = source[i + 1];
+
+    // ── ① dans une chaîne, rien n'est un commentaire ─────────────────────
+    if (chaine !== null) {
+      sortie += c;
+      if (c === '\\') {
+        // Un échappement emporte le caractère suivant : sans cela, `"\\""`
+        // fermerait la chaîne sur son propre guillemet échappé.
+        sortie += suivant ?? '';
+        i += 2;
+        continue;
+      }
+      if (c === chaine) chaine = null;
+      i += 1;
+      continue;
+    }
+
+    if (c === '"' || c === "'" || c === '`') {
+      chaine = c;
+      sortie += c;
+      i += 1;
+      continue;
+    }
+
+    // ── ①b un littéral d'expression régulière n'est ni du code ni un commentaire
+    if (c === '/' && suivant !== '/' && suivant !== '*' && ouvreUnLitteral(sortie)) {
+      const fin = finDuLitteral(source, i);
+      if (fin > i) {
+        sortie += source.slice(i, fin);
+        i = fin;
+        continue;
+      }
+    }
+
+    // ── ② le commentaire de ligne : jusqu'au saut, qui survit ────────────
+    if (c === '/' && suivant === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+
+    // ── ③ le commentaire de bloc, accolades JSX comprises ────────────────
+    if (c === '/' && suivant === '*') {
+      let j = i + 2;
+      while (j < source.length && !(source[j] === '*' && source[j + 1] === '/')) j += 1;
+      j += 2;
+
+      // ④ `{/* … *\/}` : l'accolade ouvrante vient d'être écrite, la fermante
+      // suit — on retire les deux avec le commentaire, sinon le texte
+      // dépouillé porte une expression JSX vide.
+      const avant = /\{[ \t]*$/.exec(sortie);
+      const apres = /^[ \t]*\}/.exec(source.slice(j));
+      if (avant && apres) {
+        sortie = sortie.slice(0, sortie.length - avant[0].length);
+        i = j + apres[0].length;
+        sortie += ' ';
+        continue;
+      }
+
+      sortie += ' ';
+      i = j;
+      continue;
+    }
+
+    sortie += c;
+    i += 1;
+  }
+
+  return sortie;
+}

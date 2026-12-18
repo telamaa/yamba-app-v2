@@ -26,12 +26,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '../../../..');
 const SRC = resolve(__dirname, '..');
 const lire = (chemin: string): string => readFileSync(join(RACINE, chemin), 'utf8');
-const nu = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const COMPOSANT = 'apps/mobile/src/components/ui/bouton-principal.tsx';
 
@@ -112,7 +111,7 @@ describe('① la mangue d’un BOUTON n’est posée qu’à un endroit', () => 
     const fautifs: string[] = [];
     for (const chemin of sources()) {
       if (chemin.endsWith('bouton-principal.tsx')) continue;
-      const source = nu(readFileSync(chemin, 'utf8'));
+      const source = sansCommentaires(readFileSync(chemin, 'utf8'));
       for (const m of source.matchAll(/\n  ([a-zA-Zà-ÿ0-9_]+)\s*:\s*\{([^{}]*)\}/g)) {
         if (!/backgroundColor:\s*Brand\.mango\b/.test(m[2])) continue;
         if (nommees.has(m[1] as (typeof SURFACES)[number]['style'])) continue;
@@ -131,7 +130,7 @@ describe('① la mangue d’un BOUTON n’est posée qu’à un endroit', () => 
 /* ────────────── ② ni géométrie ni couleur dans la signature ─────────────── */
 
 describe('② ce que le composant n’expose PAS', () => {
-  const source = nu(lire(COMPOSANT));
+  const source = sansCommentaires(lire(COMPOSANT));
 
   it.each(['height', 'minHeight', 'borderRadius', 'color', 'backgroundColor', 'taille', 'size'])(
     'aucune prop « %s »',
@@ -175,7 +174,7 @@ describe('② ce que le composant n’expose PAS', () => {
 
 describe('③ l’encre sur la mangue vient du jeton, et de lui seul', () => {
   it('le composant lit `Brand.encreSurMangue`', () => {
-    const source = nu(lire(COMPOSANT));
+    const source = sansCommentaires(lire(COMPOSANT));
     expect(source).toContain('color: Brand.encreSurMangue');
     expect(source).toContain('Brand.encreSurMangue');
   });
@@ -191,7 +190,7 @@ describe('③ l’encre sur la mangue vient du jeton, et de lui seul', () => {
      * un texte normal et 3,0 pour un grand. Le jeton donne **8,13 : 1**.
      * C'était sur la confirmation de réservation, dernier écran du tunnel.
      */
-    const ecran = nu(lire('apps/mobile/src/app/booking/confirmation.tsx'));
+    const ecran = sansCommentaires(lire('apps/mobile/src/app/booking/confirmation.tsx'));
     expect(ecran).not.toContain("color: '#FFFFFF'");
     expect(ecran).toContain('BoutonPrincipal');
   });
@@ -203,7 +202,7 @@ describe('③ l’encre sur la mangue vient du jeton, et de lui seul', () => {
       'apps/mobile/src/components/verrou/ecran-de-verrou.tsx',
       'apps/mobile/src/components/invite-kit.tsx',
     ]) {
-      const source = nu(lire(chemin));
+      const source = sansCommentaires(lire(chemin));
       const surUnBouton = /color:\s*c\.onMango/.test(source);
       expect(surUnBouton).toBe(false);
     }
@@ -228,7 +227,7 @@ describe('④ les points d’appel consomment le composant', () => {
      */
     const fautifs: string[] = [];
     for (const chemin of sources()) {
-      const source = nu(readFileSync(chemin, 'utf8'));
+      const source = sansCommentaires(readFileSync(chemin, 'utf8'));
       if (!source.includes('BoutonPrincipal')) continue;
       for (const m of source.matchAll(/<BoutonPrincipal[\s\S]{0,400}?\/>/g)) {
         if (/height|borderRadius|backgroundColor/.test(m[0])) {
