@@ -6523,8 +6523,20 @@ l'ordre proposé ci-dessous.
   ⚠️ **Deux hypothèses testées avant de choisir** : ① code mort comme `booking.copy.ts` ? **Non**
   (9 et 23 consommateurs) ; ② remplaçant déjà présent comme `booking.json` ? **Non** —
   `dashboard.json` n'a que 26 clés contre 141 ternaires, **recouvrement de phrases : UNE**.
-- **R72 ③** ⬜ **migrer `create-trip.copy.ts`** (147 ternaires, 9 consommateurs) — patron de R68 :
-  `useTranslations` au point d'emploi, sans objet intermédiaire.
+- **R72 ③** 🔵 **LIVRÉ — 147 ternaires → 168 messages, et la migration est PROUVÉE fidèle** (D367).
+  Extraction **mécanique** (`ts.createSourceFile`), clés portant **le nom de la propriété** — une
+  interversion est impossible par construction, ce qui comptait : *le harnais ne rend aucun composant,
+  donc un `from` ↔ `to` interverti serait invisible.*
+  ⛔ **La vérification a trouvé que j'avais PARAPHRASÉ une phrase anglaise** (`otherCity`), plus une
+  **seconde fonction exportée** oubliée (12 catégories) et une **collision de noms** (`bags` écrasait
+  « Bagages entiers — forfait »). *Les trois par la comparaison, pas par la relecture.*
+  ⚠️ **Et faire entrer ces phrases dans la zone gardée a révélé DEUX défauts préexistants** : « Au
+  **pickup** » en français (R44.1 en avait corrigé seize ; celle-ci survivait hors dictionnaire) et
+  « versé à **J+4** », un délai de versement **écrit en dur**. Les deux corrigés **et déclarés comme des
+  corrections**.
+  ⛔ **Piège trouvé au passage** : `i18n/request.ts` destructure **35 imports PAR POSITION** — un rang
+  décalé servirait le mauvais dictionnaire **en silence**. Garde posée sur les 35 rangs.
+  Cliquet de D366 : **464 → 317**, arithmétique refermée à l'unité.
 - **R72 ④** ⬜ **migrer `dashboard.copy.ts`** (141 ternaires, **23 consommateurs**) — le plus gros.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |

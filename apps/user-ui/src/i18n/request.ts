@@ -16,6 +16,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     search,
     interdits, // D259 — ce qui ne voyage pas, source unique
     tripDetail,
+    createTrip, // R72 ③ — les 168 messages de l'assistant de création de trajet
     userProfile,
     savedRoutes,
     following,
@@ -51,6 +52,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/search.json`),
     import(`../../messages/${locale}/interdits.json`),
     import(`../../messages/${locale}/trip-detail.json`),
+    import(`../../messages/${locale}/createTrip.json`),
     import(`../../messages/${locale}/user-profile.json`),
     import(`../../messages/${locale}/savedRoutes.json`),
     import(`../../messages/${locale}/following.json`),
@@ -89,6 +91,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       search: search.default,
       interdits: interdits.default,
       tripDetail: tripDetail.default,
+      createTrip: createTrip.default,
       userProfile: userProfile.default,
       savedRoutes: savedRoutes.default,
       following: following.default,

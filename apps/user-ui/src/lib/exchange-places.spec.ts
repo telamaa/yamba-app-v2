@@ -11,7 +11,11 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { getCreateTripCopy } from "@/components/trips/create/create-trip.copy";
+import { buildCreateTripCopy } from "@/components/trips/create/create-trip.copy";
+// R72 ③ — les libellés viennent désormais des dictionnaires RÉELS. Une fiche ne
+// peut pas appeler `useTranslations` (un hook, et le harnais ne rend rien) : elle
+// fournit donc un traducteur qui LIT `messages/{fr,en}/createTrip.json`.
+import { traducteurDeFiche } from "@/lib/i18n/traducteur-de-fiche";
 import { validateStep2 } from "@/components/trips/create/create-trip.config";
 import {
   MAX_LIEUX_PAR_TYPE,
@@ -21,7 +25,7 @@ import {
 } from "@/lib/exchange-places";
 
 const SITE = resolve(__dirname, "../..");
-const fr = getCreateTripCopy(true);
+const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never, "fr-FR");
 
 /** Un brouillon minimal qui passe TOUT sauf ce que la fiche veut éprouver. */
 const brouillon = (

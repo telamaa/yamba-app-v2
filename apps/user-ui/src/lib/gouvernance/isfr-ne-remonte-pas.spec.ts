@@ -23,8 +23,7 @@ import { resolve } from "node:path";
  * Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les
  * dictionnaires `messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est
  * dans aucun dictionnaire : **ces chaînes sont hors du seul contrôle qui
- * confronte le français à l'anglais.** Mesuré le 18/12/2026 : **31 fichiers,
- * 612 occurrences, 464 ternaires** — soit **464 couples de chaînes qu'un
+ * confronte le français à l'anglais.** Mesuré le 18/12/2026 : **31 fichiers, 317 ternaires** — soit **464 couples de chaînes qu'un
  * développeur peut faire diverger sans que rien ne le dise.**
  *
  * ⚠️ R68 annonçait « 36 fichiers, 781 occurrences, 479 ternaires ». L'écart
@@ -40,6 +39,11 @@ const SRC = resolve(__dirname, "../..");
  * son nombre de **ternaires**. Les zéros sont des fichiers qui mentionnent
  * `isFr` sans en faire un libellé (un paramètre passé, une signature) — ils
  * restent listés, parce qu'un ternaire peut y naître demain.
+ *
+ * ⚠️ **Descendu le 18/12/2026 par R72 ③** : `create-trip.copy.ts` est passé de **147 à 0**
+ * (ses 168 messages vivent désormais dans `messages/{fr,en}/createTrip.json`), et le total
+ * de **464 à 317**. *L'arithmétique se referme à l'unité : 464 − 147 = 317 — c'est ce qui
+ * prouve que la migration a retiré ce qu'elle annonçait ET n'a rien ajouté ailleurs.*
  *
  * ⛔ **Ce plafond ne se relève JAMAIS.** Chaque lot de migration le fait
  * descendre ; une ligne qui remonte est une régression, et la fiche la nomme.
@@ -66,7 +70,7 @@ const ETAT_ENREGISTRE: Record<string, number> = {
   "components/trips/create/TripFormUi.tsx": 1,
   "components/trips/create/TripPublicPreview.tsx": 7,
   "components/trips/create/create-trip.config.ts": 32,
-  "components/trips/create/create-trip.copy.ts": 147,
+  "components/trips/create/create-trip.copy.ts": 0,
   "components/trips/create/create-trip.types.ts": 1,
   "components/trips/create/steps/StepConditions.tsx": 2,
   "components/trips/create/steps/StepReview.tsx": 9,
@@ -137,14 +141,14 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
   it("la dette est CHIFFRÉE, et le chiffre porte sa date dans l'en-tête", () => {
     // *Un chiffre de gouvernance porte sa date, ou il ment* (D225).
     const total = Object.values(ETAT_ENREGISTRE).reduce((a, b) => a + b, 0);
-    expect(total).toBe(464);
+    expect(total).toBe(317);
     const source = readFileSync(resolve(__dirname, "isfr-ne-remonte-pas.spec.ts"), "utf8");
     expect(source).toContain("18/12/2026");
-    expect(source).toContain("464 ternaires");
+    expect(source).toContain("317 ternaires");
   });
 
   it("⛔ les deux plus gros porteurs sont NOMMÉS — une dette anonyme ne se solde pas", () => {
-    expect(ETAT_ENREGISTRE["components/trips/create/create-trip.copy.ts"]).toBe(147);
+    expect(ETAT_ENREGISTRE["components/trips/create/create-trip.copy.ts"]).toBe(0); // R72 ③ : migré
     expect(ETAT_ENREGISTRE["app/[locale]/dashboard/dashboard.copy.ts"]).toBe(141);
   });
 });
