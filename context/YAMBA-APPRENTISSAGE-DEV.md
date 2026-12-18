@@ -57095,3 +57095,150 @@ avec l'erreur exacte, les plages demandées, et pourquoi les fiches ne l'ont pas
 · `CLAUDE.md`, § `npm audit` — le cadrage corrigé, et le piège du `fixAvailable` ;
 · D226 / D226 bis — la passe précédente, et la question « que GÉNÈRE le code maintenant ? » ;
 · R63 — le premier `override` posé contre un épinglage exact de Nx (`follow-redirects`), même motif qu'`axios` ici.
+
+# R70 — Chercher où c'est déjà fait, et tester un CLI sans le toucher
+
+> ⛔ **Ce chapitre corrige le § 6 de celui de R68.**
+
+Chapitre sur une fiche que j'ai écrite pour rien, et sur la façon d'éprouver un outil en ligne de
+commande qui bloque chaque PR.
+
+## 1. Le réflexe manquant : « où est-ce déjà fait ? »
+
+R68 a écrit `cles-servies.spec.ts` en affirmant qu'aucun contrôle ne gardait l'existence des clés.
+Huit heures plus tard, en lisant `check-i18n-messages.mjs` pour lui écrire SES fiches :
+
+```js
+/* ── Règle 5 : une clé utilisée dans les sources existe-t-elle ? (ANO-WEB-02) ── */
+…
+fail(`[source] clé absente de toutes les locales : ${chemin} — ${fichier}`);
+```
+
+Et le contre-essai, en trois commandes :
+
+```sh
+sed -i '' 's/t("stripeTitle")/t("cetteCleNExistePas")/' apps/user-ui/src/components/carrier/CarrierOnboardingWizard.tsx
+node scripts/check-i18n-messages.mjs      # ✗ clé absente de toutes les locales : carrier.onboarding.cetteCleNExistePas
+git checkout -- apps/user-ui/src/components/carrier/CarrierOnboardingWizard.tsx
+```
+
+> **Leçon** : *la question n'est pas « comment la faire » mais « où est-elle déjà faite »* (D110).
+> **Cinquième fois de la journée**, et la première commise **après** l'avoir écrite quatre fois —
+> *ce qui empêche la répétition n'est pas la mémoire, c'est la structure.*
+
+### La structure qui manquait
+
+`scripts/` n'est dans les `roots` d'aucun projet Nx. Conséquence concrète : **aucune recherche faite
+depuis `apps/` ne remonte son code**, et aucun contrôle ne jouait ses fiches avant R66 — le matin
+même.
+
+```sh
+# ce qui aurait suffi, et que je n'ai pas fait
+git grep -n 'clé absente\|cle absente' -- scripts
+```
+
+> **Leçon** : avant d'écrire une garde, **grep le dépôt ENTIER**, pas seulement l'app où l'on
+> travaille. Un dossier hors harnais est un angle mort de lecture autant que de test.
+
+## 2. Un doublon plus faible est pire qu'un doublon
+
+| critère | l'original | ma copie |
+|---|---|---|
+| deux `t` dans un fichier | résout **par portée** (`m.index < depuis`), renonce pour la **variable** | **écarte le fichier entier** |
+| `t.rich("clé")` | ✅ | ⛔ |
+| `t("cat." + x)` | ignoré | non traité |
+
+```js
+// l'original : une liaison ne gouverne que ce qui la SUIT
+if (m.index < depuis) continue;
+// …et un même nom lié deux fois devient ambigu, pour LUI SEUL
+if (liaisons.has(m[1])) { liaisons.set(m[1], null); continue; }
+```
+
+> **Leçon** : *deux copies d'une règle divergent* — mais une copie **plus faible** ne divergera même
+> pas : elle sera simplement muette là où l'autre parle. **Elle rassure.**
+
+## 3. Éprouver un CLI sans le refactoriser
+
+`check-i18n-messages.mjs` n'exporte rien et s'exécute à l'import. La tentation est d'en extraire les
+fonctions pures. **On ne le fait pas** :
+
+> *Altérer une garde requise pour la rendre testable, c'est changer ce qu'on voulait vérifier.*
+
+On la lance **comme la CI la lance**, dans un arbre fabriqué :
+
+```js
+function lancer(racine) {
+  try {
+    return { code: 0, texte: execFileSync(process.execPath, [SCRIPT], { cwd: racine, encoding: 'utf-8' }) };
+  } catch (err) {
+    return { code: err.status ?? 1, texte: `${err.stdout ?? ''}${err.stderr ?? ''}` };
+  }
+}
+```
+
+Noter `err.stdout` **et** `err.stderr` : un CLI qui échoue écrit son rapport sur la sortie d'erreur, et
+`execFileSync` **jette** — sans ce `catch`, on ne lit jamais ce qu'il avait à dire.
+
+### ⚠️ Piège ① — l'arbre doit porter tout ce que la garde LIT
+
+```
+Error: ENOENT: no such file or directory,
+  open 'packages/libs/api-contracts/src/booking/booking-events.schema.ts'
+```
+
+**Six fiches rouges**, et aucune ne mesurait ce qu'elle croyait : le script **jetait avant tout
+rapport**. Le remède n'est pas de les assouplir, c'est de **compléter l'arbre** — la règle 7 lit ce
+contrat, donc l'arbre le porte.
+
+> **Leçon** : un jeu d'essai de CLI se construit à partir de **tous les chemins qu'il ouvre**, pas de
+> ceux qu'on veut éprouver. `git grep -nE 'readFileSync\("|const [A-Z_]+ = "' <le script>` les donne.
+
+### ⚠️ Piège ② — un arbre jouet ne peut PAS être vert
+
+La règle 5 porte son propre plancher :
+
+```js
+if (verifiees < 200) fail(`[source] seulement ${verifiees} clé(s) littérale(s) analysée(s) : … (règle 5 inopérante)`);
+```
+
+Un arbre de trois clés ne le franchit jamais. Chaque fiche demande donc **« ce problème-ci est-il
+rapporté ? »** :
+
+```js
+assert.match(texte, /cl[ée] absente de toutes les locales\s*:\s*common\.cleAbsente/);
+```
+
+> **Leçon** : *une assertion sur un code de retour aurait tout confondu.* Quand une garde porte
+> plusieurs règles et son propre plancher, on **cible le message**, jamais le verdict global.
+
+Et le plancher lui-même devient une fiche — *un balayage qui ne balaie rien est vert pour la pire
+raison*, donc on vérifie qu'il **parle** :
+
+```js
+assert.match(texte, /r[èe]gle 5 inop[ée]rante/);
+```
+
+## 4. Une duplication inévitable se déclare
+
+La carte des namespaces existe des deux côtés d'une frontière que rien ne franchit : un `.mjs` hors
+projet Nx ne peut pas importer `@/lib`, et `scripts/` n'est dans les `roots` d'aucun projet.
+
+> **Leçon** : quand une duplication est **structurellement** inévitable, on ne la cache pas derrière un
+> silence — on l'écrit dans les deux en-têtes, avec la raison et **ce qui rougirait** si elles
+> divergeaient.
+
+## 5. Et une garde écrite le matin a mordu le soir
+
+Deux fois : l'exception devenue périmée, puis la fiche qui en réclamait encore une.
+
+> **Leçon** : *une fiche qui exige qu'une dette reste écrite empêche de la solder* — troisième fois
+> (R55.1 ⑤, R68). Et le corollaire réconfortant : **une garde bien écrite gêne son auteur.**
+
+## Pour aller plus loin
+
+· `scripts/check-i18n-messages.test.mjs` — les 11 fiches, l'arbre fabriqué et les deux pièges ;
+· `scripts/check-i18n-messages.mjs` — les sept règles, et l'en-tête qui portait déjà la leçon du namespace ;
+· `scripts/recensement.test.mjs` — la garde qui a mordu deux fois, comme conçu ;
+· `apps/user-ui/src/lib/i18n/namespaces.ts` — la duplication inévitable, déclarée ;
+· D110 — *le dépôt avait déjà la solution*, et D352, qui corrige D350.

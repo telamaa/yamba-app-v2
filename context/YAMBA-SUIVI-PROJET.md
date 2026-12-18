@@ -2734,3 +2734,39 @@ harnais vert n'est pas un bundle construit* — frère de *un build vert n'est p
 `nodemailer` 9 → 10 (API à éprouver sur quinze gabarits) · `effect` 3 → 4 (Expo, **toute la branche 3
 est vulnérable**) · `css-what` → 8 (svgo, majeur depuis 6 **et** 7) · `minimatch` (20 modérées contre
 le build) · le **rétrogradage de Nx**, toujours refusé. **Quatre décisions du propriétaire.**
+
+## 18/12/2026 — R70 / D352 : la garde de R68 était un doublon, et plus faible
+
+**Trouvé en autonomie**, en soldant la dette que R66 avait nommée le matin même. ⛔ **D352 corrige
+D350**, gravée huit heures plus tôt.
+
+| | |
+|---|---|
+| ce que R68 affirmait | *« aucun des 24 contrôles ne garde l'existence des clés »* |
+| la mesure | ⛔ **faux** — le contexte **REQUIS** `i18n messages` porte **cinq règles**, dont « clé absente de toutes les locales » |
+| la copie | **plus faible sur quatre points** → **supprimée** |
+| la dette de R66 | ✅ **soldée** — **11 fiches** pour le contrôle i18n |
+
+### Quatre choses à garder
+
+**① Cinquième fois de la journée que le dépôt avait déjà la réponse** (R64, R65, R67, R69), et **la
+première commise après l'avoir écrite quatre fois**. *Ce qui empêche la répétition n'est pas la
+mémoire, c'est la structure* — ici, `scripts/` n'était traversé par **aucun** harnais jusqu'à R66.
+
+**② Un doublon plus faible est pire qu'un doublon** : il ne diverge même pas, il se tait là où l'autre
+parle. **Il rassure.**
+
+**③ On ne refactorise pas une garde requise pour l'éprouver.** Les 11 fiches la lancent **comme la CI
+la lance**, dans un arbre fabriqué. Deux pièges : l'arbre doit porter **tout ce que la garde lit** (un
+contrat absent la faisait jeter avant tout rapport — six fiches rouges pour cette seule raison), et un
+arbre jouet **ne peut pas être vert** (le plancher de la règle 5), donc on cible **le message**.
+
+**④ Une garde bien écrite gêne son auteur.** Mon recensement du matin a mordu deux fois le soir :
+l'exception périmée, puis la fiche qui en réclamait encore une.
+
+### Dettes NOMMÉES
+
+· ⛔ `generate-openapi.ts` reste la dernière dette lourde de `scripts/` — il nourrit le contrôle requis
+`Contrats OpenAPI` ;
+· ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**
+dans les deux en-têtes, pas résolue : un `.mjs` hors projet Nx ne peut pas importer `@/lib`.

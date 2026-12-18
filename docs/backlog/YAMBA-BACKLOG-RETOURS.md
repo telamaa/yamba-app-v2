@@ -6408,6 +6408,83 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R70 — La garde de R68 était un doublon, et plus faible (18/12/2026, trouvé en soldant R66)
+
+> **Trouvé en autonomie**, en ouvrant la dette que **R66** avait nommée : *« `check-i18n-messages.mjs`
+> EST un contrôle requis, et rien ne l'éprouve »*. En le lisant pour lui écrire ses fiches, j'ai
+> découvert qu'il contient **déjà** la règle que R68 venait d'écrire, **huit heures plus tôt**.
+
+- **R70.1** 🔵 **LIVRÉ — la fiche est supprimée, l'affirmation corrigée dans quatre documents, et
+  la dette de R66 soldée pour de bon** : **11 fiches** pour le contrôle i18n requis.
+
+### ⛔️ CE QUE R68 A AFFIRMÉ, ET QUI EST FAUX
+
+R68 a livré `cles-servies.spec.ts` avec, dans son en-tête, ce tableau :
+
+> | contrôle | pourquoi il est aveugle |
+> |---|---|
+> | `i18n messages (miroir FR/EN)` | il compare les deux dictionnaires **entre eux** — une clé absente des DEUX est un miroir parfait |
+
+**C'est faux.** Ce contrôle porte **cinq règles**, pas une, et sa **règle 5** s'appelle
+*« clé absente de toutes les locales »*. Contre-essai joué le 18/12 — une clé inventée dans l'écran
+d'embarquement :
+
+```
+✗ i18n check — 1 problème(s) :
+  - [source] clé absente de toutes les locales : carrier.onboarding.cetteCleNExistePas
+    — components/carrier/CarrierOnboardingWizard.tsx
+```
+
+**Et c'est un contexte REQUIS de la protection de branche.** Il le voyait déjà, et depuis longtemps.
+
+### ⛔️ PIRE : LA COPIE EST PLUS FAIBLE QUE L'ORIGINAL, SUR QUATRE POINTS
+
+| critère | `check-i18n-messages.mjs` (règle 5) | `cles-servies.spec.ts` (R68) |
+|---|---|---|
+| la carte des namespaces | ✅ lue dans `request.ts` | ✅ (après correction) |
+| **deux `t` dans un fichier** | ✅ **gère par PORTÉE** (`m.index < depuis`) et ne renonce que pour la **variable** ambiguë | ⛔ **écarte le fichier ENTIER** |
+| `t.rich("clé")` | ✅ | ⛔ **non** |
+| préfixe concaténé `t("cat." + x)` | ✅ ignoré | ⛔ **non traité** |
+| plancher de garde | ✅ `verifiees < 200` | ✅ `examines > 150` |
+
+Son en-tête porte même, mot pour mot, la leçon que j'ai cru découvrir en R68 :
+
+> *« Le nom d'un espace de noms n'est PAS le nom du fichier : `request.ts` monte `trip-detail.json`
+> sous `tripDetail`… La carte se lit donc à la source. »*
+
+> ⛔ **J'ai mis trois jets à retrouver, dans `apps/`, une règle écrite et commentée dans `scripts/`** —
+> et le détour par 201 puis 54 faux positifs était évitable par une lecture. *Le dépôt avait déjà la
+> solution ; la question n'était pas « comment la faire » mais « où est-elle déjà faite »* (D110).
+> **Quatrième fois de la journée**, et la première où je l'ai commise **après** l'avoir écrite trois
+> fois.
+
+### ⚠️ POURQUOI JE NE L'AI PAS VUE, ET CE QUE ÇA DIT DU DÉPÔT
+
+`scripts/` **n'est dans les roots d'aucun projet Nx** : son code ne remonte dans aucune recherche
+faite depuis `apps/`, et **aucun contrôle ne jouait ses fiches** jusqu'à R66, **ce matin**. *Un
+dossier qu'aucun harnais ne traverse est un dossier qu'on cesse de lire* — et R66 l'a rendu visible
+assez tôt pour que R70 existe, mais pas assez pour éviter R68.
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Supprimer `cles-servies.spec.ts`.** *Deux copies d'une règle divergent*, et ici l'une est déjà
+   meilleure. Une garde plus faible qui double une garde requise ne protège rien : **elle rassure**.
+2. **Corriger l'affirmation dans les CINQ documents** où elle est écrite (`D350`, le HANDOFF, les
+   trois cumulatifs) — *un chiffre faux se corrige, une affirmation fausse aussi*, et celle-ci
+   justifie une fiche entière.
+3. **Garder ce qui n'est PAS un doublon** : `namespaces.ts` et la correction de
+   `parametres-fournis.spec.ts` — le script ne vérifie **pas** les paramètres ICU au site d'appel.
+4. **Solder la dette de R66 pour de bon** : écrire les fiches de `check-i18n-messages.mjs`, qui le
+   mérite d'autant plus qu'il portait une règle que j'allais réécrire.
+5. **Nommer la duplication qui reste** : la carte des namespaces existe en **deux** exemplaires
+   (`scripts/` et `apps/user-ui/src/lib/i18n/`) et **ne peut pas être partagée** — un script `.mjs`
+   hors de tout projet Nx ne peut pas importer un module `@/lib`. *Une duplication inévitable se
+   déclare ; elle ne se tait pas.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ *(aucune ligne de produit)* | ➖ | **PR à venir** (D352) | ✅ `check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · ⛔ `cles-servies.spec.ts` **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · les sept autres **inchangés** · typecheck **11/11** | ⛔ **`generate-openapi.ts`** reste la dernière dette lourde de `scripts/` : il nourrit le contrôle requis `Contrats OpenAPI` · ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**, pas résolue |
+
 ## R69 — La chaîne `glob`, et ce qu'elle cachait (18/12/2026, dette du § ④)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur glob »*, après que j'aie signalé qu'il
@@ -6565,7 +6642,7 @@ demande est une faute ; l'élargir sans le dire en est une autre.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 **46 clés, `isFr` 56 → 5** | ➖ | **#794 FUSIONNÉE** (`b2041a90`, D350) | ✅ `cles-servies.spec.ts` **7** (nouvelle) · `activation-integree` **20 → 19** (une fiche **supprimée**, pas reconduite) · user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · build des fronts **VERT** · miroir i18n **parfait** | ⛔ **les 35 autres fichiers, 423 ternaires** — périmètre au propriétaire · 🔵 **l'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été |
+| ➖ | ➖ | 🔵 **46 clés, `isFr` 56 → 5** | ➖ | **#794 FUSIONNÉE** (`b2041a90`, D350) | ⛔ ~~`cles-servies.spec.ts` **7**~~ — **SUPPRIMÉE par R70** : doublon, plus faible, d'une règle que le contrôle REQUIS `i18n messages` porte depuis toujours · `activation-integree` **20 → 19** (une fiche **supprimée**, pas reconduite) · user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · build des fronts **VERT** · miroir i18n **parfait** | ⛔ **les 35 autres fichiers, 423 ternaires** — périmètre au propriétaire · 🔵 **l'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été |
 
 ## R67 — Deux copies divergentes d'`outbox-retention.cron.ts` (18/12/2026, dette du § ④)
 

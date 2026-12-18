@@ -58251,3 +58251,125 @@ dit la plage vulnérable, le nombre d'avis, et **ce que l'unification impose aux
 **19 → 24** · user-ui **2 065 → 2 070 / 122** · **les sept autres projets inchangés à la fiche** ·
 total **10 210 / 573** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** ·
 **smoke 6/6**.
+
+# R70 — La garde de R68 était un doublon, et plus faible (PR à venir, D352)
+
+> ⛔ **Ce chapitre CORRIGE celui de R68.** Un document cumulatif ne se réécrit pas : la correction
+> s'ajoute, et nomme ce qu'elle corrige.
+
+## Ce que R68 a affirmé, et qui est faux
+
+`cles-servies.spec.ts` portait, dans son en-tête, ce tableau justificatif :
+
+> | contrôle | pourquoi il est aveugle |
+> |---|---|
+> | `i18n messages (miroir FR/EN)` | il compare les deux dictionnaires **entre eux** — une clé absente des DEUX est un miroir parfait |
+
+Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` porte **cinq règles**, pas une. Sa
+**règle 5** s'appelle *« une clé utilisée dans les sources existe-t-elle ? (ANO-WEB-02) »*.
+
+**Contre-essai joué** — une clé inventée dans l'écran d'embarquement :
+
+```
+✗ i18n check — 1 problème(s) :
+  - [source] clé absente de toutes les locales : carrier.onboarding.cetteCleNExistePas
+    — components/carrier/CarrierOnboardingWizard.tsx
+```
+
+## ⛔ Et la copie était plus faible sur quatre points
+
+| critère | `check-i18n-messages.mjs` (règle 5) | `cles-servies.spec.ts` (R68) |
+|---|---|---|
+| **deux `t` dans un fichier** | ✅ **résout par PORTÉE** (`m.index < depuis`), ne renonce que pour la **variable** ambiguë | ⛔ **écarte le fichier ENTIER** |
+| `t.rich("clé")` | ✅ | ⛔ **non** |
+| préfixe concaténé `t("cat." + x)` | ✅ ignoré | ⛔ **non traité** |
+| la carte des namespaces | ✅ **et son en-tête l'explique** | ✅ après **trois jets et 201 faux positifs** |
+
+L'en-tête du script porte, mot pour mot, la leçon que R68 a cru découvrir :
+
+> *« Le nom d'un espace de noms n'est PAS le nom du fichier : `request.ts` monte `trip-detail.json`
+> sous `tripDetail`, `user-profile.json` sous `userProfile`. La carte se lit donc à la source. »*
+
+> **Une garde plus faible qui double une garde requise ne protège rien : elle rassure.** Supprimée.
+
+## ⚠️ Pourquoi je ne l'ai pas vue, et ce que ça dit du dépôt
+
+`scripts/` **n'est dans les `roots` d'aucun projet Nx** : son code ne remonte dans aucune recherche
+faite depuis `apps/`, et **aucun contrôle ne jouait ses fiches jusqu'à R66** — le matin même.
+
+> *Un dossier qu'aucun harnais ne traverse est un dossier qu'on cesse de lire.*
+
+R66 l'a rendu visible assez tôt pour que R70 existe, **pas assez pour éviter R68**. Et c'est la
+**cinquième fois de la journée** que le dépôt avait déjà la réponse (R64 : sept lexeurs ; R65 : le
+CSS ; R67 : les sept imports partagés ; R69 : `axios` dans son caret) — *la première commise **après**
+l'avoir écrite quatre fois.* **Ce qui empêche la répétition n'est pas la mémoire, c'est la structure.**
+
+## Ce qui est supprimé, et ce qui reste
+
+| | sort |
+|---|---|
+| `cles-servies.spec.ts` | ⛔ **supprimée** — *deux copies d'une règle divergent*, et l'une est déjà meilleure |
+| `namespaces.ts` | ✅ **gardé** — `parametres-fournis.spec.ts` en a besoin, et le script ne vérifie **pas** les paramètres ICU |
+| la correction de `parametres-fournis.spec.ts` | ✅ **gardée** — ce n'est pas un doublon |
+
+### ⚠️ Et la duplication qui reste est inévitable, donc déclarée
+
+La carte des namespaces existe en **deux** exemplaires — `scripts/check-i18n-messages.mjs` et
+`apps/user-ui/src/lib/i18n/namespaces.ts` — et **ne peut pas être partagée** : un `.mjs` hors de tout
+projet Nx ne peut pas importer `@/lib`, et `scripts/` n'est dans les `roots` d'aucun projet.
+
+> *Une duplication inévitable se DÉCLARE ; elle ne se tait pas.* Les deux lisent la même source
+> (`i18n/request.ts`) par le même appariement, et ce qui les ferait diverger ferait rougir le contrôle
+> requis — pas ce module.
+
+## ✅ La dette de R66 est soldée pour de bon : 11 fiches
+
+### On ne refactorise pas une garde requise pour l'éprouver
+
+Le script **n'exporte rien** : tout est au niveau module, il s'exécute à l'import. On pourrait en
+extraire les fonctions pures — **on ne le fait pas**. *Altérer une garde requise pour la rendre
+testable, c'est changer ce qu'on voulait vérifier.* Elle est lancée **comme la CI la lance**, dans un
+arbre fabriqué, et on lit ce qu'elle rapporte. Même choix qu'`attendre-ci.test.mjs`.
+
+### Deux pièges payés, et ils valent pour tout harnais de CLI
+
+**① L'arbre fabriqué doit porter tout ce que la garde LIT.** La règle 7 lit
+`packages/libs/api-contracts/src/booking/booking-events.schema.ts` ; absent, le script **JETTE** avant
+tout rapport :
+
+```
+Error: ENOENT: no such file or directory, open 'packages/libs/api-contracts/src/booking/booking-events.schema.ts'
+```
+
+**Six fiches sont parties au rouge pour cette seule raison** — pas parce que la garde se trompait,
+mais parce qu'elle n'avait jamais commencé.
+
+**② Un arbre jouet ne peut PAS être vert, et c'est voulu.** La règle 5 porte un plancher
+(`verifiees < 200`) qu'un arbre de trois clés ne franchit jamais. Chaque fiche demande donc **« ce
+problème-ci est-il rapporté ? »**, jamais « la sortie est-elle vide ? ».
+
+> *Une assertion sur un code de retour aurait tout confondu* : le plancher se serait mélangé au défaut
+> mesuré, et la fiche aurait été verte ou rouge pour la mauvaise raison.
+
+### Ce que les 11 fiches gardent
+
+le lancement et le refus net d'un dossier absent · la **règle 4** (une clé à point fait échouer le
+namespace **au rendu**, #174) · le **miroir FR/EN** · la **règle 5** et sa résolution du namespace par
+`request.ts` · son traitement des **préfixes concaténés** · sa résolution **par portée** · **son
+plancher** · la **règle 6** et le lexique comme **source unique** partagée avec la recette navigateur.
+
+## ⚠️ Et mon propre recensement a mordu deux fois
+
+| # | |
+|---|---|
+| ① | l'exception de `check-i18n-messages.mjs` est devenue **périmée** dès que sa fiche est arrivée — c'est la fiche *« une exception ne masque pas une fiche qui existe »*, écrite le matin même |
+| ② | la fiche *« les deux dettes lourdes sont NOMMÉES »* en **réclamait encore une** |
+
+> *Une fiche qui exige qu'une dette reste écrite empêche de la solder* — **troisième fois** (R55.1 ⑤,
+> R68), et la première par une garde que j'avais écrite pour ça.
+
+## Chiffres
+
+`check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · `cles-servies.spec.ts`
+**supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · **les sept autres projets inchangés** ·
+typecheck **11/11** · **zéro ligne de produit**.

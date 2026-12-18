@@ -57,7 +57,9 @@ export function messagesAParametre(): Map<string, string> {
   // la correction : l'angle mort ne cachait aucun défaut réel (0 appel sans
   // paramètre), *mais un angle mort qui ne cache rien aujourd'hui reste un
   // angle mort.* La table est désormais LUE, dans un module partagé avec
-  // `cles-servies.spec.ts` — on ne la recopie pas.
+  // `scripts/check-i18n-messages.mjs` (R70) — on ne la recopie pas une
+  // troisième fois. ⚠️ Et ce script, le contrôle REQUIS `i18n messages`, la
+  // portait DÉJÀ : R68 avait écrit une fiche entière en croyant le contraire.
   const espaces = namespaceParFichier(lire(resolve(SRC, "i18n/request.ts")));
   const trouves = new Map<string, string>();
   for (const fichier of readdirSync(MESSAGES).filter((f) => f.endsWith(".json"))) {
