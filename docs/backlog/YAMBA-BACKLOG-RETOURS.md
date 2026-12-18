@@ -6847,8 +6847,16 @@ recommandation.*
   miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
 - **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
   majeure de pino**. ⛔ *attend votre validation.*
-- **R73.4** ⬜ **sauvegarde et restauration** (domaine 5) — **le trou le plus grave**, et il n'a besoin
-  d'aucun outil payant pour commencer.
+- **R73.4** 🟡 **OUVERT (D359) — `scripts/sauvegarde.mjs`, 24 fiches, et une NUANCE importante.**
+  ⛔ **« Zéro occurrence dans 2 612 fichiers » parlait du DÉPÔT, pas d'Atlas.** Relevé le 18/12 sur la
+  documentation officielle : **M0** n'a qu'une sauvegarde **facturée, en private preview**, **4 jours**
+  (et le cluster est **mis en pause après 30 jours d'inactivité**) ; **Flex** a **8 jours**, non
+  désactivable ; **seul le dédié** restaure à l'instant près. ⛔ **Le palier est une question pour toi** :
+  il se lit sur la console Atlas. Les **trois refus** livrés valent plus que la copie — jamais sur la
+  base d'origine, jamais sans `--je-confirme`, jamais dans un dossier suivi par git (⛔ **`Anti-fuite`
+  ne verrait PAS une archive de la base**). ⚠️ **`mongodump` est absent de ce poste** : la copie et la
+  restauration **n'ont pas été jouées** — `--verifier` le diagnostique et sort en échec.
+  **L'exercice de restauration te revient, et c'est le vrai livrable du domaine.**
 - ⛔ **Aucun abonnement n'est recommandé à ce stade.** Les comparatifs des domaines 4, 5, 6 et 8
   suivront, prix relevés et datés, **après** votre arbitrage sur A et B.
 

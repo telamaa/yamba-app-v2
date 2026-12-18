@@ -23679,3 +23679,30 @@ confronter**.
 - Une semaine du 28/12/2026 s'affiche « 28 déc. 2026 → 3 janv. 2027 ».
 
 ⛔ **Recette non jouée** : ces écrans sont livrés et couverts par 47 fiches, **personne ne les a vus**.
+
+
+---
+
+## R73.4 — Pouvoir revenir en arrière
+
+**Le besoin** : la plateforme n'avait **aucune ligne** sur la restauration de sa base, alors que ses
+règles non négociables exigent des « migrations additives et réversibles ».
+
+| # | règle |
+|---|---|
+| **RG-SAUV-1** | Une restauration ne s'applique **jamais** sur la base d'origine. La cible est nommée explicitement et diffère de la source, casse ignorée. |
+| **RG-SAUV-2** | Une restauration exige une **confirmation explicite** (`--je-confirme`). |
+| **RG-SAUV-3** | Une archive de la base n'est **jamais** écrite dans un dossier suivi par git. Le contrôle anti-fuite ne vise que les fichiers de secrets : une archive passerait sans un mot, et elle contient **tous** les secrets plus les données personnelles de tous les membres. |
+| **RG-SAUV-4** | Une purge de rétention **conserve toujours la copie la plus récente**, même périmée. |
+| **RG-SAUV-5** | Les outils manquants sont **annoncés au diagnostic**, jamais découverts au moment du besoin. |
+
+### Tests d'acceptation
+
+- `--restaurer` sur la base de source est **refusé**, y compris avec une casse différente ou des
+  espaces autour du nom.
+- `--restaurer` sans `--base` est refusé : il n'existe **aucune cible par défaut**.
+- Une purge sur un dossier ne contenant que des archives périmées en **conserve une**.
+- `--verifier` nomme les outils absents et **sort en échec**.
+
+⛔ **Non joué** : la copie et la restauration elles-mêmes, les outils MongoDB étant absents du poste.
+**L'exercice de restauration appartient au propriétaire.**

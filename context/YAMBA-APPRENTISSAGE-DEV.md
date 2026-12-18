@@ -57615,3 +57615,87 @@ dans l'en-tête de `jest.config.ts`, qui est du TypeScript.
   propre lecteur** avant d'avoir servi ;
 - A223 et A224 — les deux harnais précédents, et la frontière qu'ils ont posée ;
 - D358 — la décision, et pourquoi elle s'écarte de ce que son propre lot proposait.
+
+
+---
+
+## Chapitre — Éprouver un geste destructeur sans le jouer (R73.4, D359)
+
+### Le problème
+
+Comment vérifier qu'une restauration **refuse** d'écraser la production ? On ne peut pas l'essayer :
+si la garde est fausse, l'essai détruit la base.
+
+### La réponse du dépôt : séparer la DÉCISION de l'EFFET
+
+C'est le patron posé par R67 (`@packages/outbox/retention`, D158 1G) : la règle est **pure**, et ce
+qui agit est **injecté**.
+
+```js
+// PUR — éprouvable sans rien détruire
+export function restaurationEstPermise(uriSource, baseCible) {
+  const source = baseDeLUri(uriSource);
+  if (baseCible.trim().toLowerCase() === source.toLowerCase()) {
+    return { permise: false, raison: "la cible EST la base de source…" };
+  }
+  return { permise: true, raison: "" };
+}
+```
+
+La fiche éprouve alors **la décision**, jamais la destruction :
+
+```js
+assert.equal(restaurationEstPermise(URI, "yamba").permise, false);
+assert.equal(restaurationEstPermise(URI, "Yamba").permise, false);   // la casse
+assert.equal(restaurationEstPermise(URI, "  yamba  ").permise, false); // les espaces
+```
+
+### Le détail qui compte : pourquoi la casse
+
+MongoDB **distingue** la casse des noms de bases. Un opérateur pressé, **non**. Comparer avec
+`===` serait techniquement correct et humainement faux : `Yamba` passerait la garde et écraserait
+`yamba`. *Une garde se règle sur l'erreur humaine, pas sur la sémantique de l'outil.*
+
+### Le trou de la CI qu'il a fallu nommer
+
+Le contrôle **REQUIS** `Anti-fuite (fichiers sensibles)` fait ceci :
+
+```sh
+git ls-files | grep -iE '(^|/)\.env($|\.)|secret|\.pem$|\.key$'
+```
+
+Une archive nommée `yamba-development-2026-12-18T22-05-00Z.archive.gz` **ne correspond à aucun de
+ces motifs**. Elle serait commitée sans un mot — et elle contient tous les secrets **et** les données
+personnelles de tous les membres.
+
+> *Une garde requise sur un sujet voisin donne l'illusion que le sujet est traité.*
+
+La réponse n'est pas d'élargir le motif (il rougirait sur des faux positifs), mais de **rendre le
+défaut impossible à l'endroit où il se produit** : le script refuse d'écrire hors d'un dossier
+ignoré, `.gitignore` porte la ligne avec sa raison, et la fiche **demande au dépôt** plutôt qu'à la
+règle :
+
+```js
+const gitignore = readFileSync(resolve(RACINE, ".gitignore"), "utf8").split("\n");
+assert.equal(dossierEstSur(resolve(RACINE, "sauvegardes"), RACINE, gitignore).sur, true);
+```
+
+*Une règle vaut par son résultat* : un `.gitignore` qui oublierait la ligne rendrait la garde juste
+et le dépôt vulnérable.
+
+### La leçon de rétention
+
+```js
+const triees = [...archives].sort((a, b) => b.modifieeLe - a.modifieeLe);
+return triees.slice(1).filter((a) => a.modifieeLe < limite);  // slice(1) = on garde la plus récente
+```
+
+Sans ce `slice(1)`, un dépôt qu'on a cessé d'alimenter perd sa **dernière** copie le jour où elle
+dépasse la fenêtre. *Une règle de ménage ne doit pas pouvoir vider le placard.*
+
+### Pour aller plus loin
+
+- `scripts/sauvegarde.mjs` — les règles pures, les trois refus, et ce que le script dit ne pas savoir ;
+- `scripts/sauvegarde.test.mjs` — 24 fiches, dont celle qui interroge le `.gitignore` réel ;
+- D359 — la décision, et la nuance qu'elle apporte à l'absence mesurée par D355 ;
+- R67 / D158 1G — le patron « décision pure, effet injecté », dont ceci est la seconde application.

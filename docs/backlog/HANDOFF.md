@@ -126,7 +126,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
 | dernier commit | `b58b4564` — **#802 OUVERTE, 21/21 requis VERTS, confrontés par nom, en attente de FUSION** (le geste a été refusé à l'outil deux fois : il revient au propriétaire) |
-| plateforme | **10 291 fiches / 576 suites** · dont ⛔ **`admin-ui` 47 / 2, de ZÉRO** (R75.1) · scripts **51** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **12/12** (c'était 11) · builds des fronts **2/2** |
+| plateforme | **10 291 fiches / 576 suites** · dont ⛔ **`admin-ui` 47 / 2, de ZÉRO** (R75.1) · scripts **75** (51 avant R73.4) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **12/12** (c'était 11) · builds des fronts **2/2** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | les branches | `chore/r74-lheure-dun-message` **poussée, PR #802 ouverte** · `chore/r72-1-le-code-mort-du-tunnel` **jamais poussée — R74 la CONTIENT** (`merge-base --is-ancestor` le dit) · `chore/r73-backoffice-au-backlog` **locale, à rebaser après la fusion de #802** |
 
@@ -169,6 +169,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑥ | **la migration** Nx / Prisma / `nodemailer@10` | ⚠️ **deux des trois seraient des RÉTROGRADAGES** (`@nx/js@22.7.12` contre 23.2.0, `prisma@6.12.0` contre 6.19.3) — c'est une décision, pas une passe |
 | ⑦ | **cocher `Tests unitaires (api-gateway)`** dans la protection de branche | il est joué depuis A227 et ne bloque rien |
 | ⑧ | **cocher `Fiches des scripts (node --test)`** dans la protection de branche | joué depuis R66 (18/12) et ne bloque rien — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
+| ⑫ | ⛔ **le PALIER du cluster Atlas** (M0 / Flex / dédié) | il se lit sur la **console Atlas**, pas dans le dépôt, et il décide de tout le domaine 5 : **M0** n'a qu'une sauvegarde **facturée en private preview** (4 jours, et **mise en pause du cluster après 30 jours d'inactivité**) · **Flex** en a une non désactivable (8 jours) · **seul le dédié** restaure à l'instant près. *On ne conclut pas à une absence de sauvegarde à partir d'une absence de code* |
+| ⑬ | ⛔ **l'EXERCICE DE RESTAURATION** | `mongodump` et `mongorestore` sont **absents de ce poste** (« MongoDB Database Tools », non installés avec le serveur) : la copie et la restauration **n'ont pas été jouées**. *Tant qu'on n'a pas restauré, on ne sait pas si l'on a une sauvegarde* — c'est le vrai livrable du domaine, et il te revient |
 | ⑪ | **cocher `Tests unitaires (admin-ui)`** dans la protection de branche | joué depuis R75.1 (18/12) et ne bloque rien. **Troisième job dans ce cas** avec `api-gateway` (A227) et `Fiches des scripts` (R66) — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
 | ⑨ | ✅ **LEVÉ le 18/12 au soir** — la liste des douze domaines de R73 | *« décide en tant qu'expert »* : ce n'était pas une attente, c'était une **délégation**. Tranchée et gravée (**D355**), avec l'état de chacun **mesuré** |
 | ⑩ | **la FUSION de #802** | le geste `gh pr merge --squash` a été **refusé à l'outil deux fois** ce soir. La PR est **verte (21/21 requis, par nom)** et `MERGEABLE · CLEAN` — il ne manque que le geste |

@@ -58692,3 +58692,60 @@ fronts **2/2** · **zéro dépendance nouvelle**.
 
 ⛔ **Jamais vu à l'écran** : la vue « Comparer » et la forme « Barres » sont livrées et couvertes,
 **personne ne les a regardées** — d'où le statut 🔵.
+
+
+---
+
+## R73.4 — La sauvegarde, et les trois refus qui valent plus que la copie (D359, 18/12/2026)
+
+### ⛔ D'abord une nuance : « zéro occurrence » parlait du DÉPÔT, pas d'Atlas
+
+D355 avait mesuré **2 612 fichiers suivis par git** sans une occurrence de `mongodump`,
+`mongorestore`, `point-in-time` ni `PITR`. C'est exact — **et cela ne dit pas qu'aucune sauvegarde
+n'existe.** La base est sur Atlas (`mongodb+srv`), et Atlas sauvegarde **selon le palier du cluster**.
+
+Relevé le **18/12/2026** sur la documentation officielle :
+
+| palier | ce que dit la documentation |
+|---|---|
+| **M0 (gratuit)** | sauvegarde **facturée**, en *private preview* — « might not be available for your cluster » · snapshot quotidien, **4 jours** · ⛔ cluster **mis en pause après 30 jours d'inactivité** |
+| **Flex (M2/M5)** | snapshot quotidien **non désactivable**, **8 jours**, à partir de 24 h après création |
+| **Dédié (M10+)** | Cloud Backup par défaut ; **restauration à l'instant près réservée au dédié**, en supplément |
+
+> ⛔ **Le palier est une question pour le propriétaire** : il se lit sur la console Atlas.
+> *On ne conclut pas à une absence de sauvegarde à partir d'une absence de code.*
+> Ce que **aucun palier partagé** ne donne : une copie **hors du fournisseur**.
+
+### Les trois refus
+
+| # | refus | pourquoi |
+|---|---|---|
+| ① | ⛔ **jamais sur la base d'origine** | une restauration **écrase** : la lancer sur la production remplace les données vivantes par un instantané plus ancien, **sans erreur et sans retour**. Comparaison **insensible à la casse** — MongoDB la distingue, un opérateur pressé non |
+| ② | **jamais sans `--je-confirme`** | *le geste le plus destructeur du dépôt doit être le plus difficile à faire par accident* |
+| ③ | ⛔ **jamais dans un dossier suivi par git** | **et le contrôle REQUIS `Anti-fuite (fichiers sensibles)` ne l'attraperait PAS** : son motif vise `.env`, `secret`, `.pem`, `.key`. Une archive de la base est **pire qu'un secret** — c'est tous les secrets, plus les données personnelles de tous les membres |
+
+Et une quatrième règle, de ménage : `archivesAPurger` **garde toujours la plus récente, même
+périmée**. *Une règle de ménage ne doit pas pouvoir vider le placard.* Une fenêtre absurde (0,
+négative, `NaN`) ne purge **rien**.
+
+### On n'éprouve pas un geste destructeur en le jouant
+
+Les règles sont exportées **pures**, les effets **injectés** — forme de `@packages/outbox/retention`
+(R67, D158 1G). **24 fiches** ; `scripts/` passe de **51 à 75**.
+
+### ⛔ Ce qui n'a PAS pu être vérifié, et qui est dit
+
+`mongodump` et `mongorestore` sont **absents de ce poste** (ils viennent de « MongoDB Database Tools »,
+qui **ne sont pas installés avec le serveur**). La copie et la restauration **n'ont pas été jouées**.
+`--verifier` diagnostique et **sort en échec** plutôt que de laisser un `mongodump` échouer plus tard :
+
+```
+DATABASE_URL          : présent
+base nommée           : development
+outils MongoDB        : ⛔ absents — mongodump, mongorestore
+dossier de sortie     : …/sauvegardes
+                        ✅ dans le dépôt mais ignoré par git (« sauvegardes »)
+```
+
+> **L'exercice de restauration reste à jouer par le propriétaire, et c'est le vrai livrable du
+> domaine.** *Tant qu'on n'a pas restauré, on ne sait pas si l'on a une sauvegarde.*
