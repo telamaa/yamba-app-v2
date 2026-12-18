@@ -6509,6 +6509,26 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
 
+## R16.4 bis — Trois paramètres sensibles partaient en clair dans le journal (18/12/2026, trouvé en autonomie)
+
+> **Pas une demande : un constat.** En vérifiant le périmètre de la redaction posée par **D263**
+> (R16.4), qui fermait le relais Places. **Inscrit avec le lot, puisqu'il naît d'une mesure.**
+
+- **R16.4 bis** 🔵 **LIVRÉ** (D364). ⛔ **Le recensement de D263 existait, était VERT, et ne lisait que
+  `places.schema.ts`** — deux schémas, cinq clés. C'est juste, et insuffisant : `morgan` journalise
+  l'URL de **toutes** les routes du gateway. Confronté aux **cinq contrats** (50 paramètres de
+  requête), leurs propres descriptions dénoncent trois fuites : **`q`** sur `/admin/users`
+  (*« Name, email, phone »*), **`ip`** sur `/admin/audit` (*« Adresse IP exacte »*), **`reason`** sur
+  les deux exports (le motif libre d'un export de données personnelles).
+  ⚠️ **Et un quatrième a été examiné puis LAISSÉ DEHORS** : `sessionToken` était déjà classé par D263
+  avec une raison qui tient — *on ne renverse pas une décision écrite avec un argument plus faible.*
+  ⚠️ **Le contre-essai a trouvé un défaut dans le motif lui-même** : `\bkey\b` ne reconnaît pas
+  `apiKey`, la casse chameau n'ayant pas de frontière de mot. Il échouait **ouvert**, et il était vert.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ✅ **gateway** | 🟡 *à ouvrir* | ✅ `journal-sans-adresse.spec.ts` **76 → 84** · typecheck **12/12** · build du gateway vert | ⛔ **jamais vu** : la ligne de journal corrigée n'a été lue que par les fiches |
+
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé

@@ -53,6 +53,49 @@ export const PARAMETRES_SENSIBLES: readonly string[] = [
   'input',
   /** Désigne un lieu précis chez Google : ce n'est pas une rue, mais ça la retrouve. */
   'placeId',
+  /**
+   * R16.4 bis — AJOUTÉS LE 18/12/2026, APRÈS CONFRONTATION AUX CINQ CONTRATS.
+   *
+   * D263 avait fermé les deux paramètres du défaut qu'il corrigeait, et **rien
+   * n'avait vérifié les quarante-huit autres**. Les contrats OpenAPI déclarent
+   * **50 paramètres de requête**, et leurs propres descriptions en dénoncent
+   * quatre de plus :
+   */
+  /**
+   * ⛔ `GET /admin/users` — la description du contrat dit, mot pour mot :
+   * **« Name, email, phone »**. On expurgeait l'adresse tapée par le MEMBRE et
+   * on journalisait **la recherche de son e-mail par un OPÉRATEUR** : la même
+   * doctrine, fermée d'un côté et ouverte de l'autre.
+   *
+   * ⚠️ Conséquence assumée : `q` filtre aussi `GET /admin/trips` (« Ville ou
+   * identifiant du trajet »), qui n'est pas sensible. On expurge **par NOM**, on
+   * y perd donc une information de confort — *une liste par point d'entrée
+   * serait une seconde vérité à tenir à jour.*
+   */
+  'q',
+  /** ⛔ `GET /admin/audit` et son export : la description dit « Adresse IP exacte ». */
+  'ip',
+  /**
+   * ⛔ Le motif d'un export de données personnelles (≥ 20 caractères, imposé par
+   * D60 2A). C'est du **texte libre écrit par un administrateur**, qui nomme
+   * souvent la personne concernée — et il voyage en paramètre d'URL.
+   */
+  'reason',
+  /**
+   * ⛔ **`sessionToken` A ÉTÉ EXAMINÉ ET DÉLIBÉRÉMENT LAISSÉ DEHORS.**
+   *
+   * Premier réflexe : l'expurger, parce qu'il est **le MÊME jeton** pour toute
+   * une saisie et qu'il regroupe donc les frappes d'une même personne dans le
+   * journal. **Mais D263 l'avait déjà classé**, avec une raison écrite — *« un
+   * jeton opaque fabriqué par le client pour grouper la facturation Google ; il
+   * ne porte aucune donnée du membre »* — et cette raison tient : les VALEURS
+   * (`input`, `placeId`) sont déjà expurgées, donc le regroupement ne révèle
+   * que « quelqu'un a tapé N caractères ». Le jeton sert en revanche à
+   * diagnostiquer la facturation.
+   *
+   * *On ne renverse pas une décision écrite avec un argument plus faible que
+   * celui qui est écrit.* L'exception reste dans `journal-sans-adresse.spec.ts`.
+   */
 ];
 
 /** Ce qui remplace une valeur rédigée. Court, et reconnaissable dans un journal. */

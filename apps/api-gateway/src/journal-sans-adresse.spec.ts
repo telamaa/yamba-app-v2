@@ -192,3 +192,142 @@ describe('recensement — tout paramètre de query du contrat est classé', () =
     expect(doubles).toEqual([]);
   });
 });
+
+/* ══ ④ LE RECENSEMENT ÉLARGI — R16.4 bis, 18/12/2026 ═════════════════════ */
+
+/**
+ * ⛔ **LE RECENSEMENT DU § ③ EST BORNÉ À PLACES, ET C'ÉTAIT SON SUJET.**
+ *
+ * D263 corrigeait le relais Places, donc son recensement lit
+ * `places.schema.ts` — deux schémas, cinq clés. **C'est juste, et c'est
+ * insuffisant** : `morgan` journalise l'URL de **toutes** les routes qui
+ * traversent le gateway, pas seulement celles de Places.
+ *
+ * Confronté aux **cinq contrats OpenAPI** le 18/12/2026 : ils déclarent
+ * **50 paramètres de requête**, et leurs propres descriptions en dénonçaient
+ * **trois** qui partaient en clair :
+ *
+ *   · ⛔ `q` sur `GET /admin/users` — description du contrat, mot pour mot :
+ *     **« Name, email, phone »**. *On expurgeait l'adresse tapée par le MEMBRE
+ *     et on journalisait la recherche de son e-mail par un OPÉRATEUR.*
+ *   · ⛔ `ip` sur `GET /admin/audit` — **« Adresse IP exacte »** ;
+ *   · ⛔ `reason` sur les deux exports — le motif ≥ 20 caractères d'un export de
+ *     données personnelles, **texte libre qui nomme souvent la personne**.
+ *
+ * *Une garde juste sur son périmètre reste muette hors de lui — et un périmètre
+ * ne se devine pas, il se compare à ce que le produit expose.*
+ */
+
+/**
+ * Les noms qui ÉVOQUENT une donnée sensible. On vise le nom, pas l'endpoint :
+ * *une liste par point d'entrée serait une seconde vérité à tenir à jour*, et
+ * elle échouerait **ouverte** sur une route ajoutée demain.
+ */
+const MOTIFS_SENSIBLES_BRUTS =
+  /email|phone|\btel\b|token|secret|password|\bkey\b|input|place|address|adresse|query|search|\bq\b|\bname\b|\bnom\b|reason|motif|\bip\b|cookie|auth/i;
+
+/**
+ * ⛔ **LA CASSE CHAMEAU DOIT ÊTRE DÉCOUPÉE AVANT DE TESTER, ET C'EST LE
+ * CONTRE-ESSAI CI-DESSOUS QUI L'A APPRIS — immédiatement.**
+ *
+ * `\bkey\b` **ne reconnaît pas** `apiKey`, et `\bname\b` **ne reconnaît pas**
+ * `fullName` : entre `i` et `K` il n'y a aucune frontière de mot, les deux
+ * étant des caractères de mot. Or **la casse chameau est la convention de ce
+ * dépôt** (`userId`, `placeId`, `phoneE164`, `sessionToken`…).
+ *
+ * Le motif échouait donc **OUVERT** sur exactement les noms qu'il existe pour
+ * attraper. On découpe `aB` en `a B` avant de tester.
+ */
+const MOTIFS_SENSIBLES = {
+  test: (nom: string): boolean =>
+    MOTIFS_SENSIBLES_BRUTS.test(nom.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()),
+};
+
+/**
+ * Ce que le motif attrape mais qui n'est PAS sensible, avec sa raison.
+ * ⚠️ Deux seulement : *un détecteur qui réclame trente-cinq exceptions ne vise
+ * pas la bonne chose* (R67).
+ */
+const NON_SENSIBLES: Record<string, string> = {
+  sessionToken:
+    'Examiné et laissé dehors : D263 l’a déjà classé (jeton opaque de facturation Google, aucune donnée du membre), et les VALEURS qu’il groupe sont déjà expurgées. On ne renverse pas une décision écrite avec un argument plus faible.',
+  key: 'Le NOM d’un réglage de plateforme (`GET /admin/settings/history?key=pricing.commissionPct`), pris dans un catalogue public. Jamais une clé d’API — et le mot est gardé dans le motif pour que le jour où il en désigne une, la garde rougisse.',
+};
+
+describe('recensement ÉLARGI — les paramètres de query des CINQ contrats', () => {
+  const SERVICES = ['trip-service', 'deal-service', 'notification-service', 'message-service', 'auth-service'];
+
+  /** Tous les paramètres `in: query` déclarés par les cinq contrats. */
+  function parametresDesContrats(): string[] {
+    const noms = new Set<string>();
+    for (const service of SERVICES) {
+      const doc = JSON.parse(lire(`apps/${service}/openapi.json`)) as {
+        paths?: Record<string, Record<string, { parameters?: { name: string; in: string }[] }>>;
+      };
+      for (const operations of Object.values(doc.paths ?? {})) {
+        for (const op of Object.values(operations)) {
+          for (const p of op?.parameters ?? []) {
+            if (p.in === 'query') noms.add(p.name);
+          }
+        }
+      }
+    }
+    return [...noms].sort();
+  }
+
+  it('le balayage a bien lu les cinq contrats', () => {
+    // *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+    const noms = parametresDesContrats();
+    expect(noms.length).toBeGreaterThanOrEqual(40);
+    expect(noms).toContain('q');
+    expect(noms).toContain('cursor');
+  });
+
+  it('⛔ tout paramètre au nom SENSIBLE est rédigé, ou excepté avec sa raison', () => {
+    const nonClasses = parametresDesContrats().filter(
+      (nom) =>
+        MOTIFS_SENSIBLES.test(nom) &&
+        !PARAMETRES_SENSIBLES.includes(nom) &&
+        NON_SENSIBLES[nom] === undefined
+    );
+    expect(nonClasses).toEqual([]);
+  });
+
+  it('le motif ATTRAPE vraiment — contre-essai sur des noms qui n’existent pas encore', () => {
+    // Un motif qui ne reconnaît rien laisserait passer le paramètre de demain.
+    for (const futur of ['email', 'userEmail', 'phoneE164', 'resetToken', 'apiKey', 'searchText', 'fullName']) {
+      expect(MOTIFS_SENSIBLES.test(futur)).toBe(true);
+    }
+  });
+
+  it('et il ne sur-attrape pas — les filtres ordinaires restent lisibles', () => {
+    // *Un faux positif coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+    for (const anodin of ['limit', 'cursor', 'sort', 'status', 'dateFrom', 'granularity', 'role', 'userId']) {
+      expect(MOTIFS_SENSIBLES.test(anodin)).toBe(false);
+    }
+  });
+
+  it('une raison de non-sensibilité est une PHRASE, pas un mot', () => {
+    for (const [nom, raison] of Object.entries(NON_SENSIBLES)) {
+      expect(`${nom}`.length).toBeGreaterThan(1);
+      expect(raison.length).toBeGreaterThan(40);
+    }
+  });
+
+  it('⛔ une exception qui ne désigne plus aucun paramètre ROUGIT', () => {
+    // *Une exception qui survit à son objet devient un mensonge archivé.*
+    const noms = parametresDesContrats();
+    expect(Object.keys(NON_SENSIBLES).filter((n) => !noms.includes(n))).toEqual([]);
+  });
+
+  it('aucun paramètre n’est à la fois rédigé ET déclaré non sensible', () => {
+    expect(PARAMETRES_SENSIBLES.filter((n) => NON_SENSIBLES[n] !== undefined)).toEqual([]);
+  });
+
+  it('les trois ajouts de R16.4 bis sont bien expurgés, et nommés', () => {
+    for (const nom of ['q', 'ip', 'reason']) {
+      expect(PARAMETRES_SENSIBLES).toContain(nom);
+      expect(redigerLUrl(`/admin/users?${nom}=marven@example.com`)).not.toContain('marven@example.com');
+    }
+  });
+});
