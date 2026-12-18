@@ -58119,7 +58119,7 @@ exceptions ne vise pas la bonne chose* (R67). Le chiffre est écrit au backlog �
 
 🔵 **L'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été.
 
-# R69 — La passe d'audit que « la chaîne glob » cachait (PR à venir, D351)
+# R69 — La passe d'audit que « la chaîne glob » cachait (#796, D351)
 
 ## L'écrit, et la mesure
 

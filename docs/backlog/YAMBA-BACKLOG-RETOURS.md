@@ -6484,7 +6484,7 @@ pas sur le remède »*) décrit **exactement** ce cas, et son propre cadrage est
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 `axios` **1.18.1 → 1.22.0** | 🔵 idem (le même paquet) | **PR à venir** (D351) | ✅ `contournements-de-dependances` **19 → 24** · user-ui **2 065 → 2 070 / 122** · les sept autres **inchangés** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** · **SMOKE 6/6** | ⛔ **`minimatch`** : 20 modérées fermables, **retiré** car il casse le build (`makeRe is not a function`) · ⛔ **`nodemailer` 9 → 10**, **`effect` 3 → 4**, **`css-what` → 8** : trois majeurs, trois décisions du propriétaire · ⛔ le **rétrogradage de Nx** reste refusé |
+| ➖ | ➖ | 🔵 `axios` **1.18.1 → 1.22.0** | 🔵 idem (le même paquet) | **#796 FUSIONNÉE** (`93cec67c`, D351) | ✅ `contournements-de-dependances` **19 → 24** · user-ui **2 065 → 2 070 / 122** · les sept autres **inchangés** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** · **SMOKE 6/6** | ⛔ **`minimatch`** : 20 modérées fermables, **retiré** car il casse le build (`makeRe is not a function`) · ⛔ **`nodemailer` 9 → 10**, **`effect` 3 → 4**, **`css-what` → 8** : trois majeurs, trois décisions du propriétaire · ⛔ le **rétrogradage de Nx** reste refusé |
 
 ## R68 — `CarrierOnboardingWizard` passe en next-intl (18/12/2026, dette du § ④)
 
