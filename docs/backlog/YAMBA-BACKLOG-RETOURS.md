@@ -6590,6 +6590,32 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 **③ et ④ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 ouvertes** | ✅ user-ui **2 128 / 127** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176** | ⬜ **R72 ⑤** : le balayage des **176** ternaires restants chez **20** porteurs. 🔵 **③ et ④ n'ont jamais été vus à l'écran** — l'assistant de publication et les vingt écrans du tableau de bord, dans les deux langues |
 
+## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
+
+> « donne moi dans un fichier .md le prompt pour refaire le design de cette page […] avec
+> chatgpt. explique ce quelle fait les différents status … visualiser l'état du users,
+> visualiser le rib, modifier le rib, controle format du rib »
+> — capture `context/captures/18-12/Screenshot 2026-12-18 at 19.03.00.png`
+
+- **R76.1** 🟡 **Livrable : le PROMPT, pas le code.** Un fichier de brief destiné à ChatGPT,
+  décrivant ce que l'écran fait, ses **six états globaux** et ses **sept états bancaires**,
+  et ce que l'utilisateur peut y faire. ⛔ **Aucune modification de l'écran n'est faite** tant
+  que le design n'est pas arbitré.
+- **R76.2** ⬜ ⚠️ **La demande porte une prémisse à corriger, et c'est le point le plus
+  important du brief** : « visualiser le RIB », « modifier le RIB » et « contrôle format du
+  RIB » **ne sont pas, et ne doivent pas être, des gestes de Yamba**. Le texte de l'écran le
+  dit déjà — *« Yamba ne voit jamais ton IBAN »*. Le serveur ne sert que **quatre chiffres**
+  (`last4`), l'IBAN se saisit et se change **chez Stripe**, et le contrôle de format est le
+  sien. Le brief demande donc de dessiner **l'accès** à ce geste, jamais un champ IBAN.
+- **R76.3** ⬜ **Défaut VU SUR LA CAPTURE, à corriger quel que soit le design retenu** : la
+  rangée du compte bancaire affiche « **Aucun…** » — c'est la phrase `bankUnknown` (« Aucun
+  virement bancaire pour l'instant », 44 caractères) rendue dans une fente de libellé prévue
+  pour un ou deux mots, à côté de « Compte se terminant par 2606 ». *Une phrase dans une
+  fente d'étiquette ne se tronque pas, elle disparaît.* Même famille que D83.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 **R76.1 livré** (`context/PROMPT-REDESIGN-COMPTE-DE-VERSEMENT.md`). ⬜ R76.2 et R76.3 attendent l'arbitrage du design |
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
