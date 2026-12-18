@@ -274,6 +274,29 @@ jobs:
       - name: Check messages
         run: node scripts/check-i18n-messages.mjs
 
+  scripts-tests:
+    name: Fiches des scripts (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # R66 — dette A228 1G soldee : `scripts/` n'est dans les `roots` d'aucun
+      # projet Nx, donc AUCUN des 23 controles ne voyait ses fiches. Or
+      # `attendre-ci.mjs` est l'outil qui rend le verdict de la CI, et il a
+      # produit cinq faux « 21/21 » avant d'etre corrige : un outil qui juge
+      # les controles et qu'aucun controle ne juge est un angle mort au sommet.
+      #
+      # Pas de `npm ci` : le lanceur est celui de Node (`node --test`) et les
+      # fiches n'importent que `node:test`, `node:assert` et le script voisin.
+      # Meme patron que `i18n-messages`, et pour la meme raison — zero
+      # dependance, donc zero installation.
+      - name: Fiches des scripts
+        run: npm run test:scripts
+
   no-secrets:
     name: Anti-fuite (fichiers sensibles)
     runs-on: ubuntu-latest
