@@ -67,6 +67,10 @@ export default function QueueTable() {
           <tbody>
             {data.items.map((it) => {
               const age = daysSince(it.openedAt);
+              // R73.2 — calculé UNE fois : il était appelé deux fois dans la même
+              // cascade, donc deux lectures de l'horloge pouvaient tomber de part
+              // et d'autre de zéro entre le test et l'affichage.
+              const attente = hoursUntil(it.decidableAt);
               return (
                 <tr key={it.bookingId} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-2">
@@ -83,17 +87,28 @@ export default function QueueTable() {
                   <td className="px-3 py-2 text-right tabular-nums">{money(it.amountCents, it.currencyCode)}</td>
                   <td className="px-3 py-2">
                     {dateTime(it.openedAt)}
-                    <span className={`ml-2 text-[11px] ${age >= 5 ? "font-semibold text-red-600" : "text-slate-400"}`}>J+{age}</span>
+                    {/* R73.2 — `age` peut être null (date illisible). Avant, il valait
+                        NaN : « J+NaN » s'affichait, et `age >= 5` étant faux, la ligne
+                        n'était même pas signalée comme ancienne. */}
+                    {age !== null && (
+                      <span className={`ml-2 text-[11px] ${age >= 5 ? "font-semibold text-red-600" : "text-slate-400"}`}>J+{age}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     {it.kind === "RETENTION" ? (
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">à trancher</span>
                     ) : it.carrierResponded ? (
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">version reçue · à trancher</span>
-                    ) : hoursUntil(it.decidableAt) <= 0 ? (
+                    ) : attente === null ? (
+                      /* R73.2 — date de décision illisible : on ne sait pas, et on le DIT.
+                         Avant, `NaN <= 0` étant faux, la branche finale affichait
+                         « attend le Voyageur · NaN h » — le dernier cas d'une cascade
+                         n'est pas un cas, c'est un fourre-tout (A224 lot 3). */
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">échéance illisible</span>
+                    ) : attente <= 0 ? (
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">sans réponse · à trancher</span>
                     ) : (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">attend le Voyageur · {hoursUntil(it.decidableAt)} h</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">attend le Voyageur · {attente} h</span>
                     )}
                   </td>
                 </tr>

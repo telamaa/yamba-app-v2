@@ -6853,6 +6853,21 @@ recommandation.*
   miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
 - **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
   majeure de pino**. ⛔ *attend votre validation.*
+- **R73.2** 🔵 **LIVRÉ — `admin-ui` passe de 0 à 105 fiches / 6 suites** (D361), et le lot a trouvé
+  **quatre défauts réels** avant d'écrire une correction : `money(NaN)` rendait **« NaN € »** *sur un
+  dossier d'argent*, `money(Infinity)` **« ∞ € »**, la file des litiges affichait **« J+NaN »** et
+  **« attend le Voyageur · NaN h »**, et ⛔ **`dateTime("pas-une-date")` LEVAIT `RangeError`** — *un
+  rendu React qui casse*, pas un affichage de travers. `== null` ne suffit pas : **`NaN` n'est pas
+  `null`**. Les deux miroirs tenus à la main sont **confrontés pour la première fois** et sont justes
+  — **32 permissions contre 32**, **47 libellés d'audit contre 47** — avec contre-essai joué.
+  Le **recensement** clôt la dette : chaque module pur est couvert ou **nommé avec sa raison**.
+- **R73.2 ②** 🔵 **LIVRÉ — les 397 lignes de types sont CONFRONTÉES aux cinq contrats** (D362), par
+  l'**analyseur TypeScript** et non par une regex. ⛔ **Mon premier jet annonçait 52 dérives sur 73 ; il
+  y en avait UNE** — la regex avalait plusieurs déclarations d'un coup. *Un outil qui échoue en silence
+  rend un résultat qui RESSEMBLE à un constat.* La vraie dérive : le serveur sert **`skipped`**, le site
+  ne le déclarait pas **et ne le lisait nulle part** — un **OPS** qui remettait les réglages par défaut
+  voyait « n paramètre(s) remis » pendant que **les clés métier ne bougeaient pas, sans un mot**.
+  Corrigé, et les deux messages le disent. **110 fiches / 7 suites.**
 - **R73.4** 🟡 **OUVERT (D359) — `scripts/sauvegarde.mjs`, 24 fiches, et une NUANCE importante.**
   ⛔ **« Zéro occurrence dans 2 612 fichiers » parlait du DÉPÔT, pas d'Atlas.** Relevé le 18/12 sur la
   documentation officielle : **M0** n'a qu'une sauvegarde **facturée, en private preview**, **4 jours**
