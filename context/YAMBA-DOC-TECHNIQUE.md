@@ -58893,3 +58893,62 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R72 ② — Entre interdire et laisser faire, il y a enregistrer (D366, 18/12/2026)
+
+### R68 avait raison de refuser l'interdiction — et cela laissait la dette libre de grandir
+
+Son entrée disait : *« aucune garde n'interdit le retour d'`isFr`. Elle rougirait sur 35 fichiers et
+demanderait 35 exceptions. »* C'est **juste**. Mais entre la garde impossible et l'absence de garde,
+il existe une **troisième forme**.
+
+| | comportement |
+|---|---|
+| un fichier **nouveau** gagne un `isFr` | ⛔ **rouge, et il est NOMMÉ** |
+| un fichier connu en gagne **davantage** | ⛔ **rouge, avec l'écart exact** (`18 → 19`) |
+| un fichier **migré** disparaît de la liste | ✅ **vert** — *une fiche ne punit pas le progrès* |
+
+Et c'est une **LISTE, pas un total** : *on compare deux LISTES, jamais deux totaux* (D164). Un plafond
+global autoriserait d'ajouter dix ternaires ici en en retirant dix là-bas.
+
+**Les deux moitiés ont été éprouvées par contre-essai** — un fichier neuf injecté, puis un ternaire de
+trop dans un fichier connu : les deux ont rougi en nommant la cause, puis les fichiers ont été
+restaurés à l'identique. *Une garde qui n'a rien attrapé est verte pour la pire des raisons.*
+
+### Ce que cette dette coûte, et il se mesure
+
+Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les dictionnaires
+`messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est dans aucun dictionnaire :
+
+> ⛔ **464 couples de chaînes vivent hors du seul contrôle qui confronte le français à l'anglais** —
+> 464 occasions de faire diverger les deux langues sans que rien ne le dise.
+
+Mesuré ce jour : **31 fichiers, 612 occurrences, 464 ternaires**. Les deux plus gros porteurs sont
+**nommés dans la fiche** (`create-trip.copy.ts` **147**, `dashboard.copy.ts` **141**) — *une dette
+anonyme ne se solde pas.*
+
+⚠️ **Et le chiffre de R68 était périmé** (« 36 fichiers, 781 occurrences, 479 ternaires »). L'écart
+s'explique **entièrement** par les deux lots livrés depuis : R68 lui-même et **R72 ①**
+(`booking.copy.ts` supprimé — du code mort). *Un chiffre de gouvernance porte sa date, ou il ment*
+(D225) — et celui-ci portait la sienne, ce qui a rendu l'écart **lisible au lieu de silencieux**.
+
+### ⛔ Et la migration elle-même n'est pas faite, délibérément
+
+**Deux hypothèses testées avant de choisir**, et la mesure a répondu non aux deux :
+
+| hypothèse | réponse |
+|---|---|
+| du **code mort**, comme `booking.copy.ts` ? | ⛔ **non** — **9** et **23** consommateurs |
+| le remplaçant existe **déjà**, comme `booking.json` ? | ⛔ **non** — `dashboard.json` n'a que **26 clés** contre 141 ternaires, et le recouvrement de phrases est de **UNE** (« Créer un trajet ») |
+
+> *Mon hypothèse des « deux vérités » sur le tableau de bord était donc largement fausse, et c'est la
+> mesure qui l'a dit — pas une relecture.*
+
+La migration demande de réécrire **neuf composants** d'un assistant qui crée des trajets, selon le
+patron de R68 (`useTranslations` au point d'emploi, **sans objet intermédiaire**). C'est un lot à part
+entière — **et le cliquet garantit qu'il n'aura pas à courir après une dette qui grandit.**
+
+**Batterie** : `user-ui` **2 102 → 2 108 / 125 suites** · typecheck **12/12**.
