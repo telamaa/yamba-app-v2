@@ -6408,6 +6408,88 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R67 — Deux copies divergentes d'`outbox-retention.cron.ts` (18/12/2026, dette du § ④)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les deux copies de
+> outbox-retention.cron.ts »*. **Inscrit AVANT une ligne de code.**
+
+- **R67.1** 🔵 **LIVRÉ — et l'obstacle écrit dans l'en-tête n'existait pas.** La requête vit dans
+  `@packages/outbox/retention` ; les deux déclarations de cron restent, **identiques à l'octet**,
+  parce qu'A178 les lit textuellement.
+
+### ⛔️ LA DIVERGENCE, MESURÉE PAR `diff`
+
+| | deal-service | message-service |
+|---|---|---|
+| lignes | **37** | **71** |
+| `purgePublishedOutbox` | `aggregateType: string` | `aggregateType: string \| readonly string[]` |
+
+Les deux fichiers étaient **identiques à l'octet** jusqu'au 16/12, et D340 a élargi la seule copie
+dont il avait besoin — en **nommant la divergence qu'il créait**, ce qui est la bonne pratique et
+explique pourquoi la dette était trouvable.
+
+### ⛔️ ET L'OBSTACLE ÉCRIT DANS L'EN-TÊTE N'EXISTE PAS
+
+Le message-service écrit, pour justifier de ne pas factoriser :
+
+> *« la factoriser dans `@packages` est un lot à part (il faudrait y déplacer `cutoffFor`, le
+> battement et le catalogue de crons) »*
+
+**Mesuré : il n'y a rien à déplacer.** Les sept imports du fichier sont **déjà** des paquets
+partagés — `cutoffFor` vit dans `@packages/libs/retention` depuis C-PR8c, `withHeartbeat` dans
+`@packages/libs/redis/cron-heartbeat`, et le catalogue dans `@packages/api-contracts`.
+
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente.* **Troisième fois en deux
+> lots** : après « 40 fiches » (R64, elles étaient 189) et « leaflet importé par zéro fichier »
+> (R65, il l'était par le CSS). **Une dette écrite se remesure avant d'être crue.**
+
+### ⚠️ CE QUI EST DANGEREUX DANS CETTE DUPLICATION, ET CE QUI NE L'EST PAS
+
+Ce n'est pas la longueur, c'est **la requête**. Elle porte le correctif **ANO-CRON-05**, une
+anomalie BLOQUANTE de la recette n° 4 :
+
+```ts
+// `publishedAt: { lt: <date> }` attrape AUSSI les `null` — dans l'ordre des types BSON,
+// `null` précède les dates. La purge supprimait donc TOUT événement non publié, à n'importe
+// quel âge, y compris les événements PARQUÉS que la piste d'audit doit conserver.
+AND: [{ publishedAt: { not: null } }, { publishedAt: { lt: cutoffFor(now, days) } }]
+```
+
+**Si quelqu'un « simplifie » une des deux copies, la piste d'audit se vide en silence.** C'est cette
+requête, et elle seule, qui doit n'avoir qu'un domicile.
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **`packages/libs/outbox/retention.ts`** : `purgePublishedOutbox`, avec un **dépôt injecté** et des
+   arguments par défaut qui pointent le vrai Prisma — le gabarit maison de **D158 1G**
+   (`DepotAPurger`), qui existe déjà dans `auth-service`. La signature **élargie** l'emporte
+   (`string | readonly string[]`) : un appelant qui passe `"booking"` ne change pas d'un caractère.
+2. **L'alias `@packages/outbox/retention`** dans `tsconfig.base.json` **ET dans les `webpack.config.js`
+   des deux services** — *tsc résout `tsconfig.base.json`, `nx serve` non*. D'où
+   **`bash scripts/smoke-services.sh` obligatoire** : *un build vert n'est pas un service démarré.*
+3. **Les deux fichiers de cron RESTENT**, et c'est une contrainte, pas une paresse — voir ci-dessous.
+4. **Les premières fiches sur la requête elle-même.** Mesuré : `purgePublishedOutbox` n'est éprouvée
+   par personne. `outbox-purge.spec.ts` fige la **règle pure** (`isOutboxEventPurgeable`), jamais le
+   `deleteMany` qui l'applique — *une règle pure éprouvée ne dit rien de la requête qui la trahit*,
+   et c'est exactement comment ANO-CRON-05 est passée en recette.
+5. **Une garde contre la deuxième copie** : aucun `deleteMany` sur `outboxEvent` hors du module.
+
+### ⛔ POURQUOI LA DÉCLARATION DU CRON NE BOUGE PAS
+
+**A178 lit le fichier de service**, textuellement : elle y cherche `withHeartbeat(… name: "…")` et
+`SCHEDULE = "…"`, et confronte les deux au `CRON_CATALOGUE`. Déplacer le démarrage rendrait
+`<cron sans battement>` et `<expression introuvable>` — **la garde tomberait**.
+
+Et ce n'est pas un accident de son écriture : *un cron doit montrer son battement dans le fichier qui
+le déclare*, sinon la page d'état admin ment. Le littéral d'horaire reste donc dans chaque service —
+**une duplication GARDÉE**, dont le catalogue est le juge, et qui n'est pas du même ordre qu'une
+requête que personne ne compare. *On ne grossit pas le harnais pour une règle : on vise la règle*
+(D280).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | 🔵 **la requête partagée, les deux crons alignés** | **PR à venir** (D349) | ✅ `outbox-retention.spec.ts` **14** (nouvelle, les PREMIÈRES sur la requête) · deal **1 130 → 1 144 / 74** · les sept autres **inchangés** · typecheck **11/11** · **smoke 6/6** | ⛔ **la purge n'a jamais été vue tourner** : elle s'exécute à 3 h 55, et aucune recette ne l'a jouée — *une requête éprouvée en fiche n'est pas une requête vue supprimer* |
+
 ## R65 — `leaflet` : la dette était fausse, et elle était écrite dans cinq documents (18/12/2026)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur leaflet et les fiches de scripts/ »*,
