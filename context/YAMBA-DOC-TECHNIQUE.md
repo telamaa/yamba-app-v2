@@ -57382,7 +57382,7 @@ dépendance**.
 
 ---
 
-# R41.6 lot ④ — Une exigence déjà tenue, et la garde qui l'empêche de se perdre (PR à venir)
+# R41.6 lot ④ — Une exigence déjà tenue, et la garde qui l'empêche de se perdre (#784)
 
 **Décision : D345.** Point du backlog : **R41.6 lot ④**, le dernier. **Ce lot ne construit rien, et
 c'est sa conclusion.**
