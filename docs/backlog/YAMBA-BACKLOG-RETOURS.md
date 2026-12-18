@@ -6615,7 +6615,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 **R76.1 livré** (`context/PROMPT-REDESIGN-COMPTE-DE-VERSEMENT.md`). ⬜ R76.2 et R76.3 attendent l'arbitrage du design |
+| ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 **R76.1 livré** (`context/prompt/REDESIGN-COMPTE-DE-VERSEMENT.md`). ⬜ R76.2 et R76.3 attendent l'arbitrage du design |
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
