@@ -11,6 +11,13 @@ module.exports = {
       "@packages/messaging": resolve(__dirname, "../../packages/libs/messaging/src"),
       "@packages/email": resolve(__dirname, "../../packages/libs/email/src"),
       "@packages/admin-audit": resolve(__dirname, "../../packages/libs/admin-audit/src"),
+      // R67 — la purge des événements publiés, partagée avec le message-service.
+      // Un alias déclaré dans `tsconfig.base.json` NE SUFFIT PAS : `tsc` le
+      // résout, `nx serve` non — et le générique `@packages` ci-dessous
+      // pointerait `packages/outbox`, qui n'existe pas (le module vit sous
+      // `packages/libs/`). D'où `smoke-services.sh` : *un build vert n'est pas
+      // un service démarré.*
+      "@packages/outbox/retention": resolve(__dirname, "../../packages/libs/outbox/retention.ts"),
       "@packages": resolve(__dirname, "../../packages"),
     },
     extensions: [".ts", ".js"],

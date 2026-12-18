@@ -43,8 +43,15 @@ describe("rétention de la boîte d'envoi — publié ET ancien, jamais l'un san
   it("le filtre de la requête doit porter `not: null` — la comparaison de date ne suffit PAS", () => {
     // Garde-fou documentaire : sur Mongo, `{ publishedAt: { lt: date } }` matche `null`.
     // Le seul filtre correct est « publié » ET « ancien », exprimés séparément.
+    //
+    // ⚠️ **R67 — cette fiche lisait `./outbox-retention.cron.ts`, et elle a eu
+    // raison de rougir** : la requête a déménagé dans `@packages/outbox/retention`,
+    // qui en est désormais le seul domicile. *Un renommage se termine dans les
+    // fichiers qui nomment le chemin* (D149) — et c'est le BON sens de l'échec,
+    // parce qu'une fiche qui aurait continué de lire l'ancien fichier serait
+    // restée verte sur un fichier où la requête n'est plus.
     const source = require("node:fs").readFileSync(
-      require("node:path").join(__dirname, "outbox-retention.cron.ts"),
+      require("node:path").join(__dirname, "../../../../packages/libs/outbox/retention.ts"),
       "utf-8"
     ) as string;
     expect(source).toContain("publishedAt: { not: null }");
