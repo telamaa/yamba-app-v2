@@ -6415,7 +6415,9 @@ importé par aucun écran, aucun service, aucun bundle.
 > *« en architecte logiciel senior et en expert métier de Yamba »*.
 > **Inscrit AVANT une ligne de code — et AVANT l'audit lui-même.**
 
-- **R73.1** ⬜ **PAS COMMENCÉ.** Ce qui suit est l'**ÉNONCÉ**, jamais un résultat. L'audit n'est pas lancé.
+- **R73.1** 🟡 **EN COURS — le CADRAGE est fait, l'audit ne l'est pas.** Les douze domaines sont
+  tranchés et leur état mesuré (§ ⑦, **D355**) ; la comparaison d'outils n'a pas commencé.
+  ⛔ **Analyse seule** : aucun code, aucun compte, aucun abonnement, aucune suppression.
 
 ### ⛔ ① L'IDENTIFIANT DEMANDÉ ÉTAIT « R20 », ET R20 EST PRIS
 
@@ -6473,13 +6475,19 @@ casser qui le signale.*
 | ⑥ | livrable `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md` **+ un PDF** |
 | ⑦ | priorité des coûts : **déjà payé → offre gratuite SaaS → open source auto-hébergé → payant le moins cher en dernier recours** |
 
-### ⛔ ⑤ CE QUI MANQUE, ET QUI NE SERA PAS INVENTÉ
+### ✅ ⑤ LA LISTE MANQUAIT — ELLE EST TRANCHÉE EN EXPERT, SUR DEMANDE (18/12/2026)
 
-**La LISTE des douze domaines n'a pas survécu** : le résumé en conserve le **nombre**, pas les noms.
+**La LISTE des douze domaines n'a pas survécu** à la compaction : le résumé en conservait le
+**nombre**, pas les noms. *Douze noms inventés qui se lisent comme la demande du propriétaire sont
+exactement ce que la contrainte ③ interdit* — la liste a donc été **demandée** plutôt que devinée.
 
-> *Douze noms inventés qui se lisent comme la demande du propriétaire sont exactement le défaut que
-> la contrainte ③ interdit.* La liste est donc **à confirmer avant de commencer** ; le § ⑦ en propose
-> une dérivation **mesurée sur le dépôt**, étiquetée comme **MA** dérivation.
+> **Le propriétaire a répondu « enchaîne sur les douze domaines, décide en tant qu'expert ».**
+> La liste est arbitrée au **§ ⑦**, et elle ne prétend plus être la sienne : *c'est une décision
+> d'architecte, prise sur délégation explicite, et gravée au registre (**D355**).*
+>
+> ⚠️ **Le manque reste écrit ci-dessus plutôt qu'effacé.** Un trou comblé dont on retire la trace
+> redevient un trou invisible — et quelqu'un relira un jour ces douze noms en croyant lire la demande
+> d'origine. **Ce n'est pas elle. C'est mon arbitrage.**
 
 ### ⚠️ ⑥ CHALLENGE D'EXPERT — LE BACK-OFFICE EXISTE DÉJÀ, ET ÇA CHANGE LA QUESTION
 
@@ -6506,24 +6514,62 @@ Les 25 pages couvrent déjà : `admins` · `alerts` · `audit` · `conversations
 **Et l'inverse est vrai aussi** : une brique maison qui coûte plus cher à entretenir que son
 équivalent gratuit est une dette, pas un actif. *Le chantier tranche dans les deux sens.*
 
-### ⚠️ ⑦ DÉRIVATION PROPOSÉE DES DOUZE DOMAINES — mesurée sur le dépôt, À CONFIRMER
+### ✅ ⑦ LES DOUZE DOMAINES — TRANCHÉS, ET UN TIERS DE LA LISTE A CHANGÉ
 
-⛔ **Ceci est MA dérivation, pas la liste du propriétaire** (§ ⑤). Chaque ligne cite ce qui existe.
+⛔ **La dérivation du matin a été REFAITE, pas tamponnée.** Elle était calquée sur les 25 pages
+existantes — et *un recensement calqué sur l'existant ne peut pas voir une ABSENCE* : les quatre plus
+gros trous du dépôt n'ayant **aucune page**, ils n'avaient **aucun nom**. Les douze sont donc coupés
+sur les **cinq questions auxquelles un back-office répond**, jamais sur l'arborescence du dépôt.
 
-| # | domaine | ce qui existe déjà, **par fichier** |
+| famille | la question posée | domaines |
 |---|---|---|
-| ① | **Authentification des opérateurs** | `packages/middleware/isAdminAuthenticated.ts`, `packages/libs/totp` — **2FA oui, SSO NON** |
-| ② | **Rôles et permissions** | `ADMIN_PERMISSIONS` dans `packages/libs/api-contracts/src/admin/admin-users.schema.ts`, `requireAdminPermission` |
-| ③ | **Journal d'audit** | `packages/libs/admin-audit` — écrit **dans la même transaction** que le geste, jamais best-effort |
-| ④ | **Supervision technique** | `packages/libs/health`, `packages/libs/redis/cron-heartbeat.ts`, page `/status`, sonde publique `GET /api/status` |
-| ⑤ | **Erreurs applicatives** | `packages/error-handler` + `initSentry` (inerte sans `SENTRY_DSN`) |
-| ⑥ | **Analytique produit** | `packages/libs/analytics` (PostHog, projection en liste blanche), `apps/user-ui/src/lib/analytics.ts` |
-| ⑦ | **Tableaux de bord métier** | `/admin/kpis`, `/admin/pilotage/*` (cache Redis 60 s), page `/pilotage` |
-| ⑧ | **Support et tickets** | `/admin/tickets` (trip-service), page `/tickets` |
-| ⑨ | **Modération et litiges** | `/admin/disputes/*` (deal-service), `/admin/conversations/*` (message-service), page `/reports` |
-| ⑩ | **Finances et rapprochement** | `/admin/finances`, `PaymentProvider.inspect`, `packages/libs/csv`, page `/finances/report` |
-| ⑪ | **Protection des données** | `privacy.service.ts` (export + effacement en UNE transaction), page `/privacy`, `packages/libs/retention` |
-| ⑫ | **Communication sortante** | `packages/libs/email`, webhooks Svix → `EmailDelivery`, `emailSuppressedAt` |
+| **A** | qui a le droit d'agir, et comment on le prouve | **1** |
+| **B** | ce qui se passe techniquement | **2 → 5** |
+| **C** | ce qui protège l'exploitation du pire | **6** |
+| **D** | piloter l'activité | **7 → 9** |
+| **E** | l'argent et la loi | **10 → 12** |
+
+| # | domaine | état **mesuré** | ce qui existe déjà, **par fichier** |
+|---|---|---|---|
+| **1** | **Identité, accès, rôles et preuve des gestes** | 🟡 **partiel — 2FA oui, SSO NON** | `packages/middleware/isAdminAuthenticated.ts` · `packages/libs/totp` (RFC 6238, secret chiffré AES, codes de secours) · `ADMIN_PERMISSIONS` dans `admin-users.schema.ts` · `packages/libs/admin-audit`, **écrit dans la MÊME transaction** que le geste |
+| **2** | **Journalisation et traçabilité** | ⛔ **la MOITIÉ de la flotte** | `pinoHttp` + `genReqId` dans **deal · notification · message** (0 `console.*`) — ⛔ **gateway, auth et trip : aucun pino, 94 `console.*`** (3 · 53 · 38). ✅ `x-correlation-id` **existe déjà** : le gateway le génère (`randomUUID`), deal le propage, l'outbox le porte |
+| **3** | **Erreurs applicatives** | ✅ **couvert** | `packages/error-handler` + `initSentry` (inerte sans `SENTRY_DSN`) ; les 5xx sont tagués du service **et** de l'identifiant de corrélation |
+| **4** | **Disponibilité, crons et ALERTE** | 🟡 **surveillance oui, astreinte NON** | `packages/libs/health` · `cron-heartbeat.ts` (**16 crons**, TTL 7 j) · sonde publique `GET /api/status` · page `/status` · cron `ops-alerts` — ⚠️ **canal unique : un e-mail vers une boîte support**, une fois par règle et par jour. Aucune escalade, aucune astreinte |
+| **5** | **Sauvegarde et restauration** | ⛔ **ABSENT — mesuré à ZÉRO** | **rien.** **2 612 fichiers suivis** examinés : aucune occurrence de `mongodump`, `mongorestore`, `point-in-time` ni `PITR` — **et aucun document du dépôt n'en parle** |
+| **6** | **Gestion des secrets** | ⛔ **absent** | **57 variables** dans `.env.example`, **un seul `.env` à la racine**, aucun coffre. ⚠️ **La CI garde la FUITE et jamais la GESTION** : `Anti-fuite (fichiers sensibles)` est **REQUIS** et refuse tout `.env` / `.pem` / `.key` suivi — *empêcher la fuite n'est pas gérer le cycle de vie* |
+| **7** | **Analytique produit et consentement** | ✅ **couvert** | `packages/libs/analytics` — projection en **liste blanche**, jamais un spread de charge utile · `apps/user-ui/src/lib/analytics.ts` — `posthog-js` en import **dynamique**, seulement après consentement |
+| **8** | **Décisionnel et tableaux de bord métier** | 🟡 **maison, sans exploration** | `/admin/kpis` · `/admin/pilotage/*` (séries et corridors calculés côté serveur, cache Redis 60 s) · page `/pilotage` — **tout est du code de service** : aucune question nouvelle ne se pose sans une PR |
+| **9** | **Files d'opérations : support, litiges, signalements** | ✅ **couvert maison** | `/admin/tickets` (trip) · `/admin/disputes/*` (deal) · `/admin/conversations/*` (message) · pages `/tickets`, `/disputes`, `/reports` |
+| **10** | **Finances et rapprochement** | ✅ **couvert, et l'outil est DÉJÀ PAYÉ** | `/admin/finances` · `PaymentProvider.inspect` (rapprochement **en lecture seule**) · `packages/libs/csv` (RFC 4180 + neutralisation des préfixes de formule) · page `/finances/report` — **le Dashboard Stripe est déjà payé**, donc premier de l'ordre de priorité |
+| **11** | **Protection des données et conformité** | ✅ **couvert** | `privacy.service.ts` — export + effacement en **UNE** transaction, bloqueurs en **liste fermée** (`ErasureBlocker`) · page `/privacy` · `packages/libs/retention` |
+| **12** | **Communication sortante et délivrabilité** | ✅ **couvert** | `packages/libs/email` (trois fournisseurs derrière une interface) · webhooks **Svix** → `EmailDelivery` · `emailSuppressedAt` posé sur rebond dur ou plainte |
+
+#### ⛔ CE QUI A CHANGÉ PAR RAPPORT À LA DÉRIVATION DU MATIN — quatre ajouts, deux fusions
+
+| geste | domaine | pourquoi |
+|---|---|---|
+| ➕ **ajouté** | **2 · Journalisation** | mesuré : **la moitié de la flotte** n'a aucun journal structuré, et c'est `auth-service` — authentification, sessions admin, journal d'audit, export et effacement RGPD — **qui journalise en `console.log` 53 fois**. ⚠️ Et le dépôt fait tourner **deux majeures de pino côte à côte** (`10.3.1` à la racine, `9.14.0` dans trois services) |
+| ➕ **ajouté** | **4 · l'ALERTE, jointe à la supervision** | la surveillance existe, **l'astreinte non** : un e-mail vers une boîte support n'est pas un canal d'alerte. *Un signal qui arrive dans une boîte aux lettres arrive quand on la relit.* |
+| ➕ **ajouté** | **5 · Sauvegarde et restauration** | ⛔ **le plus gros trou, et il n'avait pas de nom.** Un dépôt dont les règles non négociables exigent des « migrations additives et réversibles » n'a **aucune ligne** sur la restauration de sa base |
+| ➕ **ajouté** | **6 · Gestion des secrets** | 57 variables, un fichier, aucun coffre — et une garde **requise** qui surveille la fuite, ce qui **donne l'illusion que le sujet est traité** |
+| 🔗 **fusionné** | **1 ← identité + rôles + journal d'audit** | la question d'outil est **une seule** : un fournisseur d'identité apporte le SSO et la double authentification et **porte des groupes**, mais il n'apporte **ni** catalogue de permissions métier **ni** trace des gestes métier. Séparés, deux domaines auraient eu pour réponse honnête « aucun outil » — *un domaine dont la réponse est « aucun outil » encombre un comparatif au lieu de l'informer* |
+| 🔗 **fusionné** | **9 ← support + litiges + signalements** | trois files, **un seul métier d'opérateur**, une seule famille d'outils (file d'attente / helpdesk). Les séparer aurait produit trois tableaux comparatifs identiques |
+
+> **Net : douze avant, douze après — et un TIERS de la liste a changé.** *Tamponner une dérivation
+> écrite en une passe aurait coûté quatre domaines, dont celui qui protège la base de données.*
+
+#### ⚠️ ET MON PROPRE OUTIL DE MESURE A MENTI DEUX FOIS, DANS LA MÊME SESSION
+
+Un premier balayage a rendu **« pino : 0 import »** et **« correlation : 0 »** — j'allais écrire
+« pino est déclaré mais inutilisé », ce qui est **faux** : `pinoHttp` est câblé avec `genReqId` dans
+trois services. Causes : une variable de chemins **non développée**, et un `\s` dans un motif `grep -E`
+(**les ERE POSIX n'ont pas `\s`**). Un troisième compte a rendu **« 158 fichiers »** sur la sauvegarde,
+tous faux positifs d'un motif trop large.
+
+> **Un outil de mesure qui échoue en silence rend un ZÉRO qui ressemble à une absence.** D'où la règle
+> appliquée pour les deux absences déclarées ici (**5** et **6**) : *on affiche les LIGNES, jamais un
+> compte* — c'est ce contre-essai, et lui seul, qui a transformé « 158 » en un zéro vérifiable sur
+> 2 612 fichiers.
 
 ### ⛔ LE SEUL MANQUE DE SÉCURITÉ MESURÉ — ET IL EST DANS LA CONTRAINTE ④
 
@@ -6538,9 +6584,12 @@ dans `apps/auth-service/src/utils/totp.spec.ts`), **le SSO n'existe pas**. La co
 
 ### ▶︎ CE QUE LE LOT DOIT FAIRE, DANS L'ORDRE
 
-1. **Obtenir la liste des douze domaines** (§ ⑤) — ou la confirmation de la dérivation du § ⑦.
-2. **Auditer l'existant domaine par domaine**, en citant les fichiers, et conclure pour chacun :
-   **couvert / partiel / absent**, avec son coût d'entretien.
+1. ✅ **FAIT — les douze domaines sont tranchés** (§ ⑦, **D355**), sur délégation explicite du
+   propriétaire. *Ce n'est pas sa liste : c'est mon arbitrage, et c'est écrit comme tel.*
+2. ✅ **FAIT en première passe — l'état de chaque domaine est MESURÉ** (§ ⑦, colonne « état ») :
+   **six couverts**, **trois partiels**, ⛔ **deux absents** (sauvegarde, secrets) et ⛔ **un à moitié
+   absent** (journalisation). Reste à chiffrer le **coût d'entretien** de ce qui est couvert —
+   *une brique maison plus chère que son équivalent gratuit est une dette, pas un actif.*
 3. **Pour les domaines non couverts seulement**, comparer **2 à 3 outils éprouvés** — chaque prix,
    chaque limite d'offre gratuite et chaque région d'hébergement **lus sur le site officiel, datés**,
    et chaque ligne concluant **REMPLACE / COMPLÈTE / DOUBLONNE**.
@@ -6552,7 +6601,7 @@ code : contrainte ①, et elle tient jusqu'à validation explicite.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — l'entrée au backlog seule* | ➖ *un audit ne porte pas de fiche* | ⬜ **tout** : la liste des douze domaines à confirmer, puis l'audit. **Aucun code tant que le propriétaire n'a pas validé** |
+| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog et registre seuls* | ➖ *un audit ne porte pas de fiche* | 🟡 **les douze domaines sont TRANCHÉS (D355) et leur état est MESURÉ.** Restent : le coût d'entretien des six couverts, les **2 à 3 outils** sur les **cinq** domaines non couverts (**2 journalisation · 4 alerte · 5 sauvegarde · 6 secrets · 8 décisionnel**), l'architecture cible, le plan de migration, les deux budgets, puis `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md` + le PDF. ⛔ **Aucun code, aucun compte, aucun abonnement, aucune suppression tant que le propriétaire n'a pas validé** |
 
 ## R74 — L'heure d'un message, et la date de son groupe (18/12/2026, recette iPhone + web)
 
