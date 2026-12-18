@@ -57368,3 +57368,154 @@ assert.deepEqual(lourdes.map(([n]) => n), []);
 · `scripts/generate-openapi.ts` — la table, et D327 en commentaire ;
 · `scripts/recensement.test.mjs` — la garde qui a mordu trois fois en une journée, puis changé de nature ;
 · D164 — *on compare deux listes, jamais deux totaux* ; D327 — le bruit de diff, mesuré.
+
+# R74 — Renverser une décision documentée, proprement
+
+Chapitre sur un cas fréquent et mal outillé : **un retour de recette contredit une décision écrite,
+argumentée, et testée.** Ce qu'il faut faire des trois.
+
+## 1. D'abord, vérifier que c'est bien une régression
+
+Le retour disait *« je n'ai plus le détail de l'heure d'envoi »*. Deux `grep` avant d'ouvrir un
+éditeur :
+
+```sh
+git grep -n 'toLocaleTimeString' -- apps/user-ui/src/components/dashboard/messages
+git grep -n 'R07.6' docs/backlog/YAMBA-BACKLOG-RETOURS.md
+```
+
+Verdict : l'heure exacte **n'a jamais** été permanente. C'était D173, et R07.6 la demandait au survol.
+
+> **Leçon** : *un retour de recette qu'on qualifie de régression sans vérifier fait corriger un code
+> juste.* Le mot « régression » dans un retour est une **hypothèse**, pas un diagnostic.
+
+## 2. Un renversement s'écrit, sinon il se re-renverse
+
+Trois traces défendaient l'ancien comportement : D173, R07.6, et un commentaire de composant qui
+argumentait explicitement le refus de montrer les deux heures. **Ne pas écrire le renversement, c'est
+garantir qu'une prochaine session « re-corrigera » en citant ces trois-là.**
+
+Dans le code, la fonction supprimée laisse sa pierre tombale :
+
+```ts
+/**
+ * ⛔ **R74 — `libelleRelatif` A ÉTÉ SUPPRIMÉE, PAS MISE DE CÔTÉ.**
+ * […] Le relatif n'a pas disparu du produit : il vit dans `ConversationsList`,
+ * où l'on compare la fraîcheur de plusieurs fils.
+ */
+```
+
+> **Leçon** : *une règle retirée d'un écran n'est pas une règle abandonnée : on dit où elle vit encore.*
+> Et une fiche le garde — sinon c'est un commentaire que personne ne vérifie.
+
+## 3. Décider en expert : chercher la référence, pas le goût
+
+Le propriétaire a délégué l'arbitrage. La réponse ne vient pas d'une préférence :
+
+| question | ce que font WhatsApp, iMessage, Signal, Telegram |
+|---|---|
+| heure par message ? | **oui**, tous |
+| ancienneté par message ? | **aucun** |
+| ancienneté dans la liste ? | **oui**, tous |
+
+> **Leçon** : sur une question d'interface, *un corpus de références vaut mieux qu'un raisonnement* —
+> et il départage là où deux raisonnements se valent.
+
+## 4. Une cascade de dates se trompe aux FRONTIÈRES
+
+Quatre frontières, et chacune a sa fiche : **minuit**, **le lundi**, **la semaine S−1**, le
+**changement d'année**.
+
+```ts
+// ⛔ le piège classique
+if (quand.getTime() > maintenant - 86_400_000) return "hier";
+```
+
+Faux deux fois : un message d'il y a **23 h** peut être d'**aujourd'hui**, et un message d'il y a
+**25 h** est bien d'**hier**. On compare des **quantièmes locaux** :
+
+```ts
+function minuitLocal(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+```
+
+Et le dimanche :
+
+```ts
+const reculJours = jourDeLaSemaine === 0 ? 6 : jourDeLaSemaine - 1;  // getDay() rend 0 le dimanche
+```
+
+> **Leçon** : *une frontière de semaine non écrite se décide trois fois différemment.* Elle est dans
+> l'en-tête du module, pas dans la tête de son auteur.
+
+## 5. ⚠️ `toISOString()` ment sur le jour
+
+```js
+new Date(2026, 11, 14).toISOString()   // "2026-12-13T23:00:00.000Z"  ← LA VEILLE, sous UTC+1
+```
+
+J'ai cru à un décalage d'un jour dans mon propre calcul. Le contrôle qui tranche :
+
+```js
+const local = new Date(2026, 11, 14);
+local.getTime() === new Date(local.toISOString()).getTime()   // true → l'aller-retour ne perd rien
+```
+
+> **Leçon** : *une trace fausse coûte autant qu'un calcul faux* — on imprime des dates **locales**
+> quand on raisonne en jours locaux. Et l'aller-retour `Date → ISO → Date` est **sans perte** : c'est
+> l'**affichage** qui trompe, pas la conversion.
+
+## 6. Retourner une garde, ni la supprimer ni la laisser rougir
+
+Deux fiches gardaient exactement la décision renversée :
+
+```ts
+it('plus aucune heure ABSOLUE n’est affichée dans une bulle', …)
+```
+
+Trois réponses possibles, et une seule bonne :
+
+| réponse | ce qu'elle coûte |
+|---|---|
+| la laisser rougir | la CI bloque, et on finit par l'ignorer |
+| la supprimer | on perd **aussi** sa moitié durable — la parité des deux fronts |
+| **la retourner** | elle garde la nouvelle règle, et son histoire reste lisible |
+
+> **Leçon** : *quand une règle est renversée, on retourne sa garde.* Et on garde dans son en-tête **ce
+> qu'elle exigeait avant** : c'est ce qui empêche le retour en arrière silencieux.
+
+## 7. Un jeu d'essai doit nommer ce qu'il ne couvre pas
+
+Le palier « jour de la semaine » exige un jour *strictement avant hier* **et** *à partir du lundi*. Lu
+un **lundi**, l'intervalle est vide ; lu un **mardi**, il ne contient que lundi — qui est « Hier ».
+
+```
+  ⛔ jour-de-la-semaine   inatteignable : lu un lundi ou un mardi, il n'existe aucun jour
+                          entre le lundi de la semaine et avant-hier
+```
+
+> **Leçon** : *un jeu d'essai qui ne couvre pas tout doit nommer ce qui manque, sinon on croit avoir
+> vu.* Livrer quatre messages en silence aurait fait conclure « le cinquième palier ne marche pas ».
+
+## 8. Éprouver un module, c'est l'exécuter — pas l'imiter
+
+Pour confronter le jeu d'essai à la règle, un premier jet dépouillait le TypeScript à la main :
+
+```js
+const src = readFileSync('…/paliers-du-jour.ts', 'utf8')
+  .replace(/^export /gm, '').replace(/: Intl\.DateTimeFormatOptions/g, '') /* … */;
+const f = new Function(src + '; return palierDuJour;')();   // ⛔ SyntaxError
+```
+
+Le remède tient en une ligne : `npx tsx` sur un fichier qui **importe le vrai module**.
+
+> **Leçon** : *quand un module est éprouvable tel quel, on ne l'imite pas.* Une copie mutilée répond
+> aux questions qu'on lui pose — sur un code qui n'est pas le vôtre.
+
+## Pour aller plus loin
+
+· `apps/user-ui/src/lib/messagerie/paliers-du-jour.ts` — la règle, ses cinq paliers, sa frontière de semaine écrite ;
+· `…/paliers-du-jour.spec.ts` — les quatre frontières, et les deux cas du piège des millisecondes ;
+· `packages/libs/prisma/scripts/seed-paliers-du-jour.ts` — le jeu d'essai, et ce qu'il nomme ne pas couvrir ;
+· D173 et R07.6 — la décision renversée, et pourquoi elle tenait ; D98 — le précédent du renversement par l'écran.

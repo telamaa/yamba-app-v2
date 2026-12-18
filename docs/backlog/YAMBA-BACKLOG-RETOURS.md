@@ -6415,7 +6415,9 @@ importé par aucun écran, aucun service, aucun bundle.
 > mettre Aujourd'hui, hier, les jours de la semaine en cours et jour+date à partir de la semaine s-1,
 > sur message mettre l'heure d'envoi (Ex: 18:09) »*. **Inscrit AVANT une ligne de code.**
 
-- **R74.1** ⬜ **L'HEURE EXACTE SOUS CHAQUE MESSAGE, ET QUATRE PALIERS POUR LE SÉPARATEUR DE JOUR.**
+- **R74.1** 🔵 **LIVRÉ — l'heure exacte sous chaque message, et CINQ paliers** (le cinquième ajoute
+  l'année : *une date sans année sur un fil ancien est FAUSSE*). Les deux arbitrages ont été tranchés
+  **en expert, sur demande du propriétaire**.
 
 ### ⛔️ CE N'EST PAS UNE RÉGRESSION — C'EST UNE DÉCISION DOCUMENTÉE, ET ELLE EST RENVERSÉE
 
@@ -6476,9 +6478,30 @@ rarement. Les montrer toutes les deux, c'est n'en privilégier aucune. »*
 | ① | **L'heure relative disparaît-elle, ou coexiste-t-elle avec l'exacte ?** | La demande dit « sur message mettre l'heure d'envoi ». Je propose **l'heure exacte SEULE** sous la bulle — c'est la lecture directe de la demande, et D173 refusait justement de montrer les deux. Le relatif survit là où il est utile : **la liste des conversations** (« il y a 5 min »), qui répond bien à « c'est récent ? » |
 | ② | **Au-delà de douze mois, affiche-t-on l'année ?** | « jour+date » sans année fait lire « lundi 8 décembre » pour un message de l'an dernier. Je propose **d'ajouter l'année au-delà de l'année civile en cours** — *une date sans année sur un fil ancien est une date fausse* |
 
+### ✅ LES DEUX ARBITRAGES, TRANCHÉS EN EXPERT
+
+| # | la décision | l'appui |
+|---|---|---|
+| ① | **l'heure exacte SEULE** sous la bulle | WhatsApp, iMessage, Signal, Telegram datent **tous** chaque message et aucun n'y écrit « il y a 5 min » : dans un fil on lit une **chronologie**, pas une fraîcheur. Le relatif **reste dans la liste des fils**, où l'on compare la fraîcheur entre eux — et une fiche dit **où il survit** |
+| ② | **l'année hors de l'année civile en cours** | « lundi 8 décembre » pour un message de l'an dernier est une date **fausse**. Le fil direct n'a aucune fenêtre de fermeture : il vivra plus d'un an |
+| ③ | **l'appui long / le survol est gardé**, sans répéter l'heure | il porte la **date complète avec son année** — ce que « Aujourd'hui » masque. *Un geste, trois faits* (D206) |
+
+### ⛔ ET DEUX DÉFAUTS QUE LE RETOUR NE NOMMAIT PAS
+
+| # | |
+|---|---|
+| ① | **le site n'a JAMAIS dit « Aujourd'hui »** — le téléphone si — et il ne portait **aucune clé** `thread.today` |
+| ② | l'étiquette était **RECOPIÉE** dans ses deux vues, dont une avec le commentaire *« une seule forme dans le produit »*, **faux depuis l'écriture de la ligne**. *On avait factorisé le REGROUPEMENT (R56.3) et laissé l'ÉTIQUETTE derrière* |
+
+### ⚠️ LE JEU D'ESSAI NOMME CE QU'IL NE PEUT PAS COUVRIR
+
+`seed-paliers-du-jour.ts` pose un message par palier. **Lu un lundi ou un mardi, le palier « jour de la
+semaine » n'existe pas** — l'intervalle « après le lundi, avant hier » est vide. Le script le dit :
+*un jeu d'essai qui ne couvre pas tout doit nommer ce qui manque, sinon on croit avoir vu.*
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ➖ *(aucune donnée nouvelle)* | **PR à venir** | — | les deux arbitrages, puis les deux fronts |
+| 🔵 **les deux écrans** | 🔵 idem | 🔵 **les deux vues, et la copie supprimée** | ➖ *(aucune donnée nouvelle)* | **PR à venir** (D354) | ✅ `paliers-du-jour` **22** · `etiquette-du-jour` **17** · deux fiches **retournées** · user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** · typecheck **11/11** · miroir i18n **parfait** · seed ↔ règle **5/5** | 🔵 **vu à l'écran par le propriétaire** (web + iPhone physique), jeu d'essai en base · ⚠️ **le palier « jour de la semaine » reste invisible un lundi et un mardi** |
 
 ## R72 — Les 35 fichiers en `isFr ? … : …` (18/12/2026, périmètre rendu par le propriétaire)
 
