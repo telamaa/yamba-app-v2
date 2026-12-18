@@ -58482,3 +58482,129 @@ auteur.*
 `generate-openapi.test.mjs` **9** (nouvelle) · scripts **42 → 51** — **0 le matin même** · les huit
 projets Nx **inchangés** (10 203 / 572) · typecheck **11/11** · contre-essai **joué pour de vrai** (le
 câble croisé injecté dans le script, mesuré, puis restauré) · **zéro ligne de produit**.
+
+# R74 — L'heure d'un message, et la date de son groupe (PR à venir, D354)
+
+Retour de recette sur **iPhone physique et web**, le 18/12/2026.
+
+## ⛔ Ce n'était pas une régression — et le dire est la première partie du lot
+
+Le retour disait : *« je n'ai plus le détail de l'heure d'envoi »*. Mesuré avant de coder : **l'heure
+exacte n'a jamais été affichée en permanence** sous une bulle.
+
+C'est **D173**, écrit dans les deux fronts :
+
+> *« L'heure RELATIVE, et l'exacte reste accessible au survol. « 14:32 » obligeait à faire la
+> soustraction soi-même dans un fil où l'on répond en quelques minutes. »*
+
+Et **R07.6** le demandait mot pour mot : *« heure relative […] heure exacte au appui long / survol »*.
+Le téléphone argumentait même le refus de montrer les deux.
+
+> *Un retour de recette qu'on qualifie de régression sans vérifier fait corriger un code juste.* Le
+> renversement est donc **écrit**, sinon une prochaine session « re-corrigerait » dans l'autre sens en
+> citant D173 et R07.6.
+
+## Les deux arbitrages, tranchés en expert sur demande
+
+| # | décision | appui |
+|---|---|---|
+| ① | **l'heure exacte SEULE** sous la bulle | WhatsApp, iMessage, Signal, Telegram datent **tous** chaque message et **aucun** n'y écrit « il y a 5 min » : dans un fil on lit une **chronologie**, pas une fraîcheur |
+| ② | **l'année hors de l'année civile en cours** | *« lundi 8 décembre » pour un message de l'an dernier est une date FAUSSE, pas incomplète* — et le fil direct n'a aucune fenêtre de fermeture |
+| ③ | **l'appui long garde son geste**, sans répéter l'heure | il porte la **date complète avec son année**, ce que « Aujourd'hui » masque. *Un geste, trois faits* (D206) |
+
+**Le relatif n'est pas supprimé du produit** : il reste dans `ConversationsList`, où l'on compare la
+fraîcheur de plusieurs fils — *là où sa question est réellement posée*. Une fiche le dit, pour que le
+prochain lot ne le croie pas mort.
+
+## La règle : cinq paliers, une décision, deux copies à l'octet
+
+```
+aujourd'hui · hier · jour de la semaine en cours · jour + date · + année
+```
+
+`paliers-du-jour.ts` rend un **palier**, jamais une phrase : *une règle qui porte son libellé force sa
+traduction à vivre avec elle* (D274). Il est **pur, zéro import**, et **dupliqué octet pour octet**
+entre les deux fronts, avec une fiche qui compare les fichiers caractère pour caractère.
+
+> Pourquoi dupliquer plutôt que partager : *un `import` au travers d'une frontière de projet est une
+> dépendance de BUILD* (D93) — `test.dependsOn ^build` faisait construire le site pour jouer les fiches
+> du téléphone, **53,6 s mesurées**. Même doctrine qu'`instant-relatif.ts`, juste à côté.
+
+### ⚠️ La frontière de semaine est écrite, pas devinée
+
+```ts
+function lundiDeLaSemaine(date: Date): number {
+  const jourDeLaSemaine = date.getDay();
+  const reculJours = jourDeLaSemaine === 0 ? 6 : jourDeLaSemaine - 1;
+  return minuitLocal(date) - reculJours * 86_400_000;
+}
+```
+
+**Lundi, minuit, heure locale.** *Une frontière de semaine non écrite se décide trois fois
+différemment.* Et `getDay()` rendant **0** le dimanche, celui-ci appartient à la semaine commencée six
+jours plus tôt — pas à celle qui commence le lendemain.
+
+### ⚠️ Et la comparaison se fait par JOUR CIVIL
+
+`maintenant − 86 400 000` répond « hier » pour un message d'il y a **23 h** — qui peut être
+d'aujourd'hui — et rate celui d'il y a **25 h**, qui est bien d'hier. On compare donc des **quantièmes
+locaux**. Deux fiches posent exactement ces deux cas.
+
+## ⛔ Deux défauts que le retour ne nommait pas
+
+| # | |
+|---|---|
+| ① | **le site n'a JAMAIS dit « Aujourd'hui »** — le téléphone si — et il ne portait **aucune clé** `thread.today` dans ses dictionnaires |
+| ② | l'étiquette était **RECOPIÉE** dans ses deux vues : `dayLabel` (fil de deal) et `etiquetteDuJour` (fil direct), même corps — et la seconde portait *« la même étiquette de jour que le fil de deal — une seule forme dans le produit »*, **faux depuis l'écriture de la ligne** |
+
+> *On avait factorisé le REGROUPEMENT (`groupes-par-jour.ts`, R56.3) et laissé l'ÉTIQUETTE derrière* —
+> et c'est elle qui portait la divergence entre les deux produits. **Un retour de recette ouvre un
+> dossier plus large que son énoncé : on inventorie avant de corriger.**
+
+Le site a désormais `etiquette-du-jour.ts` : **un domicile unique**, qui met en phrase et ne décide
+rien.
+
+## ✅ Deux fiches ont rougi, et elles gardaient la décision renversée
+
+| fiche | ce qu'elle exigeait | le geste |
+|---|---|---|
+| `instant-relatif.spec.ts` ⑧ | *« plus aucune heure ABSOLUE n'est affichée dans une bulle »* | **retournée** |
+| `fil-direct-parite.spec.ts` ② | que les deux bulles traversent `libelleDeLInstant` | **retournée et renforcée** |
+
+> *Quand une règle est renversée, on retourne sa garde ; la supprimer ou la laisser rougir sont les
+> deux mauvaises réponses.* Leur moitié durable — **les deux fronts disent la même chose** — est
+> conservée, et la seconde garde en plus le **domicile unique** de la nouvelle règle.
+
+## ⚠️ Une règle qu'on ne peut pas voir est une règle qu'on croit sur parole
+
+`seed-deals.ts` date ses messages à J−1 et J−2 : **quatre paliers sur cinq ne s'y voient jamais.**
+
+`seed-paliers-du-jour.ts` pose un message par palier, imprime la date **locale** et le palier attendu,
+et **nomme ce qu'il ne peut pas couvrir** :
+
+> Lu un **lundi** ou un **mardi**, le palier « jour de la semaine » **n'existe pas** — l'intervalle
+> « après le lundi de la semaine, avant hier » est vide. *Un jeu d'essai qui ne couvre pas tout doit
+> nommer ce qui manque, sinon on croit avoir vu.*
+
+Il est idempotent (marqueur `[paliers]` dans le corps) et `--nettoyer` le retire sans toucher au reste
+du fil.
+
+### ⚠️ Deux pièges payés en l'écrivant
+
+**① `toISOString()` affiche en UTC.** Sous UTC+1, un minuit local s'imprime **la veille** — j'ai cru à
+un décalage d'un jour dans mon propre calcul. Un contrôle de l'aller-retour a confirmé que la règle
+compare en **local** de bout en bout ; les traces impriment désormais des dates **locales**.
+
+**② La confrontation finale passe par `tsx` sur le VRAI module.** Un premier jet dépouillait le
+TypeScript à la main pour l'évaluer avec `new Function` — il **éprouvait une copie mutilée**, et a
+échoué à la première déclaration de type. *Quand un module est éprouvable tel quel, on ne l'imite pas.*
+
+**Résultat : seed ↔ règle, 5/5 d'accord.**
+
+## Chiffres
+
+`paliers-du-jour.spec.ts` **22** · `etiquette-du-jour.spec.ts` **17** · deux fiches **retournées** ·
+user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** · typecheck **11/11** · miroir i18n
+**parfait** · build du site **vert** · zéro dépendance.
+
+🔵 **Vu à l'écran** par le propriétaire — web et iPhone physique — avec le jeu d'essai en base.

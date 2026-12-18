@@ -399,7 +399,23 @@ function Bulle({
    * cette bulle-ci ne la recopie. *On sort une règle avant de la dupliquer, pas
    * après* — le site a appris l'inverse à ses dépens le jour même de R56.3.
    */
-  const heure = libelleDeLInstant(message.creeA, maintenant, tag, t);
+  /**
+   * ⛔ **R74 — L'HEURE EXACTE, EN PERMANENCE. Le relatif est RETIRÉ de la bulle.**
+   *
+   * D173 avait remplacé `14:32` par « il y a 5 min », et ce commentaire défendait
+   * le choix : *« le relatif répond à la question qu'on se pose (c'est récent ?),
+   * l'exacte à celle qu'on se pose rarement »*. **Le propriétaire a regardé
+   * l'écran et a tranché autrement** : dans un fil, on lit une CHRONOLOGIE, pas
+   * une fraîcheur — ce que font WhatsApp, iMessage, Signal et Telegram.
+   *
+   * *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98). Le relatif
+   * survit dans la LISTE des conversations, où l'on compare des fils entre eux,
+   * c'est-à-dire là où sa question est réellement posée.
+   */
+  const heure = new Date(message.creeA).toLocaleTimeString(tag, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const heureDuMessage = new Date(message.creeA).toLocaleTimeString(tag, {
     hour: '2-digit',
     minute: '2-digit',

@@ -409,44 +409,56 @@ describe('⑧ les deux fronts disent la MÊME chose, et le site utilise le NATIF
     expect(bulleWeb).toMatch(/title=\{[\s\S]{0,200}t\("heure\.exacte"/);
   });
 
-  it('plus aucune heure ABSOLUE n’est affichée dans une bulle', () => {
-    // C'était le défaut : « 14:32 » obligeait à faire la soustraction soi-même.
+  it('⛔ R74 — la bulle porte désormais l’heure EXACTE, et les DEUX fronts la même', () => {
     /**
-     * **ON COMPTE AU LIEU DE DÉCOUPER** — onzième fois dans ce dépôt qu'un
-     * repère choisi par sa forme échoue parce que la forme se répète : `return (`
-     * apparaît plusieurs fois dans ce fichier, et le premier est AVANT le point
-     * de départ. La tranche était vide, et une tranche vide passe tous les
-     * `not.toContain`.
-     */
-    /**
-     * ⚠️ **R56.4 — LA RÈGLE A DÉMÉNAGÉ, ET CETTE FICHE LA SUIT AU LIEU DE
-     * ROUGIR SUR SON ANCIENNE ADRESSE.**
+     * ⛔ **CETTE FICHE GARDAIT L'INVERSE, ET ELLE A EU RAISON DE ROUGIR.**
      *
-     * Elle cherchait `instantRelatif(message.creeA, maintenant)` **dans l'écran**
-     * et la cascade de ternaires avec. Les deux sont sorties dans
-     * `lib/fil.ts` (`libelleDeLInstant`), parce que la bulle du fil DIRECT
-     * allait les recopier — *une règle écrite dans le composant qui s'en sert ne
-     * protège qu'une page* (D93).
+     * Elle s'intitulait *« plus aucune heure ABSOLUE n'est affichée dans une
+     * bulle »* et exigeait que les deux bulles traversent `libelleDeLInstant`.
+     * C'était D173, et son argument tenait : *« 14:32 obligeait à faire la
+     * soustraction soi-même »*.
      *
-     * La fiche est donc **plus forte qu'avant** : elle tient la cascade à son
-     * unique domicile, et exige que **les DEUX bulles** la traversent. *Quand une
-     * règle déménage, on déplace sa garde ; la supprimer ou la laisser rougir
-     * sont les deux mauvaises réponses.*
+     * **R74 le renverse, sur décision du propriétaire, après l'avoir regardé à
+     * l'écran** — iPhone physique et web le 18/12/2026. Dans un fil, on lit une
+     * CHRONOLOGIE, pas une fraîcheur : c'est ce que font WhatsApp, iMessage,
+     * Signal et Telegram. *Un effet d'interface ne se raisonne pas, il se
+     * REGARDE* (D98).
+     *
+     * *Quand une règle est renversée, on retourne sa garde ; la supprimer ou la
+     * laisser rougir sont les deux mauvaises réponses* — la parité des deux
+     * fronts, qui est l'intérêt durable de cette fiche, est conservée.
      */
-    const regle = code(MOBILE, 'src/lib/fil.ts');
-    expect(regle).toContain('instantRelatif(iso, maintenantMs)');
-    // L'heure absolue subsiste UNIQUEMENT comme ingrédient de « hier à HH:MM »
-    // et de l'heure exacte — jamais seule dans une bulle.
-    expect(regle).toContain("t('heure.hier'");
-    expect(regle.match(/toLocaleTimeString/g)?.length).toBeGreaterThanOrEqual(1);
-
     for (const bulle of ['src/app/conversation/[id].tsx', 'src/app/direct/[id].tsx']) {
       const source = code(MOBILE, bulle);
-      expect(source).toContain('libelleDeLInstant(message.creeA, maintenant');
-      // Et aucune des deux ne recompose la décision elle-même : *une source de
-      // vérité que l'on n'importe pas est un commentaire* (D110).
+      // L'heure exacte, en permanence, et la MÊME forme des deux côtés.
+      expect(source).toMatch(/toLocaleTimeString\(tag, \{\s*hour: '2-digit',\s*minute: '2-digit',?\s*\}\)/);
+      // Et plus aucune des deux ne compose un relatif dans la bulle.
+      expect(source).not.toContain('libelleDeLInstant(message.creeA, maintenant');
       expect(source).not.toContain('instantRelatif(');
     }
+
+    // Le SITE affiche la même chose, par son domicile unique.
+    const bulleWeb = code(WEB, 'src/components/dashboard/messages/ConversationThread.tsx');
+    const filDirectWeb = code(WEB, 'src/components/dashboard/messages/DirectThreadView.tsx');
+    for (const source of [bulleWeb, filDirectWeb]) {
+      expect(source).toContain('heureDuMessage(m.createdAt, locale)');
+    }
+    // …et il ne recompose plus le relatif dans le fil.
+    expect(bulleWeb).not.toContain('libelleRelatif(');
+  });
+
+  it('le RELATIF survit là où sa question est posée : la LISTE des conversations', () => {
+    /**
+     * Le renversement de R74 ne supprime pas le relatif du produit : il le remet
+     * à sa place. Dans une LISTE, « il y a 5 min » répond vraiment à la question
+     * qu'on se pose — *lequel de ces fils vient de bouger ?* — là où dans un fil
+     * elle ne se pose pas.
+     *
+     * *Une règle retirée d'un écran n'est pas une règle abandonnée : on dit où
+     * elle vit encore, sinon le prochain lot la croira morte.*
+     */
+    const liste = code(WEB, 'src/components/dashboard/messages/ConversationsList.tsx');
+    expect(liste).toContain('RelativeTimeFormat');
   });
 
   it('le SITE utilise `<details>`, l’accordéon NATIF du navigateur', () => {

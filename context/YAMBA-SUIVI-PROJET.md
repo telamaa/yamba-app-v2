@@ -2805,3 +2805,45 @@ garde écrite le matin même — *une garde bien écrite gêne son auteur.*
 
 Il reste **cinq** scripts sans fiche, **tous des outils de confort ou des sorties déjà suivies par
 git** : aucun ne nourrit un contrôle de la CI. *Le recensement les nomme, avec leur raison.*
+
+## 18/12/2026 — R74 / D354 : l'heure d'un message, vue à l'écran
+
+**Retour de recette sur iPhone physique et web.** ⛔ **Ce n'était pas une régression** : l'heure exacte
+n'a jamais été permanente sous une bulle — c'est **D173**, et **R07.6** le demandait au survol.
+**D354 renverse D173**, et le renversement est écrit.
+
+| | |
+|---|---|
+| la règle | cinq paliers — `aujourd'hui` · `hier` · `jour de la semaine` · `jour + date` · **`+ année`** |
+| la forme | `paliers-du-jour.ts`, **pur, zéro import**, dupliqué **octet pour octet** entre les fronts, fiche de comparaison |
+| la mesure | `paliers-du-jour` **22** · `etiquette-du-jour` **17** · user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** |
+
+### Six choses à garder
+
+**① Un retour qui dit « régression » est une HYPOTHÈSE, pas un diagnostic.** Deux `grep` ont suffi :
+l'heure exacte n'avait jamais été permanente. *Le qualifier sans vérifier fait corriger un code juste.*
+
+**② Un renversement s'écrit, sinon il se re-renverse.** Trois traces défendaient l'ancien comportement
+(D173, R07.6, un commentaire argumenté). La fonction supprimée laisse sa pierre tombale, et dit **où
+le relatif survit** — la liste des fils, où sa question est réellement posée.
+
+**③ Décider en expert, c'est chercher une RÉFÉRENCE.** WhatsApp, iMessage, Signal, Telegram datent
+tous chaque message et aucun n'y met d'ancienneté. *Un corpus départage là où deux raisonnements se
+valent.*
+
+**④ Une cascade de dates se trompe aux FRONTIÈRES**, jamais au milieu : minuit, le lundi, S−1,
+l'année. Et jamais d'écart de millisecondes — 23 h peut être « aujourd'hui », 25 h est « hier ».
+
+**⑤ ⚠️ `toISOString()` ment sur le jour** : sous UTC+1, minuit local s'imprime la veille. *Une trace
+fausse coûte autant qu'un calcul faux.*
+
+**⑥ Une garde qui défend la décision renversée se RETOURNE** — ni supprimée (on perdrait sa moitié
+durable, la parité des deux fronts), ni laissée rouge.
+
+### Dettes NOMMÉES
+
+· ⚠️ le palier « jour de la semaine » **n'existe pas un lundi ni un mardi** — le jeu d'essai le dit
+plutôt que de livrer quatre messages en silence ;
+· ⛔ **deux défauts trouvés en inventoriant**, hors énoncé du retour : le site n'avait **aucune clé**
+`thread.today`, et son étiquette était **recopiée** dans ses deux vues — *on avait factorisé le
+regroupement (R56.3) et laissé l'étiquette derrière.*

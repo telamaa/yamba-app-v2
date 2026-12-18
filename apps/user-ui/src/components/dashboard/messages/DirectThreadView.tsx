@@ -28,13 +28,14 @@ import { useDirectThread, useMarkDirectThreadRead, usePostDirectMessage } from "
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { refusDOuvertureDuFil } from "@/lib/messagerie/refus-du-fil-direct";
 import { grouperParJour } from "@/lib/messagerie/groupes-par-jour";
+// R74 — l'étiquette ET l'heure viennent du domicile unique. La copie locale
+// qui vivait ici prétendait être « la même étiquette que le fil de deal » : les
+// deux corps étaient identiques, et aucun des deux ne disait « Aujourd'hui ».
+import { etiquetteDuJour, heureDuMessage } from "@/lib/messagerie/etiquette-du-jour";
 
 /** Même borne que le fil de deal : une seule longueur de message dans le produit. */
 const MESSAGE_MAX = 2000;
 
-/** La même étiquette de jour que le fil de deal — une seule forme dans le produit. */
-const etiquetteDuJour = (iso: string, locale: string) =>
-  new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
 
 export default function DirectThreadView({ threadId, onBack }: { threadId: string; onBack?: () => void }) {
   const t = useTranslations("messaging");
@@ -72,7 +73,7 @@ export default function DirectThreadView({ threadId, onBack }: { threadId: strin
   }
 
   const { thread, messages } = data;
-  const groupes = grouperParJour(messages, (m) => m.createdAt, (iso) => etiquetteDuJour(iso, locale));
+  const groupes = grouperParJour(messages, (m) => m.createdAt, (iso) => etiquetteDuJour(iso, Date.now(), locale, t));
 
   async function envoyer(texte: string) {
     const net = texte.trim();
@@ -136,7 +137,7 @@ export default function DirectThreadView({ threadId, onBack }: { threadId: strin
                 >
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
                   <p className={`mt-0.5 text-right text-xs ${deMoi ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}`}>
-                    {new Date(m.createdAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
+                    {heureDuMessage(m.createdAt, locale)}
                   </p>
                 </div>
               </div>

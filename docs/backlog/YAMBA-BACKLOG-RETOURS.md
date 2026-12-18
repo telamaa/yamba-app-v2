@@ -6408,6 +6408,168 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R74 — L'heure d'un message, et la date de son groupe (18/12/2026, recette iPhone + web)
+
+> **Retour de l'utilisateur, 18/12/2026**, en testant sur iPhone physique et sur le web :
+> *« je constate une régression dans les sms, je n'ai plus le détail de l'heure d'envoi, il faut
+> mettre Aujourd'hui, hier, les jours de la semaine en cours et jour+date à partir de la semaine s-1,
+> sur message mettre l'heure d'envoi (Ex: 18:09) »*. **Inscrit AVANT une ligne de code.**
+
+- **R74.1** 🔵 **LIVRÉ — l'heure exacte sous chaque message, et CINQ paliers** (le cinquième ajoute
+  l'année : *une date sans année sur un fil ancien est FAUSSE*). Les deux arbitrages ont été tranchés
+  **en expert, sur demande du propriétaire**.
+
+### ⛔️ CE N'EST PAS UNE RÉGRESSION — C'EST UNE DÉCISION DOCUMENTÉE, ET ELLE EST RENVERSÉE
+
+L'heure exacte **n'a jamais été affichée en permanence** sous un message. C'est **D173**, et c'est
+écrit noir sur blanc dans les deux fronts :
+
+> *« L'heure RELATIVE, et l'exacte reste accessible au survol. « 14:32 » obligeait à faire la
+> soustraction soi-même dans un fil où l'on répond en quelques minutes, et ne disait même pas de quel
+> JOUR il s'agissait. »*
+
+Et **R07.6** le demandait explicitement : *« heure relative […] heure exacte au appui long / survol »*.
+
+Le mobile va plus loin encore : son commentaire argumente le refus de les montrer toutes les deux —
+*« le relatif répond à la question qu'on se pose (« c'est récent ? ») et l'exacte à celle qu'on se pose
+rarement. Les montrer toutes les deux, c'est n'en privilégier aucune. »*
+
+> **L'utilisateur a regardé l'écran et a tranché autrement. C'est sa décision, et elle s'applique.**
+> *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98) — et D98 avait déjà renversé un effet
+> argumenté, mesuré, défendu par trois défauts à son crédit. **Le renversement est écrit plutôt que tu,
+> sans quoi une prochaine session « re-corrigerait » dans l'autre sens en citant D173 et R07.6.**
+
+### ⛔️ ET L'ÉTAT DES DEUX FRONTS N'EST PAS LE MÊME — MESURÉ
+
+| | séparateur de jour | sous un message |
+|---|---|---|
+| **site** — `ConversationThread.tsx` | `weekday + jour + mois` **toujours** (« lundi 15 décembre »), **sans « Aujourd'hui » ni « Hier »** | **heure relative** (`instantRelatif`), exacte **au survol** |
+| **site** — `DirectThreadView.tsx` | ⛔ **la même fonction, RECOPIÉE** (`etiquetteDuJour`, 2 lignes, commentaire « une seule forme dans le produit ») | heure relative |
+| **téléphone** — `conversation/[id].tsx` | `libelleDuJour` : **« Aujourd'hui » / « Hier »** puis `weekday + jour + mois` | heure relative, exacte **à l'appui long** |
+
+**Trois constats à garder :**
+
+| # | |
+|---|---|
+| ① | ⛔ **Le site n'a JAMAIS dit « Aujourd'hui »** — le téléphone, si. Deux produits, deux règles, et le commentaire du site prétend l'inverse : *« la même étiquette de jour que le fil de deal — une seule forme dans le produit »*. **C'est faux depuis l'écriture de la ligne.** |
+| ② | ⛔ **Et cette ligne est RECOPIÉE** dans les deux vues du site : `dayLabel` et `etiquetteDuJour` sont le même corps à deux endroits, pendant que le **groupage**, lui, a bien son module partagé (`groupes-par-jour.ts`, sorti du composant par R56.3). *On a factorisé le regroupement et laissé l'étiquette derrière.* |
+| ③ | `groupes-par-jour.ts` est **pur et sans import**, et son en-tête dit pourquoi l'étiquette est un ACCESSEUR : *« la mise en forme dépend de la locale et ce module doit rester pur »*. **C'est le bon endroit pour la règle, pas pour le formatage** — la nouvelle cascade doit donc rendre une DÉCISION, pas une chaîne. |
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Une règle pure, un seul domicile, les deux fronts** : `paliersDuJour(iso, maintenant)` rend une
+   **décision** — `aujourdhui` · `hier` · `jour-de-la-semaine` · `jour-et-date` — et chaque front la
+   met en phrase dans sa langue. *Une règle qui porte son libellé force sa traduction à vivre avec
+   elle* (D274).
+2. **Les quatre paliers, et leur frontière DÉFINIE** : « la semaine en cours » commence au **lundi**
+   de la semaine courante (locale FR/EN du produit) — *une frontière de semaine non écrite se décide
+   trois fois différemment.*
+3. **L'heure exacte sous chaque message** (`18:09`), sur **les deux fronts**.
+4. **Ce que devient l'heure relative** : voir l'arbitrage ci-dessous.
+5. **Supprimer la recopie** de l'étiquette entre les deux vues du site, et **corriger le commentaire
+   qui prétend qu'il n'y en a qu'une**.
+6. **Les fiches** : la cascade à ses quatre frontières (minuit, lundi, S-1, le changement d'année), la
+   parité entre les deux fronts, et **le contre-essai de chaque palier**.
+
+### ⛔ DEUX ARBITRAGES QUI N'APPARTIENNENT QU'AU PROPRIÉTAIRE
+
+| # | la question | ce que je propose |
+|---|---|---|
+| ① | **L'heure relative disparaît-elle, ou coexiste-t-elle avec l'exacte ?** | La demande dit « sur message mettre l'heure d'envoi ». Je propose **l'heure exacte SEULE** sous la bulle — c'est la lecture directe de la demande, et D173 refusait justement de montrer les deux. Le relatif survit là où il est utile : **la liste des conversations** (« il y a 5 min »), qui répond bien à « c'est récent ? » |
+| ② | **Au-delà de douze mois, affiche-t-on l'année ?** | « jour+date » sans année fait lire « lundi 8 décembre » pour un message de l'an dernier. Je propose **d'ajouter l'année au-delà de l'année civile en cours** — *une date sans année sur un fil ancien est une date fausse* |
+
+### ✅ LES DEUX ARBITRAGES, TRANCHÉS EN EXPERT
+
+| # | la décision | l'appui |
+|---|---|---|
+| ① | **l'heure exacte SEULE** sous la bulle | WhatsApp, iMessage, Signal, Telegram datent **tous** chaque message et aucun n'y écrit « il y a 5 min » : dans un fil on lit une **chronologie**, pas une fraîcheur. Le relatif **reste dans la liste des fils**, où l'on compare la fraîcheur entre eux — et une fiche dit **où il survit** |
+| ② | **l'année hors de l'année civile en cours** | « lundi 8 décembre » pour un message de l'an dernier est une date **fausse**. Le fil direct n'a aucune fenêtre de fermeture : il vivra plus d'un an |
+| ③ | **l'appui long / le survol est gardé**, sans répéter l'heure | il porte la **date complète avec son année** — ce que « Aujourd'hui » masque. *Un geste, trois faits* (D206) |
+
+### ⛔ ET DEUX DÉFAUTS QUE LE RETOUR NE NOMMAIT PAS
+
+| # | |
+|---|---|
+| ① | **le site n'a JAMAIS dit « Aujourd'hui »** — le téléphone si — et il ne portait **aucune clé** `thread.today` |
+| ② | l'étiquette était **RECOPIÉE** dans ses deux vues, dont une avec le commentaire *« une seule forme dans le produit »*, **faux depuis l'écriture de la ligne**. *On avait factorisé le REGROUPEMENT (R56.3) et laissé l'ÉTIQUETTE derrière* |
+
+### ⚠️ LE JEU D'ESSAI NOMME CE QU'IL NE PEUT PAS COUVRIR
+
+`seed-paliers-du-jour.ts` pose un message par palier. **Lu un lundi ou un mardi, le palier « jour de la
+semaine » n'existe pas** — l'intervalle « après le lundi, avant hier » est vide. Le script le dit :
+*un jeu d'essai qui ne couvre pas tout doit nommer ce qui manque, sinon on croit avoir vu.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **les deux écrans** | 🔵 idem | 🔵 **les deux vues, et la copie supprimée** | ➖ *(aucune donnée nouvelle)* | **PR à venir** (D354) | ✅ `paliers-du-jour` **22** · `etiquette-du-jour` **17** · deux fiches **retournées** · user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** · typecheck **11/11** · miroir i18n **parfait** · seed ↔ règle **5/5** | 🔵 **vu à l'écran par le propriétaire** (web + iPhone physique), jeu d'essai en base · ⚠️ **le palier « jour de la semaine » reste invisible un lundi et un mardi** |
+
+## R72 — Les 35 fichiers en `isFr ? … : …` (18/12/2026, périmètre rendu par le propriétaire)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les 35 fichiers isFr »* — le périmètre que
+> R68 lui avait **explicitement réservé**. **Décision prise, je l'exécute.** Inscrit AVANT le code.
+
+- **R72.1** ⬜ **LE CODE MORT D'ABORD : `booking.copy.ts` N'A AUCUN CONSOMMATEUR.**
+- **R72.2** ⬜ **`create-trip` : la copie, la configuration et six composants.**
+- **R72.3** ⬜ **`dashboard` : la copie et dix-neuf composants.**
+- **R72.4** ⬜ **Le reste, et les règles pures qui portent leurs libellés.**
+
+### ⛔️ LA MESURE A ENCORE DÉPLACÉ LE SUJET — UN QUART DE LA DETTE EST DU CODE MORT
+
+| fichier | ternaires | consommateurs |
+|---|---|---|
+| `app/[locale]/dashboard/dashboard.copy.ts` | **141** | **19 composants** + 4 fiches |
+| `components/trips/create/create-trip.copy.ts` | **137** | 2 composants + 4 fiches |
+| ⛔ **`components/booking/booking.copy.ts`** | **104** | ⛔ **AUCUN** — `git grep 'BookingCopy\|booking.copy'` rend **zéro** hors du fichier lui-même |
+| `components/trips/create/create-trip.config.ts` | 30 | — |
+| les 31 autres | ~111 | — |
+
+**Et son remplaçant existe déjà** : `messages/{fr,en}/booking.json` porte **228 clés**, avec les mêmes
+racines (`back`, `backToTrip`, `pay`, `cancel`…), et c'est lui que le tunnel lit.
+
+> **La migration du tunnel a déjà eu lieu ; seul l'ancien fichier est resté.** *Un fichier remplacé
+> mais non supprimé n'est pas une dette de traduction, c'est un piège : il se lit comme la source de
+> vérité.* **Sixième fois de la journée que le dépôt avait déjà la réponse.**
+
+### ▶︎ LE DÉCOUPAGE, ET POURQUOI IL EST PAR DOMAINE
+
+Une branche par lot, comme l'exige le dépôt — et chaque lot est **reviewable** :
+
+| lot | périmètre | ternaires |
+|---|---|---|
+| **①** | le **code mort** : `booking.copy.ts` | **104** |
+| **②** | `create-trip` : la copie (137), la configuration (30), six composants (~43) | ~210 |
+| **③** | `dashboard` : la copie (141) et ses composants (49) | ~190 |
+| **④** | le reste : `LocationsCard` (7), `MobileSearchExperience` (3), `useFlashToast` (1) | ~11 |
+
+### ⚠️ ET LE LOT ④ N'EST PAS UNE MIGRATION DE CHAÎNES, C'EST UNE CORRECTION D'ARCHITECTURE
+
+`booking.config.ts` et `create-trip.config.ts` portent leurs libellés **dans une règle pure** :
+
+```ts
+export function validateStep1(…, isFr: boolean) {
+  errors.weightKg = isFr ? "Poids requis" : "Weight required";
+}
+```
+
+> *Une règle qui porte son libellé force sa traduction à vivre avec elle* (D274). Le remède n'est pas
+> de déplacer la chaîne : c'est que **la règle rende un CODE** et que le composant traduise — ce que
+> `profil-voyageur.ts` fait déjà (`FauteDeProfil` + `CHAMP_WEB_DE_LA_FAUTE`). **Le dépôt a le
+> gabarit.**
+
+Et `PHONE_PREFIXES` porte `labelFr` / `labelEn` : **une donnée à deux champs de langue**, pas un
+ternaire. Un troisième motif, qui se tranche séparément.
+
+### ⛔ CE QUE R72 NE FERA PAS
+
+Il **n'ajoute aucune garde interdisant `isFr`** tant que les quatre lots ne sont pas finis : elle
+rougirait sur les fichiers restants et demanderait autant d'exceptions. *Un détecteur qui réclame
+trente exceptions ne vise pas la bonne chose* (R67, R68). **Elle arrive au dernier lot, ou pas du
+tout.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | les quatre lots |
+
 ## R71 — `generate-openapi.ts` : un diff garde une transition, jamais un état (18/12/2026)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur generate-openapi »* — la **dernière**

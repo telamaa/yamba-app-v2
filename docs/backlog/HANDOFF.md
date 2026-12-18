@@ -6,7 +6,18 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (100) — R71 (#800) : `scripts/` N'A PLUS AUCUNE DETTE LOURDE.**
+**Dernière mise à jour : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
+Retour de recette sur **iPhone physique et web**. ⛔ **Ce n'était pas une régression** : l'heure exacte
+n'a jamais été permanente sous une bulle — c'est **D173**, et **R07.6** le demandait. Le propriétaire a
+regardé l'écran et tranché autrement. **D354 renverse D173**, et le renversement est **écrit**.
+
+> ⚠️ **Et la pile tourne** : six services `ok`, site sur `192.168.1.155:3000`, Expo sur
+> `exp://192.168.1.155:8081`. ⛔ **Les e-mails partent par Gmail** (`EMAIL_PROVIDER=smtp`) et Stripe
+> est en mode réel-de-test — ce n'est **pas** Mailpit ni le fournisseur `fake`.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (100) — R71 (#800) : `scripts/` N'A PLUS AUCUNE DETTE LOURDE.**
 Les **deux** scripts qui nourrissent un contrôle requis ont désormais leurs fiches — R70 pour
 `check-i18n-messages.mjs`, R71 pour `generate-openapi.ts`. **`scripts/` : 0 → 51 fiches en une
 journée.**
@@ -114,8 +125,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `01a6368c` — **#800** (R71), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
-| plateforme | **10 203 fiches / 572 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
+| dernier commit | `a9f4b3ff` — **#801** · branches `chore/r72-1-le-code-mort-du-tunnel` et `chore/r74-lheure-dun-message` en vol |
+| plateforme | **10 244 fiches / 574 suites** · scripts **51** (0 ce matin) · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -193,6 +204,72 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R74 — L'HEURE D'UN MESSAGE, ET LA DATE DE SON GROUPE (D354, renverse D173)
+>
+> ### ⛔ CE N'ÉTAIT PAS UNE RÉGRESSION — ET LE DIRE EST LA PREMIÈRE PARTIE DU LOT
+>
+> L'heure exacte n'a **jamais** été permanente sous une bulle : c'est **D173**, écrit dans les deux
+> fronts, et **R07.6** le demandait mot pour mot — *« heure exacte au appui long / survol »*. Le
+> téléphone argumentait même le refus de montrer les deux.
+>
+> **Le propriétaire a regardé l'écran et a tranché autrement.** *Un effet d'interface ne se raisonne
+> pas, il se REGARDE* (D98). *Un retour de recette qu'on qualifie de régression sans vérifier fait
+> corriger un code juste.*
+>
+> ### LES DEUX ARBITRAGES, TRANCHÉS EN EXPERT SUR DEMANDE
+>
+> | # | la décision | l'appui |
+> |---|---|---|
+> | ① | **l'heure exacte SEULE** sous la bulle | WhatsApp, iMessage, Signal, Telegram datent **tous** chaque message : dans un fil on lit une **chronologie**, pas une fraîcheur. Le relatif **reste dans la liste des fils** — et une fiche dit **où il survit** |
+> | ② | **l'année hors de l'année civile** | *« lundi 8 décembre » pour un message de l'an dernier est une date **FAUSSE**, pas incomplète* — et le fil direct n'a aucune fenêtre de fermeture |
+> | ③ | **l'appui long garde son geste**, sans répéter l'heure | il porte la **date complète avec son année**, ce que « Aujourd'hui » masque. *Un geste, trois faits* (D206) |
+>
+> ### LA RÈGLE — CINQ PALIERS, UNE DÉCISION, DEUX COPIES À L'OCTET
+>
+> `aujourd'hui` · `hier` · **`jour de la semaine`** · `jour + date` · **`+ année`**
+>
+> `paliers-du-jour.ts` est **pur, zéro import**, dupliqué **octet pour octet** entre les fronts avec une
+> fiche qui compare les fichiers — doctrine d'`instant-relatif.ts`, et pour la même raison : *un
+> `import` au travers d'une frontière de projet est une dépendance de BUILD* (D93, **53,6 s** mesurées).
+>
+> ⚠️ **La frontière de semaine est écrite** : lundi, minuit, heure locale — *une frontière non écrite se
+> décide trois fois différemment.* Et la comparaison se fait par **jour civil**, jamais par écart de
+> millisecondes : `−86 400 000` répond « hier » pour un message d'il y a **23 h** qui peut être
+> d'aujourd'hui.
+>
+> ### ⛔ DEUX DÉFAUTS QUE LE RETOUR NE NOMMAIT PAS
+>
+> | # | |
+> |---|---|
+> | ① | **le SITE n'a JAMAIS dit « Aujourd'hui »** — le téléphone si — et il ne portait **aucune clé** `thread.today` |
+> | ② | l'étiquette était **RECOPIÉE** dans ses deux vues, dont une avec le commentaire *« une seule forme dans le produit »* — **faux depuis l'écriture de la ligne**. *On avait factorisé le REGROUPEMENT (R56.3) et laissé l'ÉTIQUETTE derrière* |
+>
+> **Un retour de recette ouvre un dossier plus large que son énoncé : on inventorie avant de corriger.**
+>
+> ### ✅ DEUX FICHES ONT ROUGI, ET ELLES GARDAIENT LA DÉCISION RENVERSÉE
+>
+> **Retournées, pas supprimées** : leur moitié durable — *les deux fronts disent la même chose* — est
+> conservée. *Quand une règle est renversée, on retourne sa garde ; la supprimer ou la laisser rougir
+> sont les deux mauvaises réponses.*
+>
+> ### ⚠️ ET UNE RÈGLE QU'ON NE PEUT PAS VOIR EST UNE RÈGLE QU'ON CROIT SUR PAROLE
+>
+> `seed-deals.ts` date ses messages à J−1 et J−2 : **quatre paliers sur cinq ne s'y voient jamais.**
+> `seed-paliers-du-jour.ts` en pose un par palier, imprime la date **locale** et le palier attendu, et
+> **nomme ce qu'il ne peut pas couvrir** — lu un **lundi** ou un **mardi**, le palier « jour de la
+> semaine » n'existe pas. *Un jeu d'essai qui ne couvre pas tout doit nommer ce qui manque.*
+>
+> ⚠️ **Piège payé** : `toISOString()` affiche en **UTC**, donc un minuit local s'imprime **la veille** —
+> de quoi douter d'un calcul juste. La règle, elle, compare en local de bout en bout (aller-retour
+> vérifié), et les traces impriment des dates **locales**. La confrontation finale **seed ↔ règle
+> (5/5)** passe par `tsx` sur le **vrai** module : un premier jet dépouillait le TypeScript à la main et
+> **éprouvait une copie mutilée**.
+>
+> **Chiffres** : `paliers-du-jour` **22** · `etiquette-du-jour` **17** · user-ui **2 063 → 2 102 / 124**
+> · mobile **4 788 → 4 790** · typecheck **11/11** · miroir i18n parfait · build du site vert.
+>
+> 🔵 **Vu à l'écran** par le propriétaire, web et iPhone physique, jeu d'essai en base.
 
 > ### ✅ R71 — LES CINQ CONTRATS NE SE CROISENT PAS (#800, D353)
 >

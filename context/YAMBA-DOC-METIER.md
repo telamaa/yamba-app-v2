@@ -23580,3 +23580,69 @@ indéfiniment avec un contrat à la place d'un autre.
 
 **Rien pour ce point.** Les cinq scripts encore sans vérification sont des outils de confort ou
 produisent des fichiers déjà suivis : **aucun ne nourrit un contrôle obligatoire.**
+
+# R74 — Savoir quand un message a été envoyé
+
+## Le besoin, dit sans jargon
+
+Dans un fil de discussion, chaque message doit dire **quand il a été envoyé**. C'est ce que font tous
+les messagers que les membres connaissent déjà.
+
+Le produit affichait autre chose : **une ancienneté** (« il y a 5 min », « hier à 14:32 »), et
+réservait l'heure exacte à un appui long sur le téléphone, à un survol sur le site. Le raisonnement
+d'origine se défendait — dans un échange rapide, « il y a 5 min » se lit plus vite qu'un calcul
+mental. **Vu à l'écran, le propriétaire a tranché autrement.**
+
+> **Dans un fil, on lit une chronologie, pas une fraîcheur.** L'ancienneté garde tout son sens dans
+> la **liste des conversations**, où l'on cherche *lequel de ces fils vient de bouger* — elle y reste.
+
+## Ce que l'écran montre désormais
+
+| ce qu'on voit | quand |
+|---|---|
+| **Aujourd'hui** | le jour même |
+| **Hier** | la veille |
+| **Mercredi** | un autre jour de la **semaine en cours** |
+| **Dimanche 6 décembre** | avant cette semaine, dans l'année en cours |
+| **Lundi 15 décembre 2025** | une autre année |
+
+Et sous chaque message, **l'heure d'envoi** : `18:09`.
+
+## Deux choses que le retour ne disait pas, trouvées en inventoriant
+
+| # | |
+|---|---|
+| ① | **le site n'a jamais écrit « Aujourd'hui »** — le téléphone si. Deux produits, deux manières de dater la même conversation |
+| ② | cette étiquette existait **en double** dans le site, et l'un des deux exemplaires affirmait en commentaire qu'il n'y en avait qu'un |
+
+Les deux sont corrigés : **une seule règle**, partagée par les deux produits, et une seule mise en
+forme par produit.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-MSG-170** | Chaque message affiche son **heure d'envoi**, en permanence. |
+| **RG-MSG-171** | Les messages sont séparés par **journée**, et l'étiquette suit cinq paliers, du plus proche au plus lointain. |
+| **RG-MSG-172** | « La semaine en cours » commence au **lundi**, dans l'heure locale du lecteur. |
+| **RG-MSG-173** | Une date **hors de l'année en cours** porte son année : une date sans année sur un fil ancien est **fausse**, pas incomplète. |
+| **RG-MSG-174** | Les **deux produits** (site et téléphone) datent une même conversation **de la même façon**. |
+| **RG-MSG-175** | Un message **mal daté** reste dans le fil et ne se fait **jamais** passer pour récent. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ouvre un fil et je regarde un message | **son heure d'envoi**, par exemple `18:09` |
+| 2 | je remonte le fil sur plusieurs jours | **cinq étiquettes différentes**, selon l'ancienneté |
+| 3 | je compare le site et le téléphone sur le même fil | **les mêmes étiquettes, les mêmes heures** |
+| 4 | je passe en anglais | **Today / Yesterday**, et les dates dans la langue |
+| 5 | je regarde un message de l'an dernier | **son année s'affiche** |
+| 6 | j'appuie longuement (ou je survole) un message | **la date complète avec l'année**, plus les accusés — et l'heure n'y est pas répétée |
+| 7 | je regarde la liste des conversations | **l'ancienneté** (« il y a 5 min »), qui dit quel fil vient de bouger |
+
+## Ce qui reste
+
+⚠️ **Le palier « jour de la semaine » ne se voit pas un lundi ni un mardi** — ces jours-là, il n'existe
+aucun jour entre le lundi de la semaine et la veille. Ce n'est pas un défaut : le palier n'a pas
+d'objet ces jours-là, et l'outil de test le dit explicitement.

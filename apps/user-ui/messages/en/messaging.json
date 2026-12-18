@@ -142,5 +142,9 @@
       "membreIntrouvable": "This member can no longer be reached.",
       "echec": "The chat could not be opened."
     }
+  },
+  "thread": {
+    "today": "Today",
+    "yesterday": "Yesterday"
   }
 }

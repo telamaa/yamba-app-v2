@@ -33,6 +33,10 @@ import {
   type FenetreDuNumero,
   type RendezVous,
 } from '@/lib/rendez-vous';
+// R74 — les QUATRE paliers du séparateur de journée. La règle est pure et
+// dupliquée octet pour octet avec le site : un `import` au travers d'une
+// frontière de projet est une dépendance de BUILD (D93).
+import { CHAMPS_DU_PALIER, palierDuJour } from '@/lib/messagerie/paliers-du-jour';
 
 /* ── LES RYTHMES DE SONDAGE (D117 7A) ──────────────────────────────────
  * D61 10A : sondage court tant que le volume le permet. Ces nombres sont
@@ -555,15 +559,14 @@ export function libelleDuJour(
   maintenantMs: number
 ): string {
   if (jour.length === 0) return '';
-  if (jour === jourDuMessage(new Date(maintenantMs).toISOString())) return t('thread.today');
-  const hier = new Date(maintenantMs - 86_400_000);
-  if (jour === jourDuMessage(hier.toISOString())) return t('thread.yesterday');
   const [annee, mois, quantieme] = jour.split('-').map(Number);
-  return new Date(annee, (mois ?? 1) - 1, quantieme).toLocaleDateString(tag, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  if (![annee, mois, quantieme].every((n) => Number.isFinite(n))) return '';
+  const date = new Date(annee, (mois ?? 1) - 1, quantieme);
+  const palier = palierDuJour(date.toISOString(), maintenantMs);
+  if (palier === null) return '';
+  if (palier === 'aujourdhui') return t('thread.today');
+  if (palier === 'hier') return t('thread.yesterday');
+  return date.toLocaleDateString(tag, CHAMPS_DU_PALIER[palier]);
 }
 
 /**
