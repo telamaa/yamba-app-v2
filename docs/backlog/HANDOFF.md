@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (95) — R65 ET R66 SONT LIVRÉS : DEUX DETTES DU § ④ SOLDÉES.**
+**Dernière mise à jour : 18/12/2026 (95) — R65 ET R66 SONT LIVRÉS (#790) : DEUX DETTES DU § ④ SOLDÉES.**
 `leaflet` sort du dépôt (**et la dette écrite était FAUSSE** : `global.css` l'importait), et la CI
 joue enfin les fiches de `scripts/`. Reste **une seule** dette de code au § ④.
 
@@ -51,7 +51,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `3a28f081` — **#789** · branche `chore/r65-r66-leaflet-et-scripts` en vol |
+| dernier commit | `ed979adb` — **#790** (R65 + R66), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -130,7 +130,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R65 ET R66 — DEUX DETTES DU § ④ SOLDÉES, ET LA PREMIÈRE ÉTAIT FAUSSE (D348)
+> ### ✅ R65 ET R66 — DEUX DETTES DU § ④ SOLDÉES, ET LA PREMIÈRE ÉTAIT FAUSSE (#790, D348)
 >
 > | | R65 — `leaflet` | R66 — les fiches de `scripts/` |
 > |---|---|---|
@@ -164,6 +164,10 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 > ⚠️ **`la-gouvernance-dit-vrai` a rougi DEUX fois** avant de passer : il fallait le **nom** du job
 > dans le tableau de `CLAUDE.md` **et** le **total des jobs dépliés** (22 → 23). *Une garde qui rougit
 > sur un ajout légitime fait son travail : elle rend l'oubli impossible, pas l'ajout difficile.*
+>
+> ✅ **ET LE JOB LÉGER EST MESURÉ** : `Fiches des scripts (node --test)` a passé en **9 secondes**,
+> contre **1 min 40** pour `Tests unitaires (api-gateway)`, qui installe. *Une fiche sans dépendance
+> mérite un job sans installation.*
 >
 > **Chiffres** : scripts **25 → 31** fiches · les 8 projets Nx **inchangés** (10 185) · typecheck
 > **11/11** · `npm ci --dry-run` **exit 0** · **build des deux fronts vert** · −28 lignes de CSS mort.

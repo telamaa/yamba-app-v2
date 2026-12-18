@@ -6465,7 +6465,7 @@ où », git le garde déjà.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 **le paquet, l'`@import` et six sélecteurs retirés** | ➖ | **PR à venir** (D348) | ➖ **aucune fiche, et c'est écrit** : un recensement des dépendances inemployées a été essayé puis **jeté** (64 « orphelines » sur 104, dont des paquets manifestement importés). Battery : `npm ci --dry-run` **exit 0** · **build des deux fronts VERT** — le seul contrôle qui regarde un `@import` de CSS (D122) | ➖ *rien. La carte de **R14.3** reste à faire, et le style reviendra de git avec son composant* |
+| ➖ | ➖ | 🔵 **le paquet, l'`@import` et six sélecteurs retirés** | ➖ | **#790 FUSIONNÉE** (`ed979adb`, D348) | ➖ **aucune fiche, et c'est écrit** : un recensement des dépendances inemployées a été essayé puis **jeté** (64 « orphelines » sur 104, dont des paquets manifestement importés). Battery : `npm ci --dry-run` **exit 0** · **build des deux fronts VERT** — le seul contrôle qui regarde un `@import` de CSS (D122) | ➖ *rien. La carte de **R14.3** reste à faire, et le style reviendra de git avec son composant* |
 
 ## R66 — Les fiches de `scripts/` ne sont jouées par personne (18/12/2026, dette A228 1G)
 
@@ -6515,7 +6515,7 @@ reste une question ouverte ; un trou non recensé est une question fermée par e
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | **PR à venir** (D348) | ✅ `scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** · les 8 projets Nx **inchangés** (10 185) · typecheck **11/11** | ⚠️ **cocher `Fiches des scripts (node --test)`** dans la protection de branche (comme `Tests unitaires (api-gateway)` depuis A227) · ⛔ **les SEPT fiches manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs` (il EST un contrôle requis) et `generate-openapi.ts` (il en nourrit un) |
+| ➖ | ➖ | ➖ | ➖ | **#790 FUSIONNÉE** (`ed979adb`, D348) | ✅ `scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** · les 8 projets Nx **inchangés** (10 185) · typecheck **11/11** | ⚠️ **cocher `Fiches des scripts (node --test)`** dans la protection de branche (comme `Tests unitaires (api-gateway)` depuis A227) · ⛔ **les SEPT fiches manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs` (il EST un contrôle requis) et `generate-openapi.ts` (il en nourrit un) |
 
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 
