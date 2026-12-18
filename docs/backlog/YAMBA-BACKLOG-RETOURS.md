@@ -6860,11 +6860,19 @@ recommandation.*
   ouvert sur les en-têtes. Une **fabrique partagée** pose `redact` en un seul endroit et **unifie le
   champ de corrélation**, qui portait DEUX noms (`reqId` / `correlationId`). **15 fiches qui lisent le
   journal PRODUIT.** Fumée **6/6**.
-- **R73.3 ②** ⬜ **étendre la journalisation à `auth-service` et `trip-service`** — ils n'ont **aucun**
-  journal structuré (94 `console.*`, dont **53 dans auth**). ⚠️ **À faire APRÈS ①, et c'est la raison
-  d'être du découpage** : le faire avant aurait écrit les identifiants de connexion de chaque membre
-  dans les journaux du service qui les délivre. ⚠️ Le **gateway** garde `morgan` avec sa redaction
-  d'URL (D263) : y toucher est une décision à part, pas un oubli.
+- **R73.3 ②** 🔵 **LIVRÉ** (D365). `auth-service` et `trip-service` ont enfin un journal structuré, et
+  **il arrive expurgé** — l'ordre des deux lots n'était pas un détail. Monté **avant CORS** : *une
+  requête que CORS refuse doit se voir elle aussi.* **Aucun manifeste touché** : mesuré,
+  `auth-service` déclare **zéro dépendance** et résout depuis la racine ; les déclarer aurait aggravé
+  la coexistence de deux majeures de pino.
+  ⛔ **ET QUATRE ADRESSES E-MAIL PARTAIENT EN CLAIR DANS DES `console.*`** — `redact` ne les voit pas,
+  la chaîne étant déjà formée. **Deux trouvées par le BALAYAGE, pas par l'œil** (`onboarding-email`,
+  `trip-notifications` : autres services, autres noms). Remède déjà présent : `redactContacts`.
+  ⚠️ Le contre-essai de la garde a rougi parce que **`\bto\b` manquait au motif** — le nom exact de
+  la variable qui portait l'adresse.
+- **R73.3 ③** ⬜ **unifier les DEUX majeures de pino** (`10.3.1` racine contre `9.14.0` chez trois
+  services) — ⚠️ **passe de dépendances, pas lot de fonctionnalité** : `npm ci --dry-run`, builds et
+  fumée obligatoires, et jamais dans une PR de fonctionnalité.
 - **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
   majeure de pino**. ⛔ *attend votre validation.*
 - **R73.2** 🔵 **LIVRÉ — `admin-ui` passe de 0 à 105 fiches / 6 suites** (D361), et le lot a trouvé

@@ -1,4 +1,5 @@
 import prisma from "@packages/libs/prisma";
+import { redactContacts } from "@packages/api-contracts"; // § 5.12 — jamais une adresse dans un journal
 import type { Trip } from "@prisma/client";
 import { sonneEncore } from "@packages/alertes/cycle-de-vie";
 import {
@@ -199,7 +200,14 @@ export async function dispatchTripPublishedNotifications(
     // ─── 7. Send emails (fire-and-forget) ───
     for (const recipient of recipients) {
       sendTripPublishedEmail({ recipient, tripper, trip }).catch((err) => {
-        console.error(`[trip-notifications] Email failed for ${recipient.email}:`, err);
+        // ⛔ R73.3 ② — idem : l'adresse de CHAQUE destinataire d'une alerte de trajet
+        // partait en clair. Le message de l'erreur est expurgé lui aussi, un refus
+        // SMTP citant très souvent le destinataire.
+        console.error(
+          redactContacts(
+            `[trip-notifications] Email failed for ${recipient.email}: ${err instanceof Error ? err.message : String(err)}`
+          )
+        );
       });
     }
 

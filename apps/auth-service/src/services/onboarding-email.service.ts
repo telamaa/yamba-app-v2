@@ -11,6 +11,7 @@
 import { sendAuthEmail } from "../emails/send-auth-email";
 import { getAuthEmails } from "../emails/auth-emails";
 import prisma from "@packages/libs/prisma";
+import { redactContacts } from "@packages/api-contracts"; // § 5.12 — jamais une adresse dans un journal
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -63,7 +64,9 @@ export async function sendOnboardingCompleteEmail(userId: string) {
       })
     );
 
-    console.log(`[onboarding-email] Completion email sent to ${user.email}`);
+    // ⛔ R73.3 ② — trouvé par un BALAYAGE, pas par une relecture : l'adresse
+    // partait en clair dans le journal à chaque envoi RÉUSSI.
+    console.log(redactContacts(`[onboarding-email] Completion email sent to ${user.email}`));
   } catch (error) {
     console.error(`[onboarding-email] Failed to send completion email:`, error);
   }
