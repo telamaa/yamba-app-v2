@@ -6,6 +6,29 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { dateTime, money, utcPeriodLabel } from "@/lib/format";
 import type { CorridorsResponse, PilotageDrilldownResponse, PilotageMetric, PilotageSeriesPoint, PilotageSeriesResponse } from "@/lib/types";
 import { isPermissionRefusal, useDenyPage } from "./PageAccess";
+// R75.1 — la GÉOMÉTRIE sort de l'écran, parce que c'est la seule partie d'un
+// graphique qui peut être FAUSSE : un `<path>` mal dessiné se voit, une échelle
+// fausse SE CROIT. Le harnais du back-office ne rend aucun composant
+// (A223/A224), donc une règle qu'on veut éprouver en sort — c'est aussi ce qui
+// a écarté l'ajout d'une bibliothèque de graphiques, qui aurait dessiné dans un
+// composant inéprouvable.
+import {
+  abscisse,
+  barresDuGraphique,
+  cadre,
+  cheminDeLaCourbe,
+  courbeEstInvisible,
+  descriptionAccessible,
+  descriptionAccessibleComparee,
+  graduations,
+  indexLePlusProche,
+  libelleDePeriode,
+  ordonnee,
+  pasDesEtiquettes,
+  plafondCommun,
+  plafondDeLEchelle,
+  type PointDeCourbe,
+} from "@/lib/graphiques";
 
 /* Une courbe = une mesure, une couleur (slot 1 de la palette validée), un seul axe. Agrandie : tableau dessous, clic = drill-down (D60 3A). */
 type Metric = { key: PilotageMetric; label: string; hint: string; money?: boolean };
@@ -27,19 +50,18 @@ const FINANCE: Metric[] = [
   { key: "retention", label: "Retenues nées", hint: "annulations tardives", money: true },
 ];
 const LINE = "#2a78d6";
+/* R75.1 — la palette de la COMPARAISON. Huit teintes distinctes, dans l'ordre :
+   une neuvième mesure réutiliserait une couleur, donc la comparaison est bornée
+   à ce que l'œil sait distinguer. *Une légende de treize couleurs ne se lit pas.* */
+const PALETTE = ["#2a78d6", "#d97706", "#059669", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#4d7c0f"] as const;
 
-/* Libellés de période lisibles : « 29 juin → 5 juil. 2026 » (semaine ISO, lundi → dimanche) ou « juillet 2026 ». */
-const fmtDay = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-function periodLabel(p: { period: string; periodStart: string }, granularity: "week" | "month", short = false): string {
-  const start = new Date(p.periodStart);
-  if (granularity === "month") {
-    const m = start.toLocaleDateString("fr-FR", { month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
-    return m.charAt(0).toUpperCase() + m.slice(1);
-  }
-  const end = new Date(start.getTime() + 6 * 86_400_000);
-  if (short) return fmtDay(start);
-  return `${fmtDay(start)} → ${fmtDay(end)} ${end.getUTCFullYear()}`;
-}
+/* R75.1 — `periodLabel` a déménagé dans `lib/graphiques.ts` sous le nom
+   `libelleDePeriode`, et y a gagné une correction : une semaine à cheval sur
+   deux années porte désormais les DEUX (« 28 déc. 2026 → 3 janv. 2027 »), là où
+   l'ancienne version écrivait « 28 déc. → 3 janv. 2027 » et laissait croire que
+   le 28 décembre était de 2027. Un mensonge d'une seule journée est le plus
+   difficile à repérer. */
+const periodLabel = libelleDePeriode;
 
 function valueOf(p: PilotageSeriesPoint, m: Metric, currency: string | null): number {
   if (!m.money) return p[m.key as keyof PilotageSeriesPoint] as number;
@@ -52,6 +74,12 @@ function valueOf(p: PilotageSeriesPoint, m: Metric, currency: string | null): nu
 export default function PilotageView() {
   const [tab, setTab] = useState<"activity" | "finance">("activity");
   const [granularity, setGranularity] = useState<"week" | "month">("week");
+  // R75.1 — la FORME et la VUE. Deux réglages, pas un : la forme dit comment on
+  // lit UNE mesure (une courbe relie, une barre compte), la vue dit si on en
+  // regarde une ou toutes. Les confondre obligerait à choisir entre « barres »
+  // et « comparer ».
+  const [forme, setForme] = useState<"courbe" | "barres">("courbe");
+  const [vue, setVue] = useState<"grille" | "comparaison">("grille");
   const [months, setMonths] = useState(3);
   const [days, setDays] = useState(30);
   const [currency, setCurrency] = useState<string | null>(null);
@@ -90,6 +118,17 @@ export default function PilotageView() {
   const cur = currency ?? currencies[0] ?? "EUR";
   const points = series?.points ?? [];
   const expandedMetric = expanded ? [...ACTIVITY, ...FINANCE].find((m) => m.key === expanded) ?? null : null;
+  /* R75.1 — UN SEUL constructeur de points, pour la grille ET la comparaison.
+     Il était écrit en ligne dans le rendu ; recopié pour la comparaison, il
+     aurait divergé au premier changement de libellé. *Une source de vérité que
+     l'on n'importe pas est un commentaire* (D110) — ici, que l'on ne partage pas. */
+  const pointsDeLaMesure = (m: Metric): PointDeCourbe[] =>
+    points.map((p) => ({
+      x: p.period,
+      label: periodLabel(p, granularity),
+      short: periodLabel(p, granularity, true),
+      y: valueOf(p, m, cur),
+    }));
 
   return (
     <div className="mt-4">
@@ -120,15 +159,30 @@ export default function PilotageView() {
             <select value={cur} onChange={(e) => setCurrency(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5">{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select>
           </label>
         )}
+        {/* R75.1 — la FORME d'une mesure. Désactivée en comparaison : treize
+            séries de barres superposées ne se lisent pas. */}
+        <div className="flex gap-1 rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Forme du graphique">
+          <button onClick={() => setForme("courbe")} aria-pressed={forme === "courbe"} disabled={vue === "comparaison"} className={`rounded-md px-3 py-1 disabled:opacity-40 ${forme === "courbe" ? "bg-slate-900 text-white" : ""}`}>Courbe</button>
+          <button onClick={() => setForme("barres")} aria-pressed={forme === "barres"} disabled={vue === "comparaison"} className={`rounded-md px-3 py-1 disabled:opacity-40 ${forme === "barres" ? "bg-slate-900 text-white" : ""}`}>Barres</button>
+        </div>
+        {/* R75.1 — la VUE : une mesure par cadre, ou toutes sur une échelle commune. */}
+        <div className="flex gap-1 rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Disposition">
+          <button onClick={() => { setVue("grille"); setExpanded(null); }} aria-pressed={vue === "grille"} className={`rounded-md px-3 py-1 ${vue === "grille" ? "bg-slate-900 text-white" : ""}`}>Une par une</button>
+          <button onClick={() => { setVue("comparaison"); setExpanded(null); }} aria-pressed={vue === "comparaison"} className={`rounded-md px-3 py-1 ${vue === "comparaison" ? "bg-slate-900 text-white" : ""}`}>Comparer</button>
+        </div>
         {series && <span className="text-[11px] text-slate-400">calculé le {dateTime(series.generatedAt)}{series.cached ? " (cache)" : ""}</span>}
       </div>
 
       {!series ? <p className="mt-4 text-[13px] text-slate-500">Chargement…</p> : expandedMetric ? (
         <ExpandedChart metric={expandedMetric} points={points} currency={cur} granularity={granularity} onClose={() => setExpanded(null)} />
+      ) : vue === "comparaison" ? (
+        <div className="mt-3">
+          <ComparaisonChart series={metrics.map((m) => ({ nom: m.label, points: pointsDeLaMesure(m) }))} unit={tab === "finance" ? cur : undefined} granularity={granularity} />
+        </div>
       ) : (
         <div className="mt-3 grid gap-4 md:grid-cols-2">
           {metrics.map((m) => (
-            <LineChart key={m.key} title={m.label} hint={m.hint} points={points.map((p) => ({ x: p.period, label: periodLabel(p, granularity), short: periodLabel(p, granularity, true), y: valueOf(p, m, cur) }))} unit={m.money ? cur : undefined} height={220} onExpand={() => setExpanded(m.key)} />
+            <LineChart key={m.key} title={m.label} hint={m.hint} points={pointsDeLaMesure(m)} unit={m.money ? cur : undefined} height={220} forme={forme} onExpand={() => setExpanded(m.key)} />
           ))}
         </div>
       )}
@@ -298,47 +352,139 @@ function ExpandedChart({ metric, points, currency, granularity, onClose }: { met
 }
 
 /** Courbe à une série : marques fines, axe unique, grille discrète, survol avec repère et infobulle, dernier point étiqueté, clic = sélection. */
-function LineChart({ title, hint, points, unit, height, big, onExpand, onSelect, selected }: { title: string; hint?: string; points: Array<{ x: string; label: string; short: string; y: number }>; unit?: string; height: number; big?: boolean; onExpand?: () => void; onSelect?: (x: string) => void; selected?: string | null }) {
+/**
+ * R75.1 — UN GRAPHIQUE, DEUX FORMES, ET TOUTE SA GÉOMÉTRIE ÉPROUVÉE.
+ *
+ * Plus une ligne de calcul ici : échelle, abscisses, chemin, barres,
+ * graduations, point le plus proche et **description accessible** viennent de
+ * `lib/graphiques.ts`, qui est pur et couvert par 41 fiches. Ce composant ne
+ * fait plus que **peindre**.
+ *
+ * La forme `barres` répond à un défaut de lecture, pas à une envie : une courbe
+ * relie des points, donc elle suggère une CONTINUITÉ entre deux semaines — or
+ * « 12 inscriptions en S50 » et « 30 en S51 » sont deux comptages distincts,
+ * pas une pente. *Une courbe sur des comptages discrets invente des valeurs
+ * intermédiaires qui n'existent pas.*
+ */
+function LineChart({ title, hint, points, unit, height, big, forme = "courbe", onExpand, onSelect, selected }: { title: string; hint?: string; points: PointDeCourbe[]; unit?: string; height: number; big?: boolean; forme?: "courbe" | "barres"; onExpand?: () => void; onSelect?: (x: string) => void; selected?: string | null }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = big ? 900 : 480, H = height, PL = unit ? 64 : 40, PR = 16, PT = 16, PB = 26;
-  const max = Math.max(1, ...points.map((p) => p.y));
+  const c = cadre(big ? 900 : 480, height, Boolean(unit));
+  const plafond = plafondDeLEchelle(points.map((p) => p.y));
   const n = points.length;
-  const px = (i: number) => PL + (n <= 1 ? 0 : (i * (W - PL - PR)) / (n - 1));
-  const py = (y: number) => PT + (H - PT - PB) * (1 - y / max);
-  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${px(i).toFixed(1)},${py(p.y).toFixed(1)}`).join(" ");
+  const px = (i: number) => abscisse(i, n, c);
+  const py = (y: number) => ordonnee(y, plafond, c);
   const fmt = (y: number) => (unit ? money(y, unit) : String(y));
   const axis = (y: number) => (unit ? `${Math.round(y / 100)}` : String(Math.round(y)));
   const total = points.reduce((a, p) => a + p.y, 0);
   const last = points[n - 1];
   const fs = big ? 12 : 10;
-  const nearest = (clientX: number, el: SVGSVGElement) => { const r = el.getBoundingClientRect(); const x = ((clientX - r.left) / r.width) * W; let best = 0; for (let i = 0; i < n; i++) if (Math.abs(px(i) - x) < Math.abs(px(best) - x)) best = i; return best; };
-  const labelEvery = Math.max(1, Math.ceil(n / (big ? 6 : 6)));
+  const barres = forme === "barres" ? barresDuGraphique(points, plafond, c) : [];
+  // On passe un RATIO, pas des pixels : le `viewBox` et la largeur rendue
+  // diffèrent, et c'est ce qui rend la fonction éprouvable hors navigateur.
+  const vise = (clientX: number, el: SVGSVGElement) => { const r = el.getBoundingClientRect(); return indexLePlusProche((clientX - r.left) / r.width, n, c); };
+  const pas = pasDesEtiquettes(n, 6);
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex items-baseline justify-between gap-2">
         <div><p className="text-[13px] font-semibold text-slate-800">{title}</p>{hint && <p className="text-[11px] text-slate-500">{hint}</p>}</div>
         <div className="flex items-center gap-2"><p className="text-[11.5px] text-slate-500">total {fmt(total)}</p>{onExpand && <button onClick={onExpand} className="rounded-md border border-slate-300 px-2 py-0.5 text-[11px]">Agrandir</button>}</div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 w-full" style={{ minHeight: height }} role="img" aria-label={`${title} : ${points.map((p) => `${p.label} ${fmt(p.y)}`).join(", ")}`}
+      <svg viewBox={`0 0 ${c.largeur} ${c.hauteur}`} className="mt-1 w-full" style={{ minHeight: height }} role="img" aria-label={descriptionAccessible(title, points, fmt)}
         onMouseLeave={() => setHover(null)}
-        onMouseMove={(e) => setHover(nearest(e.clientX, e.currentTarget))}
-        onClick={(e) => { if (onSelect && n > 0) onSelect(points[nearest(e.clientX, e.currentTarget)].x); }}>
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => <g key={f}><line x1={PL} x2={W - PR} y1={py(max * f)} y2={py(max * f)} stroke="#e5e7eb" strokeWidth={1} /><text x={PL - 6} y={py(max * f) + 4} fontSize={fs} textAnchor="end" fill="#6b7280">{axis(max * f)}{unit && f === 1 ? ` ${unit}` : ""}</text></g>)}
-        {n > 0 && <path d={path} fill="none" stroke={LINE} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
-        {points.map((p, i) => (selected === p.x ? <circle key={p.x} cx={px(i)} cy={py(p.y)} r={6} fill="#fff" stroke={LINE} strokeWidth={2} /> : null))}
-        {last && n > 0 && <circle cx={px(n - 1)} cy={py(last.y)} r={4} fill={LINE} stroke="#fff" strokeWidth={2} />}
+        onMouseMove={(e) => setHover(vise(e.clientX, e.currentTarget))}
+        onClick={(e) => { if (onSelect && n > 0) { const i = vise(e.clientX, e.currentTarget); if (i >= 0) onSelect(points[i].x); } }}>
+        {graduations(plafond, 5).map((v) => <g key={v}><line x1={c.margeGauche} x2={c.largeur - c.margeDroite} y1={py(v)} y2={py(v)} stroke="#e5e7eb" strokeWidth={1} /><text x={c.margeGauche - 6} y={py(v) + 4} fontSize={fs} textAnchor="end" fill="#6b7280">{axis(v)}{unit && v === plafond ? ` ${unit}` : ""}</text></g>)}
+        {forme === "barres"
+          ? barres.map((b) => <rect key={b.x} x={b.gauche} y={b.haut} width={b.largeur} height={b.hauteur} rx={2} fill={selected === b.x ? "#0b0b0b" : LINE} />)
+          : n > 0 && <path d={cheminDeLaCourbe(points, plafond, c)} fill="none" stroke={LINE} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
+        {/* ⛔ Une courbe d'UN seul point ne peint aucun segment : sans ce point,
+            l'écran affirme « rien » alors que la donnée existe. */}
+        {forme === "courbe" && courbeEstInvisible(points) && <circle cx={px(0)} cy={py(points[0].y)} r={5} fill={LINE} stroke="#fff" strokeWidth={2} />}
+        {forme === "courbe" && points.map((p, i) => (selected === p.x ? <circle key={p.x} cx={px(i)} cy={py(p.y)} r={6} fill="#fff" stroke={LINE} strokeWidth={2} /> : null))}
+        {forme === "courbe" && last && n > 1 && <circle cx={px(n - 1)} cy={py(last.y)} r={4} fill={LINE} stroke="#fff" strokeWidth={2} />}
         {last && <text x={px(n - 1)} y={py(last.y) - 8} fontSize={fs + 1} textAnchor="end" fill="#0b0b0b" fontWeight={600}>{fmt(last.y)}</text>}
-        {points.map((p, i) => (i % labelEvery === 0 || i === n - 1 ? <text key={p.x} x={px(i)} y={H - 8} fontSize={fs - 1} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="#6b7280">{big ? p.label : p.short}</text> : null))}
-        {hover != null && points[hover] && (
+        {points.map((p, i) => (i % pas === 0 || i === n - 1 ? <text key={p.x} x={px(i)} y={c.hauteur - 8} fontSize={fs - 1} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="#6b7280">{big ? p.label : p.short}</text> : null))}
+        {hover != null && hover >= 0 && points[hover] && (
           <g>
-            <line x1={px(hover)} x2={px(hover)} y1={PT} y2={H - PB} stroke="#9ca3af" strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={px(hover)} x2={px(hover)} y1={c.margeHaut} y2={c.hauteur - c.margeBas} stroke="#9ca3af" strokeWidth={1} strokeDasharray="3 3" />
             <circle cx={px(hover)} cy={py(points[hover].y)} r={5} fill={LINE} stroke="#fff" strokeWidth={2} />
-            <rect x={Math.min(px(hover) + 8, W - 190)} y={PT} width={180} height={38} rx={6} fill="#0b0b0b" opacity={0.92} />
-            <text x={Math.min(px(hover) + 14, W - 184)} y={PT + 15} fontSize={fs} fill="#fff">{points[hover].label}</text>
-            <text x={Math.min(px(hover) + 14, W - 184)} y={PT + 31} fontSize={fs + 1} fill="#fff" fontWeight={700}>{fmt(points[hover].y)}</text>
+            <rect x={Math.min(px(hover) + 8, c.largeur - 190)} y={c.margeHaut} width={180} height={38} rx={6} fill="#0b0b0b" opacity={0.92} />
+            <text x={Math.min(px(hover) + 14, c.largeur - 184)} y={c.margeHaut + 15} fontSize={fs} fill="#fff">{points[hover].label}</text>
+            <text x={Math.min(px(hover) + 14, c.largeur - 184)} y={c.margeHaut + 31} fontSize={fs + 1} fill="#fff" fontWeight={700}>{fmt(points[hover].y)}</text>
           </g>
         )}
       </svg>
+    </div>
+  );
+}
+
+/**
+ * R75.1 — LA COMPARAISON : CE QUI MANQUAIT VRAIMENT.
+ *
+ * Treize mesures, treize graphiques, **une page de petites courbes qu'on ne
+ * peut pas confronter**. Le retour « il me manque une visualisation de type
+ * Grafana » désigne d'abord cela : voir plusieurs mesures ENSEMBLE.
+ *
+ * ⛔ **Et une comparaison se fait sur UNE échelle, jamais deux.** Deux séries
+ * dessinées chacune à la sienne atteignent le même sommet, et l'œil conclut
+ * qu'elles varient ensemble : 3 litiges et 3 000 inscriptions se liraient comme
+ * un même mouvement. `plafondCommun` l'interdit, et une fiche pose exactement
+ * ce cas.
+ *
+ * ⚠️ Conséquence assumée, écrite plutôt que subie : sur une échelle commune,
+ * **une petite mesure devient presque plate**. C'est la vérité du rapport
+ * d'échelle, pas un défaut d'affichage — d'où le total rappelé par série dans
+ * la légende, et le bouton « Agrandir » qui garde l'échelle propre à chacune.
+ */
+function ComparaisonChart({ series, unit, granularity }: { series: Array<{ nom: string; points: PointDeCourbe[] }>; unit?: string; granularity: "week" | "month" }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const visibles = series.filter((s) => s.points.length > 0).slice(0, PALETTE.length);
+  const c = cadre(900, 320, Boolean(unit));
+  const plafond = plafondCommun(visibles.map((s) => s.points));
+  const n = Math.max(0, ...visibles.map((s) => s.points.length));
+  const fmt = (y: number) => (unit ? money(y, unit) : String(y));
+  const axis = (y: number) => (unit ? `${Math.round(y / 100)}` : String(Math.round(y)));
+  const reference = visibles[0]?.points ?? [];
+  const vise = (clientX: number, el: SVGSVGElement) => { const r = el.getBoundingClientRect(); return indexLePlusProche((clientX - r.left) / r.width, n, c); };
+  const pas = pasDesEtiquettes(n, 8);
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <div>
+          <p className="text-[13px] font-semibold text-slate-800">Toutes les mesures, sur une seule échelle</p>
+          <p className="text-[11px] text-slate-500">par {granularity === "week" ? "semaine" : "mois"} — une échelle commune, sinon la comparaison ment</p>
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${c.largeur} ${c.hauteur}`} className="mt-1 w-full" style={{ minHeight: 320 }} role="img" aria-label={descriptionAccessibleComparee("Comparaison", visibles, fmt)}
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => setHover(vise(e.clientX, e.currentTarget))}>
+        {graduations(plafond, 5).map((v) => <g key={v}><line x1={c.margeGauche} x2={c.largeur - c.margeDroite} y1={ordonnee(v, plafond, c)} y2={ordonnee(v, plafond, c)} stroke="#e5e7eb" strokeWidth={1} /><text x={c.margeGauche - 6} y={ordonnee(v, plafond, c) + 4} fontSize={11} textAnchor="end" fill="#6b7280">{axis(v)}{unit && v === plafond ? ` ${unit}` : ""}</text></g>)}
+        {visibles.map((s, k) => <path key={s.nom} d={cheminDeLaCourbe(s.points, plafond, c)} fill="none" stroke={PALETTE[k]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+        {visibles.map((s, k) => (courbeEstInvisible(s.points) ? <circle key={`p-${s.nom}`} cx={abscisse(0, s.points.length, c)} cy={ordonnee(s.points[0].y, plafond, c)} r={4} fill={PALETTE[k]} /> : null))}
+        {reference.map((p, i) => (i % pas === 0 || i === n - 1 ? <text key={p.x} x={abscisse(i, n, c)} y={c.hauteur - 8} fontSize={11} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="#6b7280">{p.short}</text> : null))}
+        {hover != null && hover >= 0 && reference[hover] && (
+          <line x1={abscisse(hover, n, c)} x2={abscisse(hover, n, c)} y1={c.margeHaut} y2={c.hauteur - c.margeBas} stroke="#9ca3af" strokeWidth={1} strokeDasharray="3 3" />
+        )}
+      </svg>
+      {/* La légende porte la COULEUR, le NOM et la valeur de la période survolée :
+          sur une échelle commune, une courbe basse est illisible au pixel près —
+          c'est le chiffre qui la rend lisible, pas le trait. */}
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
+        {visibles.map((s, k) => (
+          <li key={s.nom} className="flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-2 w-4 rounded-sm" style={{ backgroundColor: PALETTE[k] }} />
+            <span className="text-slate-700">{s.nom}</span>
+            <span className="text-slate-500">
+              {hover != null && hover >= 0 && s.points[hover] ? fmt(s.points[hover].y) : fmt(s.points.reduce((a, p) => a + p.y, 0))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {series.length > PALETTE.length && (
+        <p className="mt-1 text-[11px] text-slate-500">
+          {series.length - PALETTE.length} mesure(s) non tracée(s) : la palette compte {PALETTE.length} teintes distinguables, et une légende de treize couleurs ne se lit pas.
+        </p>
+      )}
     </div>
   );
 }

@@ -57519,3 +57519,99 @@ Le remède tient en une ligne : `npx tsx` sur un fichier qui **importe le vrai m
 · `…/paliers-du-jour.spec.ts` — les quatre frontières, et les deux cas du piège des millisecondes ;
 · `packages/libs/prisma/scripts/seed-paliers-du-jour.ts` — le jeu d'essai, et ce qu'il nomme ne pas couvrir ;
 · D173 et R07.6 — la décision renversée, et pourquoi elle tenait ; D98 — le précédent du renversement par l'écran.
+
+
+---
+
+## Chapitre — Pourquoi nous n'avons PAS pris de bibliothèque de graphiques (R75.1, D358)
+
+### La question, et la mauvaise façon d'y répondre
+
+« Il manque des graphiques » appelle un réflexe : installer `recharts`. Nous avons d'abord vérifié la
+compatibilité — `npm view <paquet> peerDependencies` — et **les quatre candidates acceptent React
+19**. Le réflexe aurait donc gagné.
+
+**Ce qui a changé la réponse est une propriété du HARNAIS, pas de la bibliothèque.**
+
+### La notion : la frontière d'un harnais de tests
+
+`apps/admin-ui/jest.config.ts` déclare `testEnvironment: 'node'`. Conséquence directe : **aucun
+composant React ne peut être rendu** (il faudrait `jsdom` + `@testing-library/react`). Ce n'est pas
+une limite subie, c'est un choix du dépôt — il tient depuis A223 (mobile) et A224 (site), et il a une
+contrepartie explicite :
+
+> *Le jour où un composant porte une règle qu'on veut tester, c'est la RÈGLE qui sort, pas le harnais
+> qui grossit.*
+
+Une bibliothèque de graphiques **dessine dans un composant**. Tout son travail serait donc
+inéprouvable par ce harnais — sur un projet dont le défaut mesuré était précisément **6 419 lignes
+sans une seule fiche**.
+
+### Le raisonnement, étape par étape
+
+1. **Qu'est-ce qui peut être FAUX dans un graphique ?** Pas le trait : un `<path>` mal dessiné se
+   voit. C'est **la géométrie** — l'échelle, les bornes, la correspondance valeur → pixel.
+2. **Cette géométrie est-elle du dessin ou du calcul ?** Du **calcul pur**, donc éprouvable.
+3. **Alors on l'extrait.** `src/lib/graphiques.ts`, pur, zéro import.
+
+```ts
+export function plafondDeLEchelle(valeurs: readonly number[]): number {
+  let plafond = 0;
+  for (const v of valeurs) {
+    if (!Number.isFinite(v)) continue;
+    if (v > plafond) plafond = v;
+  }
+  return plafond > 0 ? plafond : 1; // JAMAIS zéro : y/0 rend NaN
+}
+```
+
+### Le piège à retenir : `NaN` est INVISIBLE en SVG
+
+```tsx
+<circle cy={NaN} r={4} />   // l'élément DISPARAÎT, sans erreur, sans avertissement
+```
+
+C'est la raison d'être du `return plafond > 0 ? plafond : 1`. Sur une période sans activité, toutes
+les valeurs valent 0, donc `max` vaut 0, donc `y / max` vaut `NaN`, donc **le graphique disparaît et
+la page s'affiche normalement**. *Un défaut qui ne lève rien est un défaut qu'on ne cherche pas.*
+
+### Le piège de comparaison : deux échelles inventent une corrélation
+
+```ts
+// FAUX : chaque série à son échelle
+const plafondA = plafondDeLEchelle(inscriptions.map(p => p.y)); // 3 000
+const plafondB = plafondDeLEchelle(litiges.map(p => p.y));      // 3
+// Les deux courbes atteignent le même sommet. L'œil conclut : « ils varient ensemble ».
+
+// JUSTE : une échelle commune
+const plafond = plafondCommun([inscriptions, litiges]);         // 3 000
+```
+
+La fiche pose exactement ce cas, et vérifie que 3 litiges **restent au plancher**.
+
+### Ce que le déménagement a trouvé
+
+Extraire du code force à le relire. `periodLabel` écrivait « 28 déc. → 3 janv. 2027 » pour une semaine
+à cheval sur deux années — lisible comme « le 28 décembre 2027 ». La version déménagée porte les deux
+années. *Un déménagement de code est une relecture obligatoire ; c'est souvent là qu'un défaut sort.*
+
+### Un piège d'outillage : Nx et les clés de `targets`
+
+```json
+"targets": {
+  "_commentaire": "…",        // ⛔ Nx traite CHAQUE clé comme une CIBLE
+  "typecheck": { "command": "…" }
+}
+```
+→ `Cannot use 'in' operator to search for '0' in …`, et **tout le graphe de projets casse**.
+*Un fichier de configuration sans commentaires n'en accepte pas un déguisé* — l'explication est allée
+dans l'en-tête de `jest.config.ts`, qui est du TypeScript.
+
+### Pour aller plus loin
+
+- `apps/admin-ui/src/lib/graphiques.ts` — la géométrie, et les quatre mensonges qu'elle empêche ;
+- `apps/admin-ui/src/lib/graphiques.spec.ts` — 41 fiches, une par mensonge et par borne ;
+- `apps/admin-ui/src/lib/alias.spec.ts` — le harnais qui se garde lui-même, **et qui a rougi sur son
+  propre lecteur** avant d'avoir servi ;
+- A223 et A224 — les deux harnais précédents, et la frontière qu'ils ont posée ;
+- D358 — la décision, et pourquoi elle s'écarte de ce que son propre lot proposait.

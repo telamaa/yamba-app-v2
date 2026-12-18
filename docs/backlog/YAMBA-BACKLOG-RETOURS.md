@@ -6413,8 +6413,17 @@ importé par aucun écran, aucun service, aucun bundle.
 > **Retour du propriétaire, 18/12/2026** : *« dans l'interface actuelle je trouve qu'il me manque une
 > visualisation de type Graffana … »*. **Inscrit AVANT une ligne de code.**
 
-- **R75.1** ⬜ **PAS COMMENCÉ.** ⛔ **Recommandation : Metabase auto-hébergé, en LECTURE SEULE, et PAS
-  Grafana** — la raison est vérifiée sur les sites officiels, pas supposée.
+- **R75.1** 🔵 **LIVRÉ — les graphiques du pilotage, et le HARNAIS du back-office avec eux** (D358).
+  ⛔ **Et le lot s'écarte de ce qu'il proposait** : pas de bibliothèque de graphiques. Vérifié au
+  registre npm, `recharts`, `react-chartjs-2`, `@visx` et `echarts` acceptent **tous** React 19 — la
+  compatibilité n'était pas l'obstacle. Ce qui a tranché : **le harnais ne rend aucun composant**
+  (A223/A224), donc une bibliothèque aurait mis **tout le dessin dans du code non gardé**, sur la
+  surface où l'on rembourse. *On n'ajoute pas du code inéprouvable à un projet dont le défaut est de
+  n'être pas éprouvé.* La géométrie SORT dans `lib/graphiques.ts` (pur, zéro import) et le composant ne
+  fait plus que **peindre**.
+- **R75.2** ⬜ **Metabase auto-hébergé, en LECTURE SEULE** — pour poser une question NOUVELLE sans PR.
+  ⛔ **Après R73.4 (la sauvegarde)**, par cohérence avec D357 : un service de plus à exploiter aggrave
+  les deux trous mesurés tant qu'ils sont ouverts.
 
 ### ⛔ LE CONSTAT : `/pilotage` DESSINE SES COURBES EN SVG À LA MAIN
 
@@ -6492,7 +6501,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog seul* | ➖ | ⬜ **les trois lots ci-dessus, dans l'ordre** — ⛔ **aucun code avant validation** |
+| ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
 
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 

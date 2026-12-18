@@ -101,6 +101,13 @@ const EXCEPTIONS: Record<string, string> = {
   mobile: "cible typecheck surchargée : les DEUX programmes sont lancés (A223), et Metro ne doit pas voir le contrat Zod",
   // Même forme, posée par A224, et vérifiée au même endroit.
   "user-ui": "cible typecheck surchargée : les DEUX programmes sont lancés (A224), même forme que le mobile",
+  // R75.1 — le TROISIÈME front à prendre cette forme, et à partir de trois ce
+  // n'est plus une exception mais le PATRON de la maison : les trois
+  // applications à écrans surchargent leur cible, les services utilisent des
+  // références. Vérifié dans `apps/admin-ui/package.json` (cible
+  // `tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.spec.json`,
+  // jouée verte le 18/12) — *une exception se vérifie, elle ne se recopie pas.*
+  "admin-ui": "cible typecheck surchargée : les DEUX programmes sont lancés (R75.1), même forme que le mobile et le site",
   // Vérifié par `tsc -p … --listFiles` : leur tsconfig UNIQUE inclut déjà
   // leurs fiches (4 fichiers de leur `src`, la fiche comprise). Pas de
   // découpage app/spec, donc rien à référencer.

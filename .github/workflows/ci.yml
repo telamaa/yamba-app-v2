@@ -170,6 +170,20 @@ jobs:
           # (D122, #438) — il faut le cocher dans la protection de branche.
           - project: api-gateway
             nx_project: "@yamba-app/api-gateway"
+          # R75.1 — le VINGT-CINQUIEME job, et le DERNIER des trois fronts a
+          # l'obtenir. A223 a ouvert le harnais du mobile, A224 celui du site ;
+          # `apps/admin-ui` n'avait jamais eu son lot. Mesure du 18/12/2026 :
+          # 66 fichiers, 6 419 lignes, ZERO fiche — sur la surface ou un
+          # operateur rembourse de l'argent, suspend un compte et efface des
+          # donnees personnelles. La dette etait DEJA ecrite dans l'en-tete de
+          # `apps/user-ui/src/lib/le-focus-ne-part-plus-sur-le-site.spec.ts`
+          # (« DETTE NOMMEE : apps/admin-ui n'a aucune cible de test ») et
+          # n'avait jamais ete promue au backlog : une dette ecrite dans un
+          # en-tete de fiche est une dette que personne ne relit (D356).
+          # ATTENTION : un job ajoute ici ne devient PAS requis tout seul
+          # (D122, #438) — il faut le cocher dans la protection de branche.
+          - project: admin-ui
+            nx_project: "@yamba-app/admin-ui"
     steps:
       - uses: actions/checkout@v4
 

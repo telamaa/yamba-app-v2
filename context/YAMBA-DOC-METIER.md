@@ -23646,3 +23646,36 @@ forme par produit.
 ⚠️ **Le palier « jour de la semaine » ne se voit pas un lundi ni un mardi** — ces jours-là, il n'existe
 aucun jour entre le lundi de la semaine et la veille. Ce n'est pas un défaut : le palier n'a pas
 d'objet ces jours-là, et l'outil de test le dit explicitement.
+
+
+---
+
+## R75 — Voir plusieurs mesures ensemble, et ne pas se faire mentir par un graphique
+
+**Le besoin** : *« dans l'interface actuelle je trouve qu'il me manque une visualisation de type
+Grafana »*. Le pilotage affichait treize mesures dans treize petits cadres, **sans aucun moyen de les
+confronter**.
+
+### Les règles de gestion
+
+| # | règle |
+|---|---|
+| **RG-GRAPH-1** | Une comparaison de plusieurs mesures se fait sur **UNE seule échelle**. Deux échelles différentes font atteindre le même sommet à 3 litiges et à 3 000 inscriptions, et l'œil en conclut qu'ils varient ensemble. |
+| **RG-GRAPH-2** | L'échelle part **toujours de zéro**. Une échelle tronquée transforme une variation de 2 % en falaise. |
+| **RG-GRAPH-3** | Un graphique qui ne peut pas tout tracer **dit ce qu'il omet**. La palette compte huit teintes distinguables ; au-delà, les mesures non tracées sont **comptées et annoncées**. |
+| **RG-GRAPH-4** | Un graphique **énonce ses points en texte** (`aria-label`). Une image sans texte est muette pour un lecteur d'écran, et l'opérateur n'a alors aucun accès à la donnée. |
+| **RG-GRAPH-5** | Les périodes s'affichent en **UTC**, parce que les séries sont agrégées sur des bornes UTC. Un « 29 juin » sous une barre qui compte à partir du 30 est un mensonge d'une seule journée — le plus difficile à repérer. |
+| **RG-GRAPH-6** | Une semaine à cheval sur deux années porte **les deux années**. |
+| **RG-GRAPH-7** | Des **comptages discrets** se lisent en barres : une courbe les relie, donc elle suggère des valeurs intermédiaires qui n'existent pas. |
+
+### Tests d'acceptation
+
+- Sur une période où toutes les valeurs sont nulles, le graphique s'affiche **vide mais présent** — et
+  non disparu (le `NaN` d'une division par zéro fait disparaître un élément SVG **sans erreur**).
+- Sur une période d'**un seul point**, un point est peint : l'écran ne doit pas affirmer « rien »
+  alors que la donnée existe.
+- En vue « Comparer », une mesure cent fois plus petite qu'une autre **reste au plancher** — c'est la
+  vérité du rapport d'échelle, et son total est rappelé dans la légende pour rester lisible.
+- Une semaine du 28/12/2026 s'affiche « 28 déc. 2026 → 3 janv. 2027 ».
+
+⛔ **Recette non jouée** : ces écrans sont livrés et couverts par 47 fiches, **personne ne les a vus**.

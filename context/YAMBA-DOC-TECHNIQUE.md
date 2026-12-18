@@ -58608,3 +58608,87 @@ user-ui **2 063 → 2 102 / 124** · mobile **4 788 → 4 790** · typecheck **1
 **parfait** · build du site **vert** · zéro dépendance.
 
 🔵 **Vu à l'écran** par le propriétaire — web et iPhone physique — avec le jeu d'essai en base.
+
+
+---
+
+## R75.1 — Les graphiques du pilotage, et le harnais du back-office (D358, 18/12/2026)
+
+**Le besoin, dans les mots du propriétaire** : *« dans l'interface actuelle je trouve qu'il me manque
+une visualisation de type Grafana »*.
+
+### Ce qui existait, mesuré avant d'écrire
+
+`PilotageView.tsx` dessinait ses courbes **en SVG à la main** : **aucune** bibliothèque de graphiques
+dans le dépôt (ni `recharts`, ni `chart.js`, ni `d3`, ni `echarts`). Treize mesures (8 d'activité,
+5 de finance), **une seule forme** de graphique, répétée par mesure. Le serveur, lui, servait déjà la
+matière : `/admin/kpis`, `/admin/pilotage/series`, `/corridors` et `/drilldown`, avec un cache Redis
+de 60 s. **Le manque était dans l'affichage, pas dans la donnée.**
+
+### ⛔ Pourquoi PAS une bibliothèque de graphiques — et c'est l'inverse de ce que le lot proposait
+
+Vérifié au registre npm **avant d'écrire** : `recharts@3.11.3`, `react-chartjs-2@6.0.1`,
+`@visx/shape@4.0.0` et `echarts-for-react@3.1.0` déclarent **tous** `react ^19`. **La compatibilité
+n'était pas l'obstacle.**
+
+Ce qui a tranché est le **harnais** : celui du back-office est `testEnvironment: node` et **ne rend
+aucun composant** (frontière d'A223/A224). Une bibliothèque dessine dans un composant — elle aurait
+donc mis **100 % du dessin dans du code non gardé**, sur la surface où un opérateur rembourse de
+l'argent, c'est-à-dire **exactement là où il en manquait déjà 6 419 lignes**.
+
+> *On n'ajoute pas du code inéprouvable à un projet dont le défaut est de n'être pas éprouvé.*
+
+D'où l'inverse : **garder le SVG et en SORTIR les mathématiques**. `src/lib/graphiques.ts` est pur,
+zéro import ; le composant ne fait plus que **peindre**. C'est la troisième application de la règle
+d'A223 — *quand une frontière empêche d'éprouver un écran, c'est la RÈGLE qui sort, pas le harnais
+qui grossit* (déjà `tunnel.ts` D93, `search-facets.ts` D100, `parcel-weight.ts` D101).
+
+### Les quatre mensonges d'un graphique, tous silencieux
+
+| # | le mensonge | la garde |
+|---|---|---|
+| ① | un **plafond à zéro** divise par zéro ; `NaN` dans un attribut SVG **fait disparaître l'élément sans erreur** | `plafondDeLEchelle` ne rend jamais 0 |
+| ② | une **échelle qui ne part pas de zéro** exagère une variation | `ordonnee` borne à `[0, plafond]` |
+| ③ | ⛔ **deux séries à DEUX échelles inventent une corrélation** — 3 litiges et 3 000 inscriptions au même sommet | `plafondCommun`, et une fiche qui pose ce cas exact |
+| ④ | une **courbe d'UN point ne dessine aucun segment** : `d="M64.0,120.0"` est valide **et ne peint rien** | `courbeEstInvisible`, et le composant peint alors un point |
+
+### Ce qui a été ajouté à l'écran
+
+- **la vue « Comparer »** — toutes les mesures de l'onglet sur **une seule échelle**, palette bornée à
+  **huit** teintes distinguables, et le reste **nommé comme non tracé**. *C'est cela que « il me manque
+  Grafana » désigne d'abord : voir plusieurs mesures ENSEMBLE.*
+- **la forme « Barres »** — pour des comptages discrets : *une courbe relie des points, donc elle
+  invente des valeurs intermédiaires entre deux semaines, qui n'existent pas.*
+- une **correction trouvée en déménageant** : une semaine à cheval sur deux années porte désormais les
+  **deux** (« 28 déc. 2026 → 3 janv. 2027 »), là où l'ancienne version écrivait « 28 déc. → 3 janv.
+  2027 » et laissait croire que le 28 décembre était de 2027.
+
+### ✅ Le harnais du back-office — le dernier des trois fronts
+
+`jest.config.ts` + `tsconfig.spec.json`, **zéro dépendance nouvelle**, cible `typecheck` **double**
+comme le mobile et le site (`TypeScript (fiches de test)` passe de **11 à 12 projets**), et le job
+`Tests unitaires (admin-ui)` ajouté à `ci.yml` — ⚠️ **joué, pas encore requis** : *un job ajouté à
+`ci.yml` ne devient jamais requis tout seul.*
+
+**47 fiches / 2 suites**, là où `apps/admin-ui` en avait **zéro**.
+
+### ⚠️ Trois gardes existantes ont rougi, les trois à raison
+
+| | |
+|---|---|
+| `la-gouvernance-dit-vrai.spec.ts` | tient les comptes de la CI **en dur** et a vu l'ajout. Ses deux nombres sont à jour **parce qu'elle a rougi** |
+| `les-fiches-sont-typecheckees.spec.ts` | a trouvé que `tsconfig.spec.json` n'était **référencé par aucune solution**. `admin-ui` rejoint les exceptions avec la forme que la fiche bénit — **et à partir de trois ce n'est plus une exception, c'est le patron de la maison** |
+| `alias.spec.ts` (écrite dans ce lot) | **a rougi sur son propre lecteur** avant d'avoir servi : il découpait de `"paths"` jusqu'à la fin du fichier et ramassait `"include"` comme un alias |
+
+### Deux pièges de plate-forme repayés
+
+① **Nx traite CHAQUE clé sous `targets` comme une cible** : un `"_commentaire"` en JSON a cassé le
+graphe de projets entier (`Cannot use 'in' operator`). *Un fichier sans commentaires n'en accepte pas
+un déguisé.* ② Le **build de production a réécrit `apps/user-ui/next-env.d.ts`** — piège documenté
+dans `CLAUDE.md`, qui a mordu, et qui a été vu parce que `git status` a été lu **après** la batterie.
+
+**Batterie** : typecheck **12/12** · `user-ui` **2 102 / 124** · `admin-ui` **47 / 2** · builds des
+fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Jamais vu à l'écran** : la vue « Comparer » et la forme « Barres » sont livrées et couvertes,
+**personne ne les a regardées** — d'où le statut 🔵.
