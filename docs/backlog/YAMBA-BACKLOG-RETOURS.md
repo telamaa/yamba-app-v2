@@ -6641,7 +6641,7 @@ demande est une faute ; l'élargir sans le dire en est une autre.*
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 **46 clés, `isFr` 56 → 5** | ➖ | **#794 FUSIONNÉE** (`b2041a90`, D350) | ✅ `cles-servies.spec.ts` **7** (nouvelle) · `activation-integree` **20 → 19** (une fiche **supprimée**, pas reconduite) · user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · build des fronts **VERT** · miroir i18n **parfait** | ⛔ **les 35 autres fichiers, 423 ternaires** — périmètre au propriétaire · 🔵 **l'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été |
+| ➖ | ➖ | 🔵 **46 clés, `isFr` 56 → 5** | ➖ | **#794 FUSIONNÉE** (`b2041a90`, D350) | ⛔ ~~`cles-servies.spec.ts` **7**~~ — **SUPPRIMÉE par R70** : doublon, plus faible, d'une règle que le contrôle REQUIS `i18n messages` porte depuis toujours · `activation-integree` **20 → 19** (une fiche **supprimée**, pas reconduite) · user-ui **2 059 → 2 065 / 122** · les sept autres **inchangés** · build des fronts **VERT** · miroir i18n **parfait** | ⛔ **les 35 autres fichiers, 423 ternaires** — périmètre au propriétaire · 🔵 **l'écran n'a pas été vu en anglais** : les 46 clés sont éprouvées, l'écran ne l'a pas été |
 
 ## R67 — Deux copies divergentes d'`outbox-retention.cron.ts` (18/12/2026, dette du § ④)
 

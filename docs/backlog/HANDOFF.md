@@ -264,12 +264,16 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 > | « les trois libellés neufs existent dans les DEUX langues » | elle lisait le **composant** (D149) ; elle lit désormais **les deux dictionnaires** — ce que le lecteur recevra. Elle y **gagne** |
 > | ⛔ « la dette d'i18n de cet écran est écrite, pas tue » | **SUPPRIMÉE, pas reconduite.** Elle exigeait la chaîne « DETTE NOMMÉE » et est partie au rouge le jour où la dette a été payée. *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* (R55.1 ⑤) — **une dette soldée dont la mention reste exigée empêche de la solder** |
 >
-> ### ⚠️ LA GARDE QUI MANQUAIT, ET LE DÉTECTEUR A MENTI DEUX FOIS
+> ### ⛔️ LA « GARDE QUI MANQUAIT » NE MANQUAIT PAS — CORRIGÉ LE 18/12 PAR R70
+>
+> Ce bloc affirmait : *« Aucun des 24 contrôles ne le dit […] le miroir FR/EN compare les dictionnaires
+> entre eux »*. **C'est FAUX.** Le contexte **requis** `i18n messages (parse + miroir FR/EN)` porte
+> **cinq règles**, et sa **règle 5** s'appelle *« clé absente de toutes les locales »*. Contre-essai
+> joué : une clé inventée le fait rougir, nommément. **`cles-servies.spec.ts` était un doublon, et
+> plus faible sur quatre points — elle est SUPPRIMÉE (R70).** Ce qui suit est conservé pour la leçon
+> du détecteur, pas pour la conclusion.
 >
 > Une clé **absente** ne casse rien : elle fait **lire le chemin de la clé** au visiteur (famille D83).
-> Aucun des 24 contrôles ne le dit — `tsc` type toute chaîne, le miroir FR/EN compare les dictionnaires
-> **entre eux**, et le harnais ne rend rien (A224). `cles-servies.spec.ts` le dit : **3 015 messages,
-> 202 fichiers examinés, ZÉRO clé absente.**
 >
 > | jet | ce qu'il annonçait |
 > |---|---|

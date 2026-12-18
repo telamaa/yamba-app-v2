@@ -22,13 +22,18 @@
  *     survit à son objet et devient un mensonge silencieux.
  *
  * ── ⚠️ CE QUE CE FICHIER NE RÉSOUT PAS ──────────────────────────────────────
- * **Sept scripts sur huit n'ont aucune fiche**, et ce recensement ne les écrit
+ * **Six scripts sur huit n'ont aucune fiche**, et ce recensement ne les écrit
  * pas. Il rend leur absence **visible et datée**. *Un trou recensé reste une
  * question ouverte ; un trou non recensé est une question fermée par erreur.*
  *
- * Deux de ces absences sont plus lourdes que les autres, et c'est écrit dans
- * leur raison : `check-i18n-messages.mjs` **EST** un contrôle requis de la CI,
- * et `generate-openapi.ts` en **nourrit** un autre.
+ * ✅ **La plus lourde est soldée (R70)** : `check-i18n-messages.mjs` — le contrôle
+ * REQUIS `i18n messages` — a ses fiches depuis le 18/12. Et c'est **ce
+ * recensement qui l'a exigé** : la fiche « une exception ne masque pas une fiche
+ * qui existe », écrite le matin même, a rougi dès que la couverture est arrivée.
+ * *Une exception qui survit à son objet devient un mensonge tranquille.*
+ *
+ * Reste la seconde : `generate-openapi.ts` **nourrit** le contrôle requis
+ * `Contrats OpenAPI`, et sa raison le dit.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,8 +59,6 @@ const SANS_FICHE = {
     "Interroge l'API GitHub et n'a presque aucune logique pure : son verdict EST la réponse de l'API. Une fiche demanderait de simuler gh, donc d'éprouver le simulateur.",
   'build-legal-content.mjs':
     "Transforme huit markdown en un module généré ; le résultat est SUIVI dans git, donc toute dérive apparaît au diff — la garde existe déjà, ailleurs.",
-  'check-i18n-messages.mjs':
-    "⛔ DETTE LA PLUS LOURDE DE LA LISTE : ce script EST le contrôle requis « i18n messages (parse + miroir FR/EN) ». Un contrôle de la CI que rien n'éprouve, et il porte 21 Ko de logique.",
   'generate-brand-icons.mjs':
     "Écrit des PNG à partir d'un SVG ; son résultat se juge à l'œil et les actifs produits sont suivis dans git.",
   'generate-openapi.ts':
@@ -125,11 +128,18 @@ test('et une exception ne masque pas une fiche qui existe', () => {
   assert.deepEqual(perimees, [], `exceptions périmées (la fiche existe) : ${perimees.join(', ')}`);
 });
 
-test('les deux dettes lourdes sont NOMMÉES comme telles', () => {
-  // Deux scripts nourrissent un contrôle REQUIS de la CI : leur absence de
-  // fiche n'est pas du même ordre que celle d'un outil de confort local, et le
-  // recensement doit le dire plutôt que de les aligner.
-  for (const nom of ['check-i18n-messages.mjs', 'generate-openapi.ts']) {
+test('toute dette lourde restante est NOMMÉE comme telle', () => {
+  // Un script qui nourrit un contrôle REQUIS de la CI n'est pas du même ordre
+  // qu'un outil de confort local : le recensement doit le dire plutôt que de
+  // les aligner.
+  //
+  // ✅ R70 — elles étaient DEUX. `check-i18n-messages.mjs` est couvert depuis le
+  // 18/12, donc son exception a disparu, **et cette fiche a rougi en la
+  // réclamant encore**. C'est le bon sens de l'échec : *une fiche qui exige
+  // qu'une dette reste écrite empêche de la solder* (R55.1 ⑤, R68).
+  const LOURDES = ['generate-openapi.ts'];
+  for (const nom of LOURDES) {
+    assert.ok(nom in SANS_FICHE, `${nom} : si sa fiche existe, retire-le de cette liste`);
     assert.match(SANS_FICHE[nom], /DETTE/, `${nom} doit porter sa gravité dans sa raison`);
   }
 });
