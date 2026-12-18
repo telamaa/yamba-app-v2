@@ -56316,3 +56316,193 @@ Elle a été **retirée**, pas défendue par une exemption : « des gens font ce
 · `apps/user-ui/src/lib/marketing/articles.ts` — le risque du blog, écrit dans l'en-tête ;
 · `apps/user-ui/src/lib/marketing/parcours.spec.ts` — les cinq familles de gardes, et leurs contre-essais ;
 · `scripts/lexique-yamba.json` — la source unique du vocabulaire, lue par la CI et par la recette.
+
+# R64 — Écrire un outil que 205 fiches vont croire
+
+Chapitre sur un lot **sans une ligne de produit**, et qui a pourtant trouvé quatre défauts réels. Il
+parle d'une chose rarement enseignée : **comment on écrit un outil dont d'autres contrôles
+dépendent**, et comment on fait une passe de masse sans mutiler un dépôt.
+
+## 1. Le problème : dépouiller du code de ses commentaires
+
+Une fiche qui balaie du source cherche un **usage** :
+
+```ts
+expect(sansCommentaires(lire('MonEcran.tsx'))).not.toContain('transporteur');
+```
+
+Sans dépouillage, elle trouverait le mot dans le commentaire qui dit *« on n'écrit jamais
+“transporteur”, c'est “Voyageur” »*. D'où l'outil. Il existait en **189 exemplaires**.
+
+### Pourquoi 189 copies n'est pas « 189 fois la même chose »
+
+C'est le cœur du chapitre. Une copie n'est pas un doublon : c'est une **variante en puissance**.
+Mesuré ici :
+
+| axe | les variantes trouvées |
+|---|---|
+| commentaire de ligne | **4** motifs, dont un qui coupe à `https://` et un qui avale le saut de ligne précédent |
+| commentaire JSX | 14 le traitaient, **40 non** |
+| JSDoc | 2 ne visaient que `/**` |
+| remplacement | 36 par du vide (**recolle les jetons**), 17 par un espace |
+
+> **Leçon** : une duplication ne coûte pas des lignes, elle coûte des **comportements divergents**
+> qu'aucun contrôle ne compare.
+
+## 2. La première erreur : recenser par le NOM
+
+Le recensement a été fait trois fois.
+
+```sh
+grep -rl 'const sansCommentaires' apps --include='*.spec.ts' | wc -l   # 54
+```
+
+Puis un dépouilleur nommé `code` est apparu. Puis **30 déclarés en `function`**. Le bon recensement
+vise le **motif** :
+
+```sh
+# ce qui FAIT un dépouilleur, quel que soit le nom de la variable
+grep -rl '\.replace(/\\/\\\*\[\\s\\S\]' apps --include='*.spec.ts'     # 189
+```
+
+> **Leçon, et elle est écrite dans ce dépôt depuis un mois** : *on vise un usage, jamais une
+> orthographe.* Le recensement écrit POUR la faire respecter l'a enfreinte deux fois. **Une leçon
+> écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.**
+
+## 3. La deuxième erreur : documenter une limite au lieu de la mesurer
+
+Le premier module enchaînait trois expressions régulières et écrivait, très sérieusement :
+
+> *« Ce n'est pas un analyseur lexical : il ne connaît pas les chaînes. Limite assumée, pour un cas
+> qu'aucune des 54 fiches ne rencontre aujourd'hui. »*
+
+Ce paragraphe a l'air rigoureux. Il est **faux**, et il suffisait d'un `grep` pour le savoir : sept
+fiches du dépôt avaient écrit un vrai parcours caractère par caractère, et l'une d'elles portait la
+raison en une ligne — *« la leçon d'A226 »*.
+
+```ts
+// Le parcours, tel qu'il existait déjà dans le dépôt
+let chaine: string | null = null;
+while (i < source.length) {
+  if (chaine !== null) {              // dans une chaîne, rien n'est un commentaire
+    if (c === '\\') { i += 2; continue; }   // un échappement emporte le suivant
+    if (c === chaine) chaine = null;
+    ...
+```
+
+> **Leçon neuve** : **une limite qu'on documente sans la mesurer est une limite qu'on invente.** Et
+> la leçon de D110 à nouveau : la question n'était pas « comment la faire » mais « **où est-elle déjà
+> faite** ».
+
+## 4. Ce que le regroupement a révélé, et qu'aucune copie ne pouvait dire
+
+Le parcours adopté était correct sur les chaînes. Il était **faux sur les expressions de recherche** :
+
+```ts
+const entre = /filename="([^"]*)"/.exec(disposition);
+```
+
+Le premier `"` ouvre une chaîne **jamais refermée** ; tout le fichier qui suit est lu comme du texte,
+donc plus rien n'y est dépouillé. **Les sept copies portaient ce défaut.** Aucune ne le montrait,
+parce que **chaque fiche ne lit que SES fichiers** — et aucune des sept ne lisait celui-là.
+
+> **Leçon, et c'est l'argument le plus fort en faveur du regroupement** — plus fort que les 442
+> lignes économisées : *un défaut latent dans sept copies est un défaut qu'aucune ne révèle. Les
+> réunir est ce qui le fait apparaître.*
+
+### Désambiguïser `/` : littéral ou division ?
+
+Le langage lui-même est ambigu, et la règle usuelle tient en une ligne :
+
+```ts
+function ouvreUnLitteral(dejaEcrit: string): boolean {
+  const precedent = /([^\s])\s*$/.exec(dejaEcrit)?.[1];
+  if (precedent === undefined) return true;     // début de fichier
+  return !/[\w$)\]}]/.test(precedent);          // après une VALEUR, c'est une division
+}
+```
+
+Et dans le littéral, deux règles portent tout : `\` emporte le caractère suivant, et une classe
+`[…]` met le `/` en sommeil — `/[/]/` est un littéral valide d'un seul caractère.
+
+## 5. Trois balayages écrits puis jetés
+
+Pour mesurer les limites restantes, trois harnais ont été écrits sur les 1 957 fichiers du dépôt :
+confrontation aux plages de commentaires (**51** faux positifs), comparaison des flux de jetons
+(**765**), re-analyse du résultat (**38**).
+
+Tous pour la même cause : `ts.createScanner` est un analyseur **brut**. Il ne sait lire ni le JSX ni
+un gabarit `` `a ${b} c` `` sans la coopération de l'analyseur syntaxique — un seul « jeton » avalait
+alors la moitié d'un fichier.
+
+> **Leçon** : *un balayage à faux positifs finit désactivé ; mieux vaut un cas qui dit vrai qu'un
+> balayage qu'on ne croit plus.* Les deux limites restantes sont **épinglées par des cas**, et
+> l'en-tête du module dit pourquoi — y compris les trois tentatives jetées, pour que personne ne les
+> refasse.
+
+## 6. Faire une passe de masse sans mutiler un dépôt
+
+C'est la partie la plus réutilisable du chapitre. Deux garde-fous, payés tous les deux.
+
+### ① Un lecteur à rebours qui franchit les blancs lit une phrase, pas une expression
+
+Pour réécrire `source.replace(…).replace(…)` en `sansCommentaires(source)`, il faut reculer depuis
+le `.replace` jusqu'au début de l'expression. Le premier jet sautait les blancs **à chaque tour** :
+
+```
+return source.replace(…)   →   sansCommentaires(return source)
+```
+
+…dans **146 fichiers d'un coup**. Une expression postfixée est `atome (.nom | (…) | […])*` : on ne
+franchit un blanc **qu'avant un point**, et après une parenthèse fermante l'appelant suit
+**directement**.
+
+### ② Un fichier qui ne s'ANALYSE plus n'est jamais écrit
+
+```ts
+const diag = (texte: string) =>
+  ts.createSourceFile(f, texte, ts.ScriptTarget.Latest, false, kind).parseDiagnostics.length;
+if (diag(sortie) > diag(src)) { refus.push(f); continue; }   // on n'écrit pas
+```
+
+Six fichiers ont été refusés par cette seule garde — six mutilations qu'aucun typecheck n'aurait
+reliées à leur cause, parce qu'elles se seraient mélangées aux 145 autres changements.
+
+> **Leçon** : *un refus est une consigne ; un fichier mutilé est une chasse.* On compare le **nombre
+> de diagnostics avant et après** plutôt que d'exiger zéro : un fichier déjà imparfait ne doit pas
+> faire échouer la passe.
+
+### ③ Et un renommage global s'applique aussi à ce qu'on vient d'écrire
+
+```ts
+// on écrit la nouvelle définition…
+const lireNu = (chemin: string) => sansCommentaires(lire(chemin));
+// …puis on renomme les usages, et on renomme aussi l'appel qu'elle contient
+const lireNu = (chemin: string) => lireNu(lire(chemin));   // ⛔ récursion infinie
+```
+
+> **Leçon** : on renomme les **usages** avant d'écrire la nouvelle définition, ou on l'exclut
+> explicitement.
+
+## 7. Écrire la garde qui empêche la 190ᵉ copie
+
+Une garde qui interdit le **nom** a des faux négatifs. Celle-ci vise les **motifs**, et surtout elle
+porte **son propre contre-essai** :
+
+```ts
+// elle DOIT rougir sur les quatre formes historiques…
+for (const cas of faux) expect(MOTIFS.some((m) => m.test(cas))).toBe(true);
+// …et se TAIRE sur les deux `.replace` qui citent un délimiteur sans dépouiller
+//   /https?:\/\/\S+/  retire des URL ·  /\/\*\*|\*\//  EXTRAIT le texte d'un commentaire
+```
+
+> **Leçon** : *un détecteur qui ne peut pas rougir est indiscernable d'un détecteur absent* — et
+> *un faux positif coûte autant qu'un trou, parce qu'on finit par le désactiver.*
+
+## Pour aller plus loin
+
+· `packages/libs/source/sans-commentaires.ts` — le parcours, ses quatre règles et ses deux limites, avec les trois balayages jetés ;
+· `apps/user-ui/src/lib/gouvernance/sans-commentaires.spec.ts` — les 29 fiches : les cas, les contre-essais des quatre motifs historiques, et la garde ;
+· `apps/user-ui/src/lib/alias.spec.ts` — pourquoi un alias doit figurer aux cinq endroits, et comment on l'oblige ;
+· D110 — *une source de vérité que l'on n'importe pas est un commentaire* ;
+· A224 lot 5 — le détecteur qui contenait l'omission qu'il cherchait.

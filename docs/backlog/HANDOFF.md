@@ -6,7 +6,19 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (93) — R41.6 ET R55.1 ⑤ SONT LIVRÉS, RIEN EN VOL.**
+**Dernière mise à jour : 18/12/2026 (94) — R64 EST LIVRÉ : LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE.**
+La dette du § ④ disait « 40 fiches ». Elle en portait **189**, sous **vingt-deux noms** — et le dépôt
+portait déjà la bonne version **en sept exemplaires**, pendant que mon premier jet documentait son
+absence. **205 fiches importent désormais le module**, −442 lignes, zéro ligne de produit.
+
+> ⛔ **LA TROUVAILLE QUI JUSTIFIE LE REGROUPEMENT À ELLE SEULE** : les sept lexeurs du dépôt portaient
+> **le même défaut latent** (`/filename="([^"]*)"/` ouvre une chaîne jamais refermée, et plus rien
+> n'est dépouillé après), et **aucune de leurs fiches ne le montrait — chacune ne lit que SES
+> fichiers**. *Un défaut latent dans sept copies est un défaut qu'aucune ne révèle.*
+
+---
+
+**Mise à jour précédente : 18/12/2026 (93) — R41.6 ET R55.1 ⑤ SONT LIVRÉS, RIEN EN VOL.**
 Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #784 (④), #785 (handoff),
 **#786 (R55.1 ⑤ — les trois pages)** — **chacune 21/21 contextes requis verts, confrontés par nom**
 (23 joués), branche supprimée après avoir croisé les **quatre signaux**. D248 → **D346**.
@@ -28,8 +40,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `1260fae6` — **#786** |
-| plateforme | **10 156 fiches / 570 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** · builds **2/2** |
+| dernier commit | `f0c74b3a` — **#787** · branche `chore/r64-un-seul-depouilleur` en vol |
+| plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -83,11 +95,11 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 | dette | mesure |
 |---|---|
-| **le dépouilleur de commentaires fragile** | **40 fiches** le portent ; **38** non touchées aujourd'hui. Remède : un module pur partagé — *un dépouilleur par fiche est 40 dépouilleurs qui dérivent* |
+| ✅ ~~le dépouilleur de commentaires fragile~~ | **CLOS par R64** (18/12). Le chiffre était faux de 149 : **189 fiches**, vingt-deux noms. **205 importent le module** |
 | les **20 modérées** de la chaîne `glob` | elles exigent `glob@14` **sous jest** : une migration de jest, pas une passe d'audit |
 | `CarrierOnboardingWizard.tsx` | traduit en `isFr ? … : …` et non en next-intl (**≈ 40 libellés**) |
 | **deux copies divergentes** de `outbox-retention.cron.ts` | message-service accepte une liste, deal-service non — *nommé le jour où la divergence a été créée* |
-| `UserProfileView.tsx` | `lg:grid-cols-…` **sans `lg:grid`** : la grille à deux colonnes n'a jamais fonctionné |
+| ➖ ~~`UserProfileView.tsx`~~ | ⛔ **CETTE DETTE N'EXISTAIT PLUS, ET ELLE ÉTAIT ÉCRITE ICI.** Vérifié le 18/12 : la ligne 48 porte bien `grid`, et le commit `19fd1db3` s'intitule *« une classe morte, pas une grille cassée »* — close depuis D110. *Une dette close qui reste écrite fait douter des six autres* |
 | `leaflet` | importé par **zéro** fichier |
 | `scripts/` | **aucun contrôle de CI ne joue ses fiches** (`npm run test:scripts` à la main) |
 
@@ -99,8 +111,40 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ② | ⚠️ **Un découpage par `indexOf` doit viser une ancre qui n'existe qu'une fois** — trois fois mal ancré en deux lots (l'**import** au lieu de la branche, le premier `;` au lieu de la fin de déclaration) |
 | ③ | ⚠️ **Toute fiche neuve : « lit-elle quelque chose hors du projet ? »** Sinon elle est resservie **verte depuis le cache** le jour où ce fichier bouge. `nx.json` déclare désormais `package.json`, `package-lock.json` et **`CLAUDE.md`** |
 | ④ | ⚠️ **Un balayage de source DÉPOUILLE les commentaires**, et vise un **usage** et non une orthographe — sinon il rougit sur sa propre explication (sixième fois ce mois-ci) |
+| ⑤ | ⛔ **Dans une passe de masse, un fichier qui ne s'ANALYSE plus n'est JAMAIS écrit.** Cette post-condition — et elle seule — a attrapé **six mutilations silencieuses** sur 145 fichiers (R64). *Un refus est une consigne ; un fichier mutilé est une chasse.* |
+| ⑥ | ⛔ **Un lecteur de code à rebours qui franchit les blancs ne lit plus une expression, il lit une phrase** : il a produit `sansCommentaires(return source)` dans **146 fichiers d'un coup** (R64) |
+| ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ✅ R64 — LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE (D347)
+>
+> | | |
+> |---|---|
+> | le constat, **compté trois fois** | 40 (ce fichier) → **54** (`const sansCommentaires`) → **189** (le MOTIF, vingt-deux noms, dont **30 en `function`**) |
+> | le remède | `packages/libs/source/sans-commentaires.ts`, **zéro import**, alias dans les cinq endroits d'usage · **205 fiches l'importent** |
+> | la mesure | **10 156 → 10 185 fiches / 571 suites** · user-ui **2 030 → 2 059** · les **sept autres projets inchangés à la fiche** · **−442 lignes** · zéro dépendance |
+>
+> ### ⛔ CE QUE LE REGROUPEMENT A RÉVÉLÉ, ET QU'AUCUNE COPIE NE POUVAIT DIRE
+>
+> | # | |
+> |---|---|
+> | ① | **Le dépôt portait déjà la bonne version, en SEPT exemplaires** — un parcours caractère par caractère qui suit l'état « dans une chaîne », l'un portant la raison en une ligne : *« la leçon d'A226 »*. **Et mon premier jet documentait fièrement son absence** : *« ce n'est pas un analyseur lexical […] limite assumée, aucune fiche ne la rencontre »*. **Une limite qu'on documente sans la mesurer est une limite qu'on invente** |
+> | ② | **Les sept portaient le MÊME défaut latent** : `/filename="([^"]*)"/` ouvre une chaîne jamais refermée. *Chaque fiche ne lit que SES fichiers*, donc aucune ne pouvait le voir. **C'est l'argument le plus fort en faveur du regroupement — plus fort que les 442 lignes** |
+> | ③ | **Le motif JSX ancré sur `\s*` mangeait 17 604 caractères** d'un fichier de 29 Ko, et **c'est une fiche EXISTANTE qui l'a dit** : mes vingt et une étaient vertes |
+> | ④ | **La garde des guillemets vient d'un fichier de SÉCURITÉ** : `safe-redirect.ts` teste `startsWith("//")` contre les redirections ouvertes |
+>
+> ### ⚠️ TROIS BALAYAGES ÉCRITS PUIS JETÉS, ET C'EST LA DÉCISION QUI COMPTE
+>
+> Plages de commentaires, flux de jetons, re-analyse du résultat : **38 à 765 faux positifs** sur les
+> 1 957 fichiers, tous nés de la même cause — *un analyseur BRUT ne sait lire ni le JSX ni un gabarit
+> `${…}`*. Les deux limites restantes sont **épinglées par des cas**. *Un balayage à faux positifs
+> finit désactivé ; mieux vaut un cas qui dit vrai qu'un balayage qu'on ne croit plus.*
+>
+> ### ➖ RIEN À VOIR EN RECETTE, ET C'EST VOULU
+>
+> **Zéro ligne de produit** : 189 fichiers `*.spec.ts` et un module que ni un écran, ni un service, ni
+> un bundle n'importe. *Un lot d'outillage se vérifie par la batterie, pas par un œil.*
 
 > ### ✅ R55.1 ⑤ — LES TROIS PAGES EXISTENT (#786, D346)
 >

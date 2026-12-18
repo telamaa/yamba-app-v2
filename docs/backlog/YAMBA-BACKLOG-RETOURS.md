@@ -6316,7 +6316,9 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > **Demande de l'utilisateur, 18/12/2026** : *« vas-y sur le dépouilleur »*, après que j'ai proposé
 > les dettes nommées du HANDOFF § ④ avec leur mesure. **Inscrit ici AVANT une ligne de code.**
 
-- **R64.1** ⬜ **UN SEUL DÉPOUILLEUR DE COMMENTAIRES, PARTAGÉ, ET LES 54 COPIES LE LISENT.**
+- **R64.1** 🔵 **LIVRÉ — et le chiffre du HANDOFF était faux de 149.** Un seul dépouilleur,
+  partagé, et **205 fiches l'importent**. Ce n'était pas 40 copies, ni 54 : **189**, sous
+  **vingt-deux noms**.
 
 ### ⛔️ CE QUI EST MESURÉ AVANT DE TOUCHER À UNE FICHE
 
@@ -6382,9 +6384,29 @@ fiche ne regardait pas là* (D281).
 Il ne touche **aucune ligne de produit**. Les 54 fichiers sont des `*.spec.ts` ; le module n'est
 importé par aucun écran, aucun service, aucun bundle.
 
+### ✅ CE QUI A ÉTÉ LIVRÉ, ET CE QUE LA PASSE A TROUVÉ
+
+| # | la trouvaille |
+|---|---|
+| ① | ⛔ **Le recensement visait le NOM, pas le MOTIF** — et il a fallu le refaire **trois fois** : 40 (le HANDOFF) → 54 (`const sansCommentaires`) → **189** (le motif, sous vingt-deux noms, dont **30 en `function`**). *On vise un usage, jamais une orthographe* — la règle est écrite ici depuis un mois, et le recensement écrit POUR la faire respecter l'a enfreinte deux fois |
+| ② | ⛔ **Le dépôt portait déjà la bonne version, en SEPT exemplaires**, et mon premier jet documentait son absence : *« ce n'est pas un analyseur lexical […] limite assumée, aucune fiche ne la rencontre »*. Sept fichiers la démentaient, dont un qui porte la raison en une ligne — *« la leçon d'A226 »*. **Une limite qu'on documente sans la mesurer est une limite qu'on invente** |
+| ③ | ⛔ **Les sept portaient un défaut qu'aucune ne pouvait voir** : `/filename="([^"]*)"/` ouvre une chaîne jamais refermée, et plus rien n'est dépouillé après. *Chaque fiche ne lit que SES fichiers* — **c'est le regroupement qui l'a révélé**, et c'est l'argument le plus fort du lot, plus fort que les 442 lignes économisées |
+| ④ | ⛔ **Le motif JSX ancré sur `\s*` mangeait 17 604 caractères** de `CityAutocomplete.tsx` (29 634 → 5 654), parce que ce dépôt ouvre couramment une accolade suivie d'un bloc de documentation. **C'est une fiche EXISTANTE qui l'a dit** — mes vingt et une étaient vertes |
+| ⑤ | ⛔ **La garde des guillemets vient d'un fichier de sécurité** : `safe-redirect.ts` teste `startsWith("//")` contre les redirections ouvertes, et un dépouilleur sans garde rendait cette protection introuvable |
+| ⑥ | ⚠️ **Trois balayages écrits puis JETÉS** : 38 à 765 faux positifs, tous nés de la même cause — un analyseur brut ne lit ni le JSX ni un gabarit. *Mieux vaut un cas qui dit vrai qu'un balayage qu'on ne croit plus* |
+| ⑦ | ⚠️ **Deux garde-fous d'outillage** : un lecteur à rebours qui franchit les blancs lit une phrase et non une expression (146 fichiers cassés d'un coup) ; et **un fichier qui ne s'analyse plus n'est jamais écrit** — cette post-condition a seule attrapé **six mutilations silencieuses** |
+
+### ⛔ LES DETTES QUE R64 LAISSE NOMMÉES
+
+| # | dette | pourquoi elle n'est pas dans le lot |
+|---|---|---|
+| ① | **les deux limites du parcours** (`}` suivi d'un `/` lu comme une division · un gabarit imbriqué) | épinglées par des cas, **non balayées** : un balayage sain exige l'analyseur COMPLET de TypeScript |
+| ② | **les dépouilleurs de JSONC** (`alias.spec.ts` et ses semblables retirent les `//` d'un tsconfig pour le PARSER) | **ce n'est pas le même geste** : dépouiller pour analyser du JSON n'est pas dépouiller pour balayer du code — les confondre ajouterait un faux positif au balayage |
+| ③ | **une garde ne voit pas un lexeur réécrit à la main** sous un nom neuf | elle vise les motifs de `.replace`, qui sont la forme réelle de la dette ; un nouveau lexeur serait une faute délibérée, pas un glissement |
+
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** (D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 

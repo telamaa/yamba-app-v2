@@ -23188,3 +23188,59 @@ page spécifique chacune, avec un contenu proposé.**
 
 Ces textes sont une **proposition**. Ils engagent le ton et les promesses du produit : *je propose, le
 propriétaire valide* — et rien n'est déployé.
+
+# R64 — Un seul dépouilleur de commentaires : le besoin est de FIABILITÉ, pas de fonctionnalité
+
+## Le besoin, dit sans jargon
+
+Ce lot ne change **rien** pour un Expéditeur ni pour un Voyageur. Il change ce que les **contrôles**
+du produit sont capables de voir — et c'est un besoin métier, parce que *un contrôle qui se trompe
+coûte plus cher qu'un contrôle absent : il rassure.*
+
+Beaucoup de contrôles automatiques lisent le code du produit pour vérifier une règle (« aucun prix
+n'est écrit en dur », « ce lien est absolu et en https », « cet écran ne redéclare pas la règle de
+sécurité »). Avant de chercher, ils doivent retirer les **commentaires** du code, parce qu'un fichier
+explique souvent en commentaire ce qu'il s'interdit : sans ce nettoyage, le contrôle trouve
+l'interdiction dans la phrase qui l'explique, et se déclenche pour rien.
+
+**Ce nettoyage existait en 189 exemplaires différents.** Chacun nettoyait un peu autrement, et
+plusieurs nettoyaient **trop** : ils effaçaient du vrai code en croyant effacer un commentaire. Un
+contrôle à qui l'on a effacé la ligne qu'il devait vérifier **ne dit rien, et passe au vert**.
+
+## Ce que le défaut coûtait, en clair
+
+| ce qui était effacé par erreur | ce que le contrôle ne voyait plus |
+|---|---|
+| tout ce qui suit `https://` | qu'un lien envoyé à un membre est bien absolu et sécurisé |
+| `value.startsWith("//")` dans un fichier de sécurité | **la protection contre les redirections vers un site tiers** |
+| 17 604 caractères d'un écran de 29 Ko | que cet écran monte bien le formulaire de saisie manuelle d'adresse |
+| tout un fichier après une expression de recherche | que l'écran d'export de données **ne redéclare pas** la règle du code de confirmation |
+
+Aucun de ces quatre contrôles n'était rouge. **Les quatre étaient verts pour la mauvaise raison.**
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-QUA-110** | Un contrôle qui lit du code source **retire les commentaires avant de chercher** — on vise un **usage**, jamais une orthographe. |
+| **RG-QUA-111** | Ce retrait n'a **qu'un seul domicile** dans le dépôt. Une copie, même identique le jour où elle est écrite, diverge. |
+| **RG-QUA-112** | Le retrait **ne touche jamais** au contenu d'un texte entre guillemets ni à une expression de recherche : ce sont du code, pas des commentaires. |
+| **RG-QUA-113** | Une limite de l'outil est **écrite et éprouvée par un cas**. Une limite affirmée sans être mesurée n'est pas une limite, c'est une supposition. |
+| **RG-QUA-114** | Un contrôle qui compte **prouve qu'il a compté** (un plancher), et un contrôle qui interdit **prouve qu'il sait rougir** (un contre-essai). |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je cherche une deuxième copie du nettoyage, sous n'importe quel nom | **aucune** — le contrôle balaie les 650 fiches et les 22 noms connus |
+| 2 | j'écris une copie neuve pour voir | le contrôle **rougit**, sur les quatre formes historiques |
+| 3 | j'écris un `.replace` qui retire des URL, ce qui est un autre geste | le contrôle **se tait** : il ne crée pas de faux positif |
+| 4 | je nettoie un fichier qui contient `startsWith("//")` | **la ligne est intacte** |
+| 5 | je nettoie un fichier qui contient une expression de recherche avec des guillemets | **tout ce qui suit est encore nettoyé** |
+| 6 | je nettoie un écran qui ouvre une accolade suivie d'un bloc de documentation | **l'écran est entier**, seul le bloc a disparu |
+| 7 | je joue les huit batteries du dépôt | **10 185 fiches vertes**, dont 29 neuves |
+
+## Ce qui reste
+
+**Rien à regarder à l'écran, et c'est voulu** : zéro ligne de produit a été modifiée. Un lot
+d'outillage se vérifie par la batterie, pas par un œil.
