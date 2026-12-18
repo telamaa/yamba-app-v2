@@ -23728,3 +23728,26 @@ règles non négociables exigent des « migrations additives et réversibles ».
 - Le script n'écrit rien sans `--je-confirme`.
 
 ⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.
+
+
+---
+
+## R73.3 — Un journal ne contient jamais de quoi se faire passer pour quelqu'un
+
+| # | règle |
+|---|---|
+| **RG-JOUR-1** | Aucun porteur de jeton n'apparaît dans un journal : `cookie`, `authorization`, `proxy-authorization`, `x-api-key`, et **`set-cookie` sur la réponse**. |
+| **RG-JOUR-2** | La redaction est posée dans **une fabrique partagée**, jamais service par service : une configuration recopiée finit par diverger, et un service qui l'oublie rouvre la fuite. |
+| **RG-JOUR-3** | L'identifiant de corrélation porte **un seul nom de champ** sur toute la plateforme, et il est **renvoyé au client** pour que le support puisse le citer. |
+| **RG-JOUR-4** | Ce qui est volontairement conservé dans un journal (l'IP) porte **sa raison écrite**. |
+
+### Tests d'acceptation
+
+- Une requête portant `cookie: access_token=…` produit une ligne où le jeton **n'apparaît pas** et où
+  **la marque de redaction apparaît**.
+- Une réponse posant `set-cookie` ne laisse pas le jeton dans la ligne.
+- Un en-tête `x-correlation-id` entrant est **réutilisé**, pas remplacé ; absent, il est généré et
+  renvoyé au client ; **vide, il est ignoré** (sinon toutes les requêtes se retrouvent « corrélées »).
+- Aucun service ne configure son journal localement.
+
+⛔ **Non vu en recette** : la ligne de journal corrigée n'a été lue que par les fiches.

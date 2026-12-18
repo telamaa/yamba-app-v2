@@ -30,8 +30,7 @@ import prisma from "@packages/libs/prisma";
 import redis from "@packages/libs/redis";
 import cors from "cors";
 import cookieParser = require("cookie-parser");
-import { randomUUID } from "crypto";
-import pino from "pino";
+import { identifiantDeCorrelation, journalDeService } from "@packages/libs/journal/entetes-sans-secret";
 import { pinoHttp } from "pino-http";
 import { errorMiddleware, notFoundHandler } from "@packages/error-handler/error-middleware";
 import {
@@ -46,27 +45,18 @@ import { buildOpenApiDocument } from "./openapi/build-openapi";
 import notificationRouter from "./routes/notification.routes";
 import { makeRetentionService, startRetentionCron } from "./cron/retention.cron";
 
-const logger = pino({
-  name: "notification-service",
-  level: process.env.LOG_LEVEL || "info",
-});
+// R73.3 (D263 bis) — le journal du service vient d'une FABRIQUE PARTAGÉE, et
+// c'est la redaction qui l'impose : `pinoHttp` sérialise la requête avec
+// `pino.stdSerializers.req`, qui rend les en-têtes EN ENTIER — donc `cookie`
+// (`access_token`, `refresh_token`) et `authorization`. Mesuré le 18/12/2026
+// sur la configuration réelle de ce service. Trois services configuraient pino
+// séparément et DIVERGEAIENT déjà sur le nom du champ de corrélation : corriger
+// trois fois aurait reconduit la divergence.
+const logger = journalDeService("notification-service");
 
 const app = express();
 
-// Correlation ID : réutilise l'en-tête entrant (propagation gateway →
-// services), sinon en génère un. Renvoyé au client pour le support.
-app.use(
-  pinoHttp({
-    logger,
-    genReqId: (req, res) => {
-      const incoming = req.headers["x-correlation-id"];
-      const id =
-        typeof incoming === "string" && incoming ? incoming : randomUUID();
-      res.setHeader("x-correlation-id", id);
-      return id;
-    },
-  })
-);
+app.use(pinoHttp({ logger, genReqId: identifiantDeCorrelation }));
 
 app.use(
   cors({

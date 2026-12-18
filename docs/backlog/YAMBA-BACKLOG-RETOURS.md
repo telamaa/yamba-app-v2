@@ -6851,8 +6851,20 @@ recommandation.*
 
 - **R73.2** ⬜ **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
   miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
-- **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
-  majeure de pino**. ⛔ *attend votre validation.*
+- **R73.3 ①** 🔵 **LIVRÉ — ET LE LOT S'EST RENVERSÉ** (D363). Il devait ÉTENDRE la journalisation ;
+  ⛔ **il a d'abord dû arrêter une FUITE** : `deal`, `notification` et `message` montaient
+  `pinoHttp({ logger })` **sans `redact`**, donc **les jetons de session partaient en clair dans les
+  journaux à CHAQUE requête** (`cookie: access_token=…; refresh_token=…`, `authorization: Bearer …`).
+  Mesuré sur la configuration réelle, sortie capturée. La cause est le comportement **par DÉFAUT** de
+  `pino-http` — *une absence de ligne ne se relit pas*. **C'est la seconde moitié de D263**, resté
+  ouvert sur les en-têtes. Une **fabrique partagée** pose `redact` en un seul endroit et **unifie le
+  champ de corrélation**, qui portait DEUX noms (`reqId` / `correlationId`). **15 fiches qui lisent le
+  journal PRODUIT.** Fumée **6/6**.
+- **R73.3 ②** ⬜ **étendre la journalisation à `auth-service` et `trip-service`** — ils n'ont **aucun**
+  journal structuré (94 `console.*`, dont **53 dans auth**). ⚠️ **À faire APRÈS ①, et c'est la raison
+  d'être du découpage** : le faire avant aurait écrit les identifiants de connexion de chaque membre
+  dans les journaux du service qui les délivre. ⚠️ Le **gateway** garde `morgan` avec sa redaction
+  d'URL (D263) : y toucher est une décision à part, pas un oubli.
 - **R73.4** 🟡 **OUVERT (D359) — `scripts/sauvegarde.mjs`, 24 fiches, et une NUANCE importante.**
   ⛔ **« Zéro occurrence dans 2 612 fichiers » parlait du DÉPÔT, pas d'Atlas.** Relevé le 18/12 sur la
   documentation officielle : **M0** n'a qu'une sauvegarde **facturée, en private preview**, **4 jours**

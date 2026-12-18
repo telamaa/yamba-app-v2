@@ -58813,3 +58813,88 @@ vérifier qu'aucun champ personnel n'y a été laissé. **90 fiches** dans `scri
 sources, jamais le compte applicatif ; ② le **démarrage de Metabase** : ce poste plafonne Docker à
 2 CPU / 4 Go, et **R73.4 (la sauvegarde) n'est pas soldé**. *On ne se contredit pas d'un lot à
 l'autre* — j'ai écrit qu'un service de plus aggrave les trous ouverts, cela vaut aussi pour celui-ci.
+
+
+---
+
+## R73.3 ① — Les jetons de session partaient en clair dans les journaux (D363, 18/12/2026)
+
+> ⛔ **Ce lot devait ÉTENDRE la journalisation. Il a d'abord dû arrêter une fuite.**
+
+### Le défaut, mesuré sur la configuration réelle
+
+`deal-service`, `notification-service` et `message-service` montaient `pinoHttp({ logger })`
+**sans `redact`**. Éprouvé en capturant la sortie dans un flux :
+
+```json
+{"level":30,"name":"deal-service","req":{"id":"abc","method":"POST","url":"/bookings",
+  "headers":{"cookie":"access_token=JETON_SECRET_123; refresh_token=AUTRE_SECRET",
+             "authorization":"Bearer JETON_PORTEUR_456"}, … }}
+```
+
+**La cause n'est pas une négligence d'écriture** : `pino-http` sérialise la requête avec
+`pino.stdSerializers.req`, qui rend `{ id, method, url, headers, remoteAddress, remotePort }` —
+**`headers` en entier**.
+
+> *Personne n'avait rien écrit de faux : c'est l'absence d'une ligne qui fuyait.* Et **une absence ne
+> se relit pas** — un défaut qui vient d'un défaut-par-défaut ne se voit dans aucune revue de code.
+
+### ⛔ Pourquoi cela a renversé le lot
+
+R73.3 devait **ajouter** `pinoHttp` à `auth-service` et `trip-service`. Le faire tel quel aurait
+**écrit les identifiants de connexion de chaque membre dans les journaux du service qui les délivre.**
+
+> *Un correctif de sécurité n'attend pas derrière une fonctionnalité.* Le lot arrête la fuite ;
+> l'extension devient **R73.3 ②**, et le découpage a cette raison précise.
+
+### C'est la seconde moitié de D263
+
+| | |
+|---|---|
+| **D263** (R16.4, 10/12) | a fermé le chemin de l'**URL** — une adresse tapée partait en clair à chaque frappe — et posé `packages/libs/journal/url-sans-adresse.ts` |
+| **D363** (ce lot) | ferme le chemin des **EN-TÊTES**, qui porte les jetons. Le remède vit **à côté**, sous le même toit |
+
+> *Une doctrine fermée sur un chemin reste ouverte sur l'autre tant que personne ne regarde le second.*
+
+### Une fabrique partagée, pas trois corrections — et les trois divergeaient déjà
+
+| service | avant | champ dans le journal |
+|---|---|---|
+| `deal`, `notification` | `genReqId` | **`reqId`** |
+| `message` | `customProps` | **`correlationId`** |
+
+⛔ **Tracer une requête à travers la plateforme demandait donc de chercher DEUX noms de champs.**
+*Une même règle écrite trois fois diverge* — corriger trois fois aurait reconduit la divergence. Le
+champ est désormais unique, **aligné sur l'usage majoritaire et non sur le dernier écrit**.
+
+### Deux détails qui portent la redaction
+
+**① `set-cookie` compte autant que `cookie`, et s'oublie plus facilement** : c'est la **réponse** de
+`/auth/login` qui pose les jetons — la ligne de journal d'une connexion réussie les contenait **deux
+fois**.
+
+**② Les chemins sont en MINUSCULES** parce que Node normalise les clés d'en-tête ainsi. Un chemin
+écrit `Cookie` **ne redacterait rien du tout, sans la moindre erreur**. Une fiche l'interdit.
+
+**Et ce qui n'est pas expurgé est écrit, pas subi** : l'**IP** reste (déjà conservée avec sa raison sur
+chaque session de membre, révocable) ; l'**URL** n'est pas redoublée (D263 la couvre). *Une donnée
+laissée dans un journal sans décision écrite est une donnée oubliée.*
+
+### La fiche lit le journal PRODUIT, pas le code
+
+Le vrai `pino-http` est monté sur la **vraie** fabrique — la destination est injectable **uniquement
+pour cela**, *quand un module est éprouvable tel quel on ne l'imite pas*. Et chaque cas vérifie
+**deux** choses : le jeton est absent **et la marque de redaction est présente**.
+
+> *Vérifier seulement l'absence passerait si l'en-tête n'avait jamais été envoyé.*
+
+Une **garde structurelle** interdit tout `pino(` local et tout `pinoHttp` sans la fabrique : **sans
+elle, le quatrième service rouvrirait la fuite.**
+
+⚠️ **Et cette garde a rougi sur son propre commentaire** — elle cherchait `customProps` dans le texte
+brut et le trouvait dans la ligne qui explique son retrait. *On vise un USAGE, jamais une
+orthographe* : payé **sept fois ce mois-ci**, et R64 avait créé le dépouilleur unique pour cela.
+
+**Batterie** : typecheck **12/12** · deal **1 159** · notification **154** · message **258** ·
+builds **3/3** · ⛔ **fumée 6/6** — *un build vert n'est pas un service démarré*, et trois `main.ts`
+ont changé.
