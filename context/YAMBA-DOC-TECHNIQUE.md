@@ -58252,7 +58252,7 @@ dit la plage vulnérable, le nombre d'avis, et **ce que l'unification impose aux
 total **10 210 / 573** · `npm ci --dry-run` **exit 0** · typecheck **11/11** · **builds 8/8** ·
 **smoke 6/6**.
 
-# R70 — La garde de R68 était un doublon, et plus faible (PR à venir, D352)
+# R70 — La garde de R68 était un doublon, et plus faible (#798, D352)
 
 > ⛔ **Ce chapitre CORRIGE celui de R68.** Un document cumulatif ne se réécrit pas : la correction
 > s'ajoute, et nomme ce qu'elle corrige.

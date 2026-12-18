@@ -6483,7 +6483,7 @@ assez tôt pour que R70 existe, mais pas assez pour éviter R68.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ *(aucune ligne de produit)* | ➖ | **PR à venir** (D352) | ✅ `check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · ⛔ `cles-servies.spec.ts` **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · les sept autres **inchangés** · typecheck **11/11** | ⛔ **`generate-openapi.ts`** reste la dernière dette lourde de `scripts/` : il nourrit le contrôle requis `Contrats OpenAPI` · ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**, pas résolue |
+| ➖ | ➖ | ➖ *(aucune ligne de produit)* | ➖ | **#798 FUSIONNÉE** (`f70c171a`, D352) | ✅ `check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · ⛔ `cles-servies.spec.ts` **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · les sept autres **inchangés** · typecheck **11/11** | ⛔ **`generate-openapi.ts`** reste la dernière dette lourde de `scripts/` : il nourrit le contrôle requis `Contrats OpenAPI` · ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**, pas résolue |
 
 ## R69 — La chaîne `glob`, et ce qu'elle cachait (18/12/2026, dette du § ④)
 
