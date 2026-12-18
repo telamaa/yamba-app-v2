@@ -57709,3 +57709,147 @@ une chasse.*
 rejoue seul avant d'être cru). `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui
 **2 030 → 2 059 / 121** · **les sept autres projets inchangés à la fiche** · **205 fiches importent
 le module** · typecheck **11/11** · **−442 lignes** · **zéro dépendance** · **zéro ligne de produit**.
+
+# R65 / R66 — Deux dettes d'hygiène, et une mesure qui était fausse (PR à venir, D348)
+
+Deux lots sans rapport l'un avec l'autre, sauf leur leçon : **une dette écrite se remesure avant
+d'être crue**. Des sept dettes du § ④ du HANDOFF, **deux étaient mal écrites**.
+
+## R65 — `leaflet` : le paquet n'était pas inemployé
+
+### Ce que disait la dette
+
+Depuis le 10/12 (D264), cinq documents portaient la même phrase :
+
+> *« `leaflet` est installé à la racine et **importé par zéro fichier** »*
+
+### Ce que la mesure dit
+
+```sh
+git grep -n 'leaflet' -- apps packages package.json
+# apps/user-ui/src/app/global.css:1:@import "leaflet/dist/leaflet.css";
+# apps/user-ui/src/app/global.css:264:.leaflet-container { … }      (+ 5 autres)
+```
+
+**Retirer le paquet seul aurait cassé le build des deux fronts** : un `@import` qui ne résout plus
+est une erreur de compilation, pas un avertissement.
+
+### ⚠️ Pourquoi la mesure d'origine s'est trompée
+
+La commande que D264 cite dans la doc technique est :
+
+```sh
+grep -rn "leaflet" apps/user-ui/src apps/mobile/src packages   # (vide)
+```
+
+Elle **aurait dû** trouver `global.css` : le fichier est sous `apps/user-ui/src/app/`, et l'import y
+est depuis `ef9e2f1c`, bien avant la mesure. La commande réellement jouée était donc **restreinte aux
+fichiers TypeScript**, et le compte rendu ne l'a pas dit.
+
+> **Une mesure dont on ne rapporte pas le PÉRIMÈTRE est une mesure qu'on ne peut pas contredire.**
+> C'est D164 transposé : *on compare deux listes, jamais deux totaux* — et ici, deux périmètres.
+
+Le défaut s'est propagé dans **cinq documents** (`DOC-TECHNIQUE`, `DOC-METIER`, `APPRENTISSAGE-DEV`,
+le registre à D264, le backlog, le HANDOFF) parce que chacun a recopié la conclusion sans rejouer la
+commande. *Un chiffre faux se propage de chapitre en chapitre tant que personne ne remesure* — et ici
+ce n'était pas un chiffre, c'était un fait.
+
+### Le geste
+
+| ce qui sort | pourquoi |
+|---|---|
+| `leaflet ^1.9.4` et `@types/leaflet ^1.9.21` | aucun composant ne les importe |
+| `@import "leaflet/dist/leaflet.css"` | sa seule raison d'être était le paquet |
+| **six sélecteurs `.leaflet-*`** (668 octets) | ils habillent des classes qu'**aucun élément ne porte** |
+
+Vérifié avant de retirer la feuille : `leaflet.css` ne déclare que des sélecteurs `.leaflet-*` et un
+`.lvml` (repli VML pour un IE défunt) — **aucun effet visible**.
+
+> *Du style qui n'habille rien est du code mort, et le code mort se retire : il ne se garde pas « au
+> cas où », git le garde déjà.* Le jour où **R14.3** livre sa « carte de prévisualisation native »,
+> les six blocs reviennent **avec** le composant qui les porte.
+
+### Batterie
+
+`npm install` → `npm ci --dry-run` **exit 0** (*la seule commande qui dise ce que la CI dira*) ·
+**build des deux fronts VERT** — le seul contrôle qui regarde un `@import` de CSS (D122) ·
+`git status` propre après avoir défait la réécriture connue de `next-env.d.ts`.
+
+### ⛔ Et R65 ne livre AUCUNE fiche, ce qui est une décision
+
+Un recensement des dépendances inemployées a été écrit puis **jeté** : **64 « orphelines » sur 104**,
+dont `@tanstack/react-query` et `@radix-ui/*`, manifestement importés. *Je ne livre pas un détecteur
+que je ne crois pas* (R64), et *un faux positif coûte autant qu'un trou*.
+
+**Le garde qui aurait attrapé ce défaut existe déjà** : `Build des fronts (next)`. Ce qui a manqué
+n'est pas un test, c'est de **rapporter le périmètre d'une mesure** — et cela ne s'outille pas, cela
+s'écrit.
+
+## R66 — Les fiches de `scripts/` ne sont jouées par personne
+
+### Le constat
+
+| | |
+|---|---|
+| fiches existantes | **une seule** — `attendre-ci.test.mjs`, **25 cas** |
+| qui les joue en CI | ⛔ **personne** : `scripts/` n'est dans les `roots` d'aucun projet Nx |
+| scripts sans fiche | **7 sur 8** |
+
+**Et l'enjeu est au sommet** : `attendre-ci.mjs` est l'outil qui **rend le verdict de la CI**, et son
+en-tête rappelle qu'il a produit **cinq faux « 21/21 »** avant d'être corrigé (A228).
+
+> *Un outil qui juge les contrôles et qu'aucun contrôle ne juge est un angle mort au sommet.*
+
+Deux absences sont pires que les autres : `check-i18n-messages.mjs` **EST** le contrôle requis
+`i18n messages (parse + miroir FR/EN)`, et `generate-openapi.ts` nourrit `Contrats OpenAPI` —
+**deux contrôles de la CI reposent sur du code que rien n'éprouve.**
+
+### Le job, et pourquoi il est léger
+
+```yaml
+  scripts-tests:
+    name: Fiches des scripts (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fiches des scripts
+        run: npm run test:scripts
+```
+
+**Pas de `npm ci`** : le lanceur est celui de Node et les fiches n'importent que `node:test`,
+`node:assert` et le script voisin. Même patron qu'`i18n-messages`, et pour la même raison —
+**zéro dépendance, donc zéro installation**.
+
+### ⚠️ Joué et PAS requis, écrit plutôt que lissé
+
+*Un job ajouté à `ci.yml` ne devient jamais requis tout seul* : cocher la protection de branche
+appartient au propriétaire. C'est le cas exact d'A227 (`Tests unitaires (api-gateway)`), toujours en
+attente dix jours plus tard. **Un écart nommé est une consigne ; un écart lissé est un piège.**
+
+### Le recensement répond à l'autre question
+
+Le job prouve que les fiches **tournent**. `scripts/recensement.test.mjs` dit lesquelles **manquent** :
+chaque script est **couvert** ou **nommé avec sa raison** (vingt caractères minimum), et **une
+exception qui nomme un fichier disparu rougit** (A224 lot 5). Une sixième fiche exige que les deux
+dettes lourdes portent leur gravité **dans leur raison**, pour qu'elles ne s'alignent pas sur un outil
+de confort local.
+
+> *Un seuil de couverture répond « combien de code tourne » ; un recensement répond « QUI ne regarde
+> personne », et c'est la seconde question qui a coûté cinq lots à A224.*
+
+### ⚠️ La garde de gouvernance a rougi deux fois avant de passer
+
+`la-gouvernance-dit-vrai.spec.ts` exigeait le **nom** du nouveau job dans le tableau de `CLAUDE.md`,
+**puis** le **total des jobs dépliés** (22 → 23).
+
+> *Une garde qui rougit sur un ajout légitime fait son travail : elle rend l'oubli impossible, pas
+> l'ajout difficile.*
+
+## Chiffres
+
+`scripts/recensement.test.mjs` **6** (nouvelle) · scripts **25 → 31** fiches · **les huit projets Nx
+inchangés** (10 185 / 571) · typecheck **11/11** · `npm ci --dry-run` exit 0 · build des deux fronts
+vert · **−28 lignes** de CSS mort · **−2 dépendances**.

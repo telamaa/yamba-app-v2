@@ -56506,3 +56506,143 @@ for (const cas of faux) expect(MOTIFS.some((m) => m.test(cas))).toBe(true);
 · `apps/user-ui/src/lib/alias.spec.ts` — pourquoi un alias doit figurer aux cinq endroits, et comment on l'oblige ;
 · D110 — *une source de vérité que l'on n'importe pas est un commentaire* ;
 · A224 lot 5 — le détecteur qui contenait l'omission qu'il cherchait.
+
+# R65 / R66 — Remesurer une dette, et faire juger le juge
+
+Chapitre court sur deux lots d'hygiène. Il n'y a presque pas de technique nouvelle — l'intérêt est
+dans la **méthode**, et dans deux décisions de ne PAS écrire de test.
+
+## 1. Le périmètre d'une mesure fait partie de la mesure
+
+La dette disait : *« `leaflet` est importé par zéro fichier »*. Vraie pour le TypeScript, fausse pour
+le dépôt :
+
+```sh
+git grep -n 'leaflet' -- apps packages package.json
+# apps/user-ui/src/app/global.css:1:@import "leaflet/dist/leaflet.css";
+```
+
+La commande citée par la décision d'origine (`grep -rn "leaflet" apps/user-ui/src …`) **aurait dû**
+le trouver — le fichier est bien sous ce chemin. Celle qui a réellement tourné était restreinte aux
+extensions TypeScript, et **le compte rendu ne l'a pas dit**.
+
+> **Leçon** : *une mesure dont on ne rapporte pas le PÉRIMÈTRE est une mesure qu'on ne peut pas
+> contredire.* Écrire `git grep -n 'x' -- apps packages package.json` dans le compte rendu, plutôt
+> que « j'ai grepé », rend la mesure **rejouable** — donc réfutable.
+
+Pourquoi c'est grave ici : la conclusion s'est recopiée dans **cinq documents** en huit jours, parce
+que chacun a repris la phrase sans rejouer la commande.
+
+### Le corollaire pratique : `git grep` plutôt que `grep -r`
+
+```sh
+grep -rn 'leaflet' .          # ramasse .next/, node_modules/, les artefacts de build
+git grep -n 'leaflet'          # ne voit que les fichiers SUIVIS — le dépôt, pas la machine
+```
+
+Lors de ce lot, le premier a rendu 300 Ko de CSS compilé. Le second a rendu la réponse.
+
+## 2. Retirer une dépendance : le `grep` propose, le build dispose
+
+Une dépendance a des consommateurs que le code ne montre pas :
+
+| consommateur | invisible à |
+|---|---|
+| `@import "pkg/dist/x.css"` dans une feuille de style | un balayage de `*.ts` |
+| un plugin déclaré dans `tailwind.config.ts` / `next.config.js` | un balayage d'`import` |
+| un binaire appelé par un script npm | les deux |
+
+> **Leçon** : *le seul contrôle qui prouve qu'une dépendance est retirable est celui qui construit.*
+> Ici `Build des fronts (next)` (D122) — le garde existait déjà, c'est la mesure qui ne l'avait pas
+> consulté.
+
+Et l'ordre des vérifications compte :
+
+```sh
+npm install                 # régénère le lock
+npm ci --dry-run            # la SEULE commande qui dise ce que la CI dira
+npx nx run-many -t build --projects=@yamba-app/user-ui,@yamba-app/admin-ui --skip-nx-cache
+git status --short          # le build RÉÉCRIT next-env.d.ts, qui est suivi
+```
+
+## 3. Deux fois, la bonne décision a été de ne PAS écrire de test
+
+C'est la partie la moins intuitive du chapitre.
+
+**① Le recensement des dépendances inemployées.** Écrit, mesuré, **jeté** : 64 « orphelines » sur
+104, dont `@tanstack/react-query`. Un paquet peut être consommé par une sous-voie
+(`pkg/sub/path`), par un fichier de configuration, par un script npm — un analyseur naïf les rate
+tous.
+
+**② La garde « tout `@import` de CSS résout vers une dépendance déclarée ».** Sound, cheap… et
+**inutile** : après R65 il reste **zéro** `@import` de paquet dans le dépôt. Une fiche qui balaie zéro
+cas est verte pour la pire des raisons.
+
+> **Leçon** : *un faux positif coûte autant qu'un trou, parce qu'on finit par le désactiver* — et
+> *une garde qui ne garde rien est pire, parce qu'elle rassure.* Quand on ne peut pas écrire la bonne
+> fiche, on écrit **pourquoi**, dans le commit et dans le registre.
+
+## 4. Faire juger le juge
+
+`attendre-ci.mjs` rend le verdict de la CI. Il a produit **cinq faux « 21/21 »** en une journée. Des
+fiches ont été écrites pour l'en empêcher — et `scripts/` n'étant dans les `roots` d'aucun projet Nx,
+**aucun des 23 contrôles ne les jouait**.
+
+> **Leçon** : *un outil qui juge les contrôles et qu'aucun contrôle ne juge est un angle mort au
+> sommet.* Et le réflexe à garder : quand un outil de gouvernance existe, demander **qui le vérifie**.
+
+### Un job de CI sans installation
+
+```yaml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fiches des scripts
+        run: npm run test:scripts        # node --test scripts/*.test.mjs
+```
+
+Pas de `npm ci`, pas de `prisma generate` : le lanceur est **celui de Node** (`node:test`, stable
+depuis la 20) et les fiches n'importent que `node:test`, `node:assert` et le script voisin. Le job
+dure quelques secondes là où les autres passent deux minutes à installer.
+
+> **Leçon** : *une fiche sans dépendance mérite un job sans installation.* Le patron existait déjà
+> dans ce dépôt (`i18n-messages`) — on copie la forme, pas seulement l'intention.
+
+## 5. Un recensement, et pourquoi ce n'est pas une couverture
+
+```js
+const SANS_FICHE = {
+  'check-i18n-messages.mjs':
+    "⛔ DETTE LA PLUS LOURDE : ce script EST le contrôle requis « i18n messages ». …",
+  …
+};
+```
+
+Quatre propriétés portent la conception, toutes venues d'A224 lot 5 :
+
+| # | |
+|---|---|
+| ① | la **raison est obligatoire**, et plus de vingt caractères — *une exception sans raison est une omission déguisée* |
+| ② | une exception qui nomme un **fichier disparu** rougit — sinon elle survit à son objet |
+| ③ | une exception **périmée** (la fiche existe désormais) rougit aussi — c'est le défaut `UserProfileView`, une dette close restée écrite |
+| ④ | le balayage **se garde lui-même** (un plancher de douze scripts) — *un balayage qui ne balaie rien est vert pour la pire raison* |
+
+> **Leçon** : *un seuil de couverture répond « combien de code tourne » ; un recensement répond « QUI
+> ne regarde personne ».* Le premier reste muet sur le fichier qu'on vient d'ajouter ; le second non.
+
+## 6. Et la garde de gouvernance a rougi — deux fois
+
+Ajouter un job à `ci.yml` a fait rougir `la-gouvernance-dit-vrai.spec.ts` : d'abord parce que le
+**nom** manquait au tableau de `CLAUDE.md`, ensuite parce que le **total des jobs dépliés** y était
+resté à 22.
+
+> **Leçon** : *une garde qui rougit sur un ajout légitime fait son travail — elle rend l'oubli
+> impossible, pas l'ajout difficile.* Un contrôle qui ne gêne jamais ne protège de rien.
+
+## Pour aller plus loin
+
+· `scripts/recensement.test.mjs` — les quatre propriétés du recensement, et les deux dettes nommées lourdes ;
+· `scripts/attendre-ci.test.mjs` — l'en-tête dit ce qu'il a fallu faire EN PLUS du job ;
+· `.github/workflows/ci.yml` — comparer `scripts-tests` et `i18n-messages` : même forme, même raison ;
+· D122 — « la CI construit ce qu'elle déploie », le garde que R65 aurait dû consulter plus tôt ;
+· A224 lot 5 — l'ancêtre de tous les recensements de ce dépôt.

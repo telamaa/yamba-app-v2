@@ -23244,3 +23244,66 @@ Aucun de ces quatre contrôles n'était rouge. **Les quatre étaient verts pour 
 
 **Rien à regarder à l'écran, et c'est voulu** : zéro ligne de produit a été modifiée. Un lot
 d'outillage se vérifie par la batterie, pas par un œil.
+
+# R65 / R66 — Deux dettes d'hygiène : ce que le produit y gagne
+
+## Le besoin, dit sans jargon
+
+Ni l'un ni l'autre ne change quoi que ce soit pour un Expéditeur ou un Voyageur. Tous deux changent
+**ce que l'équipe peut croire de son propre produit** — et c'est un besoin métier, parce que les
+décisions se prennent sur ce qui est écrit.
+
+| lot | ce qui était écrit | ce qui était vrai |
+|---|---|---|
+| **R65** | « la bibliothèque de cartes est installée mais inutilisée, on peut la retirer » | elle était **utilisée** par la feuille de style du site ; la retirer telle quelle **rendait le site inconstructible** |
+| **R66** | « les contrôles automatiques vérifient tout ce qui compte » | l'outil qui **rend le verdict des contrôles** n'était vérifié par aucun d'eux |
+
+## Ce que R65 coûtait, en clair
+
+Une personne lisant la dette aurait retiré deux lignes du manifeste et cassé la publication du site,
+sans comprendre pourquoi. La cause est banale et instructive : **la mesure d'origine n'avait regardé
+que les fichiers de code, pas les feuilles de style**, et son compte rendu ne le disait pas.
+
+> **Une mesure dont on ne dit pas ce qu'elle a regardé ne peut pas être contredite** — elle se recopie.
+> Celle-ci s'est recopiée dans cinq documents en huit jours.
+
+## Ce que R66 coûtait, en clair
+
+`attendre-ci.mjs` est l'outil qui répond à la question « la CI est-elle verte ? ». Il a déjà **menti
+cinq fois dans une même journée**, en annonçant « 21 contrôles requis verts » sur un commit qui en
+portait un rouge. Des fiches ont été écrites pour l'en empêcher — **et rien ne les jouait**.
+
+Deux autres scripts sont dans un cas voisin : l'un **est** un contrôle obligatoire de la CI, l'autre
+en nourrit un. **Deux contrôles reposent donc sur du code que rien n'éprouve.** R66 ne comble pas ce
+trou ; il le rend visible, daté et nommé.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-QUA-115** | Une dette écrite est **remesurée avant d'être traitée**. Une dette close qui reste écrite fait douter de celles qui restent. |
+| **RG-QUA-116** | Un compte rendu de mesure dit **ce qu'il a regardé** : les fichiers, les extensions, le dossier. Sans périmètre, une mesure se recopie sans pouvoir être contredite. |
+| **RG-QUA-117** | Une dépendance se retire **avec tous ses consommateurs**, feuilles de style comprises — et le retrait se prouve par un **build**, jamais par un `grep`. |
+| **RG-QUA-118** | Du style qui n'habille aucun élément est du **code mort** : il se retire, il ne se garde pas « au cas où ». |
+| **RG-QUA-119** | L'outil qui juge les contrôles est lui-même **joué par un contrôle**. |
+| **RG-QUA-120** | Un job ajouté à la CI est annoncé **joué et pas encore requis** tant que personne ne l'a coché : un écart nommé est une consigne, un écart lissé est un piège. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je cherche la bibliothèque de cartes dans le dépôt | **plus aucune trace** : ni manifeste, ni import, ni style |
+| 2 | je construis les deux sites | **vert** — rien ne dépendait plus d'elle |
+| 3 | je regarde le site | **rien n'a changé** : la feuille retirée ne stylait que des éléments de carte, et il n'y a pas de carte |
+| 4 | j'ouvre une pull request | un contrôle de plus s'affiche : **« Fiches des scripts »** |
+| 5 | je casse volontairement l'outil de verdict de la CI | **ce contrôle rougit** — il ne rougissait pour personne avant |
+| 6 | je demande quels scripts ne sont vérifiés par personne | **sept sur huit, nommés, avec la raison de chacun** |
+| 7 | j'écris la fiche d'un script resté sur la liste | le recensement **exige que l'exception parte** |
+
+## Ce qui reste
+
+| # | |
+|---|---|
+| ① | ⚠️ **Cocher `Fiches des scripts (node --test)`** dans la protection de branche : il est joué et ne bloque rien. Même attente que `Tests unitaires (api-gateway)` depuis A227 |
+| ② | ⛔ **Les sept fiches manquantes**, dont **deux lourdes** : `check-i18n-messages.mjs` et `generate-openapi.ts` |
+| ③ | ➖ La **carte** de R14.3 reste à faire ; son style reviendra de git avec son composant |

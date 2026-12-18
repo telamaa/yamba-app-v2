@@ -133,19 +133,24 @@ describe("② les comptes écrits sont ceux des matrices", () => {
     expect(ligne.exec(charte)?.[1]).toBe(String(attendu));
   });
 
-  it("et le total des trois familles fait bien les 22 jobs que `ci.yml` déplie", () => {
+  it("et le total fait bien les 23 jobs que `ci.yml` déplie", () => {
     /**
      * La règle de comptage du dépôt : on compare des LISTES, jamais des
      * totaux — mais le total doit quand même tomber juste.
      *
-     * **22 joués, 21 requis depuis A227** (08/12/2026) : `Tests unitaires
-     * (api-gateway)` tourne sur chaque PR et ne bloque rien tant que personne
-     * ne l'a coché dans la protection de branche. *Un job ajouté à `ci.yml` ne
+     * **23 joués, 21 requis** : deux tournent sur chaque PR sans rien bloquer
+     * tant que personne ne les a cochés dans la protection de branche —
+     * `Tests unitaires (api-gateway)` (A227, 08/12/2026) et `Fiches des
+     * scripts (node --test)` (R66, 18/12/2026). *Un job ajouté à `ci.yml` ne
      * devient jamais requis tout seul* (D122, #438) — et cette fiche ne peut
      * pas lire la protection hors ligne, donc elle garde le maillon qu'elle
      * peut : le nombre de jobs JOUÉS, et le fait que la charte les nomme tous.
+     *
+     * ⚠️ **Ce nombre a été mis à jour PARCE QUE la fiche a rougi**, et c'est
+     * son travail : ajouter un job sans toucher ici est précisément l'écart
+     * qu'elle existe pour rendre impossible.
      */
-    expect(jobsDeLaCI()).toHaveLength(22);
+    expect(jobsDeLaCI()).toHaveLength(23);
   });
 });
 

@@ -1,5 +1,3 @@
-@import "leaflet/dist/leaflet.css";
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -258,32 +256,6 @@ body::-webkit-scrollbar {
 }
 .yamba-scroll-snap-item {
   scroll-snap-align: center;
-}
-
-/* Leaflet customizations pour Yamba */
-.leaflet-container {
-  background: #0f172a !important;
-  font-family: var(--font-sans), 'Plus Jakarta Sans', sans-serif !important;
-}
-.leaflet-tile {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.5);
-}
-.leaflet-control-attribution {
-  background: rgba(2, 6, 23, 0.7) !important;
-  color: #94a3b8 !important;
-  font-size: 10px !important;
-}
-.leaflet-control-attribution a {
-  color: #FF9900 !important;
-}
-.leaflet-popup-content-wrapper {
-  background: #0f172a;
-  color: white;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 153, 0, 0.3);
-}
-.leaflet-popup-tip {
-  background: #0f172a;
 }
 
 /* Extension du fond mesh hero pour la search bar */

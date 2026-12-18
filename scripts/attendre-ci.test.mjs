@@ -12,12 +12,23 @@
  * donc pas l'outil en le lançant sur une PR — il faudrait une PR rouge sous la
  * main — mais en lui donnant des charges **fabriquées**.
  *
- * ⚠️ **DETTE NOMMÉE (A228 1G) : aucun contrôle de la CI ne joue ce fichier.**
- * `scripts/` n'est dans les `roots` d'aucun projet Nx, et mesuré : un
- * `.spec.ts` de `user-ui` ne peut pas importer un `.mjs` de `scripts/`. Ajouter
- * un job à `ci.yml` demande un clic dans la protection de branche ET une ligne
- * dans le tableau de `CLAUDE.md`, que `la-gouvernance-dit-vrai.spec.ts`
- * confronte nom par nom.
+ * ✅ **DETTE A228 1G SOLDÉE PAR R66 (18/12/2026).** Ce fichier est joué par le
+ * contexte `Fiches des scripts (node --test)`, un job **sans `npm ci`** (le
+ * lanceur est celui de Node, les imports sont `node:test`, `node:assert` et le
+ * script voisin). Il reste **joué et PAS REQUIS** tant que la protection de
+ * branche n'est pas cochée — *un job ajouté à `ci.yml` ne devient jamais requis
+ * tout seul*, et c'est le cas d'A227 depuis dix jours.
+ *
+ * Ce qu'il a fallu faire en plus du job, et qui vaut d'être su : une ligne dans
+ * le tableau de `CLAUDE.md`, parce que `la-gouvernance-dit-vrai.spec.ts`
+ * confronte les deux **nom par nom** — et elle a rougi, deux fois, jusqu'à ce
+ * que le nom ET le total y soient. *Une garde qui rougit sur un ajout légitime
+ * fait son travail : elle rend l'oubli impossible, pas l'ajout difficile.*
+ *
+ * ⚠️ **Et `scripts/recensement.test.mjs` dit ce que ce job ne dit pas** : sept
+ * scripts sur huit n'ont aucune fiche, dont deux qui nourrissent un contrôle
+ * REQUIS. Le job prouve que les fiches TOURNENT ; le recensement dit lesquelles
+ * MANQUENT.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
