@@ -6408,6 +6408,113 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R65 — `leaflet` : la dette était fausse, et elle était écrite dans cinq documents (18/12/2026)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur leaflet et les fiches de scripts/ »*,
+> après que je les ai proposées comme dettes restantes du HANDOFF § ④. **Inscrit AVANT le code.**
+
+- **R65.1** ⬜ **`leaflet` SORT DU DÉPÔT — MAIS PAS POUR LA RAISON ÉCRITE.**
+
+### ⛔️ CE QUE DISAIT LA DETTE, ET CE QUE LA MESURE DIT
+
+| | |
+|---|---|
+| écrit depuis le 10/12 (D264) | *« `leaflet` est installé à la racine et **importé par zéro fichier** »* |
+| mesuré le 18/12 | ⛔ **FAUX.** `apps/user-ui/src/app/global.css:1` fait `@import "leaflet/dist/leaflet.css"`, et le fichier porte **sept blocs de style `.leaflet-*`** |
+
+**Retirer le paquet sans toucher au CSS aurait cassé le build des deux fronts** — un `@import` qui ne
+résout plus est une erreur de compilation, pas un avertissement.
+
+### ⚠️ POURQUOI LA MESURE D'ORIGINE S'EST TROMPÉE, ET C'EST LA LEÇON
+
+La commande citée par D264 dans la doc technique est :
+
+```sh
+grep -rn "leaflet" apps/user-ui/src apps/mobile/src packages   # (vide)
+```
+
+Elle **aurait dû** trouver `global.css` — le fichier est sous `apps/user-ui/src/app/`, et l'import y
+est depuis `ef9e2f1c`, bien avant le 10/12. La mesure réellement jouée était donc **restreinte aux
+fichiers TypeScript**, et le compte rendu ne l'a pas dit.
+
+> *Une mesure dont on ne rapporte pas le PÉRIMÈTRE est une mesure qu'on ne peut pas contredire.* Et
+> c'est la famille de D164 : *on compare deux LISTES, jamais deux totaux* — ici, deux périmètres.
+
+**Le défaut s'est propagé dans CINQ documents** (`YAMBA-DOC-TECHNIQUE`, `YAMBA-DOC-METIER`,
+`YAMBA-APPRENTISSAGE-DEV`, le registre à D264, le backlog, et le HANDOFF § ④) parce que chacun a
+recopié la conclusion sans rejouer la commande. *Un chiffre faux se propage de chapitre en chapitre
+tant que personne ne remesure* (leçon du 11/12), et ici ce n'était pas un chiffre mais un FAIT.
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. Retirer `leaflet` **et** `@types/leaflet` du manifeste racine, **et** l'`@import` du CSS, **et**
+   les sept blocs `.leaflet-*` — ils stylent des classes qu'aucun élément ne porte.
+2. **Vérifier que la feuille retirée ne portait rien de global** : mesuré, `leaflet.css` ne déclare
+   que des sélecteurs `.leaflet-*` et un `.lvml` (repli VML pour un IE défunt). Aucun effet visible.
+3. `npm install` puis **`npm ci --dry-run`** — *la seule commande qui dise ce que la CI dira*.
+4. **Construire les deux fronts**, parce que c'est le seul contrôle qui regarde un `@import` de CSS.
+5. **Corriger la dette dans les cinq documents**, plutôt que de la laisser derrière.
+
+### ⛔ CE QUE LE LOT NE FAIT PAS
+
+Il ne crée pas de carte. **R14.3 promet toujours une « carte de prévisualisation native »** : le jour
+où elle arrive, les sept blocs de style reviennent de git **avec** le composant qui les porte. *Du
+style qui n'habille rien est du code mort, et le code mort se retire — il ne se garde pas « au cas
+où », git le garde déjà.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | tout |
+
+## R66 — Les fiches de `scripts/` ne sont jouées par personne (18/12/2026, dette A228 1G)
+
+> **Même demande du 18/12/2026** : *« enchaîne sur leaflet et les fiches de scripts/ »*.
+
+- **R66.1** ⬜ **UN CONTRÔLE DE CI JOUE LES FICHES DE `scripts/`, ET UN RECENSEMENT DIT QUI N'EST PAS COUVERT.**
+
+### ⛔️ LE CONSTAT, MESURÉ
+
+| | |
+|---|---|
+| fiches existantes | **une seule** — `scripts/attendre-ci.test.mjs`, **25 cas**, jouée par `npm run test:scripts` |
+| qui la joue en CI | ⛔ **personne.** `scripts/` n'est dans les *roots* d'aucun projet Nx, donc aucun des 23 contrôles ne la voit |
+| scripts non couverts | **7 sur 8** : `branches-sans-pr`, `build-legal-content`, `check-i18n-messages`, `generate-brand-icons`, `generate-openapi`, `generate-settings-doc`, `previsualiser-emails` |
+
+**Et l'enjeu n'est pas théorique** : `attendre-ci.mjs` est l'outil qui **rend le verdict de la CI**, et
+son en-tête rappelle qu'il a produit **cinq faux « 21/21 »** avant d'être corrigé (A228). *Un outil
+qui juge les contrôles et qu'aucun contrôle ne juge est un angle mort au sommet.*
+
+Deux de ces scripts sont pires que non couverts : `check-i18n-messages.mjs` **EST** un contrôle requis
+(`i18n messages (parse + miroir FR/EN)`) et `generate-openapi.ts` en nourrit un autre
+(`Contrats OpenAPI`) — **deux contrôles de la CI reposent sur du code que rien n'éprouve.**
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **Un job dans `ci.yml`** qui joue `npm run test:scripts`. Il peut être **léger** (checkout + node,
+   **sans `npm ci`**) sur le modèle d'`i18n-messages` : le lanceur est celui de Node et la fiche
+   n'importe que `node:test`, `node:assert` et le script voisin — **zéro dépendance**.
+2. **Mettre à jour le tableau des contextes de `CLAUDE.md`** dans le même geste :
+   `apps/user-ui/src/lib/gouvernance/la-gouvernance-dit-vrai.spec.ts` exige que **chaque nom de job de
+   `ci.yml` figure dans ce tableau, et réciproquement** — sans cela, le lot part au rouge.
+3. ⚠️ **Dire que le job est JOUÉ et PAS ENCORE REQUIS.** *Un job ajouté à `ci.yml` ne devient jamais
+   requis tout seul* : cocher la protection de branche appartient au propriétaire. C'est le cas exact
+   d'A227 (`Tests unitaires (api-gateway)`), toujours en attente. **Un écart nommé est une consigne ;
+   un écart lissé est un piège.**
+4. **Un recensement** (`scripts/recensement.test.mjs`) : chaque script est **couvert par une fiche** ou
+   **nommé dans une liste d'exceptions avec sa raison**. Ce n'est pas un seuil de couverture — *un
+   seuil répond « combien de code tourne », un recensement répond « QUI ne regarde personne »*, et
+   c'est la seconde question qui a coûté cinq lots à A224.
+
+### ⛔ CE QUE LE LOT NE FAIT PAS
+
+Il **n'écrit pas les sept fiches manquantes**. Il rend leur absence **visible et datée** : chaque
+exception porte sa raison, et une exception qui nomme un fichier disparu rougit. *Un trou recensé
+reste une question ouverte ; un trou non recensé est une question fermée par erreur.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 
 > **R49 avait soldé le document technique. Personne n'avait regardé le BACKLOG.**
