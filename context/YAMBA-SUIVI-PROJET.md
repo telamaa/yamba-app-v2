@@ -2770,3 +2770,38 @@ l'exception périmée, puis la fiche qui en réclamait encore une.
 `Contrats OpenAPI` ;
 · ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**
 dans les deux en-têtes, pas résolue : un `.mjs` hors projet Nx ne peut pas importer `@/lib`.
+
+## 18/12/2026 — R71 / D353 : les cinq contrats ne se croisent pas
+
+**Dernière dette lourde de `scripts/`, soldée.** Les deux scripts qui nourrissent un contrôle requis
+ont désormais leurs fiches — **`scripts/` : 0 → 51 fiches en une journée.**
+
+| | |
+|---|---|
+| ce que `Contrats OpenAPI` attrape | toute dérive de **sortie** |
+| ce qui lui échappe | un service **oublié** dans `TARGETS` · un **câble croisé** une fois installé |
+| la garde | **trois listes** (services ↔ `TARGETS` ↔ fichiers suivis) + **l'artefact qui se nomme** |
+
+### Quatre choses à garder
+
+**① Un diff garde une TRANSITION, jamais un ÉTAT.** Il dit « cela vient de changer », jamais « cela est
+juste ». *Un contrôle déterministe sur une sortie fausse certifie la faute, dès la deuxième exécution.*
+
+**② ⚠️ Et j'ai nommé l'écart trop fort, puis la mesure m'a corrigé** — deuxième fois de la journée
+après R70. J'avais écrit que la CI ne verrait **jamais** un câble croisé ; injecté pour de vrai, elle
+le voit (−2 339 lignes). *Un écart nommé trop fort reste une affirmation fausse* : on l'injecte, on
+mesure, et on corrige l'en-tête plutôt que de le défendre.
+
+**③ Pour détecter un croisement, il faut lire une TABLE, pas deux colonnes.** `name` et `out` sont
+capturés dans le même objet : deux captures séparées rendraient deux listes justes et **perdraient
+l'appariement**.
+
+**④ Quand une garde n'a plus d'objet, on change sa NATURE.** La liste des dettes lourdes du
+recensement est devenue vide : une boucle sur une liste vide est verte pour la pire des raisons. Elle
+exige désormais qu'**aucune** exception ne porte ce mot. **Troisième morsure de la journée** pour une
+garde écrite le matin même — *une garde bien écrite gêne son auteur.*
+
+### Dettes NOMMÉES
+
+Il reste **cinq** scripts sans fiche, **tous des outils de confort ou des sorties déjà suivies par
+git** : aucun ne nourrit un contrôle de la CI. *Le recensement les nomme, avec leur raison.*

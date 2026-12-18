@@ -6413,7 +6413,8 @@ importé par aucun écran, aucun service, aucun bundle.
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur generate-openapi »* — la **dernière**
 > dette lourde de `scripts/`, nommée par R66 et reconduite par R70. **Inscrit AVANT le code.**
 
-- **R71.1** ⬜ **LES CINQ CONTRATS NE SE CROISENT PAS, ET TROIS LISTES LE PROUVENT.**
+- **R71.1** 🔵 **LIVRÉ — 9 fiches, et `scripts/` n'a plus aucune dette lourde.** Les trois listes
+  concordent, l'artefact se nomme, et le tri de D327 est gardé **deux fois** : la règle et son résultat.
 
 ### ⛔️ CE QUE LE CONTRÔLE REQUIS NE PEUT PAS VOIR
 
@@ -6475,7 +6476,7 @@ laisse pas boucler sur rien.**
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | ➖ | ➖ *(aucune ligne de service)* | **PR à venir** (D353) | ✅ `generate-openapi.test.mjs` **9** (nouvelle) · scripts **42 → 51** · les huit projets Nx **inchangés** (10 203) · typecheck **11/11** · contre-essai **joué pour de vrai** (câble croisé injecté puis restauré) | ➖ *rien pour ce point* · ⚠️ il reste **cinq** scripts sans fiche, **tous des outils de confort ou des sorties suivies par git** — aucun ne nourrit un contrôle de la CI |
 
 ## R70 — La garde de R68 était un doublon, et plus faible (18/12/2026, trouvé en soldant R66)
 

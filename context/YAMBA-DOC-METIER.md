@@ -23529,3 +23529,54 @@ tard pour l'éviter**.
 
 Un seul outil garde une dette lourde : celui qui **génère les contrats d'API**, dont dépend un
 contrôle obligatoire. Sa raison est écrite, et il est nommé.
+
+# R71 — Les contrats d'API ne se croisent pas
+
+## Le besoin, dit sans jargon
+
+Cinq services publient chacun un **contrat** : la liste de ce qu'ils savent faire, dans un fichier que
+d'autres outils lisent pour générer du code client. Ces cinq fichiers sont produits par un seul
+programme, à partir d'une table qui dit « ce service-là écrit dans ce fichier-ci ».
+
+Un contrôle obligatoire régénère les cinq à chaque modification et refuse la livraison si le résultat
+diffère de ce qui est sur le disque. **Il surveille donc ce qui change — pas ce qui est juste.**
+
+## Les deux erreurs qu'il ne voit pas
+
+| # | l'erreur | la conséquence |
+|---|---|---|
+| ① | un service **oublié** dans la table | son contrat n'est **jamais réécrit**, donc jamais signalé comme différent : il vieillit en silence |
+| ② | deux services qui écrivent **dans le même fichier** | le contrat de l'un **remplace** celui de l'autre |
+
+Pour le second cas, la mesure a nuancé ce que j'avais annoncé : le contrôle **voit** le changement au
+moment où il arrive. Ce qu'il ne voit plus, c'est **la situation une fois installée** — si le fichier
+faux est livré en même temps que l'erreur, tout redevient stable, et le contrôle reste au vert
+indéfiniment avec un contrat à la place d'un autre.
+
+> **Un contrôle « ça a changé » n'est pas un contrôle « c'est juste ».**
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-API-160** | Tout service capable de publier un contrat **publie le sien**, et un seul. |
+| **RG-API-161** | Deux services n'écrivent **jamais** dans le même fichier de contrat. |
+| **RG-API-162** | Chaque contrat publié **se nomme** : il porte le nom de son service, vérifiable sans lire le programme qui l'a produit. |
+| **RG-API-163** | Un contrat publié est **suivi dans l'historique** du projet : sinon rien ne peut le comparer. |
+| **RG-API-164** | Les listes d'un contrat sont **ordonnées** : un document qui se réordonne à chaque production noie un vrai changement dans du bruit. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | j'ajoute un sixième service capable de publier un contrat, sans l'inscrire | **un contrôle le dit** |
+| 2 | je fais écrire deux services dans le même fichier | **un contrôle le dit**, en nommant la cible fautive |
+| 3 | j'ouvre le contrat d'un service | **il porte son nom**, et au moins une route |
+| 4 | je regénère les cinq contrats | **rien ne change** : ils sont à jour |
+| 5 | je cherche un contrat non suivi dans l'historique | **il n'y en a aucun** |
+| 6 | je compare deux productions successives | **le même ordre**, donc un diff qui ne dit que le vrai changement |
+
+## Ce qui reste
+
+**Rien pour ce point.** Les cinq scripts encore sans vérification sont des outils de confort ou
+produisent des fichiers déjà suivis : **aucun ne nourrit un contrôle obligatoire.**
