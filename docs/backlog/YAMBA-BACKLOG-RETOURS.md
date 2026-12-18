@@ -6406,7 +6406,7 @@ importé par aucun écran, aucun service, aucun bundle.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | **PR à venir** (D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
+| ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
 ## R49 bis — Quinze lignes du backlog disaient « PR à venir » (17/12/2026, trouvé en rangeant)
 

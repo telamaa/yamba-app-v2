@@ -57557,7 +57557,7 @@ défend pas, elle se retire.*
 
 🔵 **Jamais vu à l'écran**, et c'est un contenu : *je propose, le propriétaire valide.*
 
-# R64 — Un seul dépouilleur de commentaires, et ce que le regroupement a révélé (PR à venir, D347)
+# R64 — Un seul dépouilleur de commentaires, et ce que le regroupement a révélé (#788, D347)
 
 ## Le besoin, et pourquoi il n'est pas cosmétique
 

@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (94) — R64 EST LIVRÉ : LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE.**
+**Dernière mise à jour : 18/12/2026 (94) — R64 EST LIVRÉ (#788) : LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE.**
 La dette du § ④ disait « 40 fiches ». Elle en portait **189**, sous **vingt-deux noms** — et le dépôt
 portait déjà la bonne version **en sept exemplaires**, pendant que mon premier jet documentait son
 absence. **205 fiches importent désormais le module**, −442 lignes, zéro ligne de produit.
@@ -40,7 +40,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `f0c74b3a` — **#787** · branche `chore/r64-un-seul-depouilleur` en vol |
+| dernier commit | `f5f80327` — **#788** (R64), fusionnée après **21/21 contextes requis verts confrontés par nom** (23 joués), branche supprimée après avoir croisé les **quatre signaux** |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
@@ -117,7 +117,7 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 
 ---
 
-> ### ✅ R64 — LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE (D347)
+> ### ✅ R64 — LE DÉPOUILLEUR N'A PLUS QU'UN DOMICILE (#788, D347)
 >
 > | | |
 > |---|---|
