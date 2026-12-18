@@ -23478,3 +23478,54 @@ réponse et conclu « rien à faire ».
 | l'**outil de filtrage de fichiers** | la montée **casse la construction des six services** — essayée, mesurée, retirée |
 
 Chacune de ces quatre est une **décision du propriétaire**, pas une passe de maintenance.
+
+# R70 — Une vérification de trop : ce que R68 a dupliqué sans le savoir
+
+> ⛔ **Ce chapitre corrige celui de R68.** Un document cumulatif ne se réécrit pas.
+
+## Ce qui était affirmé, et qui est faux
+
+R68 a ajouté une vérification en expliquant qu'**aucun contrôle automatique** ne garantissait qu'une
+phrase demandée par un écran existe bien dans le dictionnaire. **C'est faux** : le contrôle
+obligatoire qui compare les deux langues en fait **cinq choses**, et la cinquième est exactement
+celle-là. Il le faisait déjà, et depuis longtemps.
+
+Pire : la vérification ajoutée était **moins bonne** que celle qui existait — elle renonçait dès qu'un
+écran utilisait deux dictionnaires, là où l'originale sait s'y retrouver.
+
+> **Une vérification plus faible qui double une vérification obligatoire ne protège rien : elle
+> rassure.** Elle est retirée.
+
+## Pourquoi personne ne l'a vu
+
+Les outils de contrôle du produit vivent dans un dossier que **rien ne parcourait** : aucun contrôle
+automatique n'y était joué avant ce matin. *Un dossier que personne ne traverse est un dossier qu'on
+cesse de lire.*
+
+C'est ce même constat qui, corrigé le matin, a permis de découvrir le doublon le soir — **mais trop
+tard pour l'éviter**.
+
+## Les règles
+
+| # | règle |
+|---|---|
+| **RG-QUA-121** | Avant d'ajouter une vérification, on cherche **où elle est déjà faite**. La question n'est pas « comment la faire » mais « où est-elle déjà faite ». |
+| **RG-QUA-122** | Deux vérifications de la même règle **divergent** : on garde la meilleure et on retire l'autre, jamais les deux. |
+| **RG-QUA-123** | Une duplication **inévitable** (deux mondes techniques qui ne peuvent pas se parler) est **écrite noir sur blanc**, avec sa raison. |
+| **RG-QUA-124** | On **n'altère pas** un contrôle obligatoire pour pouvoir le tester : on l'exécute comme la chaîne d'intégration l'exécute. |
+| **RG-QUA-125** | Un jeu d'essai doit contenir **tout ce que le contrôle lit**, pas seulement ce qu'on veut mesurer — sinon il échoue avant même de commencer. |
+
+## Essais d'acceptation
+
+| # | je fais | j'obtiens |
+|---|---|---|
+| 1 | je demande une phrase qui n'existe pas | **le contrôle obligatoire le dit**, en nommant la phrase et l'écran |
+| 2 | je cherche une seconde vérification de la même chose | **il n'y en a plus** |
+| 3 | je demande pourquoi la carte des dictionnaires existe en deux exemplaires | **la raison est écrite** : les deux mondes ne peuvent pas se partager de code |
+| 4 | je joue les contrôles des outils | **42 vérifications**, contre 31 ce matin et zéro hier |
+| 5 | j'écris la vérification d'un outil resté sur la liste des oubliés | **le recensement exige que la ligne parte** |
+
+## Ce qui reste
+
+Un seul outil garde une dette lourde : celui qui **génère les contrats d'API**, dont dépend un
+contrôle obligatoire. Sa raison est écrite, et il est nommé.

@@ -6414,7 +6414,8 @@ importé par aucun écran, aucun service, aucun bundle.
 > EST un contrôle requis, et rien ne l'éprouve »*. En le lisant pour lui écrire ses fiches, j'ai
 > découvert qu'il contient **déjà** la règle que R68 venait d'écrire, **huit heures plus tôt**.
 
-- **R70.1** ⬜ **`cles-servies.spec.ts` EST SUPPRIMÉE, ET L'AFFIRMATION DE R68 EST CORRIGÉE PARTOUT.**
+- **R70.1** 🔵 **LIVRÉ — la fiche est supprimée, l'affirmation corrigée dans quatre documents, et
+  la dette de R66 soldée pour de bon** : **11 fiches** pour le contrôle i18n requis.
 
 ### ⛔️ CE QUE R68 A AFFIRMÉ, ET QUI EST FAUX
 
@@ -6482,7 +6483,7 @@ assez tôt pour que R70 existe, mais pas assez pour éviter R68.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ⬜ | ➖ | **PR à venir** | — | tout |
+| ➖ | ➖ | ➖ *(aucune ligne de produit)* | ➖ | **PR à venir** (D352) | ✅ `check-i18n-messages.test.mjs` **11** (nouvelle) · scripts **31 → 42** · ⛔ `cles-servies.spec.ts` **supprimée** (−7) · user-ui **2 070 → 2 063 / 121** · les sept autres **inchangés** · typecheck **11/11** | ⛔ **`generate-openapi.ts`** reste la dernière dette lourde de `scripts/` : il nourrit le contrôle requis `Contrats OpenAPI` · ⚠️ la **duplication inévitable** de la carte des namespaces (`scripts/` ↔ `apps/`) est **déclarée**, pas résolue |
 
 ## R69 — La chaîne `glob`, et ce qu'elle cachait (18/12/2026, dette du § ④)
 

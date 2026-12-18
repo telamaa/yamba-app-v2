@@ -6,7 +6,21 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (98) — R69 EST LIVRÉ (#796) : `npm audit` 55 → 45, ET LE § ④ EST VIDE.**
+**Dernière mise à jour : 18/12/2026 (99) — R70 : LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE.**
+Trouvé **en autonomie**, en soldant la dette que R66 avait nommée le matin : `check-i18n-messages.mjs`
+— le contrôle **REQUIS** `i18n messages` — portait **déjà** la règle que R68 avait écrite huit heures
+plus tôt. La fiche est **supprimée**, l'affirmation **corrigée dans quatre documents**, et le script
+a enfin ses **11 fiches**.
+
+> ⛔ **ET C'EST LA CINQUIÈME FOIS DE LA JOURNÉE QUE LE DÉPÔT AVAIT DÉJÀ LA RÉPONSE** — après R64 (sept
+> lexeurs), R65 (le CSS), R67 (les sept imports partagés) et R69 (`axios` dans son caret). *La
+> question n'est pas « comment la faire » mais « où est-elle déjà faite ».* **Et cette fois je l'ai
+> commise APRÈS l'avoir écrite quatre fois** : ce qui empêche la répétition n'est pas la mémoire,
+> c'est la structure — ici, `scripts/` n'était traversé par **aucun** harnais jusqu'à R66.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (98) — R69 EST LIVRÉ (#796) : `npm audit` 55 → 45, ET LE § ④ EST VIDE.**
 **Les SIX dettes de code du § ④ sont soldées.** Et la dernière a trouvé ce que son propre énoncé
 cachait : **douze avis hauts sur `axios`**, le client HTTP de toutes les pages.
 
@@ -87,8 +101,8 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `93cec67c` — **#796** (R69), fusionnée après **21/21 contextes requis verts confrontés par nom** (**24 joués**), branche supprimée après les **quatre signaux** |
-| plateforme | **10 210 fiches / 573 suites** · scripts **31** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
+| dernier commit | `58b544df` — **#797** · branche `chore/r70-ce-que-r68-a-duplique` en vol |
+| plateforme | **10 203 fiches / 572 suites** (−7 : le doublon de R68) · scripts **31 → 42** · `npm audit` **45** (0 critique, **4 hautes**) · typecheck **11/11** · **builds 8/8** · **smoke 6/6** |
 | la CI | **21 requis, 24 joués** depuis R66 — le nouveau `Fiches des scripts (node --test)` est **joué et PAS REQUIS**, comme `Tests unitaires (api-gateway)` depuis A227 |
 | plateforme | **10 185 fiches / 571 suites** (mesuré 18/12 sur la branche R64, **huit projets joués ISOLÉS**) · `npm audit` **55** (0 critique) · typecheck **11/11** |
 
@@ -166,6 +180,48 @@ Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #7
 | ⑦ | ⚠️ **Avant de croire une dette écrite, la MESURER** : sur les sept du § ④, une était close depuis des semaines et une autre fausse de 149 |
 
 ---
+
+> ### ⛔️ R70 — LA GARDE DE R68 ÉTAIT UN DOUBLON, ET PLUS FAIBLE (D352, corrige D350)
+>
+> | | |
+> |---|---|
+> | ce que R68 affirmait | *« aucun des 24 contrôles ne garde l'existence des clés »* |
+> | la mesure | ⛔ **FAUX** — le contexte **REQUIS** `i18n messages` porte **cinq règles**, dont la **règle 5** : *« clé absente de toutes les locales »* |
+> | le contre-essai | une clé inventée → `✗ [source] clé absente de toutes les locales : carrier.onboarding.cetteCleNExistePas` |
+>
+> ### ⛔ ET LA COPIE ÉTAIT PLUS FAIBLE SUR QUATRE POINTS
+>
+> | critère | le contrôle requis | la copie de R68 |
+> |---|---|---|
+> | deux `t` dans un fichier | ✅ résout **par PORTÉE**, renonce pour la **variable** ambiguë | ⛔ **écarte le fichier entier** |
+> | `t.rich("clé")` | ✅ | ⛔ |
+> | préfixe concaténé `t("cat." + x)` | ✅ ignoré | ⛔ non traité |
+> | la carte des namespaces | ✅ **et son en-tête l'explique** | ✅ après **trois jets et 201 faux positifs** |
+>
+> **Une garde plus faible qui double une garde requise ne protège rien : elle rassure.** Supprimée.
+>
+> ### ⚠️ POURQUOI JE NE L'AI PAS VUE
+>
+> `scripts/` **n'est dans les `roots` d'aucun projet Nx** : son code ne remonte dans aucune recherche
+> faite depuis `apps/`, et **aucun contrôle ne jouait ses fiches jusqu'à R66, le matin même**. *Un
+> dossier qu'aucun harnais ne traverse est un dossier qu'on cesse de lire.* R66 l'a rendu visible assez
+> tôt pour que R70 existe, **pas assez pour éviter R68**.
+>
+> ### ✅ ET LA DETTE DE R66 EST SOLDÉE POUR DE BON — 11 FICHES
+>
+> Jouées **de bout en bout dans un arbre FABRIQUÉ** : *on ne refactorise pas une garde requise pour la
+> rendre testable.* Deux pièges payés — ① **l'arbre doit porter tout ce que la garde LIT** (le contrat
+> `BOOKING_EVENT_TYPES`, absent, la faisait **jeter** avant tout rapport : six fiches rouges pour cette
+> seule raison) ; ② **un arbre jouet ne peut PAS être vert** (le plancher de la règle 5 exige 200 clés),
+> donc chaque fiche demande *« ce problème-ci est-il rapporté ? »*, jamais *« la sortie est-elle
+> vide ? »*.
+>
+> ⚠️ **Et mon recensement de ce matin a mordu deux fois**, exactement comme conçu : l'exception devenue
+> périmée, puis la fiche qui en réclamait encore une. *Une fiche qui exige qu'une dette reste écrite
+> empêche de la solder* — troisième fois, et cette fois par une garde écrite pour ça.
+>
+> **Chiffres** : `check-i18n-messages.test.mjs` **11** · scripts **31 → 42** · user-ui
+> **2 070 → 2 063 / 121** · les sept autres **inchangés** · typecheck **11/11** · **zéro ligne de produit**.
 
 > ### ✅ R69 — LA PASSE QUE « LA CHAÎNE glob » CACHAIT (#796, D351)
 >
