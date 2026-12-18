@@ -8,6 +8,7 @@ import { refusDOuvertureDuFil, CODES_RECONNUS } from '@/lib/messagerie/refus-du-
 import { discussionProposable, relationDeBlocage } from '@/lib/blocage-de-membre';
 import type { ConversationDeLaListe } from '@/lib/fil';
 import type { FilDirectDeLaListe } from '@/lib/fil-direct';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * fil-direct-parite.spec.ts — le fil direct, des deux côtés (R56.4, D338).
@@ -25,8 +26,6 @@ import type { FilDirectDeLaListe } from '@/lib/fil-direct';
 const MOBILE = resolve(__dirname, '../..', '..');
 const WEB = resolve(MOBILE, '../user-ui');
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 /** Les modules dupliqués À DESSEIN, et le compte est une garde. */
 const DUPLIQUES = [

@@ -16,12 +16,13 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(
   resolve(__dirname, "../../../../packages/libs/payments/src/index.ts"),
   "utf8"
 );
-const sansCommentaires = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const SOURCE_NUE = sansCommentaires(SOURCE);
 
 /** Les appels sortants qui ÉCRIVENT chez Stripe, et la méthode qui les porte. */
 const ECRITURES = [
@@ -66,14 +67,14 @@ const EXCEPTIONS: Record<string, string> = {
 describe("R41.13 ⑥ — aucun appel sortant d'écriture sans clé d'idempotence", () => {
   it("le balayage a bien lu la source du fournisseur", () => {
     expect(SOURCE.length).toBeGreaterThan(5000);
-    expect(sansCommentaires).toContain("class StripePaymentProvider");
+    expect(SOURCE_NUE).toContain("class StripePaymentProvider");
   });
 
   /** Un balayage qui ne balaie rien est vert pour la pire des raisons. */
   it("il connaît les cinq écritures, et elles existent toutes dans la source", () => {
     expect(ECRITURES).toHaveLength(5);
     for (const { appel } of ECRITURES) {
-      expect(sansCommentaires).toContain(appel);
+      expect(SOURCE_NUE).toContain(appel);
     }
   });
 
@@ -91,7 +92,7 @@ describe("R41.13 ⑥ — aucun appel sortant d'écriture sans clé d'idempotence
        * Ce qui compte : la clé passée à Stripe vient d'un PARAMÈTRE
        * (`input.` ou `options?.`), jamais d'une valeur fabriquée sur place.
        */
-      const pos = sansCommentaires.indexOf(appel);
+      const pos = SOURCE_NUE.indexOf(appel);
       expect(pos).toBeGreaterThan(-1);
       /**
        * **On découpe sur une FRONTIÈRE, jamais sur un nombre d'octets.** Le
@@ -100,8 +101,8 @@ describe("R41.13 ⑥ — aucun appel sortant d'écriture sans clé d'idempotence
        * arbitraire mesure la longueur du code, pas sa correction.* On prend donc
        * jusqu'à la méthode suivante, qui contient forcément tout l'appel.
        */
-      const suivante = sansCommentaires.indexOf("\n  async ", pos);
-      const bloc = sansCommentaires.slice(pos, suivante > pos ? suivante : sansCommentaires.length);
+      const suivante = SOURCE_NUE.indexOf("\n  async ", pos);
+      const bloc = SOURCE_NUE.slice(pos, suivante > pos ? suivante : SOURCE_NUE.length);
       expect(bloc.length).toBeGreaterThan(50);
       expect(bloc).toMatch(/(input|options\??)\.idempotencyKey/);
     }
@@ -118,7 +119,7 @@ describe("R41.13 ⑥ — aucun appel sortant d'écriture sans clé d'idempotence
   /** Et une exception qui survit à son objet devient un mensonge silencieux. */
   it("aucune exception ne nomme une méthode disparue", () => {
     for (const methode of Object.keys(EXCEPTIONS)) {
-      expect(sansCommentaires).toMatch(new RegExp(`${methode}\\(`));
+      expect(SOURCE_NUE).toMatch(new RegExp(`${methode}\\(`));
     }
   });
 

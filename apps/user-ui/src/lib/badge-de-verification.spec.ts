@@ -20,6 +20,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../..");
 const lire = (chemin: string) => readFileSync(join(RACINE, chemin), "utf8");
@@ -32,8 +33,6 @@ const COMPOSANTS = [
   "src/components/trips/detail/ItineraryCard.tsx",
 ];
 
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("aucun libellé de vérification n'est écrit en dur", () => {
   it.each(COMPOSANTS)("%s ne contient aucun « Vérifié » littéral", (chemin) => {

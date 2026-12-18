@@ -33,11 +33,10 @@ import {
 
 import { PAYOUT_DELAY_DAYS } from "./booking-state-machine";
 import { DEFAULT_VIEW_PARAMS, viewParamsFromSettings } from "./booking-view.mapper";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const RACINE = resolve(__dirname, "../../../..");
 const lire = (chemin: string) => readFileSync(resolve(RACINE, chemin), "utf8");
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const CLE = "dispute.verificationWindowDays";
 

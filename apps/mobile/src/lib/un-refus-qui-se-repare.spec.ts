@@ -19,6 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   CODE_LONGUEUR,
@@ -33,8 +34,6 @@ const RACINE = resolve(__dirname, '..');
 const MESSAGES = resolve(__dirname, '..', '..', 'messages');
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
 const ECRAN = lire(join(RACINE, 'app', 'deal', '[id]', 'deliver.tsx'));
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 const ECRAN_NU = sansCommentaires(ECRAN);
 
 describe('① chaque manque sait où il se répare', () => {

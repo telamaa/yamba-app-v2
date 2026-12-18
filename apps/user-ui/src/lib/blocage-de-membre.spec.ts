@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   BLOCAGE_DEMANDE_CONFIRMATION,
@@ -230,11 +231,11 @@ describe("le SITE consomme la règle partout où il la doit", () => {
 
   it("et le type du trajet déclare le champ ORIENTÉ, jamais le sens inverse", () => {
     const types = lire(join(WEB, "src/lib/public-trip.types.ts"));
-    const sansCommentaires = types.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-    expect(sansCommentaires).toContain("blockedByMe");
+    const typesNus = sansCommentaires(types);
+    expect(typesNus).toContain("blockedByMe");
     // On vise l'USAGE (un champ déclaré), jamais un mot dans une phrase : ces
     // fichiers EXPLIQUENT la règle en citant le sens interdit.
-    expect(/\b(blockedMe|hasBlockedMe|blockedByThem)\b/.test(sansCommentaires)).toBe(false);
+    expect(/\b(blockedMe|hasBlockedMe|blockedByThem)\b/.test(typesNus)).toBe(false);
   });
 });
 

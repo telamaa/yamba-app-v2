@@ -36,13 +36,12 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SRC = resolve(__dirname, "../..");
 const MESSAGES = resolve(SRC, "../messages/fr");
 
 const lire = (c: string) => readFileSync(c, "utf-8");
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 /** Un paramètre ICU : `{n}`, `{count, plural, …}`, `{ firstName }`. */
 const PARAMETRE = /\{\s*[a-zA-Z]\w*/;

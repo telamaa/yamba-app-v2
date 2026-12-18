@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   DELAI_DE_LA_REPRISE_TARDIVE_MS,
@@ -137,10 +138,6 @@ describe('R18 ⑤ `estUnRefusDuServeur` ne se laisse pas abuser', () => {
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
-const sansCommentaires = (code: string) =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /**
  * *« En étant connecté il me propose la page de connexion »*, iPhone réel, six

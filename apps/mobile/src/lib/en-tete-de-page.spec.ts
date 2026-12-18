@@ -41,12 +41,11 @@ import {
   SOUS_LEN_TETE,
 } from './gabarit-de-page';
 import { CIBLE_TACTILE_MINIMALE } from './icones';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const RACINE = resolve(__dirname, '..');
 const DOSSIERS = [join(RACINE, 'app'), join(RACINE, 'components')];
 const lire = (chemin: string) => readFileSync(chemin, 'utf8');
-const sansCommentaires = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 /**
  * Les écrans qui posent un `BackButton` à la main, et pourquoi.

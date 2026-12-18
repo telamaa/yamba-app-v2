@@ -9,6 +9,7 @@ import {
   reserveDuContenu,
 } from '@/lib/flottant-du-fil';
 import { CIBLE_TACTILE_MINIMALE } from '@/lib/icones';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 /**
  * flottant-du-fil.spec.ts — R43.3 / D330
@@ -25,11 +26,6 @@ import { CIBLE_TACTILE_MINIMALE } from '@/lib/icones';
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
-const sansCommentaires = (code: string) =>
-  code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-    .replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 const COMPOSANT = 'src/components/ui/flottant-du-fil.tsx';
 const ECRAN = 'src/app/deal/[id]/index.tsx';

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { contraste, FONDS, SEUIL_AA_GRAND, SEUIL_AA_TEXTE } from '@/lib/couleurs';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 import {
   COULEURS_DE_BARRE,
   icôneActive,
@@ -123,8 +124,6 @@ describe('③ la barre ne contient AUCUNE couleur écrite en dur', () => {
   const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
 
   /** Le texte, commentaires retirés : une couleur CITÉE dans une explication n'est pas une couleur POSÉE. */
-  const sansCommentaires = (source: string): string =>
-    source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
   it.each([
     ['src/app/(tabs)/_layout.tsx'],

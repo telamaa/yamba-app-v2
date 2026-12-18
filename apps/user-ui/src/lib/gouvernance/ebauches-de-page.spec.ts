@@ -12,6 +12,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   EBAUCHES_RESTANTES,
@@ -32,8 +33,6 @@ function pages(dossier: string): string[] {
 }
 
 /** Le code SANS ses commentaires : trois d'entre eux CITENT la marque pour la raconter. */
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("① aucune page ne reste un bouchon de migration", () => {
   const toutes = pages(APP);

@@ -14,6 +14,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 import {
   CLES_DE_NOM_ACCESSIBLE,
@@ -29,8 +30,6 @@ const MOBILE = resolve(__dirname, "../../../../..", "apps/mobile/src");
 const lire = (chemin: string) => readFileSync(chemin, "utf-8");
 
 /** *On vise le code, jamais la prose qui l'entoure* (A224 lot 5, puis D110). */
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 function fichiers(dossier: string, extension: string): string[] {
   return readdirSync(dossier).flatMap((nom) => {

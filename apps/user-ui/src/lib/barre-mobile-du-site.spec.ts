@@ -9,6 +9,7 @@ import {
 } from "./barre-mobile-du-site";
 import { contraste, SEUIL_AA_GRAND, SEUIL_AA_TEXTE } from "./contraste";
 import { MANGO } from "./charte-de-couleurs";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * barre-mobile-du-site.spec.ts — LA BARRE BASSE DU SITE SE VOIT AUSSI (D249)
@@ -85,12 +86,10 @@ describe("② les classes disent la même chose que les valeurs mesurées", () =
 
 describe("③ le composant consomme les jetons et n'écrit plus de couleur", () => {
   const source = readFileSync(NAV, "utf8");
-  const sansCommentaires = source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+  const sourceNue = sansCommentaires(source);
 
   it("il importe la source de vérité", () => {
-    expect(sansCommentaires).toContain('from "@/lib/barre-mobile-du-site"');
+    expect(sourceNue).toContain('from "@/lib/barre-mobile-du-site"');
   });
 
   it("il ne pose plus aucune couleur lui-même", () => {
@@ -99,9 +98,9 @@ describe("③ le composant consomme les jetons et n'écrit plus de couleur", () 
      * écrite à la main. *Une règle écrite dans le composant qui s'en sert ne
      * protège qu'une page* (D93) — et celle-ci est restée fausse longtemps.
      */
-    expect(sansCommentaires).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
-    expect(sansCommentaires).not.toMatch(/style=\{\{\s*color:/);
-    expect(sansCommentaires).not.toMatch(/text-slate-\d00/);
+    expect(sourceNue).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
+    expect(sourceNue).not.toMatch(/style=\{\{\s*color:/);
+    expect(sourceNue).not.toMatch(/text-slate-\d00/);
   });
 
   it("la garde se garde : le fichier lu est bien la barre", () => {

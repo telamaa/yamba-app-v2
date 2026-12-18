@@ -24,11 +24,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 const lire = (c: string) => readFileSync(resolve(SRC, c), 'utf8');
-const sansCommentaires = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /** Les cadres partagés des tunnels à plusieurs écrans, et leur domaine i18n. */
 const CADRES = [

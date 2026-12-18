@@ -15,6 +15,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ETATS_DE_PAIEMENT,
@@ -32,8 +33,6 @@ import {
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (c: string): string => readFileSync(join(MOBILE, c), 'utf8');
-const sansCommentaires = (s: string): string =>
-  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 const dico = (langue: string) => JSON.parse(lire(`messages/${langue}/bilan.json`));
 
 describe('① les totaux : lesquels, et dans quel ordre', () => {

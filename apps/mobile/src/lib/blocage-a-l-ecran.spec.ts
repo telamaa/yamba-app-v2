@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   BLOCAGE_DEMANDE_CONFIRMATION,
@@ -104,10 +105,8 @@ describe('① ce que l’interface a le DROIT de savoir', () => {
       // ces fichiers EXPLIQUENT la règle en citant le sens interdit, et une
       // fiche qui viserait le mot rougirait sur sa propre documentation —
       // défaut payé six fois ce mois-ci.
-      const sansCommentaires = lire(f)
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/.*$/gm, '');
-      if (/\b(blockedMe|blockedByThem|hasBlockedMe|bloquePar(Lui|Elle|Eux))\b/.test(sansCommentaires)) {
+      const fichierNu = sansCommentaires(lire(f));
+      if (/\b(blockedMe|blockedByThem|hasBlockedMe|bloquePar(Lui|Elle|Eux))\b/.test(fichierNu)) {
         fautifs.push(f.replace(RACINE, ''));
       }
     }

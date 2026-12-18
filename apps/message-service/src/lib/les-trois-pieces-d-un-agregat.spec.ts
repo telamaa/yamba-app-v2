@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { MESSAGING_AGGREGATE_TYPES, MESSAGING_EVENT_TYPES } from "@packages/api-contracts";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * les-trois-pieces-d-un-agregat.spec.ts — un agrégat ne vient jamais seul (D340).
@@ -30,11 +31,6 @@ import { MESSAGING_AGGREGATE_TYPES, MESSAGING_EVENT_TYPES } from "@packages/api-
 const SERVICE = resolve(__dirname, "..", "..");
 const RACINE = resolve(SERVICE, "../..");
 const lire = (chemin: string) => readFileSync(chemin, "utf8");
-const sansCommentaires = (source: string) =>
-  source
-    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^[ \t]*\/\/.*$/gm, "");
 
 describe("① le contrat nomme ses agrégats, et la liste n'est pas vide", () => {
   it("les deux agrégats de la messagerie sont déclarés", () => {

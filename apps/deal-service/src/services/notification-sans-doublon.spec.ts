@@ -29,21 +29,22 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const SOURCE = readFileSync(join(__dirname, "ops-notify.service.ts"), "utf8");
 
 /** Les commentaires EXPLIQUENT le défaut : ils citent donc `randomBytes`. */
-const sansCommentaires = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const SOURCE_NUE = sansCommentaires(SOURCE);
 
 describe("R41.13 — la clé de déduplication des notifications d'exploitation", () => {
   it("la fiche a bien lu la source", () => {
     expect(SOURCE.length).toBeGreaterThan(2000);
-    expect(sansCommentaires).toContain("notifyCarrierPayoutFailed");
+    expect(SOURCE_NUE).toContain("notifyCarrierPayoutFailed");
   });
 
   it("plus aucun identifiant aléatoire ne sert de clé", () => {
-    expect(sansCommentaires).not.toMatch(/randomBytes/);
-    expect(sansCommentaires).not.toMatch(/syntheticEventId/);
+    expect(SOURCE_NUE).not.toMatch(/randomBytes/);
+    expect(SOURCE_NUE).not.toMatch(/syntheticEventId/);
   });
 
   /**
@@ -51,8 +52,8 @@ describe("R41.13 — la clé de déduplication des notifications d'exploitation"
    * fabriquer une clé, regarde ce qu'on t'a passé.*
    */
   it("la clé dérive de l'identifiant d'événement Stripe, reçu en paramètre", () => {
-    expect(sansCommentaires).toMatch(/payout-failed:\$\{stripeEventId\}/);
-    expect(sansCommentaires).toMatch(/cleDeNotification\(stripeEventId\)/);
+    expect(SOURCE_NUE).toMatch(/payout-failed:\$\{stripeEventId\}/);
+    expect(SOURCE_NUE).toMatch(/cleDeNotification\(stripeEventId\)/);
   });
 
   /**
@@ -61,13 +62,13 @@ describe("R41.13 — la clé de déduplication des notifications d'exploitation"
    * l'aléatoire, la fiche le dirait.
    */
   it("l'autre notification garde sa clé déterministe", () => {
-    expect(sansCommentaires).toMatch(/reversal-written-off:\$\{booking\.id\}/);
+    expect(SOURCE_NUE).toMatch(/reversal-written-off:\$\{booking\.id\}/);
   });
 
   it("le verrou est un create dont le refus d'unicité vaut « déjà prévenu »", () => {
-    expect(sansCommentaires).toMatch(/prisma\.notification\.create\(/);
-    expect(sansCommentaires).toMatch(/estUnDoublon\(err\)/);
-    expect(sansCommentaires).toMatch(/"P2002"/);
+    expect(SOURCE_NUE).toMatch(/prisma\.notification\.create\(/);
+    expect(SOURCE_NUE).toMatch(/estUnDoublon\(err\)/);
+    expect(SOURCE_NUE).toMatch(/"P2002"/);
   });
 
   /**
@@ -77,10 +78,10 @@ describe("R41.13 — la clé de déduplication des notifications d'exploitation"
    * fiches de parité lisent l'autre front (D93).
    */
   it("le verrou est posé AVANT l'e-mail, dans la fonction concernée", () => {
-    const debut = sansCommentaires.indexOf("export async function notifyCarrierPayoutFailed");
+    const debut = SOURCE_NUE.indexOf("export async function notifyCarrierPayoutFailed");
     expect(debut).toBeGreaterThan(-1);
-    const suite = sansCommentaires.indexOf("export async function", debut + 10);
-    const corps = sansCommentaires.slice(debut, suite > debut ? suite : sansCommentaires.length);
+    const suite = SOURCE_NUE.indexOf("export async function", debut + 10);
+    const corps = SOURCE_NUE.slice(debut, suite > debut ? suite : SOURCE_NUE.length);
 
     const posVerrou = corps.indexOf("prisma.notification.create(");
     const posEmail = corps.indexOf("sendTransactionalEmail(");
@@ -96,9 +97,9 @@ describe("R41.13 — la clé de déduplication des notifications d'exploitation"
    * légitimement (sa décision est un clic d'admin, pas une redélivrance).
    */
   it("la fonction n'utilise plus upsert, dont le résultat ne dit rien", () => {
-    const debut = sansCommentaires.indexOf("export async function notifyCarrierPayoutFailed");
-    const suite = sansCommentaires.indexOf("export async function", debut + 10);
-    const corps = sansCommentaires.slice(debut, suite > debut ? suite : sansCommentaires.length);
+    const debut = SOURCE_NUE.indexOf("export async function notifyCarrierPayoutFailed");
+    const suite = SOURCE_NUE.indexOf("export async function", debut + 10);
+    const corps = SOURCE_NUE.slice(debut, suite > debut ? suite : SOURCE_NUE.length);
     expect(corps).not.toMatch(/notification\.upsert/);
   });
 });

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 /**
  * anti-flash-du-theme.spec.ts — le script du thème reste là où il ne nuit pas (R60).
@@ -53,11 +54,6 @@ const lire = (chemin: string) => readFileSync(chemin, "utf8");
  *
  * Les commentaires JSX d'abord, accolades comprises.
  */
-const sansCommentaires = (source: string) =>
-  source
-    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^[ \t]*\/\/.*$/gm, "");
 
 /** Tous les `.ts`/`.tsx` du site, fiches exclues. */
 function fichiers(dossier: string = SRC): string[] {

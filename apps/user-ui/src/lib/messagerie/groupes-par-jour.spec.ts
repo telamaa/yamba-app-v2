@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { grouperParJour } from "@/lib/messagerie/groupes-par-jour";
+import { sansCommentaires } from "@packages/source/sans-commentaires";
 
 const m = (id: string, createdAt: string) => ({ id, createdAt });
 /** Une étiquette DÉTERMINISTE : la fiche n'éprouve pas `toLocaleDateString`. */
@@ -104,8 +105,8 @@ describe("les DEUX vues traversent la règle — c'est tout l'objet du déménag
    * EST l'usage, puisqu'il n'a aucune autre raison d'être écrit.
    */
   it.each(["ConversationThread.tsx", "DirectThreadView.tsx"])("%s ne regroupe plus à la main", (fichier) => {
-    const sansCommentaires = lire(fichier).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-    expect(sansCommentaires).not.toMatch(/out\.push\(\{\s*day/);
+    const fichierNu = sansCommentaires(lire(fichier));
+    expect(fichierNu).not.toMatch(/out\.push\(\{\s*day/);
   });
 
   it("le module reste PUR — sinon le harnais ne peut pas le charger (A224)", () => {

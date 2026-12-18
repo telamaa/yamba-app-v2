@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ACTES_DU_COLIS,
@@ -197,8 +198,6 @@ describe('⑤ les deux fronts partagent le MÊME module', () => {
 
 describe('⑥ la page du journal', () => {
   const ECRAN = 'src/app/deal/[id]/suivi.tsx';
-  const sansCommentaires = (code: string) =>
-    code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
   it('elle lit la règle partagée, et ne la refait pas', () => {
     const src = sansCommentaires(lire(MOBILE, ECRAN));
