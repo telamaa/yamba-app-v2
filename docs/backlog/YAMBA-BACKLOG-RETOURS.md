@@ -7221,6 +7221,18 @@ batterie verte).
 > chiffres, ton). *Je propose, le propriétaire valide* — comme pour les mentions légales, où inventer
 > serait pire qu'un lien mort.
 
+> ### ▶︎ 18/12/2026 — LE LOT ⑤ EST OUVERT, ET SES TROIS ARBITRAGES SONT GRAVÉS (D346)
+>
+> | page | ce qu'elle peut dire sans l'inventer |
+> |---|---|
+> | **Comment ça marche** | les **huit étapes** existent déjà en section d'accueil : elles passent dans **un module pur unique** que la section ET la page consomment — *deux textes pour une même explication divergent* (D110). La page **n'en recopie aucune phrase** et ajoute ce qu'un bandeau ne peut pas porter : la **chronologie de l'argent**, le **code de livraison**, **ce qui se passe quand ça se passe mal**, et les **limites** |
+> | **À propos** | ⛔ **pas une page d'entreprise** : les neuf données société sont `null` et attendent le propriétaire (R57.1). En raconter une inventerait exactement ce que R55.1 a refusé d'inventer pour les mentions légales. Elle dit **ce que le produit est, ce qu'il n'est pas, et pourquoi il existe**. **ZÉRO chiffre de traction** — *un chiffre d'activité inventé est une publicité mensongère* |
+> | **Blog** | ⚠️ **il porte un risque que les deux autres n'ont pas** : *un blog annonce un RYTHME.* Trois articles datés d'aujourd'hui seront dans six mois trois articles vieux de six mois — et *un blog qu'on ne nourrit pas ne dit pas « nous écrivons », il dit « nous avons arrêté »*. Les trois textes sont donc **intemporels par construction**. **Le rythme est une décision du propriétaire** ; s'il n'en veut pas, la page devient « Guides » en changeant un libellé |
+>
+> **Les trois liens se rallument** (retirer l'entrée du registre **est** le geste de rallumage), parce
+> qu'ils mènent désormais quelque part — *laisser une proposition invisible, c'est demander un avis sur
+> un texte qu'on ne montre pas.*
+
 > **✅ VÉRIFIÉ À L'ÉCRAN** : balayage rejoué dans Chrome → **zéro lien mort sur six** (contre cinq sur
 > douze). Le pied de page n'offre plus que **Devenir Voyageur · Nous contacter · Conditions générales ·
 > Confidentialité**, et « Nous contacter » ouvre bien `mailto:support@yamba.app`.
