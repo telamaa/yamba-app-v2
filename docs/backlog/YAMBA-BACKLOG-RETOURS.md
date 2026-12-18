@@ -6679,6 +6679,84 @@ travail**.
 **Ordre retenu : ① l'interface, ② puis les cinq domaines** — dont deux seront déjà partiellement
 tranchés.
 
+### ✅ ⑨ LE COMPARATIF DE L'INTERFACE — ET LE VERDICT EST « GARDER » (18/12/2026)
+
+> **Retour du propriétaire :** *« même si je ne comprends pas bien tes retours. ça ne dis pas
+> clairement est ce qu'il est preferable de basculer sur des outils comme datalog ou atre ou
+> conserver le form scratch actuel sur lequel je suis mitigé »*
+
+⛔ **Deux fautes de ma part, nommées avant le fond.** ① J'ai rendu un **diagnostic** là où un
+**arbitrage** était demandé — tout y était, et la décision n'en sortait pas. ② J'avais **mélangé deux
+questions** sous un seul chantier, ce qui fait confondre Datadog (supervision technique) avec un
+remplaçant du back-office. *Une analyse dont il faut extraire la recommandation n'est pas une
+recommandation.*
+
+#### ▶︎ LES DEUX QUESTIONS, SÉPARÉES, ET LEUR RÉPONSE EN UNE LIGNE
+
+| | la question | **la réponse** |
+|---|---|---|
+| **A** | l'**interface d'admin** : basculer sur un outil, ou garder le maison ? | ✅ **GARDER, et consolider.** Ne pas basculer |
+| **B** | la **supervision technique** (Datadog & co) : outil ou maison ? | ✅ **OUI un outil** — mais ⛔ **pas Datadog**, trop cher pour l'étape où en est Yamba |
+
+#### A — L'INTERFACE : LE COMPARATIF, PRIX RELEVÉS SUR LES SITES OFFICIELS LE 18/12/2026
+
+**Hypothèse de calcul : 7 opérateurs** (`seed-admins.ts` crée les sept comptes back-office du cahier
+02-ADMIN) — le seuil compte, car les offres gratuites s'arrêtent à **5 utilisateurs**.
+
+| option | licence / prix **vérifié** | coût à 7 opérateurs | hébergement UE | ce qu'il faut refaire |
+|---|---|---|---|---|
+| **Garder `admin-ui`** | déjà écrit, déjà payé | **0 €/mois** | ✅ votre infra | **rien** — 25 pages qui marchent |
+| **Retool** | Free « up to 5 users » ; Team **9 €** (annuel) / **11 €** par *builder*/mois et **5 €** / **6 €** par *internal user* ; Business **46 €** / **60 €** par builder | ⛔ **hors offre gratuite** — ≈ **47 €/mois** en Team (3 builders + 4 internes) soit **≈ 564 €/an** | ⚠️ **non indiqué** sur la page de tarifs ; auto-hébergement **réservé à Enterprise** | **les 25 pages** |
+| **Appsmith** | Free « $0 », « Up to 5 users for cloud » ; Business **$15/mois/utilisateur** jusqu'à 99 ; Enterprise **$2 500/mois** pour 100 | ⛔ **hors offre gratuite** — **$105/mois**, soit **≈ $1 260/an**. ✅ **Community auto-hébergée : gratuite** | ⚠️ **non indiqué** ; l'auto-hébergement le résout, au prix d'un service de plus à exploiter | **les 25 pages** |
+| **React-Admin** | **MIT**, *« Forever. This is open-source (MIT) »*, 170+ composants ; Enterprise **« Starts from 145 €/month »** | **0 €** en MIT (**1 740 €/an** si Enterprise) | ✅ votre infra | **les 25 pages**, en réécriture |
+| **Refine** | **MIT** (vérifié sur le dépôt officiel) | **0 €** | ✅ votre infra | **les 25 pages**, en réécriture |
+
+#### ⛔ POURQUOI « GARDER » L'EMPORTE — quatre raisons, dans l'ordre de leur poids
+
+| # | |
+|---|---|
+| ① | **Votre premier critère de coût est « les outils déjà payés ».** `admin-ui` est écrit, il marche, et ses 25 pages sont **passées en recette**. Les quatre options payantes coûtent **564 € à 1 740 €/an** pour obtenir **les mêmes écrans** |
+| ② | ⛔ **Le défaut mesuré n'est pas l'architecture, c'est l'ABSENCE DE GARDES** — et ça, c'est **un lot**, pas une réécriture. Un harnais de test (le précédent A224 a mené `user-ui` de **0 à 208 fiches**), des types **générés** depuis les 57 chemins OpenAPI au lieu de 397 lignes écrites à la main, et **une fiche** qui confronte `ACTION_LABEL` à `ADMIN_ACTIONS` (les 47 contre 47). *On ne jette pas une chose parce qu'elle est mal gardée : on la garde.* |
+| ③ | **Les écrans les plus lourds sont ceux où les constructeurs d'outils sont les PLUS faibles** : `DealMoneyView` (381 lignes), `PilotageView` (344), `DisputeFileView` (234), `PlatformSettingsEditor` (282). Ce ne sont pas des tableaux CRUD — c'est un dossier d'argent, un arbitrage de litige, un éditeur de réglages non rétroactifs |
+| ④ | ⛔ **Un outil auto-hébergé AGGRAVE précisément vos deux trous** : les domaines **5** (sauvegarde) et **6** (secrets) sont **absents**. Ajouter un service à exploiter à une plateforme qui n'a **aucune stratégie de restauration** augmente ce en quoi elle est déjà la plus faible |
+
+> ⚠️ **Ce que « garder » ne veut PAS dire : laisser en l'état.** Les 6 419 lignes à zéro fiche restent
+> un défaut réel sur la surface où l'on rembourse et où l'on efface. **Garder = consolider**, et c'est
+> le lot **R73.2** proposé ci-dessous.
+
+#### B — LA SUPERVISION : OUI UN OUTIL, ET DATADOG N'EST PAS CELUI-LÀ
+
+| | prix **vérifié le 18/12/2026** |
+|---|---|
+| **Datadog Infrastructure** | Pro **« $15 per host, per month »** (annuel), Enterprise **« $23 »** |
+| **Datadog APM** | **« $31 per host, per month »** avec l'infra attachée |
+| **Datadog Logs** | **« $0.10 per ingested or scanned GB »** + **« $1.70 per million log events »** en indexation standard (15 jours) |
+| **offre gratuite** | **« up to five Basic hosts with 1-day metric retention »** — ⚠️ **1 jour** de rétention |
+| **hébergement UE** | ✅ **oui — EU1, `https://app.datadoghq.eu`, « EU (Germany) »** |
+
+> **L'hébergement UE est bon, le modèle de prix ne l'est pas pour vous** : il facture **à l'hôte** et
+> **au gigaoctet**, c'est-à-dire qu'il **croît avec le trafic** — sur une plateforme sans revenu, c'est
+> le plus mauvais moment pour une facture indexée sur l'usage. Et **1 jour** de rétention gratuite ne
+> permet pas d'enquêter sur un incident de la veille.
+>
+> ✅ **Ce qui est déjà en place et suffit** : **Sentry** est câblé dans les six services
+> (`initSentry`, inerte sans `SENTRY_DSN`) — le domaine **3** est couvert. Ce qui manque est le
+> domaine **2** (la moitié de la flotte sans journal structuré) et le **4** (l'astreinte), et ces
+> deux-là se règlent d'abord **dans le code** (`pinoHttp` sur gateway, auth et trip : les trois autres
+> services montrent déjà comment) **avant** tout abonnement. *Un outil ne collecte pas des journaux
+> qui n'existent pas.*
+
+#### ▶︎ CE QUI EST PROPOSÉ, ET CE QUI ATTEND VOTRE VALIDATION
+
+- **R73.2** ⬜ **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
+  miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
+- **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
+  majeure de pino**. ⛔ *attend votre validation.*
+- **R73.4** ⬜ **sauvegarde et restauration** (domaine 5) — **le trou le plus grave**, et il n'a besoin
+  d'aucun outil payant pour commencer.
+- ⛔ **Aucun abonnement n'est recommandé à ce stade.** Les comparatifs des domaines 4, 5, 6 et 8
+  suivront, prix relevés et datés, **après** votre arbitrage sur A et B.
+
 ### ▶︎ CE QUE LE LOT DOIT FAIRE, DANS L'ORDRE
 
 1. ✅ **FAIT — les douze domaines sont tranchés** (§ ⑦, **D355**), sur délégation explicite du
