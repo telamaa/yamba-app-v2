@@ -6580,11 +6580,37 @@ l'ordre proposé ci-dessous.
   clés, jamais les valeurs). Trois sens contre-testés.
   ⛔ **Mon outil d'édition a emporté 480 lignes** d'une fiche (`slice` sans borne de fin, le
   défaut de D98 commis dans l'outil) — restauré, refait avec une borne vérifiée AVANT d'écrire.
-- **R72 ⑤** ⬜ **le reste n'est plus un lot, c'est un BALAYAGE** : **176 ternaires chez 20
-  porteurs**, le plus gros à **32** (`create-trip.config.ts` — le **voisin** du fichier migré
-  par R72 ③ : *après avoir corrigé un fichier, on compte ses jumeaux*), puis
-  `FinancesPreview.tsx` **28** et `booking.config.ts` **18**. Le cliquet nomme le sommet du
-  classement, donc la cible est lisible sans relire 31 lignes.
+- **R72 ⑤** 🔵 **LIVRÉ — et le balayage a trouvé un DÉFAUT là où on attendait une dette** (D369).
+  **Le classement par ce que les BRANCHES contiennent** (et non par fichier) coupe les 176 en
+  trois : **146** portent du texte, **19** sont des gabarits ou des données bilingues, et
+  **11 ne portent aucun texte** — ils **reconstruisent une locale**. *Un compte qui additionne
+  trois choses différentes ne mesure rien.*
+  ⛔ **Un aller-retour avec perte** : `locale → isFr → "fr"|"en" → intlTagFor(…)`. Un booléen
+  de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle » — et le dépôt a
+  écrit « N langues ». ⚠️ D367 5A en avait corrigé **deux** la veille, dans le même dossier ;
+  il en restait **onze**. *On COMPTE ses jumelles, on ne s'en souvient pas.*
+  ⛔⛔ **ET LA GARDE EN A TROUVÉ 51 DE PLUS, INVISIBLES AU CLIQUET** : le même défaut s'écrit
+  aussi `locale === "fr" ? "fr-FR" : "en-US"`, **51 fois dans 42 fichiers**. Le cliquet
+  compte l'orthographe `isFr` ; *un cliquet qui compte une orthographe ne mesure pas un
+  défaut, il mesure un mot.* **Et ces 51 lignes sont le corps de `intlTagFor` recopié** —
+  une fonction d'UNE ligne. Même maladie que D110 (`max-w-7xl`, 51 copies aussi).
+  ✅ **48 copies remplacées par l'appel, `tsc` vert du premier coup** — la preuve que la
+  substitution était une égalité. Trois dernières rétrécissaient le type à la main, dont une
+  qui l'avouait en commentaire : branchées sur le domicile (`UiPreferencesProvider`).
+  ⚠️ **Remède structurel essayé, mesuré, REFUSÉ avec son chiffre** : typer `useLocale()`
+  globalement rendrait le défaut impossible à écrire, mais **21 fichiers de plus rougissent**
+  (les `params.locale` sont `string`). Lot à part, **nommé** — voir R72 ⑥.
+  ⚠️ **Une divergence NOMMÉE, pas tranchée** : `MaintenanceBanner` rend `en-GB` quand 51
+  autres rendent `en-US`, et l'écart est visible. Deux avis coexistent dans le dépôt :
+  c'est un **arbitrage produit**, pas un remaniement. Exception nommée avec sa raison.
+  Cliquet **176 → 165**, porteurs **20 → 19**.
+- **R72 ⑥** ⬜ **deux lots nommés par R72 ⑤**, à prendre séparément :
+  ① **typer la locale globalement** (`AppConfig` de next-intl) — 21 fichiers à reprendre,
+  et le défaut devient impossible à écrire plutôt qu'interdit par une fiche (D126) ;
+  ② **arbitrer `en-US` contre `en-GB`** pour l'anglais du produit — question produit.
+- **R72 ⑦** ⬜ **la migration de texte continue** : **165** ternaires chez **19** porteurs,
+  `create-trip.config.ts` **32** en tête (ses messages de validation), `FinancesPreview.tsx`
+  **28**, `booking.config.ts` **18**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|

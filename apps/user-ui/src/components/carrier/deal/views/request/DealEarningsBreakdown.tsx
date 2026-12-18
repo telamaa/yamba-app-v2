@@ -77,7 +77,7 @@ export default function DealEarningsBreakdown({
 
 
 function formatAmountNoUnit(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);

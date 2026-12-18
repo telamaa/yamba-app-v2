@@ -24,7 +24,7 @@ import { resolve } from "node:path";
  * dictionnaires `messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est
  * dans aucun dictionnaire : **ces chaînes sont hors du seul contrôle qui
  * confronte le français à l'anglais.** Mesuré le 18/12/2026, après R72 ③ et ④ :
- * **31 fichiers, 176 ternaires** — soit autant de couples de chaînes qu'un
+ * **31 fichiers, 165 ternaires** — soit autant de couples de chaînes qu'un
  * développeur peut faire diverger sans que rien ne le dise.
  *
  * ⚠️ R68 annonçait « 36 fichiers, 781 occurrences, 479 ternaires ». L'écart
@@ -50,9 +50,18 @@ const SRC = resolve(__dirname, "../..");
  * · **R72 ④** : `dashboard.copy.ts` **141 → 0** (141 messages rejoignant les 26 de
  *   `dashboard.json`, soit **167**), total **317 → 176**  (317 − 141 = 176).
  *
+ * · **R72 ⑤** : **onze** ternaires retirés — et ceux-là ne portaient **aucun texte**.
+ *   Ils reconstruisaient une LOCALE depuis le booléen qui en dérive. Total **176 → 165**
+ *   (176 − 11 = 165). ⛔ **Et ce lot a trouvé la limite de ce cliquet** : il compte
+ *   l'orthographe `isFr`, alors que le même défaut s'écrit aussi
+ *   `locale === "fr" ? "fr-FR" : "en-US"` — **cinquante et une fois de plus**, dans
+ *   **quarante-deux** fichiers, totalement invisibles ici. *Un cliquet qui compte une
+ *   orthographe ne mesure pas un défaut, il mesure un mot.* La garde qui, elle, vise
+ *   l'usage est `une-locale-se-lit.spec.ts`.
+ *
  * Les deux plus gros fichiers de copie du site sont donc sortis de la dette le même
  * jour. **Ce qui reste est ÉPARPILLÉ, et c'est une information** : 176 ternaires chez
- * **20 porteurs** (31 fichiers listés, 11 à zéro), le plus gros en portant **32**.
+ * **19 porteurs** (31 fichiers listés, 12 à zéro), le plus gros en portant **32**.
  * *Il n'y a plus de gros lot à faire, il y a un balayage* — et un balayage se décide
  * autrement qu'une migration : on n'y gagne pas un fichier, on y gagne une règle.
  *
@@ -74,19 +83,19 @@ const ETAT_ENREGISTRE: Record<string, number> = {
   "components/dashboard/sections/FinancesSection.tsx": 0,
   "components/dashboard/sections/Help.tsx": 6,
   "components/dashboard/sections/MyDeals.tsx": 5,
-  "components/search/MobileSearchExperience.tsx": 3,
+  "components/search/MobileSearchExperience.tsx": 0,
   "components/trips/create/CreateTripMobile.tsx": 9,
   "components/trips/create/CreateTripWizard.tsx": 11,
   "components/trips/create/TripDocumentsManager.tsx": 11,
   "components/trips/create/TripFormUi.tsx": 1,
-  "components/trips/create/TripPublicPreview.tsx": 7,
+  "components/trips/create/TripPublicPreview.tsx": 3,
   "components/trips/create/create-trip.config.ts": 32,
   "components/trips/create/create-trip.copy.ts": 0,
   "components/trips/create/create-trip.types.ts": 1,
-  "components/trips/create/steps/StepConditions.tsx": 2,
-  "components/trips/create/steps/StepReview.tsx": 9,
-  "components/trips/create/steps/StepTrip.tsx": 8,
-  "components/trips/detail/LocationsCard.tsx": 8,
+  "components/trips/create/steps/StepConditions.tsx": 1,
+  "components/trips/create/steps/StepReview.tsx": 8,
+  "components/trips/create/steps/StepTrip.tsx": 7,
+  "components/trips/detail/LocationsCard.tsx": 7,
   "components/trips/detail/TripDetails.tsx": 0,
   "components/trips/list/MyTripsList.tsx": 0,
   "components/trips/list/MyTripsShared.tsx": 0,
@@ -152,10 +161,10 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
   it("la dette est CHIFFRÉE, et le chiffre porte sa date dans l'en-tête", () => {
     // *Un chiffre de gouvernance porte sa date, ou il ment* (D225).
     const total = Object.values(ETAT_ENREGISTRE).reduce((a, b) => a + b, 0);
-    expect(total).toBe(176);
+    expect(total).toBe(165);
     const source = readFileSync(resolve(__dirname, "isfr-ne-remonte-pas.spec.ts"), "utf8");
     expect(source).toContain("18/12/2026");
-    expect(source).toContain("176 ternaires");
+    expect(source).toContain("165 ternaires");
   });
 
   it("⛔ les deux plus gros porteurs d'hier sont à ZÉRO, et ils le restent", () => {
@@ -187,6 +196,7 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
     // ⚠️ Et le premier n'est pas un hasard : `create-trip.config.ts` est le VOISIN
     // du fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses
     // jumeaux* — ici il en restait un, dans le même dossier.
-    expect(classement.length).toBe(20);
+    // R72 ⑤ fait tomber `MobileSearchExperience.tsx` à zéro : 20 porteurs → 19.
+    expect(classement.length).toBe(19);
   });
 });

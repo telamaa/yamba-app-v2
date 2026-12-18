@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { ArrowLeftRight, MapPin, Search } from "lucide-react";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { usePersistedFormState } from "@/hooks/usePersistedFormState";
 import { useScrollThreshold } from "@/hooks/useScrollThreshold";
 import AppContainer from "@/components/layout/AppContainer";
@@ -10,6 +10,7 @@ import CityAutocomplete from "./CityAutocomplete";
 import MobileSearchExperience from "./MobileSearchExperience";
 import SmartDatePicker, { type DateValue } from "@/components/ui/SmartDatePicker";
 import { HAUTEUR_D_EN_TETE } from "@/lib/layout/largeur-de-page";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 type Mode = "expanded" | "compact" | "auto";
 
@@ -80,7 +81,13 @@ export default function TripSearchBar({
                                         wrapperClassName = "",
                                       }: Props) {
   const t = useTranslations("common");
-  const locale = useLocale();
+  /**
+   * ⛔ R72 ⑤ — deux lignes écrivaient `locale === "fr" ? "fr" : "en"` pour
+   * rétrécir `string` à l'union des deux langues. Ce rétrécissement a UN
+   * domicile (`UiPreferencesProvider`, `useLocale() as UiLang`) : *chaque
+   * auteur qui le refait tranche à nouveau une question déjà tranchée* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
 
   const [draft, setDraft] = usePersistedFormState<TripSearchValue>(
     TRIP_SEARCH_STORAGE_KEY,
@@ -218,7 +225,7 @@ export default function TripSearchBar({
                     onClear={clearFrom}
                     hideIcon
                     placeholder={t("placeholders.cityFrom")}
-                    language={locale === "fr" ? "fr" : "en"}
+                    language={langue}
                   />
                 </div>
               </FieldWrapper>
@@ -270,7 +277,7 @@ export default function TripSearchBar({
                     onClear={clearTo}
                     hideIcon
                     placeholder={t("placeholders.cityTo")}
-                    language={locale === "fr" ? "fr" : "en"}
+                    language={langue}
                   />
                 </div>
               </FieldWrapper>

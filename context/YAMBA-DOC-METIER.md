@@ -23870,3 +23870,61 @@ inerte : elle épelle un mot périmé à qui vient lire ce que le produit dit* (
 🔵 **Aucun de ces cinq tests n'a été joué à l'écran.** Les 141 messages sont prouvés identiques à
 l'original, chemin par chemin et dans les deux langues — *ce qui n'est pas la même chose que d'avoir
 ouvert le tableau de bord.*
+
+## R72 ⑤ — Le produit sert des langues, pas « français ou pas français »
+
+**Le besoin.** Il est invisible aujourd'hui et coûteux demain. Cinquante-deux endroits du site
+reconstruisaient la langue du lecteur à partir d'un **booléen** — « est-ce du français ? » — au
+lieu de la lire. Tant que le produit sert deux langues, cela fonctionne. **À la troisième, chacun
+de ces endroits sert de l'anglais sans qu'aucune erreur ne se produise.**
+
+Or ce projet a décidé le 03/09/2026 qu'il servirait **N langues**.
+
+### RG-R72-12 — La langue du lecteur se lit ; elle ne se déduit pas d'un oui/non
+
+Un écran qui a besoin de savoir **dans quelle langue** écrire une date, un nombre ou un montant
+lit la langue. Il ne part pas d'un « est-ce du français ? » pour en déduire laquelle : cette
+question a déjà jeté l'information.
+
+*Recette* : il n'y en a pas, et c'est la difficulté de cette règle — **le défaut ne se voit pas
+sur un écran tant qu'il n'y a que deux langues.** C'est pourquoi une garde automatique le tient à
+la place de l'œil.
+
+### RG-R72-13 — Les dates et les nombres s'écrivent partout de la même façon
+
+La conversion « langue → format d'affichage » a **un seul domicile** dans le produit. Cinquante
+et un écrans en avaient recopié la règle ; ils l'appellent désormais.
+
+**Conséquence concrète pour l'utilisateur** : le jour où le produit décide d'écrire les dates
+autrement (par exemple en anglais européen plutôt qu'américain), **un seul endroit change et les
+cinquante et un écrans suivent**. Avant ce lot, il aurait fallu les corriger un par un — et en
+oublier.
+
+### ⚠️ RG-R72-14 — Une question produit restée ouverte : « 18 Dec 2026 » ou « Dec 18, 2026 » ?
+
+Un écran sur cinquante-deux — **le bandeau de maintenance** — écrit les dates en **anglais
+britannique** quand tous les autres les écrivent en **anglais américain** :
+
+| | ce que l'utilisateur anglophone lit |
+|---|---|
+| anglais **britannique** (`en-GB`) | **18 Dec 2026, 23:45** — jour d'abord, horloge 24 h |
+| anglais **américain** (`en-US`) | **Dec 18, 2026, 11:45 PM** — mois d'abord, horloge 12 h |
+
+Les deux avis existent dans le projet, écrits noir sur blanc à deux endroits différents.
+**Ce lot ne tranche pas** : aligner l'écran aurait changé ce que lit un utilisateur, sans que
+personne l'ait demandé. La divergence est **nommée et gardée** en attendant l'arbitrage (R72 ⑥).
+
+> *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un remaniement,
+> c'est une décision prise en passant.*
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Interface **anglaise**, n'importe quel écran portant une date ou un montant | Format anglais cohérent, partout le même |
+| 2 | Interface **française**, les mêmes écrans | « 2,3 kg », « 24,85 € », dates en français |
+| 3 | Bandeau de maintenance en anglais | ⚠️ **écrit en anglais britannique** — écart connu, en attente d'arbitrage |
+| 4 | Recherche de ville, interface anglaise | Les suggestions arrivent dans la langue du lecteur |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** L'égalité des substitutions est prouvée
+par le typage — *ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.*

@@ -58122,3 +58122,164 @@ les valeurs. Deux clés identiques en français et divergentes en anglais sont u
   `autres` dise *quoi* il n'a pas pris, et pas seulement *qu'il* n'a pas pris.
 - `object_pairs_hook` en Python, `JSON.stringify(o, null, 2)` en JS : les deux préservent l'ordre
   d'insertion, mais seul le premier le préserve **à la lecture**.
+
+## Chapitre — Classer avant de totaliser, et pourquoi un compteur mesure un mot (R72 ⑤, D369)
+
+### Le point de départ : un chiffre dans lequel on avait confiance
+
+Un cliquet suivait **176 ternaires `isFr`** et les appelait « la dette de migration ». Le lot
+devait en migrer une partie. La première chose faite n'a pas été de migrer : **c'est de classer**.
+
+```js
+if (fr === null || en === null)                         familles.nonLitteral.push(e);
+else if (/^[a-z]{2}(-[A-Z]{2})?$/.test(fr) && …)        familles.locale.push(e);
+else                                                     familles.texte.push(e);
+```
+
+```
+TEXTE : 146 · NON LITTÉRAL : 19 · LOCALE : 11
+```
+
+**Trois problèmes, pas un.** *Un compte qui additionne trois choses différentes ne mesure rien.*
+Et le troisième groupe n'était pas de la dette : c'était un **défaut**.
+
+### ① La notion qui porte tout le lot : une projection avec perte
+
+```ts
+const locale = useLocale();          // "fr" | "en" | … — l'information
+const isFr = locale === "fr";        // booléen        — la projection
+const tag = isFr ? "fr-FR" : "en-US" // ⛔ on réinvente l'information perdue
+```
+
+Un booléen a **deux états** ; une locale en a autant que de langues servies. Le passage
+`locale → isFr` est **surjectif et non injectif** : il n'est pas inversible. Toute ligne qui
+« revient » du booléen vers la locale ne restaure pas l'information — **elle en invente une**, et
+l'invention est juste tant qu'il n'y a que deux langues.
+
+C'est le même raisonnement que `null` contre « absent » (payé six fois sur Prisma dans ce dépôt),
+ou que le `weightKg ?? 2` de D99 : **une valeur de repli qui a l'air juste aujourd'hui est une
+hypothèse non écrite.**
+
+### ② Demander à l'analyseur, parce qu'un défaut a plusieurs orthographes
+
+Une garde en expression régulière aurait cherché `isFr ? "fr" : "en"`. Elle aurait raté
+`estFr ? …`, les retours à la ligne, et surtout **la forme majoritaire**. L'analyseur cherche la
+**structure**, quel que soit le nom de la condition :
+
+```ts
+const sf = ts.createSourceFile(chemin, texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const visiter = (n: ts.Node): void => {
+  if (ts.isConditionalExpression(n)) {
+    const a = litteral(n.whenTrue);
+    const b = litteral(n.whenFalse);
+    if (a !== null && b !== null && a !== b &&
+        EN_FORME_DE_LOCALE.test(a) && EN_FORME_DE_LOCALE.test(b)) { … }
+  }
+  ts.forEachChild(n, visiter);
+};
+```
+
+Résultat : **52 trouvailles au lieu de 11**. Les 41 autres s'écrivent
+`locale === "fr" ? "fr-FR" : "en-US"`.
+
+> **La leçon la plus chère du lot : le cliquet compte l'orthographe `isFr`.** Il mesurait
+> fidèlement un **mot**, pas un **défaut** — et la seconde orthographe était quatre fois plus
+> répandue. *Un compteur dit toujours la vérité sur ce qu'il compte ; la question est de savoir si
+> c'est ce que vous croyez.*
+
+### ③ Le détecteur trop large, et comment on le resserre
+
+Premier jet : `/^[a-z]{2}([-_][A-Za-z]{2,4})?$/`. Il a accusé :
+
+```ts
+const Tag = ordered ? "ol" : "ul";   // ⛔ deux balises HTML, pas deux langues
+```
+
+La correction n'est pas d'ajouter une exception, c'est de **changer ce que le détecteur vise** :
+
+```ts
+const LANGUES_DU_PRODUIT = ["fr", "en"] as const;
+const EN_FORME_DE_LOCALE = new RegExp(`^(${LANGUES_DU_PRODUIT.join("|")})([-_][A-Za-z]{2,4})?$`);
+```
+
+*Un détecteur appartient à son application, pas à la norme.* Et le contre-essai pose les deux
+sens, y compris une tournure à ne **pas** accuser :
+
+```ts
+expect(analyser(`const t = lang === "fr" ? "fr-FR" : "en-GB";`)).toBe(1); // une autre écriture
+expect(analyser(`const Tag = ordered ? "ol" : "ul";`)).toBe(0);           // le faux positif
+expect(analyser(`const dir = rtl ? "ar" : "he";`)).toBe(0);               // pas NOS langues
+```
+
+### ④ Substituer 48 fois sans rien casser : laisser `tsc` être la preuve
+
+Les 48 copies strictement identiques ont été remplacées par `intlTagFor(locale)`, et
+**`tsc` est passé du premier coup**. Ce n'est pas de la chance, c'est la **preuve** que la
+substitution était une égalité : si une seule des 48 avait eu une variable nommée autrement, un
+type différent, ou un import manquant, le typage l'aurait dit.
+
+Le script, lui, porte deux garde-fous qui valent pour tout outil d'édition de masse :
+
+```js
+const k = s.split(copie).length - 1;
+if (k === 0) continue;                 // ne jamais écrire un fichier qu'on n'a pas changé
+…
+if (s === a) { console.error(`⛔ ${rel} : rien écrit alors que ${n} copies trouvées`); process.exit(1); }
+```
+
+Et l'insertion de l'import vise **la fin d'une instruction**, jamais le début d'une ligne :
+
+```js
+if (/^import\b/.test(l)) bloc = !/;\s*$/.test(l);        // on est dans un import multiligne ?
+if (bloc && /^\}.*from .*;\s*$/.test(l)) { bloc = false; dernier = i; continue; }
+if (!bloc && /^import\b.*;\s*$/.test(l)) dernier = i;
+```
+
+⛔ **Parce qu'une heure plus tôt, la version naïve (`lastIndexOf("\nimport ")`) avait inséré au
+milieu d'un `import {` multiligne** et cassé le fichier. *Un repère choisi par sa forme se
+trompe ; on vise la structure.*
+
+### ⑤ Savoir refuser le bon remède — avec son chiffre
+
+Le remède structurel existe. next-intl permet de typer la locale globalement :
+
+```ts
+declare module "use-intl" {
+  interface AppConfig { Locale: (typeof routing.locales)[number] }
+}
+```
+
+`useLocale()` rendrait `"fr" | "en"` partout et **le défaut deviendrait impossible à écrire** —
+infiniment mieux qu'une fiche qui l'interdit. Essayé, mesuré : **21 fichiers supplémentaires
+rougissent**, parce que `params.locale` d'une route Next est typé `string`.
+
+**Le refus est donc chiffré, pas ressenti.** La dette est écrite dans la fiche, qui **échouera le
+jour où l'augmentation sera posée** — c'est la forme d'une dette qui ne s'oublie pas :
+
+```ts
+const declarants = fichiersDuSite().filter((f) =>
+  /declare module ["'](use-intl|next-intl)["']/.test(readFileSync(f, "utf8"))
+);
+expect(declarants).toEqual([]);
+```
+
+### ⑥ Reconnaître un arbitrage produit déguisé en refactor
+
+Une des 52 lignes rend `en-GB` au lieu de `en-US`. La remplacer « pour uniformiser » aurait
+changé ce qu'un utilisateur lit (`18 Dec 2026, 23:45` → `Dec 18, 2026, 11:45 PM`), sans demande.
+Et le dépôt porte **deux avis écrits** sur la question.
+
+Elle devient une **exception nommée avec sa raison**, et la fiche rougit si elle devient inutile.
+
+> *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un remaniement,
+> c'est une décision prise en passant.*
+
+### Pour aller plus loin
+
+- `ts.ScriptKind.TSX` est **obligatoire** pour parser un `.tsx` : sans lui, `<Composant />` est lu
+  comme une assertion de type et l'arbre est faux **sans erreur**.
+- `n.getStart(sf)` plutôt que `n.pos` pour un numéro de ligne : `pos` inclut les trivia (espaces
+  et commentaires qui précèdent), donc pointe la ligne d'avant.
+- Les types « marqués » (*branded types*) sont l'autre réponse au problème de ce chapitre :
+  `type Locale = string & { readonly __locale: unique symbol }` rend une locale inconstructible
+  depuis une chaîne quelconque, au prix d'un constructeur explicite.

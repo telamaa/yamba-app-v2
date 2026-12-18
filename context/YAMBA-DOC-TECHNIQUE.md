@@ -59343,3 +59343,161 @@ cache Nx ne voit pas `readFileSync`) · typecheck **12/12** · `i18n messages` m
 site **87 pages** · **zéro dépendance nouvelle**.
 
 ⛔ **Non vu en recette** : les vingt écrans du tableau de bord n'ont pas été ouverts.
+
+## R72 ⑤ — Une locale se lit ; un booléen de langue est une projection avec perte (D369, 18/12/2026)
+
+Le lot devait être « la suite de la migration ». **Le classement a dit autre chose.**
+
+### Classer avant de totaliser
+
+Le cliquet suivait **176 ternaires `isFr`**, présentés comme « du texte à migrer ». En les
+classant **par ce que leurs branches contiennent** — et non par fichier — ils se révèlent être
+**trois problèmes distincts** :
+
+```
+TEXTE        : 146   ← la vraie dette R72, à migrer domaine par domaine
+NON LITTÉRAL :  19   ← gabarits interpolés et données bilingues (labelFr/labelEn)
+LOCALE       :  11   ← ne portent AUCUN texte : ils reconstruisent une locale
+```
+
+*Un compte qui additionne trois choses différentes ne mesure rien.*
+
+### ⛔ Ce que faisaient ces onze lignes : un aller-retour avec perte
+
+`intlTagFor` prend **une locale**. Cinq appels partaient de la locale, la réduisaient à un
+booléen, puis **réinventaient la locale** pour la lui rendre :
+
+```
+locale ──▶ isFr (booléen) ──▶ "fr" | "en" ──▶ intlTagFor(…)
+           ^^^^^^^^^^^^^^ l'information est perdue ICI
+                           ^^^^^^^^^^^^^^^ et réinventée LÀ
+```
+
+Et dans `MobileSearchExperience.tsx`, les deux lignes étaient **côte à côte** :
+
+```ts
+const locale = useLocale();
+const isFr = locale === "fr";
+const localeTag = isFr ? "fr-FR" : "en-US";   // ⛔ deux lignes sous la source
+```
+
+*Un booléen de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle ».* Avec une
+troisième langue, chacune de ces lignes sert de l'anglais **sans qu'aucune erreur ne se
+produise** — et le dépôt a écrit « N langues » dans ses décisions de recette.
+
+> ⚠️ **D367 5A avait déjà corrigé deux de ces lignes la veille**, dans le même dossier, en notant
+> « le dépôt avait déjà la bonne entrée ». Il en restait **onze**. *Après avoir corrigé une ligne,
+> on COMPTE ses jumelles* (D97, A224 lot 4) — un comptage vaut mieux qu'un souvenir, et le
+> souvenir disait « deux ».
+
+### ⛔⛔ Et la garde en a trouvé 51 de plus, invisibles au cliquet
+
+La fiche posée pour interdire la reconstruction cherche, **par l'analyseur**, un ternaire dont les
+deux branches sont des étiquettes de locale — **quel que soit le nom de la condition** :
+
+```ts
+if (ts.isConditionalExpression(n)) {
+  const a = litteral(n.whenTrue);
+  const b = litteral(n.whenFalse);
+  if (a !== null && b !== null && a !== b &&
+      EN_FORME_DE_LOCALE.test(a) && EN_FORME_DE_LOCALE.test(b)) { … }
+}
+```
+
+Elle en a trouvé **52**, là où le cliquet en voyait 11. Les autres s'écrivent
+`locale === "fr" ? "fr-FR" : "en-US"` — **51 fois, dans 42 fichiers.**
+
+> **Le cliquet de D366 compte l'orthographe `isFr` ; le défaut a une seconde orthographe, et elle
+> est quatre fois plus répandue.** *Un cliquet qui compte une orthographe ne mesure pas un défaut,
+> il mesure un mot.*
+
+### Et ces 51 lignes sont le corps d'une fonction d'une ligne, recopié
+
+```ts
+// apps/user-ui/src/lib/number-format.ts
+export function intlTagFor(locale: string): string {
+  return locale === 'fr' ? 'fr-FR' : 'en-US';
+}
+```
+
+Quarante et un fichiers avaient **réécrit ce corps au lieu de l'appeler**. *Une source de vérité
+que l'on n'importe pas est un commentaire* (D110 — `max-w-7xl` recopié **51 fois** aussi ; le même
+nombre par coïncidence, la même maladie par construction).
+
+**48 copies remplacées par l'appel, et `tsc` vert du premier coup** — c'est la preuve que la
+substitution était une **égalité** et non un changement de comportement.
+
+### Trois dernières rétrécissaient le type à la main, et l'une l'avouait
+
+```ts
+// PasskeysSection.tsx, avant
+// `formatRelativeDate` ne connaît que les deux langues de Yamba.
+const locale = useLocale() === "en" ? "en" : "fr";
+```
+
+Ce n'est pas une conversion : c'est un **rétrécissement de `string` vers l'union des deux
+langues**, que `UiPreferencesProvider` fait **une seule fois** (`useLocale() as UiLang`) et expose
+en `lang`. *Quinze copies ne divergent pas par négligence : elles divergent MÉCANIQUEMENT, parce
+que chaque auteur tranche à nouveau une question que rien ne lui a tranchée* (D123, transposé du
+formatage de l'argent au typage de la locale).
+
+### ⛔ Le remède structurel a été essayé, mesuré, puis refusé — avec son chiffre
+
+next-intl permet de typer la locale globalement :
+
+```ts
+declare module "use-intl" {
+  interface AppConfig { Locale: (typeof routing.locales)[number] }
+}
+```
+
+`useLocale()` rendrait alors `"fr" | "en"` partout, et la reconstruction deviendrait **impossible
+à écrire** plutôt qu'interdite par une fiche — *ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126).
+
+**Essayé : 21 fichiers supplémentaires rougissent**, parce que les paramètres de route
+(`params.locale`) sont typés `string` et nourrissent ces API. **C'est un lot à part entière,
+nommé plutôt que glissé ici.** La fiche porte la dette **et échouera le jour où l'augmentation
+sera posée**, pour qu'on pense à la retirer de la liste.
+
+### Une divergence nommée, pas tranchée en silence
+
+`MaintenanceBanner` rend **`en-GB`** quand les 51 autres rendent `en-US`, et l'écart est visible :
+
+```
+en-GB → « 18 Dec 2026, 23:45 »
+en-US → « Dec 18, 2026, 11:45 PM »
+```
+
+Le dépôt porte **deux avis** — `intlTagFor` dit `en-US`, et `paliers-du-jour.ts` écrit « les deux
+locales du produit (fr, **en-GB** côté UE) ». **C'est un arbitrage produit au milieu d'un lot
+technique** : la ligne devient une **exception nommée avec sa raison**, et la fiche rougit si elle
+devient inutile. *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un
+remaniement, c'est une décision prise en passant.*
+
+### Le détecteur a rendu un faux positif, corrigé en changeant ce qu'il vise
+
+Son premier jet acceptait **tout digramme** (`/^[a-z]{2}…/`) et a accusé `ordered ? "ol" : "ul"`
+— deux balises HTML. *Un faux positif coûte autant qu'un trou, parce qu'on finit par le
+désactiver* (D110). Il vise désormais **les langues que ce produit sert** :
+
+```ts
+const LANGUES_DU_PRODUIT = ["fr", "en"] as const;
+const EN_FORME_DE_LOCALE = new RegExp(`^(${LANGUES_DU_PRODUIT.join("|")})([-_][A-Za-z]{2,4})?$`);
+```
+
+*Un détecteur appartient à son application, pas à la norme.*
+
+### Et la nouvelle garde ne double pas l'ancienne — c'est vérifié et écrit
+
+`argent-dans-la-langue.spec.ts` (D123) garde la **mise en forme de l'argent**, et mentionne même
+la divergence `en-US`/`en-GB` dans son histoire — mais elle ne garde **pas** la reconstruction de
+l'étiquette, qui sert aussi les dates, les nombres et les durées. *Une garde plus faible qui
+double une garde existante ne protège rien, elle rassure* (D352).
+
+**Batterie** : cliquet **176 → 165** (176 − 11 = 165), porteurs **20 → 19** · user-ui
+**2 135 / 128 suites** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir
+parfait · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : aucun des 42 écrans touchés n'a été ouvert. La substitution est prouvée
+par le typage, ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.
