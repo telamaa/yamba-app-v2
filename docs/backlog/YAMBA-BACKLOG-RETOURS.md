@@ -6408,6 +6408,82 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R69 — La chaîne `glob`, et ce qu'elle cachait (18/12/2026, dette du § ④)
+
+> **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur glob »*, après que j'aie signalé qu'il
+> s'agit d'une migration du harnais et non d'une passe d'audit. **Décision prise, je l'exécute** —
+> et la mesure a déplacé le sujet. **Inscrit AVANT une ligne de code.**
+
+- **R69.1** ⬜ **LA PASSE D'AUDIT QUE « LA CHAÎNE `glob` » MASQUAIT — DOUZE AVIS HAUTS SUR LE CLIENT HTTP DU SITE.**
+
+### ⛔️ CE QUE DIT `CLAUDE.md`, ET CE QUE DIT LA MESURE
+
+| | l'écrit | la mesure du 18/12 |
+|---|---|---|
+| modérées restantes | *« les **20** modérées de la chaîne `glob` »* | **47** |
+| cause unique ? | *« elles viennent **toutes** de `glob` »* | ⛔ **DIX causes racines** |
+| les 8 hautes | *« familles Nx et Prisma plus `nodemailer@10` »* | ⛔ **`axios` n'y est pas nommé, et il porte DOUZE avis** |
+
+**Les dix causes racines**, avec leur version installée et le correctif réellement disponible :
+
+| paquet | installé | plage vulnérable | publié | correctif |
+|---|---|---|---|---|
+| ⛔ **`axios`** (haute, **12 avis**) | **1.18.1** | 1.0.0 – 1.19.0 | **1.22.0** | ✅ **DANS le caret déclaré `^1.13.6`** |
+| `brace-expansion` (haute, 3) | 5.0.9 · 5.1.2 | 4.0.0 – 5.0.11 | 5.1.6 | ✅ dans `^5` |
+| `smol-toml` (haute, 2) | 1.6.1 | ≤ 1.8.0 | 1.9.1 | ✅ dans `^1` |
+| `semver` (modérée, 1) | 7.8.4 · 7.8.6 | 7.0.0 – 7.8.5 | 7.8.6 | ✅ **déjà publié** |
+| `minimatch` (modérée, 2) | 3.1.5 → 11.0.10 | 7.0.0 – 11.0.7 | 11.0.18 | 🟡 partiellement |
+| **`glob`** (modérée, 3) | **10.5.0 · 13.0.7** | ≤ 14.0.5 | 14.0.9 · 15.0.8 | ⛔ **≥ 14.0.6 est MAJEUR** depuis 10 et 13 |
+| `nodemailer` (haute, 12) | 9.1.1 | ≤ 10.1.3 | 10.6.7 | ⛔ **majeur** (9 → 10) |
+| `effect` (haute, 1) | 3.21.0 | ≤ 3.22.0 | 4.2.1 | ⛔ **toute la branche 3 est vulnérable** |
+| `css-what` (modérée, 3) | 6.2.2 · 7.0.0 | 2.0.0 – 8.0.0 | 8.1.0 | ⛔ majeur depuis 6 et 7 |
+| `nx` (haute, 1) | 23.2.0 | — | — | ⛔ le correctif proposé est un **rétrogradage** |
+
+### ⛔️ POURQUOI `axios` EST RESTÉ INVISIBLE, ET C'EST LE PIÈGE QUE `CLAUDE.md` DÉCRIT LUI-MÊME
+
+```
+npm audit → axios : fixAvailable = { name: "@nx/js", version: "22.7.12", isSemVerMajor: true }
+npm ls axios      → ├── axios@1.18.1        ← DÉPENDANCE DIRECTE, déclarée ^1.13.6
+                    └─┬ nx@23.2.0
+                      └── axios@1.18.1 deduped
+```
+
+`axios` est **une dépendance directe du site** *et* une dépendance de `nx`. npm résout donc le
+correctif **par le dépendant** et propose de **rétrograder Nx** — alors que la déclaration directe
+autorise déjà 1.22.0. La ligne de `CLAUDE.md` qui prévient (*« npm rapporte ce drapeau sur le PARENT,
+pas sur le remède »*) décrit **exactement** ce cas, et son propre cadrage est tombé dedans.
+
+> *Un cadrage périmé désarme* : il conclut « les hautes sont des rétrogradages Nx » et on passe à côté
+> de **douze avis sur le client HTTP de toutes les pages** — dont un **SSRF** (`maxRedirects: 0` non
+> appliqué par l'adaptateur `fetch`), une **injection d'en-têtes**, et un **contournement de proxy**.
+
+### ▶︎ CE QUE LE LOT DOIT FAIRE
+
+1. **`axios` d'abord** — c'est la seule des dix dont le correctif est **dans la portée déclarée**.
+   Plancher relevé **explicitement** (`^1.22.0`), pas seulement le verrou : *un plancher délibéré se
+   lit dans le manifeste, un verrou se lit dans un fichier que personne n'ouvre.*
+2. **Les trois autres montées en portée** par `overrides`, chacune **avec sa raison écrite** —
+   `contournements-de-dependances.spec.ts` l'exige et **rougit** sinon.
+3. **`glob` : essayer l'`override` `^14.0.6` et le MESURER.** `test-exclude` demande `^10.4.1`,
+   `jest-config` `^13.0.6` : forcer 14 leur impose un majeur qu'ils n'ont pas déclaré. **La batterie
+   des huit projets est le juge**, pas la lecture du changelog. ⚠️ *Si elle rougit, l'override est
+   RETIRÉ et la dette reste nommée* — une migration de jest est une décision du propriétaire.
+4. **`npm ci --dry-run`** — *la seule commande qui dise ce que la CI dira*.
+5. **Remesurer `npm audit` et corriger le cadrage de `CLAUDE.md`**, pas seulement son chiffre.
+
+### ⛔ CE QUE LE LOT NE FERA PAS, ET POURQUOI
+
+| ce qui reste | raison |
+|---|---|
+| `nodemailer` 9 → **10** | majeur sur le **mailer transactionnel** : douze avis, mais aussi un changement d'API à éprouver sur les quinze gabarits. **Décision du propriétaire** |
+| `effect` 3 → **4** | tiré par **Expo** ; toute la branche 3 est vulnérable, donc aucune issue en portée |
+| `css-what` → **8** | tiré par **svgo**, majeur depuis 6 **et** 7 |
+| le **rétrogradage de Nx** | doctrine permanente : *jamais `npm audit fix --force`* |
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ⬜ | ⬜ | **PR à venir** | — | tout |
+
 ## R68 — `CarrierOnboardingWizard` passe en next-intl (18/12/2026, dette du § ④)
 
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur CarrierOnboardingWizard »*.
