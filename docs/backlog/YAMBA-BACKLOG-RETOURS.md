@@ -6582,6 +6582,103 @@ dans `apps/auth-service/src/utils/totp.spec.ts`), **le SSO n'existe pas**. La co
 > données — **et la quatrième est à moitié tenue.** C'est le premier résultat du chantier, et il est
 > acquis avant de l'avoir ouvert : *on mesure l'existant avant de budgéter le remplacement.*
 
+### ⛔ ⑧ LE PROPRIÉTAIRE A CHALLENGÉ MA PRÉMISSE — ET IL A RAISON (18/12/2026)
+
+> *« challenge totalement, on peut changer totalement le back office from scratch actuel pour avoir
+> quelque chose de plus solide »*
+
+**J'avais écrit « un DOUBLONNE est un refus » en supposant les 25 pages ACQUISES.** C'était une
+prémisse, pas une mesure. Mesurée, elle tombe.
+
+#### ⛔ L'ACTIF N'EST PAS LE BACK-OFFICE : C'EST SON API. LE PASSIF, C'EST SON INTERFACE.
+
+| | lignes | fiches | contrat | CI |
+|---|---|---|---|---|
+| **l'API `/admin`** — auth 2 911 · deal 1 763 · trip 677 · message 261 | **5 612** | **20 dédiées**, 23 fichiers concernés | ✅ **57 chemins** OpenAPI générés depuis Zod | ✅ `Contrats OpenAPI` **REQUIS** |
+| **l'interface `apps/admin-ui`** | **6 419** (66 fichiers) | ⛔ **0** — ni `jest.config.ts` ni `tsconfig.spec.json` | ⛔ **1 fichier sur 66** importe `@packages/api-contracts` | ⛔ **absente de la matrice de tests** |
+
+**C'est A223 et A224 jamais soldés pour le back-office.** Le harnais a été ouvert pour le mobile
+(2 109 lignes pures, A223) puis pour le site (A224, de 0 à 208 fiches) — **`admin-ui` n'a jamais eu
+son lot**, alors que c'est la surface où l'on **rembourse de l'argent**, **suspend un compte** et
+**efface des données personnelles**.
+
+⚠️ **Et le dépôt le SAVAIT, par écrit.** `le-focus-ne-part-plus-sur-le-site.spec.ts` porte en en-tête :
+*« DETTE NOMMÉE : `apps/admin-ui` n'a aucune cible de test (le contrôle `Tests unitaires (admin-ui)`
+n'existe pas dans `ci.yml`) »*. **Nommée dans une fiche, jamais promue au backlog.** *Une dette écrite
+dans un en-tête de fiche est une dette que personne ne relit* — cinquième fois dans ce flux de travail
+que **le dépôt avait déjà la réponse**.
+
+#### ⚠️ LA COUVERTURE QUI EXISTE EST PAR RICOCHET, ET ELLE NE GARDE PAS CE QU'ON CROIT
+
+**Huit fiches lisent `admin-ui/src`** — et j'ai failli écrire « personne », ce qui aurait été **faux**.
+Quatre unitaires le lisent **depuis d'autres projets** avec `readFileSync` (jamais un `import` : *une
+dépendance au travers d'une frontière de projet est une dépendance de BUILD*, D93) et trois sont des
+scénarios Playwright, **hors CI**.
+
+> Elles visent **trois composants** (`UserFileView`, `DisputeFileView`, `PlatformSettingsEditor`) sur
+> des chaînes précises. *Cela garde l'ÉGALITÉ de deux fichiers, jamais le COMPORTEMENT d'une règle*
+> (A224, mot pour mot) — et **63 des 66 fichiers ne sont vus par rien.**
+
+#### ⛔ LE CHIFFRE QUI RÉSUME TOUT : 47 CONTRE 47
+
+`ADMIN_ACTIONS` vit dans `packages/libs/admin-audit/src/index.ts` : **47 valeurs**. `ACTION_LABEL`
+dans `admin-ui/src/lib/format.ts` : **47 entrées**, recopiées **à la main**. Confrontées ce jour :
+**le miroir est complet.**
+
+> **Juste aujourd'hui, maintenu à la main, gardé par personne.** La **48ᵉ** action ajoutée côté serveur
+> fera lire un **identifiant technique brut** à l'opérateur dans le journal d'audit — la famille du
+> défaut D83. Et ce n'est pas un cas isolé : `format.ts` fait **533 lignes** de dictionnaires qui
+> MIROITENT des énumérations serveur (`TRUST_LEVEL_LABEL` ← `packages/libs/trust`,
+> `PAYOUT_STATUS_LABEL`, `REPORT_STATUS_LABEL`, `DIVERGENCE_LABEL`…), et `types.ts` **397 lignes** de
+> formes d'API réécrites alors que **57 chemins OpenAPI** sont générés depuis Zod.
+>
+> *Une source de vérité que l'on n'importe pas est un commentaire* (D110) — **ici à l'échelle d'une
+> application entière.** Et **15 fichiers** d'`admin-ui` portent un calcul monétaire (`cents`, `/ 100`,
+> commission) sans qu'une seule fiche les exécute.
+
+#### ✅ LA DÉCISION : REFONTE TOTALE DE L'INTERFACE — ET INTERDICTION ABSOLUE DE TOUCHER À LA BASE
+
+**OUI à « from scratch », et le périmètre est nommé : l'INTERFACE, jamais l'API.** Les 6 419 lignes
+sont, pour une large part, un **doublon maintenu à la main** de ce que le serveur sait déjà dire.
+
+⛔ **MAIS un outil branché sur MongoDB serait MOINS solide, pas plus** — et c'est le cœur de
+l'arbitrage. Il constituerait un **SECOND CHEMIN D'ÉCRITURE** contournant tout ce que le dépôt a payé :
+
+| ce qui serait contourné | où ça vit |
+|---|---|
+| le journal d'audit écrit **dans la MÊME transaction** que le geste | `packages/libs/admin-audit` |
+| les DTO en **liste blanche stricte** (jamais spread+delete) | règle non négociable |
+| les **16 transitions liées à un acteur** de la machine à états | `deal-service` |
+| le **snapshot de prix immuable** d'une réservation | règle non négociable |
+| l'**effacement RGPD en UNE transaction**, bloqueurs en liste fermée | `privacy.service.ts` |
+| « **jamais rétroactif** » des réglages de plateforme | D62 |
+| l'**outbox écrit dans la même transaction** que le changement d'état | règle non négociable |
+
+> *Un back-office qui écrit en base ne rend pas Yamba plus solide : il met un SECOND ÉCRIVAIN derrière
+> les machines à états.* **C'est l'exact contraire de ce que la demande cherche.**
+
+#### ▶︎ LE CRITÈRE DE SÉLECTION QUI EN DÉCOULE — il élimine la moitié du marché avant tout comparatif
+
+| | famille | verdict |
+|---|---|---|
+| ✅ | **admin bâti sur VOTRE API** — *data provider* REST/OpenAPI, jeton admin, permissions du serveur | **recevable** : le serveur garde **toutes** ses garanties, et l'`admin-ui` actuel devient remplaçable écran par écran |
+| ⚠️ | **constructeurs d'outils internes** — ils savent parler REST **ou** base | **recevable SOUS CONTRAINTE** : restreints au REST. ⚠️ *C'est une discipline, pas une garantie* — rien n'empêchera le branchement direct six mois plus tard |
+| ⛔ | **panneaux pilotés par la BASE** (introspection du schéma) | **refus de principe, quelle que soit leur qualité** — ils sont le second chemin d'écriture |
+
+**Aucun nom d'outil n'est écrit ici** : la contrainte ② exige que fonctionnalités, prix, limites des
+offres gratuites et hébergement UE soient **lus sur le site officiel et datés**. *Un nom d'outil cité
+de mémoire est déjà une recommandation.*
+
+#### ⚠️ ET CELA CHANGE L'ORDRE DU CHANTIER — réponse à « enchaîne sur les outils des cinq domaines ? »
+
+**Non, pas dans cet ordre.** La décision d'interface **répond à elle seule** au domaine **8**
+(décisionnel : un outil d'admin ou de BI apporte l'exploration qui manque) **et à la moitié manquante
+du domaine 1** (le SSO). Comparer d'abord les outils des cinq domaines ferait **jeter une partie du
+travail**.
+
+**Ordre retenu : ① l'interface, ② puis les cinq domaines** — dont deux seront déjà partiellement
+tranchés.
+
 ### ▶︎ CE QUE LE LOT DOIT FAIRE, DANS L'ORDRE
 
 1. ✅ **FAIT — les douze domaines sont tranchés** (§ ⑦, **D355**), sur délégation explicite du
@@ -6590,18 +6687,22 @@ dans `apps/auth-service/src/utils/totp.spec.ts`), **le SSO n'existe pas**. La co
    **six couverts**, **trois partiels**, ⛔ **deux absents** (sauvegarde, secrets) et ⛔ **un à moitié
    absent** (journalisation). Reste à chiffrer le **coût d'entretien** de ce qui est couvert —
    *une brique maison plus chère que son équivalent gratuit est une dette, pas un actif.*
-3. **Pour les domaines non couverts seulement**, comparer **2 à 3 outils éprouvés** — chaque prix,
-   chaque limite d'offre gratuite et chaque région d'hébergement **lus sur le site officiel, datés**,
-   et chaque ligne concluant **REMPLACE / COMPLÈTE / DOUBLONNE**.
-4. **Architecture cible + plan de migration**, puis **deux budgets** (0 € et payant minimum).
-5. Écrire `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md`, **sans aucun secret**, puis le PDF.
+3. ⛔ **L'INTERFACE D'ABORD** (§ ⑧, **D356**) — le propriétaire a challengé la prémisse et il a
+   raison : `admin-ui` fait **6 419 lignes à 0 fiche**, dont un doublon à la main de l'API. Comparer
+   **2 à 3 outils** parmi les **admin bâtis sur une API REST** — ⛔ **tout panneau qui introspecte la
+   base est refusé de principe**, il serait un SECOND chemin d'écriture derrière les machines à états.
+4. **Puis les cinq domaines non couverts** — dont le **8** et la moitié du **1** seront déjà tranchés
+   par l'étape 3. Chaque prix, chaque limite d'offre gratuite et chaque région d'hébergement **lus sur
+   le site officiel, datés**, et chaque ligne concluant **REMPLACE / COMPLÈTE / DOUBLONNE**.
+5. **Architecture cible + plan de migration**, puis **deux budgets** (0 € et payant minimum).
+6. Écrire `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md`, **sans aucun secret**, puis le PDF.
 
 ⛔ **Et rien d'autre.** Pas d'intégration, pas de compte, pas d'abonnement, pas de suppression de
 code : contrainte ①, et elle tient jusqu'à validation explicite.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog et registre seuls* | ➖ *un audit ne porte pas de fiche* | 🟡 **les douze domaines sont TRANCHÉS (D355) et leur état est MESURÉ.** Restent : le coût d'entretien des six couverts, les **2 à 3 outils** sur les **cinq** domaines non couverts (**2 journalisation · 4 alerte · 5 sauvegarde · 6 secrets · 8 décisionnel**), l'architecture cible, le plan de migration, les deux budgets, puis `docs/backoffice/YAMBA-BACKOFFICE-CIBLE.md` + le PDF. ⛔ **Aucun code, aucun compte, aucun abonnement, aucune suppression tant que le propriétaire n'a pas validé** |
+| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog et registre seuls* | ➖ *un audit ne porte pas de fiche* | 🟡 **douze domaines TRANCHÉS (D355), état MESURÉ, et le périmètre de la refonte TRANCHÉ (D356).** Restent, **dans cet ordre** : ① les **2 à 3 outils d'interface** bâtis sur l'API (prix, offres gratuites et hébergement UE **lus sur les sites officiels et datés**) ; ② les cinq domaines non couverts (**2 · 4 · 5 · 6 · 8**) ; ③ l'architecture cible et le plan de migration **écran par écran** ; ④ les deux budgets ; ⑤ le livrable + le PDF. ⛔ **Aucun code, aucun compte, aucun abonnement, aucune suppression tant que le propriétaire n'a pas validé** |
 
 ## R74 — L'heure d'un message, et la date de son groupe (18/12/2026, recette iPhone + web)
 
