@@ -57710,7 +57710,7 @@ rejoue seul avant d'être cru). `sans-commentaires.spec.ts` **29** (nouvelle) ·
 **2 030 → 2 059 / 121** · **les sept autres projets inchangés à la fiche** · **205 fiches importent
 le module** · typecheck **11/11** · **−442 lignes** · **zéro dépendance** · **zéro ligne de produit**.
 
-# R65 / R66 — Deux dettes d'hygiène, et une mesure qui était fausse (PR à venir, D348)
+# R65 / R66 — Deux dettes d'hygiène, et une mesure qui était fausse (#790, D348)
 
 Deux lots sans rapport l'un avec l'autre, sauf leur leçon : **une dette écrite se remesure avant
 d'être crue**. Des sept dettes du § ④ du HANDOFF, **deux étaient mal écrites**.
