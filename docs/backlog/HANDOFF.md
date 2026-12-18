@@ -6,10 +6,15 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (92) — R41.6 EST COMPLET ET TOUT EST FUSIONNÉ, RIEN EN VOL.**
-Les **quatre lots** sont sur `dev` : #781 (① ②), #782 (③), #783 (⑥), #784 (④) — **chacun 21/21
-contextes requis verts, confrontés par nom** (23 joués), branche supprimée après avoir croisé les
-**quatre signaux**. D248 → **D345**.
+**Dernière mise à jour : 18/12/2026 (93) — R41.6 ET R55.1 ⑤ SONT LIVRÉS, RIEN EN VOL.**
+Six PR fusionnées cette nuit : #781 (R41.6 ① ②), #782 (③), #783 (⑥), #784 (④), #785 (handoff),
+**#786 (R55.1 ⑤ — les trois pages)** — **chacune 21/21 contextes requis verts, confrontés par nom**
+(23 joués), branche supprimée après avoir croisé les **quatre signaux**. D248 → **D346**.
+
+> ⚠️ **ET LA CI A DIT CE QUE MON LOCAL AVAIT TU** (#786) : `Tests unitaires (user-ui)` a rougi sur
+> `sections-datees` alors que le site passait chez moi — **mon exécution locale datait d'AVANT le
+> dernier chapitre ajouté**, et le cache Nx servait son verdict. `--skip-nx-cache` l'a montré en dix
+> secondes. *Un vert local obtenu avant la dernière modification n'est pas un vert.*
 
 ---
 
@@ -23,8 +28,8 @@ contextes requis verts, confrontés par nom** (23 joués), branche supprimée ap
 | | |
 |---|---|
 | `dev` | propre, **rien en vol**, aucune branche locale ni distante hors `dev` / `main` |
-| dernier commit | `c9e8ec54` — **#784** |
-| plateforme | **10 134 fiches / 569 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** · builds **2/2** |
+| dernier commit | `1260fae6` — **#786** |
+| plateforme | **10 156 fiches / 570 suites** · `npm audit` **55** (0 critique) · typecheck **11/11** · smoke **6/6** · builds **2/2** |
 
 > ⚠️ **deal-service a rendu 15 rouges dans un `run-many --all` et **71/71 · 1 095/1 095 vert joué
 > seul**, sans cache. C'est un artefact de parallélisme sur cette machine (MBP 2017), pas du lot :
@@ -37,13 +42,16 @@ contextes requis verts, confrontés par nom** (23 joués), branche supprimée ap
 
 ## ① CE QUE L'UTILISATEUR A DEMANDÉ ET QUI N'EST TOUJOURS PAS LIVRÉ
 
-**Ce sont les deux premières choses à faire** : il les a demandées, j'ai répondu « je propose » et je
-ne l'ai pas fait.
+> ### ✅ 18/12/2026 — **IL N'Y A PLUS RIEN DANS CETTE COLONNE.** Les deux demandes qui l'occupaient
+> depuis des jours sont livrées : **R41.6** (#781 → #784) et **R55.1 ⑤** (#786). Ce qui reste n'est
+> plus du code mais **deux validations et une recette**, listées au § ② et au § ③.
+>
+> ⚠️ *Une colonne vide se re-remplit* : la première demande suivante revient ici, avant d'être codée.
 
 | # | la demande, dans ses mots | où |
 |---|---|---|
-| ① | ✅➖ **R41.6 EST COMPLET ET FUSIONNÉ** — ① ② (#781), ③ (#782), ⑥ (#783), ④ (#784, mesuré déjà tenu). **Il ne reste que la RECETTE**, et elle a un enjeu : un **parcours réparé** à regarder — **accepter une demande depuis le téléphone**, qui rendait 400 depuis le 27/11 | backlog § R41.6, ligne ~3629 |
-| ② | ▶︎ **R55.1 ⑤ — LA SEULE DEMANDE NON LIVRÉE QUI RESTE** : *« une page spécifique chacune, créé en proposant le contenu »* — **« À propos »**, le **blog**, **« Comment ça marche »**. ⚠️ **« Comment ça marche » existe DÉJÀ en section d'accueil** : la page ne doit pas la recopier (*une source de vérité qu'on duplique n'en est plus une*, D110) | backlog § R55.1, ligne ~6914 |
+| ① | ✅ **R41.6 EST COMPLET ET FUSIONNÉ** — ① ② (#781), ③ (#782), ⑥ (#783), ④ (#784). **Il ne reste que la RECETTE**, et elle a un enjeu : un **parcours réparé** à regarder — **accepter une demande depuis le téléphone**, qui rendait 400 depuis le 27/11 | backlog § R41.6 |
+| ② | ✅ **R55.1 ⑤ EST LIVRÉ (#786)** — les trois pages existent, les trois liens sont rallumés, et les huit étapes n'ont plus qu'un domicile. **Deux choses t'attendent** : ⛔ **valider le contenu** (*je propose, tu valides*) et ⛔ **décider du rythme du blog** — sans rythme, le libellé devient « Guides » en une ligne | backlog § R55.1 |
 
 ## ② CE QUI EST BLOQUÉ, ET PAR QUI — ne pas le reprendre en attendant
 
@@ -93,6 +101,40 @@ ne l'ai pas fait.
 | ④ | ⚠️ **Un balayage de source DÉPOUILLE les commentaires**, et vise un **usage** et non une orthographe — sinon il rougit sur sa propre explication (sixième fois ce mois-ci) |
 
 ---
+
+> ### ✅ R55.1 ⑤ — LES TROIS PAGES EXISTENT (#786, D346)
+>
+> | page | ce qu'elle peut dire sans l'inventer |
+> |---|---|
+> | **Comment ça marche** | les huit étapes n'ont plus qu'**un domicile** (la section ET la page lisent les mêmes clés) ; la page ajoute la **chronologie de l'argent**, le **code de livraison**, **« et si ça se passe mal ? »** et les **limites**. La section **gagne enfin une ancre** |
+> | **À propos** | ⛔ **pas une page d'entreprise** — les neuf données société attendent le propriétaire (R57.1). **Zéro chiffre de traction**, gardé par une fiche et son contre-essai |
+> | **Le journal** | trois guides **intemporels**, **aucune date affichée** — *un blog annonce un RYTHME, et un blog qu'on ne nourrit pas dit « nous avons arrêté »* |
+>
+> ### ⚠️ QUATRE GARDES ONT MORDU, ET LA QUATRIÈME AVAIT TORT
+>
+> | garde | la réponse |
+> |---|---|
+> | le **lexique i18n** (« assurance », « transporteur », la majuscule du rôle) | **reformuler**, jamais exempter : *une exception ajoutée à un lexique affaiblit le lexique* |
+> | **recensement des largeurs** · **recensement des modules purs** | déclarer, et écrire la fiche |
+> | ⛔ `destinations-du-pied.spec.ts` | elle exigeait que les cinq liens morts du 15/12 **restent masqués** : **elle interdisait de créer les pages.** *Une fiche qui rougit pour une BONNE nouvelle garde un état, pas une règle* |
+>
+> ### ⛔️ ET DEUX DE MES PROPRES FICHES ÉTAIENT FAUSSES
+>
+> ① un **plancher arbitraire** (10 caractères pour toute clé d'étape, rouge sur « Réserve ») ;
+> ② une garde qui visait des **CHIFFRES** là où la règle porte sur des **AFFIRMATIONS** — rouge sur
+> « remboursé à **100 %** », un taux qui DÉCRIT le produit. **Septième fois ce mois-ci.** Et son premier
+> correctif traversait le **JSON concaténé** avec un `.*` : *un `.*` sur un document entier ne mesure
+> pas une phrase, il mesure un document.*
+>
+> ### ⚠️ ET UNE PHRASE A ÉTÉ RETIRÉE PLUTÔT QUE DÉFENDUE
+>
+> « Des milliers de personnes font le même trajet » est **invérifiable**, même en parlant du marché.
+> *Une quantité qu'on ne peut pas produire ne se défend pas, elle se retire.*
+>
+> **Chiffres** : `parcours.spec.ts` **22** (nouvelle) · user-ui **2 008 → 2 030 / 120** · trois pages ·
+> un gabarit · deux modules purs · **trois liens rallumés** · zéro dépendance.
+>
+> 🔵 **Jamais vu à l'écran**, et c'est un CONTENU : *je propose, le propriétaire valide.*
 
 > ### ✅ R41.6 EST CLOS — QUATRE LOTS, QUATRE PR, ET CE QU'ILS ONT TROUVÉ
 >
