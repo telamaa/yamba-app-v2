@@ -19,6 +19,24 @@ import { isPermissionRefusal, useDenyPage } from "./PageAccess";
 
 const REASON_MIN = 20;
 
+/**
+ * ⛔ R73.2 — CE QUE LE SERVEUR IGNORE DOIT SE VOIR.
+ *
+ * À la remise par défaut, les clés **hors du périmètre** de l'opérateur qui
+ * s'écartent du défaut sont **ignorées** et nommées dans `skipped`
+ * (`platform-settings.service.ts`). Le champ était **servi et non déclaré** :
+ * l'écran annonçait « n paramètre(s) remis par défaut » et **taisait les
+ * autres**, donc un OPS croyait sa remise à zéro complète alors que les clés
+ * métier n'avaient pas bougé.
+ *
+ * *Un écran qui tait ce que le serveur a refusé de faire ment par omission* —
+ * et c'est pire qu'une erreur, parce qu'il n'y a rien à lire.
+ */
+function mentionDesIgnorees(r: SettingsWriteResponse): string {
+  if (!r.skipped || r.skipped.length === 0) return "";
+  return ` ⚠️ ${r.skipped.length} clé(s) NON modifiée(s), hors de ton périmètre : ${r.skipped.join(", ")}.`;
+}
+
 export default function PlatformSettingsEditor() {
   const [data, setData] = useState<AdminSettingsResponse | null>(null);
   const [me, setMe] = useState<AdminMe | null>(null);
@@ -80,7 +98,7 @@ export default function PlatformSettingsEditor() {
     setMsg(null);
     try {
       const r = await patch<SettingsWriteResponse>("/admin/settings", { changes: Object.fromEntries(diff.map((d) => [d.def.key, d.after])), reason: reason.trim(), expectedVersion: data.version });
-      setMsg({ tone: "ok", text: `${r.changed.length} paramètre(s) modifié(s) — version ${r.version}, journalisé, super administrateurs prévenus.` });
+      setMsg({ tone: "ok", text: `${r.changed.length} paramètre(s) modifié(s) — version ${r.version}, journalisé, super administrateurs prévenus.${mentionDesIgnorees(r)}` });
       setPending({});
       setReason("");
       load();
@@ -101,7 +119,7 @@ export default function PlatformSettingsEditor() {
     setMsg(null);
     try {
       const r = await post<SettingsWriteResponse>("/admin/settings/reset", { keys: resetDiff.map((d) => d.def.key), reason: reason.trim(), expectedVersion: data.version });
-      setMsg({ tone: "ok", text: `${r.changed.length} paramètre(s) remis par défaut — version ${r.version}, journalisé.` });
+      setMsg({ tone: "ok", text: `${r.changed.length} paramètre(s) remis par défaut — version ${r.version}, journalisé.${mentionDesIgnorees(r)}` });
       setPending({});
       setReason("");
       setResetOpen(false);

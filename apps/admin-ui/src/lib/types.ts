@@ -370,7 +370,11 @@ export type AdminSettingsResponse = {
   fixed: { key: string; label: string; value: string; rule: string }[];
   planned: { key: string; rule: string }[];
 };
-export type SettingsWriteResponse = { version: number; changed: { key: string; before: number; after: number }[] };
+/* R73.2 — `skipped` était SERVI et NON DÉCLARÉ : à la remise par défaut, les clés hors du
+ * périmètre de l'opérateur qui s'écartent du défaut sont IGNORÉES et nommées ici
+ * (`platform-settings.service.ts`). Sans ce champ, l'écran annonçait « n paramètre(s) remis par
+ * défaut » et taisait les autres : l'opérateur croyait sa remise à zéro complète. */
+export type SettingsWriteResponse = { version: number; changed: { key: string; before: number; after: number }[]; skipped?: string[] };
 export type SettingsHistoryItem = { id: string; at: string; admin: string; action: string; key: string | null; before: number | null; after: number | null; reason: string | null; version: number | null };
 
 /* ── C-PR8b (D63) — données personnelles ── */

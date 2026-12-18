@@ -1,17 +1,53 @@
 import type { SanctionCategory } from "./types";
 
+/**
+ * R73.2 — `== null` NE SUFFIT PAS : `NaN` N'EST PAS `null`.
+ *
+ * Mesuré le 18/12/2026 : `money(NaN)` rendait **« NaN € »** et
+ * `money(Infinity)` **« ∞ € »** — sur le dossier d'argent d'un deal. C'est la
+ * famille de défauts qu'A224 a trouvée **quatre fois** côté site
+ * (`formatExpiresIn`, `formatMemberSince`, `formatRelativeDate`, `getInitials`),
+ * et le dépôt avait déjà la réponse : *la première question n'est pas
+ * « comment » mais « où est-ce déjà corrigé ».*
+ */
 export function money(cents: number | null | undefined, currency = "EUR"): string {
-  if (cents == null) return "—";
+  if (cents == null || !Number.isFinite(cents)) return "—";
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(cents / 100);
 }
 
+/**
+ * ⛔ R73.2 — UNE DATE ILLISIBLE FAISAIT **JETER** CETTE FONCTION.
+ *
+ * Mesuré : `dateTime("pas-une-date")` levait **`RangeError: Invalid time
+ * value`** — `Intl.DateTimeFormat.format` refuse une `Invalid Date`. Ce n'est
+ * pas un affichage de travers, **c'est un rendu React qui casse**, sur une page
+ * d'administration. Le précédent du dépôt est explicite
+ * (`public-trip.helpers.ts` : `if (isNaN(d.getTime())) return ""`), et le
+ * back-office marque l'absence par `—`.
+ */
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
 }
 
-export function daysSince(iso: string): number {
-  return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+/**
+ * ⛔ R73.2 — REND `null`, JAMAIS `NaN`, ET LE TYPE L'IMPOSE AUX APPELANTS.
+ *
+ * `NaN` était le pire choix possible : **toute comparaison avec `NaN` est
+ * fausse**, donc `age >= 5` ne colorait rien et `J+{age}` affichait **« J+NaN »**
+ * dans la file des litiges. *Le dernier cas d'une cascade n'est pas un cas,
+ * c'est un fourre-tout* (A224 lot 3, mot pour mot).
+ *
+ * Rendre `null` plutôt que `NaN` **fait rougir `tsc`** à chaque appel : *ce
+ * qu'un contrôle requis peut attraper, il doit l'attraper* (D126).
+ */
+export function daysSince(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.floor((Date.now() - t) / 86_400_000);
 }
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -350,8 +386,12 @@ export const RETENTION_DISPOSITION_LABEL: Record<string, string> = {
   SHIPPER: "restituée à l'Expéditeur",
 };
 
-export function hoursUntil(iso: string): number {
-  return Math.ceil((new Date(iso).getTime() - Date.now()) / 3_600_000);
+/** R73.2 — même raison que `daysSince` : `{hoursUntil(x)} h` affichait « NaN h ». */
+export function hoursUntil(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.ceil((t - Date.now()) / 3_600_000);
 }
 
 export const STEP_LABEL: Record<string, string> = {
