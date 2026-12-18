@@ -23728,3 +23728,70 @@ règles non négociables exigent des « migrations additives et réversibles ».
 - Le script n'écrit rien sans `--je-confirme`.
 
 ⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.
+
+## R72 ③ — Un nombre et un pourcentage s'écrivent dans la langue de celui qui les lit
+
+**Le besoin.** L'assistant de publication d'un trajet écrivait ses 147 phrases dans un ternaire
+`isFr ? "…" : "…"`. Le besoin n'est pas technique : ces phrases sont **les seules du produit que
+personne ne confronte**. Le contrôle d'intégration compare les dictionnaires français et anglais
+entre eux ; un ternaire n'est pas un dictionnaire, donc une phrase pouvait rester en français dans
+l'interface anglaise sans que rien ne le dise — et c'est arrivé.
+
+En faisant entrer ces 168 messages dans la zone contrôlée, **cinq règles déjà écrites se sont
+appliquées à eux pour la première fois**. Quatre ont trouvé quelque chose.
+
+### RG-R72-01 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+Le poids d'un colis, un nombre de documents, un nombre de familles, un rayon en kilomètres : tout
+nombre posé dans une phrase visible s'écrit **« 2,3 » en français et « 2.3 » en anglais**.
+
+⛔ **Le plancher de facturation vaut 2,3 kg** — un décimal. C'est précisément le cas par défaut,
+donc presque toutes les phrases : un poids rond ne porte pas de séparateur et le défaut ne se voit
+jamais sur un exemple arrondi.
+
+*Recette* : passer l'interface en anglais, ouvrir l'étape 2 de l'assistant, lire la phrase du
+plancher (« no shipment earns you less than **2.3 kg** × your rate ») ; repasser en français, la
+même phrase doit dire **2,3 kg**.
+
+### RG-R72-02 — L'espace avant « % » est français, l'anglais n'en met pas
+
+Une majoration s'écrit **« +15 % »** en français et **« +15% »** en anglais. Ce n'est pas un détail
+de typographie : c'est la différence entre un texte écrit dans une langue et un texte traduit à
+moitié.
+
+*Recette* : étape 2, choisir un forfait bagage qui déclenche une majoration, comparer l'étiquette
+courte dans les deux langues.
+
+### RG-R72-03 — Un montant est mis en forme UNE fois, à l'endroit qui connaît la devise
+
+Les montants (« 24,85 € ») arrivent dans les phrases **déjà écrits**, symbole compris, placé par la
+même règle que partout ailleurs dans le produit. Une phrase de l'assistant **n'écrit jamais « € »**
+elle-même et ne remet jamais un montant en forme.
+
+⚠️ *Conséquence vérifiée en test* : traiter un montant déjà écrit comme un nombre à mettre en forme
+afficherait **« NaN »** au membre. Les deux fautes — un nombre laissé brut, un montant remis en
+forme — sont épinglées **dans les deux sens**.
+
+### RG-R72-04 — « À la remise », jamais « Au pickup »
+
+Déjà posée (R44.1) et appliquée seize fois ; une dix-septième occurrence vivait **hors des
+dictionnaires** et n'a été vue qu'en y entrant.
+
+### RG-R72-05 — Un texte ne cite pas un délai qu'il ne peut pas suivre
+
+La phrase disait « versé à **J+4** ». Le délai de versement est un **réglage de plateforme** : un
+texte écrit en dur devient faux le jour où le réglage change, sans que personne le sache.
+Le nombre est **retiré** — *une phrase incomplète vaut mieux qu'une phrase fausse*.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Assistant, étape 2, interface **française** | « 2,3 kg », « +15 % », « À la remise » |
+| 2 | Même écran, interface **anglaise** | « 2.3 kg », « +15% », aucune phrase française |
+| 3 | Les deux langues, les trois étapes | Aucun chemin de clé affiché, aucun « NaN », aucun trou |
+| 4 | Étape 2, exemple de lieu d'échange (anglais) | « Details (e.g. T2E departures hall, café at the station…) » |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** Les 168 messages sont prouvés identiques à
+l'original, propriété par propriété et dans les deux langues — *ce qui n'est pas la même chose que
+d'avoir regardé l'assistant.*

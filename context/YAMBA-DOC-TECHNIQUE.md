@@ -58893,3 +58893,257 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R72 ② — Entre interdire et laisser faire, il y a enregistrer (D366, 18/12/2026)
+
+### R68 avait raison de refuser l'interdiction — et cela laissait la dette libre de grandir
+
+Son entrée disait : *« aucune garde n'interdit le retour d'`isFr`. Elle rougirait sur 35 fichiers et
+demanderait 35 exceptions. »* C'est **juste**. Mais entre la garde impossible et l'absence de garde,
+il existe une **troisième forme**.
+
+| | comportement |
+|---|---|
+| un fichier **nouveau** gagne un `isFr` | ⛔ **rouge, et il est NOMMÉ** |
+| un fichier connu en gagne **davantage** | ⛔ **rouge, avec l'écart exact** (`18 → 19`) |
+| un fichier **migré** disparaît de la liste | ✅ **vert** — *une fiche ne punit pas le progrès* |
+
+Et c'est une **LISTE, pas un total** : *on compare deux LISTES, jamais deux totaux* (D164). Un plafond
+global autoriserait d'ajouter dix ternaires ici en en retirant dix là-bas.
+
+**Les deux moitiés ont été éprouvées par contre-essai** — un fichier neuf injecté, puis un ternaire de
+trop dans un fichier connu : les deux ont rougi en nommant la cause, puis les fichiers ont été
+restaurés à l'identique. *Une garde qui n'a rien attrapé est verte pour la pire des raisons.*
+
+### Ce que cette dette coûte, et il se mesure
+
+Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les dictionnaires
+`messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est dans aucun dictionnaire :
+
+> ⛔ **464 couples de chaînes vivent hors du seul contrôle qui confronte le français à l'anglais** —
+> 464 occasions de faire diverger les deux langues sans que rien ne le dise.
+
+Mesuré ce jour : **31 fichiers, 612 occurrences, 464 ternaires**. Les deux plus gros porteurs sont
+**nommés dans la fiche** (`create-trip.copy.ts` **147**, `dashboard.copy.ts` **141**) — *une dette
+anonyme ne se solde pas.*
+
+⚠️ **Et le chiffre de R68 était périmé** (« 36 fichiers, 781 occurrences, 479 ternaires »). L'écart
+s'explique **entièrement** par les deux lots livrés depuis : R68 lui-même et **R72 ①**
+(`booking.copy.ts` supprimé — du code mort). *Un chiffre de gouvernance porte sa date, ou il ment*
+(D225) — et celui-ci portait la sienne, ce qui a rendu l'écart **lisible au lieu de silencieux**.
+
+### ⛔ Et la migration elle-même n'est pas faite, délibérément
+
+**Deux hypothèses testées avant de choisir**, et la mesure a répondu non aux deux :
+
+| hypothèse | réponse |
+|---|---|
+| du **code mort**, comme `booking.copy.ts` ? | ⛔ **non** — **9** et **23** consommateurs |
+| le remplaçant existe **déjà**, comme `booking.json` ? | ⛔ **non** — `dashboard.json` n'a que **26 clés** contre 141 ternaires, et le recouvrement de phrases est de **UNE** (« Créer un trajet ») |
+
+> *Mon hypothèse des « deux vérités » sur le tableau de bord était donc largement fausse, et c'est la
+> mesure qui l'a dit — pas une relecture.*
+
+La migration demande de réécrire **neuf composants** d'un assistant qui crée des trajets, selon le
+patron de R68 (`useTranslations` au point d'emploi, **sans objet intermédiaire**). C'est un lot à part
+entière — **et le cliquet garantit qu'il n'aura pas à courir après une dette qui grandit.**
+
+**Batterie** : `user-ui` **2 102 → 2 108 / 125 suites** · typecheck **12/12**.
+
+
+---
+
+## R72 ③ — 147 ternaires deviennent 168 messages, et la migration est PROUVÉE fidèle (D367, 18/12/2026)
+
+### L'extraction est mécanique, et ce n'est pas du confort
+
+Pas une ligne recopiée à la main : `ts.createSourceFile` repère chaque `isFr ? "…" : "…"` et le
+remplace par un `t("clé")` portant **le nom de la propriété**. Correspondance **1 pour 1**, donc
+**une interversion de clés est impossible par construction**.
+
+> C'était la vraie peur du lot : **le harnais ne rend aucun composant**, donc un `from` ↔ `to`
+> interverti serait **invisible** — ni `tsc`, ni le miroir FR/EN, ni une fiche ne le verraient.
+
+### ⛔ Et la vérification a trouvé que j'avais paraphrasé une phrase anglaise
+
+Une fiche **temporaire** a reconstruit l'objet depuis les dictionnaires et l'a comparé, **propriété par
+propriété, dans les deux langues**, à l'original. Un seul écart :
+
+| | |
+|---|---|
+| original | *« That may be on purpose — an airport is often in another town. »* |
+| ⛔ le mien | *« It may be intended — … »* |
+
+**J'avais réécrit un texte destiné aux membres pendant une migration.** La phrase exacte est restaurée,
+la fiche temporaire retirée après usage.
+
+> ***Une migration qu'on ne compare pas à ce qu'elle remplace est une réécriture qui s'ignore.***
+
+### Et l'extraction avait deux trous, tous deux attrapés par la comparaison
+
+| # | |
+|---|---|
+| ① | une **seconde fonction exportée** (`getCategoryOptions`, **12 libellés**) retournait un TABLEAU d'objets — mon visiteur ne voyait que le premier objet retourné |
+| ② | ⛔ une **COLLISION DE NOMS** : l'original portait `bags: "Bagages entiers — forfait"`, et j'avais nommé `bags` la carte des huit libellés de bagage — **la carte a écrasé la chaîne**. Renommée `bagLabels` |
+
+### ⚠️ Faire entrer des phrases dans la zone gardée a révélé deux défauts préexistants
+
+Trois gardes du site ont rougi, **les trois à raison** :
+
+| garde | ce qu'elle a trouvé |
+|---|---|
+| `un-seul-mot-pour-la-remise` (R44.1) | ⛔ **« Au pickup »** dans du français. R44.1 avait corrigé **seize** occurrences — *celle-ci avait survécu parce qu'elle vivait hors des dictionnaires* |
+| `delais-en-prose` | ⛔ **« versé à J+4 »** — un délai de versement **écrit en dur**, alors que c'est un réglage de plateforme |
+| `noms-accessibles` | le littéral qu'elle cherchait **dans le fichier source** n'y est plus |
+
+Pour le délai : *un texte qui ne peut pas suivre le réglage ne cite pas le réglage.* Le nombre est
+**retiré** plutôt que documenté comme dette — l'assistant n'a pas accès au réglage (il vient d'une prop
+du deal), et **une phrase fausse vaut moins qu'une phrase incomplète** (D100).
+
+⛔ **Les deux corrections sont déclarées comme des CORRECTIONS**, pas glissées dans la migration : la
+comparaison, elle, a porté sur l'original.
+
+Et la troisième garde **a changé de source en y gagnant** : elle confronte désormais **deux
+dictionnaires** — *ce que le lecteur reçoit, et non ce qu'un fichier contient.*
+
+### ⛔ Le piège le plus dangereux n'était pas dans la migration
+
+`i18n/request.ts` fait :
+
+```ts
+const [common, home, …, tripDetail, createTrip, …] = await Promise.all([
+  import(`../../messages/${locale}/common.json`),
+  …
+]);
+```
+
+**Le lien entre un nom et son fichier n'est que le RANG.** Insérer un import sans insérer le nom au
+même rang **servirait silencieusement le mauvais dictionnaire à tous les domaines suivants** — et
+**rien** ne le dirait : ni `tsc` (tous les modules ont la même forme), ni le miroir FR/EN (les fichiers
+seraient intacts), ni le harnais (aucun rendu).
+
+> *Un couplage par position sur trente-cinq entrées est une bombe à retardement silencieuse.*
+
+Une garde confronte désormais **les 35 rangs**, et exige que chaque nom figure aux **trois** endroits
+(destructuration, import, retour).
+
+### Le cliquet de D366 a fait son travail dans les deux sens
+
+Il descend de **464 à 317** ternaires, et **l'arithmétique se referme à l'unité** : 464 − 147 = 317.
+*C'est elle qui prouve que la migration a retiré ce qu'elle annonçait **et n'a rien ajouté ailleurs**.*
+
+⚠️ Au premier compte elle ne fermait pas — **319** — parce que mon propre recâblage avait ajouté deux
+`isFr ? "fr" : "en"` pour reconstruire une locale, alors qu'`intlTagFor` prend **une locale** et que
+`lang` était déjà là. *Le dépôt avait déjà la bonne entrée.*
+
+**Batterie** : `user-ui` **2 108 → 2 117 / 126 suites** · typecheck **12/12** · i18n **36 namespaces,
+miroir parfait** · builds des fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : l'assistant de création de trajet n'a pas été ouvert. Les 168 messages sont
+prouvés identiques à l'original, ce qui n'est pas la même chose que d'avoir regardé l'écran.
+
+### ⛔ Et la CI a trouvé deux choses que toute cette vérification avait manquées
+
+`Tests unitaires (mobile)` est rouge sur #809. **Le lot ne touche pas une ligne du téléphone.**
+
+L'explication est la raison d'être de deux fiches : **elles balaient les dictionnaires des DEUX
+fronts**, lus par `readFileSync` et jamais par un `import` — une arête vers `user-ui` ferait
+construire le site avant les tests du mobile (D93, 53,6 s mesurées).
+
+```
+FAILURE  Tests unitaires (mobile)
+  ● le gabarit : un poids s’annonce comme un nombre
+      › aucun dictionnaire des deux fronts ne garde un {kg} nu
+    + "/apps/user-ui/messages/en/createTrip.json",
+    + "/apps/user-ui/messages/fr/createTrip.json",
+  ● le dictionnaire ANGLAIS ne contient pas de français
+      › user-ui — aucune valeur ne porte de marqueur français
+    + "user-ui/createTrip.json › locationDetailsPlaceholder = « Details (e.g. T2E departures hall, café… »",
+```
+
+#### ① Le remède de D108 était appliqué au mauvais endroit
+
+Le fichier portait **déjà** un commentaire de dix lignes expliquant D108, et appelait
+`formatParcelKg(kg, langue)` avant de poser le résultat dans un gabarit `{kg}` **nu**.
+
+À l'écran, c'était juste. En structure, c'était faux — et la clé suivante serait repartie nue.
+
+> **La règle de D108 n'est pas « mettre le poids en forme », c'est « le gabarit ANNONCE un
+> nombre ».** `{kg}` est un *argument simple* ICU : il n'est **jamais** mis en forme, dans aucune
+> langue. `{kg, number}` délègue à `Intl.NumberFormat`, donc à la locale.
+
+```jsonc
+// apps/user-ui/messages/fr/createTrip.json — les dix gabarits numériques
+"availableKg":      "{kg, number} kg dispo",
+"bagConsumes":      "consomme {kg, number} kg de ta capacité",
+"docLimitReached":  "{n, number} documents maximum par trajet — …",
+"familiesAllAccepted": "Tu acceptes les {count, number} familles autorisées.",
+"flexRadius":       "Rayon {km, number} km",
+```
+
+Conséquence en chaîne, et elle est bonne : `formatParcelKg` n'a plus rien à faire ici, donc le
+**second paramètre `langue` de `buildCreateTripCopy` disparaît** — il n'existait que pour lui.
+*Un paramètre qui ne décide rien laisse croire qu'il décide* (même famille que le `weightKg ?? 2`
+de D99 3C). Huit appels mis à jour, dont deux écrans et quatre fiches.
+
+#### ⚠️ L'erreur symétrique serait pire, et silencieuse
+
+Annoncer `{value, number}` sur un montant qui arrive **déjà mis en forme** (« 24,85 € », placé par
+`Intl` en amont) rendrait `NaN`. Les deux fautes sont donc nommées dans **une seule table**, qui dit
+pour chaque paramètre **ce qu'il transporte** :
+
+```ts
+// apps/user-ui/src/lib/i18n/createtrip-dit-tout.spec.ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],   ["total", false]],   // un nombre, un montant
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],                   // déjà mis en forme
+  flexRadius:       [["km", true]],
+  …
+};
+```
+
+**Les deux sens sont contre-testés** (mutation du dictionnaire, fiche rejouée, dictionnaire
+restauré) : un nombre brut rendu nu rougit en nommant la clé, une chaîne annoncée `number` aussi.
+
+#### ⛔ Trouvé en corrigeant : un pourcentage hors dictionnaire
+
+```ts
+surchargeShort: (pct: number) => `+${pct} %`,   // avant
+surchargeShort: (pct: number) => t("surchargeShort", { pct }),  // après
+```
+
+Celui-ci ne passait **pas du tout** par un dictionnaire — et **l'espace avant « % » est une
+convention française** : l'anglais écrit « +15% ». Un gabarit par langue le dit maintenant
+(`"+{pct, number} %"` / `"+{pct, number}%"`).
+
+#### ② « café » dans le dictionnaire anglais
+
+La phrase est **identique mot pour mot** au ternaire qu'elle remplace :
+`"Details (e.g. T2E departures hall, café at the station…)"`. Le détecteur ne la voit que parce
+qu'elle **a changé de fichier**, pas parce qu'elle a changé de langue.
+
+« café » est un emprunt lexicalisé en anglais, accent compris. Donc **exception nommée avec sa
+raison** — la seconde du dépôt, même famille que « Joséphine » — et **pas** un détecteur émoussé :
+l'émousser (ignorer les accents) raterait « Réessaie plus tard ».
+
+#### Le piège de méthode, écrit dans la fiche elle-même
+
+> `readFileSync` est **invisible au graphe Nx**. Les fichiers du site ne sont pas des *entrées* du
+> projet mobile : casser une clé de `apps/user-ui/messages/` **ne réinvalide pas le cache**.
+> `nx test` rejoue un vert enregistré pendant que `npx jest` du même instant compte deux échecs.
+
+Toute correction touchant l'autre front se rejoue donc avec `--skip-nx-cache`, ou par `npx jest`
+lancé depuis `apps/mobile`. *Un contre-test qui ne rougit pas n'a pas prouvé que la règle tient — il
+a prouvé que rien n'a tourné.*
+
+**Batterie après correction** : mobile **4 790 / 202** · user-ui **2 119 / 126** · typecheck
+**12/12** · `i18n messages` miroir parfait (36 domaines, 72 fichiers) · **zéro dépendance nouvelle**.
+
+> **La leçon du lot, en une phrase : une migration qui fait ENTRER des phrases dans la zone gardée
+> se fait juger par les gardes du front d'en face.** Trois gardes du site avaient déjà rougi, toutes
+> à raison ; deux gardes du téléphone l'ont fait ensuite, toutes à raison aussi. *Une règle écrite
+> dans un balayage protège l'autre front — y compris contre celui qui l'a écrite.*
