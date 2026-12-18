@@ -6408,6 +6408,92 @@ importé par aucun écran, aucun service, aucun bundle.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#788 FUSIONNÉE** (`f5f80327`, D347) | ✅ `sans-commentaires.spec.ts` **29** (nouvelle) · user-ui **2 030 → 2 059 / 121** · les SEPT autres projets **inchangés à la fiche** · typecheck **11/11** · **−442 lignes** | ➖ *rien : aucune ligne de produit, donc aucune recette* |
 
+## R75 — Il manque une visualisation « type Grafana » au back-office (18/12/2026)
+
+> **Retour du propriétaire, 18/12/2026** : *« dans l'interface actuelle je trouve qu'il me manque une
+> visualisation de type Graffana … »*. **Inscrit AVANT une ligne de code.**
+
+- **R75.1** ⬜ **PAS COMMENCÉ.** ⛔ **Recommandation : Metabase auto-hébergé, en LECTURE SEULE, et PAS
+  Grafana** — la raison est vérifiée sur les sites officiels, pas supposée.
+
+### ⛔ LE CONSTAT : `/pilotage` DESSINE SES COURBES EN SVG À LA MAIN
+
+Mesuré : **aucune bibliothèque de graphiques** dans le dépôt (ni `recharts`, ni `chart.js`, ni `d3`,
+ni `echarts`…). `PilotageView.tsx` porte un `LineChart` **écrit à la main en SVG** (`<path>`, `<rect>`,
+infobulle au survol, `role="img"` avec un libellé accessible) — **344 lignes** pour **une seule forme
+de graphique**, répétée par métrique.
+
+✅ **Et le serveur, lui, sert déjà la matière** : `/admin/kpis`, `/admin/pilotage/series`,
+`/admin/pilotage/corridors` et **`/admin/pilotage/drilldown`**, calculés côté serveur avec un cache
+Redis de 60 s. **Le manque est dans l'affichage, pas dans la donnée.**
+
+### ▶︎ CE QUI MANQUE VRAIMENT — deux besoins différents sous un seul mot
+
+| # | le besoin | ce qu'il coûte |
+|---|---|---|
+| ① | **des graphiques plus riches** (barres, empilé, carte de chaleur, table) | une **bibliothèque de graphiques** dans `admin-ui` — **0 €**, un lot, aucun service de plus |
+| ② | ⛔ **poser une question NOUVELLE sans attendre une PR** | **aucun code maison ne le donnera jamais** : aujourd'hui, toute nouvelle question = un développeur + un déploiement |
+
+> **C'est le ② qui fait dire « il me manque Grafana ».** Le ① se répare avec une dépendance ; le ②
+> est une **limite structurelle** de `/pilotage` — *un tableau de bord codé en dur répond aux questions
+> qu'on avait en l'écrivant.*
+
+### ⛔ GRAFANA EST LE MAUVAIS OUTIL ICI — vérifié le 18/12/2026 sur le site officiel
+
+| | ce que dit la documentation officielle |
+|---|---|
+| Grafana **auto-hébergé** | *« On self-managed Grafana, it requires a **Grafana Enterprise license** that includes the plugin »* |
+| Grafana **Cloud** | *« included with the **Advanced** plan or available on the **Pro** plan with the **Enterprise Plugins add-on** »* |
+
+> **Grafana ne sait PAS lire votre MongoDB gratuitement.** Le Grafana libre n'a **aucune** source de
+> données MongoDB. Et son terrain de force — les séries temporelles d'un magasin de métriques type
+> Prometheus — **n'existe pas encore chez Yamba** : les services n'exportent aucune métrique.
+> *On ne branche pas un outil de métriques sur des métriques qui n'existent pas* (même leçon que pour
+> Datadog et les journaux, D357 2A).
+
+### ✅ METABASE EST LE BON — vérifié le 18/12/2026
+
+| | relevé officiel |
+|---|---|
+| **Open Source auto-hébergé** | **gratuit**, **utilisateurs illimités**, licence **AGPL**, *« Query builder, SQL editor, dashboards, visualizations, 20+ database connectors »* |
+| **MongoDB** | connecteur **natif et officiel**, de *« the oldest supported version […] through the latest stable version »*, **aucune restriction d'édition** |
+| **Cloud Starter** | **$100/mois** (ou **$1 080/an**) + **$6/utilisateur** au-delà de 5 — ⛔ **inutile ici** |
+
+### ⛔ ET LA CONDITION QUI N'EST PAS NÉGOCIABLE — un outil en lecture contourne trois gardes
+
+**D356 refusait « tout panneau qui introspecte la base ». Ce refus visait les chemins d'ÉCRITURE** —
+un tableau de bord en lecture seule ne peut pas corrompre une machine à états. **La nuance est écrite
+plutôt que laissée au lecteur.** Mais la lecture a son propre risque, et il est précis :
+
+> Lire MongoDB en direct **contourne** ① les DTO en liste blanche, ② la permission
+> `exports.personal` (**PRIVACY ou SUPER_ADMIN**, motif **≥ 20 caractères**) et ③ la ligne de journal
+> **`EXPORTED`**. **Un opérateur pourrait lire des e-mails, des téléphones et des instantanés de
+> destinataire sans permission et sans trace.** *Un outil en lecture seule n'est pas un outil sans
+> conséquence.*
+
+**Donc, et c'est la condition de la recommandation** : un **utilisateur MongoDB dédié, en lecture
+seule, restreint aux collections et champs NON personnels** — jamais le compte applicatif. À défaut,
+pointé sur une **projection** plutôt que sur les collections brutes.
+
+⚠️ **Et une mise en garde de séquence, par cohérence avec D357** : Metabase est **un service de plus à
+exploiter**, sur une plateforme qui n'a **aucune stratégie de sauvegarde** (domaine 5) **ni gestion des
+secrets** (domaine 6). *Le recommander avant d'ouvrir la sauvegarde serait se contredire* — d'où
+l'ordre proposé ci-dessous.
+
+### ▶︎ CE QUI EST PROPOSÉ — et tout attend validation (R73, contrainte ①)
+
+| ordre | lot | coût |
+|---|---|---|
+| ① | **une bibliothèque de graphiques dans `admin-ui`** — répond au besoin ①, sans nouveau service, et `/pilotage` a déjà `series`, `corridors` et `drilldown` | **0 €** |
+| ② | **ouvrir la sauvegarde** (R73.4, domaine 5) — *avant* d'ajouter un service à exploiter | **0 €** |
+| ③ | **Metabase auto-hébergé en lecture seule**, utilisateur Mongo dédié et restreint — répond au besoin ② | **0 €/mois** |
+
+⛔ **Ni abonnement, ni compte créé, ni intégration tant que le propriétaire n'a pas validé.**
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ⬜ *aucune — backlog seul* | ➖ | ⬜ **les trois lots ci-dessus, dans l'ordre** — ⛔ **aucun code avant validation** |
+
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
