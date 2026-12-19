@@ -31,7 +31,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { TraitPointille } from './trait-pointille';
 import { Spacing } from '@/constants/theme';
-import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
+import { COTE_DE_LICONE, ECART_ICONE_LIBELLE, RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
 import { devraitAnimer } from '@/lib/moment-de-reussite';
@@ -39,8 +39,6 @@ import type { NomDIcone } from '@/lib/icones';
 
 export type Proprietes = {
   icone: NomDIcone;
-  /** La teinte de l'icône — celle du ton, jamais une couleur de plus. */
-  teinte: { fond: string; encre: string };
   titre: string;
   /** Sous le titre, en gris : « Dernier reçu · 14 déc. » */
   sousTitre?: string | null;
@@ -51,19 +49,6 @@ export type Proprietes = {
   deplieParDefaut?: boolean;
   /** Pas de chevron, pas de pliage : une carte qui ne s'ouvre pas. */
   statique?: boolean;
-  /**
-   * ⛔ **R77.30 — LA VIGNETTE CARRÉE N'EST PAS POUR TOUT LE MONDE.**
-   *
-   * Mesuré sur les maquettes, en les recadrant plutôt qu'en les regardant :
-   * « Virement bancaire » porte son icône dans un **carré teinté** de son ton ;
-   * « Historique des virements » porte une **icône nue**. Je les avais toutes
-   * mises en carré, et la recette l'a dit en trois mots : *« bordures à tort ».*
-   *
-   * > *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU.*
-   * > Le carré teinté porte l'état — le donner à un lieu, c'est lui prêter un
-   * > état qu'il n'a pas.
-   */
-  vignette?: boolean;
   /**
    * Le trait qui sépare l'en-tête du corps. **Pointillé** dans la carte d'un
    * virement (la frise en fait partie), **plein** ailleurs — c'est ce que
@@ -89,9 +74,9 @@ export type Proprietes = {
 };
 
 export function CarteDeSection({
-  icone, teinte, titre, sousTitre = null, valeur = null,
+  icone, titre, sousTitre = null, valeur = null,
   pastille = null, deplieParDefaut = false, statique = false,
-  vignette = false, pointille = false, aide = null, children,
+  pointille = false, aide = null, children,
 }: Proprietes) {
   const theme = useTheme();
   const [deplie, setDeplie] = useState(deplieParDefaut);
@@ -106,13 +91,26 @@ export function CarteDeSection({
 
   const entete = (
     <View style={styles.entete}>
-      {vignette ? (
-        <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
-          <Icone nom={icone} taille="petite" couleur={teinte.encre} />
-        </View>
-      ) : (
-        <Icone nom={icone} taille="moyenne" couleur={teinte.encre} />
-      )}
+      {/**
+        * ⛔ **R77.35 — QUATRE TRAITEMENTS D'ICÔNE SUR UN MÊME ÉCRAN.**
+        *
+        * Vu en thème CLAIR : un portefeuille gris nu, une horloge verte cerclée,
+        * des portefeuilles rouges et verts minuscules, une banque dans un carré
+        * teinté. *Une charte ne se défait pas par malveillance : elle se défait
+        * par quatre décisions locales toutes défendables.*
+        *
+        * La charte du dépôt est dans `RangeeDeReglage` : un glyphe **`petite`
+        * (16)**, en **`theme.textSecondary`**, dans une fente de
+        * `COTE_DE_LICONE` (29), à `ECART_ICONE_LIBELLE` (12) du libellé. Le
+        * carré y est de la couleur du bloc, donc **invisible** — c'est une
+        * FENTE, pas une pastille.
+        *
+        * > *La couleur d'état vit dans la pastille, pas dans l'icône du sujet.*
+        * > L'icône dit DE QUOI on parle ; la pastille dit OÙ ça en est.
+        */}
+      <View style={styles.fente}>
+        <Icone nom={icone} taille="petite" couleur={theme.textSecondary} />
+      </View>
       <View style={styles.mots}>
         <View style={styles.titreEtAide}>
           <ThemedText type="smallBold">{titre}</ThemedText>
@@ -252,8 +250,9 @@ const styles = StyleSheet.create({
   carte: { borderRadius: RAYON_DE_BLOC, overflow: 'hidden' },
   cible: { minHeight: 44 },
   // La gouttière du bloc groupé : 12, comme `BlocDeReglages`.
-  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 12, paddingVertical: 12 },
-  vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  entete: { flexDirection: 'row', alignItems: 'center', gap: ECART_ICONE_LIBELLE, paddingHorizontal: 12, paddingVertical: 12 },
+  /** La FENTE de la charte : elle aligne, elle ne peint pas. */
+  fente: { width: COTE_DE_LICONE, alignItems: 'center' },
   mots: { flex: 1, gap: 1 },
   titreEtAide: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   /** La bulle : un encart dans la carte, sous l'en-tête qui l'a ouverte. */

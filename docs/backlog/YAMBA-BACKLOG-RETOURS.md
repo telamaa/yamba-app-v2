@@ -7176,6 +7176,30 @@ l'ordre proposé ci-dessous.
   ✅ **Sept styles morts retirés** au passage (`titreDeSection`, `rythme`, `calendrier`…),
   vestiges des onze tours. *Un style mort est une intention qu'on relira comme une règle.*
   ⬜ **Non vu après ce tour.**
+- **R77.35** 🔵 **« ne respecte pas la charte graphique » (capture en THÈME CLAIR) — QUATRE
+  TRAITEMENTS D'ICÔNE SUR UN MÊME ÉCRAN.**
+  ⛔ Le clair l'a montré sans appel : un portefeuille **gris nu**, une horloge **verte cerclée**,
+  des portefeuilles **rouges et verts** minuscules, une banque dans un **carré teinté**. *Une
+  charte ne se défait pas par malveillance : elle se défait par quatre décisions locales toutes
+  défendables.*
+  ✅ **La charte du dépôt est dans `RangeeDeReglage`** : un glyphe **`petite` (16)**, en
+  **`theme.textSecondary`**, dans une **fente** de `COTE_DE_LICONE` (29) dont le fond est celui du
+  bloc — **donc invisible**. C'est une fente qui ALIGNE, pas une pastille qui peint. Et
+  `rangee-d-envoi`, la rangée de « Mes envois », n'a **aucune** icône.
+  > *La couleur d'état vit dans la pastille, pas dans l'icône du sujet.* L'icône dit DE QUOI on
+  > parle ; la pastille dit OÙ ça en est — et le répéter deux fois sur la même ligne ne le dit pas
+  > deux fois mieux.
+  ✅ Les props `teinte` et `vignette` **disparaissent** du gabarit, et avec elles six points
+  d'appel : *un gabarit qui offre deux façons de faire finit par en montrer quatre.*
+  ⚠️ **C'est un écart ASSUMÉ avec la maquette**, qui posait des carrés teintés (mesurés en
+  R77.30). Entre une maquette d'un écran et la charte d'une application qui en a quarante, **c'est
+  la charte qui tient** — et c'est la recette qui l'a tranché.
+  ℹ️ **Ce qui ne change pas, et pourquoi** : l'aplat teal profond reste profond dans les deux
+  thèmes (`Brand.tealProfond` + `Brand.encreSurTeal`, décidé en R77.20 et identique au site, qui
+  est en `teal-800`/`teal-900`). *Un aplat de marque n'est pas une surface de thème.* Et aucun
+  titre de section en capitales n'est ajouté au-dessus des blocs : la charte en pose, mais la
+  recette reproche le trop-plein de texte depuis douze tours — **dette nommée, pas glissée.**
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

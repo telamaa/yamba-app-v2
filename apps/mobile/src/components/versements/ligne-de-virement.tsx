@@ -124,7 +124,18 @@ export function LigneDeVirement({
 
   const entete = (
     <View style={styles.rangee}>
-      <Icone nom="portefeuille" taille="petite" couleur={habillage.encre} />
+      {/**
+        * ⛔ **R77.35 — PLUS D'ICÔNE SUR UNE RANGÉE DE LISTE.**
+        *
+        * Elle en portait une, teintée du ton de la ligne : en thème clair, des
+        * portefeuilles rouges et verts minuscules, un par rangée. La charte du
+        * dépôt est ailleurs — `rangee-d-envoi`, la rangée de « Mes envois »,
+        * n'a **aucune** icône : corridor, date, montant, pastille.
+        *
+        * > *La couleur d'état vit dans la pastille, pas dans l'icône du sujet*
+        * > — et répéter l'état deux fois sur la même ligne ne le dit pas deux
+        * > fois mieux.
+        */}
       <View style={styles.mots}>
         <ThemedText type="smallBold">{mots.rangeeTitre}</ThemedText>
         {mots.rangeeSousTitre !== null ? (

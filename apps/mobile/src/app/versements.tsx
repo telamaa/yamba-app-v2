@@ -736,7 +736,6 @@ function Contenu() {
             <CarteDeSection
               statique
               icone="portefeuille"
-              teinte={habillageDuTon('neutre', sombre)}
               titre={t('suivi.virement')}
               sousTitre={t('suivi.vide')}
               aide={{
@@ -781,7 +780,6 @@ function Contenu() {
             <CarteDeSection
               deplieParDefaut
               icone="portefeuille"
-              teinte={habillageDuTon(tonDeLaLigne(actifs[0].state), sombre)}
               titre={t('suivi.virements', { nombre: actifs.length })}
               sousTitre={t('suivi.resume', { nombre: actifs.length })}
               valeur={formatMoneyFromCents(totalDesActifs, etiquette, devise)}>
@@ -805,7 +803,6 @@ function Contenu() {
             <CarteDeSection
               statique
               icone="arbitrage"
-              teinte={habillageDuTon('attention', sombre)}
               titre={t('suivi.mediation')}
               sousTitre={t('suivi.mediationTexte')}
             />
@@ -815,7 +812,6 @@ function Contenu() {
           {synthese !== null ? (
             <CarteDeSection
               icone="horloge"
-              teinte={habillageDuTon(dernier !== null ? 'fait' : 'neutre', sombre)}
               titre={t('historique.titre')}
               sousTitre={
                 dernier !== null && enDate(dernier.date) !== null
@@ -879,7 +875,6 @@ function Contenu() {
           {synthese !== null && !LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION ? (
             <CarteDeSection
               icone="calendrier"
-              teinte={habillageDuTon('neutre', sombre)}
               titre={t('calendrierDesVirements.titre')}
               sousTitre={
                 prochaine !== null && enDate(prochaine) !== null
@@ -1003,7 +998,6 @@ function Contenu() {
               qu'on se pose une fois, pas à chaque visite. */}
           <CarteDeSection
             icone="bouclier"
-            teinte={habillageDuTon('neutre', sombre)}
             titre={t('infos.titre')}
             sousTitre={t('infos.resume')}>
             <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>

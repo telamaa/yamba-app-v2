@@ -513,18 +513,43 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     const lignes = () => lire('components/versements/ligne-de-virement.tsx');
 
     /**
-     * > *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU.*
-     * > Le carré teinté porte l'état — le donner à un lieu, c'est lui prêter
-     * > un état qu'il n'a pas.
+     * ⛔ **LA VIGNETTE TEINTÉE A VÉCU DEUX TOURS, PUIS LA CHARTE A TRANCHÉ.**
+     *
+     * R77.30 l'avait mesurée sur la maquette — carré ambre sur le virement,
+     * teal sur le compte bancaire — et c'était juste **pour la maquette**.
+     * Puis : *« respecte la charte graphique en light et dark en comparaison
+     * avec la page Trajet »*, et le thème clair a montré le résultat : **quatre
+     * traitements d'icône sur un même écran**, un gris nu, une horloge verte
+     * cerclée, des portefeuilles rouges et verts, une banque dans un carré.
+     *
+     * La charte du dépôt (`RangeeDeReglage`) pose un glyphe **`petite`**, en
+     * **`theme.textSecondary`**, dans une **fente** de `COTE_DE_LICONE` dont le
+     * fond est celui du bloc — donc invisible. Et `rangee-d-envoi`, la rangée
+     * de « Mes envois », n'a **aucune** icône.
+     *
+     * > *La couleur d'état vit dans la pastille, pas dans l'icône du sujet.*
+     * > L'icône dit DE QUOI on parle ; la pastille dit OÙ ça en est.
+     *
+     * ⚠️ **C'est un écart assumé avec la maquette**, et il est tranché par la
+     * recette : *entre une maquette et la charte d'une application qui a
+     * quarante écrans, c'est la charte qui tient.*
      */
-    it('⛔ la vignette carrée est une OPTION, et son défaut est l’icône nue', () => {
-      const code = gabarit();
-      expect(code).toContain('vignette?: boolean;');
-      expect(code).toMatch(/vignette = false/);
-      // Seul le compte bancaire la porte encore : les virements sont des
-      // rangées, et une rangée n'a pas de vignette (R77.33).
-      expect(lire('components/versements/carte-du-compte-bancaire.tsx')).toContain('styles.vignette');
-      expect(lignes()).not.toContain('vignette');
+    it('⛔ une seule façon de poser une icône, et c’est celle de la charte', () => {
+      const gabaritLu = gabarit();
+      // Plus de teinte ni de vignette : une fente, un glyphe secondaire.
+      expect(gabaritLu).not.toContain('vignette');
+      expect(gabaritLu).not.toContain('teinte');
+      expect(gabaritLu).toContain('width: COTE_DE_LICONE');
+      expect(gabaritLu).toContain('couleur={theme.textSecondary}');
+      expect(gabaritLu).toContain('gap: ECART_ICONE_LIBELLE');
+      // La carte bancaire suit la même règle.
+      const banque = lire('components/versements/carte-du-compte-bancaire.tsx');
+      expect(banque).toContain('width: COTE_DE_LICONE');
+      expect(banque).toContain('couleur={theme.textSecondary}');
+      // Et une rangée de liste n'a pas d'icône du tout, comme « Mes envois ».
+      const rangee = lignes();
+      const bloc = rangee.slice(rangee.indexOf('<View style={styles.rangee}>'), rangee.indexOf('styles.droite'));
+      expect(bloc).not.toContain('<Icone');
     });
 
     /**

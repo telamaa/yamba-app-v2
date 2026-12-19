@@ -41,7 +41,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { Spacing } from '@/constants/theme';
-import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
+import { COTE_DE_LICONE, ECART_ICONE_LIBELLE, RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import { ICONE_DU_COMPTE, TON_DU_COMPTE, type EtatDuCompte } from '@/lib/compte-bancaire-servi';
 import { habillageDuTon } from '@/lib/ton-du-statut';
@@ -86,14 +86,16 @@ export function CarteDuCompteBancaire({
   repli?: React.ReactNode;
 }) {
   const theme = useTheme();
-  const teinte = habillageDuTon('neutre', sombre);
   const tonDeLEtat = habillageDuTon(TON_DU_COMPTE[etat], sombre);
 
   return (
     <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.entete}>
-        <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
-          <Icone nom="banque" taille="petite" couleur={teinte.encre} />
+        {/* R77.35 — la FENTE de la charte : un glyphe gris, pas une pastille
+            teintée. *La couleur d'état vit dans la pastille, pas dans l'icône
+            du sujet* — et l'état est écrit en toutes lettres sous le filet. */}
+        <View style={styles.fente}>
+          <Icone nom="banque" taille="petite" couleur={theme.textSecondary} />
         </View>
 
         <View style={styles.mots}>
@@ -153,8 +155,8 @@ export function CarteDuCompteBancaire({
 
 const styles = StyleSheet.create({
   carte: { borderRadius: RAYON_DE_BLOC, overflow: 'hidden' },
-  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 12, paddingVertical: 12 },
-  vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  entete: { flexDirection: 'row', alignItems: 'center', gap: ECART_ICONE_LIBELLE, paddingHorizontal: 12, paddingVertical: 12 },
+  fente: { width: COTE_DE_LICONE, alignItems: 'center' },
   mots: { flex: 1, gap: 1 },
   numero: { fontVariant: ['tabular-nums'], letterSpacing: 1 },
   // 44 pt de cible, comme toute action du dépôt (D105).
