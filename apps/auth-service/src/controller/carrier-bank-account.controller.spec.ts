@@ -199,3 +199,15 @@ describe("⑥ sans session, rien ne commence", () => {
     expect(prismaMock.carrierPage.findUnique).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * ⛔ **CE FICHIER N'A AUCUN `import`, ET C'EST VOULU** : le contrôleur
+ * construit son client Stripe au chargement du module, donc tout est
+ * `jest.mock` + `require`, après les constantes. Sans ce `export {}`, le
+ * fichier serait un **script** et ses constantes fuiraient dans la portée
+ * globale de Jest — `fiches-sont-des-modules.spec.ts` l'a dit, et c'est la
+ * même sortie que son voisin `privacy-requests.controller.spec.ts`.
+ *
+ * *Une contrainte de chargement ne dispense pas d'être un module.*
+ */
+export {};
