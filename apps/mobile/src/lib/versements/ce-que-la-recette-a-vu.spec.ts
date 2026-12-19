@@ -490,4 +490,60 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(lire('lib/versements/mois-du-calendrier.ts').length).toBeGreaterThan(1_000);
     });
   });
+
+  /**
+   * ══ R77.30 — « les icônes de suivi ne sont pas conformes, bordures à tort »
+   *
+   * **Mesuré au recadrage, pas regardé.** Quinze lignes de Pillow sur les
+   * maquettes 01, 02 et 03 ont tranché quatre questions que l'œil laissait
+   * ouvertes — *l'œil dit « ça a l'air » ; le compteur dit le pixel* (A224).
+   *
+   * | ce que la maquette porte | mesure |
+   * |---|---|
+   * | vignette ambre du virement actif | `(47,37,7)` sur toute la bande |
+   * | vignette teal du compte bancaire | `(23,42,41)` |
+   * | Historique / Calendrier / Infos | fond de carte `(26,30,29)` — **icône nue** |
+   * | puces de la frise | cercles **pleins**, aucun contour |
+   */
+  describe('⛔ R77.30 — la frise et les vignettes, à la mesure', () => {
+    const lignes = () => lire('components/versements/ligne-de-virement.tsx');
+
+    /**
+     * > *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU.*
+     * > Le carré teinté porte l'état — le donner à un lieu, c'est lui prêter
+     * > un état qu'il n'a pas.
+     */
+    it('⛔ la vignette carrée est une OPTION, et son défaut est l’icône nue', () => {
+      const code = gabarit();
+      expect(code).toContain('vignette?: boolean;');
+      expect(code).toMatch(/vignette = false/);
+      // Le virement actif et le compte bancaire la demandent ; personne d'autre.
+      expect(lignes()).toMatch(/<CarteDeSection\n\s+vignette\n/);
+      expect(lire('components/versements/carte-du-compte-bancaire.tsx')).toContain('styles.vignette');
+      const ecranLu = ecran();
+      const rubriques = ecranLu.match(/<CarteDeSection\n(?![\s\S]{0,40}vignette)/g) ?? [];
+      expect(rubriques.length).toBeGreaterThanOrEqual(3);
+    });
+
+    /**
+     * ⛔ **LES PUCES AVAIENT UN CONTOUR.** La maquette n'en a aucun : des
+     * cercles pleins, ~20 pt. Et le ton suit l'ÉTAPE, pas la ligne — *une
+     * étape finie ne change pas de sens parce que la suivante traîne.*
+     */
+    it('⛔ les puces de la frise sont pleines, sans contour, au ton de l’étape', () => {
+      const code = lignes();
+      expect(code).toMatch(/puce:\s*\{[^}]*borderRadius: 10/);
+      expect(code).not.toMatch(/puce:\s*\{[^}]*borderWidth/);
+      expect(code).toContain("etape.etat === 'FAITE' ? 'fait'");
+      expect(code).toContain('habillageDuTon(tonDeLEtape, sombre)');
+    });
+
+    /** Le trait qui relie les puces, et celui qui ouvre le corps : pointillés. */
+    it('le trait de la frise est POINTILLÉ, comme la maquette', () => {
+      expect(lignes()).toMatch(/trait:\s*\{[^}]*borderStyle: 'dashed'/);
+      // Et la carte d'un virement ouvre son corps sur un pointillé, elle aussi.
+      expect(lignes()).toMatch(/<CarteDeSection\n[\s\S]{0,40}pointille\n/);
+      expect(gabarit()).toContain("borderStyle: pointille ? 'dashed' : 'solid'");
+    });
+  });
 });

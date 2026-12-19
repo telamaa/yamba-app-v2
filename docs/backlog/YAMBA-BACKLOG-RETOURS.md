@@ -7070,6 +7070,34 @@ l'ordre proposé ci-dessous.
   ⛔ **Et le piège n°1 du dépôt s'est présenté en direct** : `payoutIdempotencyKey: null` n'a
   trouvé **aucune** réservation sur un compte qui en a trois. *Sur Mongo, `champ: null` ne matche
   pas un champ ABSENT* — il faut `isSet: false`. Septième occurrence recensée.
+- **R77.30** 🔵 **DIXIÈME TOUR — « les icônes de suivi ne sont pas conformes, bordures à tort ».**
+  ✅ **MESURÉ AU RECADRAGE, PAS REGARDÉ.** Quinze lignes de Pillow sur les maquettes 01, 02 et 03
+  ont tranché quatre questions que l'œil laissait ouvertes — *l'œil dit « ça a l'air » ; le
+  compteur dit le pixel* (A224).
+
+  | ce que la maquette porte | mesure |
+  |---|---|
+  | vignette **ambre** du virement actif | `(47,37,7)` sur toute la bande |
+  | vignette **teal** du compte bancaire | `(23,42,41)` |
+  | Historique · Calendrier · Informations | fond de carte `(26,30,29)` → **icône nue** |
+  | puces de la frise | cercles **pleins**, aucun contour, ≈ 20 pt |
+
+  ⛔ ① **La vignette carrée n'est pas pour tout le monde.** Je l'avais donnée à toutes les cartes.
+  *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU* — le carré teinté porte
+  l'état, et le donner à un lieu lui prête un état qu'il n'a pas.
+  ⛔ ② **Les puces avaient un contour**, et la maquette n'en a aucun. Elles passent de 26 à 20 pt.
+  ⛔ ③ **Et le ton n'était pas le bon** : je peignais toutes les puces avec le ton de la LIGNE, en
+  laissant transparente celle qui attend. La maquette fait l'inverse, et c'est plus juste — *une
+  étape finie ne change pas de sens parce que la suivante traîne : elle reste finie.* Le ton suit
+  donc l'ÉTAPE (fait / alerte / ton de la ligne).
+  ⛔ ④ **Le trait de la frise est POINTILLÉ**, ainsi que l'ouverture du corps d'un virement. *Un
+  pointillé dit « la suite du même objet », un trait plein « autre chose ».*
+  ⛔ **Et une garde a rougi sur ce pointillé** : D258 interdit qu'un écran redessine la tuile
+  d'ajout de photo, mais son détecteur cherche **l'orthographe** `borderStyle: 'dashed'`. *On vise
+  un usage, jamais une orthographe* — élargir demanderait de lire la structure du JSX, ce qu'une
+  fiche de texte ne sait pas faire honnêtement. **Exception nommée, avec sa raison**, et une
+  seconde fiche la fait rougir le jour où son objet disparaît.
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

@@ -138,6 +138,8 @@ export function LigneDeVirement({
 
   return (
     <CarteDeSection
+      vignette
+      pointille
       icone="portefeuille"
       teinte={habillage}
       titre={montant !== null ? mots.titreSansMontant : mots.etat}
@@ -147,23 +149,38 @@ export function LigneDeVirement({
       {/* La frise : une pastille par étape, cochée quand c'est fait. */}
       <View style={styles.frise}>
         {etapes.map((etape, position) => {
-          const faite = etape.etat === 'FAITE';
+          /**
+           * ⛔ **R77.30 — LES PUCES AVAIENT UN CONTOUR, ET LA MAQUETTE N'EN A
+           * PAS.** *« les icônes de suivi dans les accordéons ne sont pas
+           * conformes, bordures à tort »* — recadrée au triple, la maquette
+           * montre des **cercles pleins** sans le moindre trait, un peu plus
+           * petits que les miens (≈ 20 pt contre 26).
+           *
+           * ⛔ **Et le ton n'était pas le bon non plus.** Je peignais toutes
+           * les puces avec le ton de la LIGNE, en laissant celle qui attend
+           * transparente. La maquette fait l'inverse, et c'est plus juste :
+           * **ce qui est fait est teal** (le ton « fait », quel que soit l'état
+           * du virement) et **ce qui attend porte le ton de la ligne** — ambre
+           * quand le virement est en cours.
+           *
+           * > *Une étape finie ne change pas de sens parce que la suivante
+           * > traîne : elle reste finie.*
+           */
+          const tonDeLEtape =
+            etape.etat === 'FAITE' ? 'fait' : etape.etat === 'ARRETEE' ? 'alerte' : ton;
+          const peinture = habillageDuTon(tonDeLEtape, sombre);
+          const glyphe =
+            etape.etat === 'FAITE' ? 'coche' : etape.etat === 'ARRETEE' ? 'fermer' : 'horloge';
           return (
             <View key={`${etape.cle}-${position}`} style={styles.etape}>
               <View style={styles.colonneDePuce}>
-                <View
-                  style={[
-                    styles.puce,
-                    { backgroundColor: faite ? habillage.fond : 'transparent', borderColor: habillage.encre },
-                  ]}>
-                  <Icone
-                    nom={faite ? 'coche' : 'horloge'}
-                    taille="petite"
-                    couleur={faite ? habillage.encre : theme.textSecondary}
-                  />
+                <View style={[styles.puce, { backgroundColor: peinture.fond }]}>
+                  <Icone nom={glyphe} taille="dansLeTexte" couleur={peinture.encre} />
                 </View>
                 {position < etapes.length - 1 ? (
-                  <View style={[styles.trait, { backgroundColor: theme.backgroundSelected }]} />
+                  // Le trait des maquettes est POINTILLÉ : *il relie sans
+                  // affirmer que le chemin est parcouru.*
+                  <View style={[styles.trait, { borderLeftColor: theme.backgroundSelected }]} />
                 ) : null}
               </View>
               <View style={styles.texteDeLEtape}>
@@ -213,9 +230,10 @@ const styles = StyleSheet.create({
   montantDeLEnfant: { fontVariant: ['tabular-nums'] },
   frise: { gap: 0 },
   etape: { flexDirection: 'row', gap: Spacing.two },
-  colonneDePuce: { alignItems: 'center', width: 26 },
-  puce: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  trait: { width: StyleSheet.hairlineWidth * 2, flex: 1, minHeight: 14 },
+  colonneDePuce: { alignItems: 'center', width: 20 },
+  /** R77.30 — un cercle PLEIN, sans contour : la maquette n'en a pas. */
+  puce: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  trait: { borderLeftWidth: 1, borderStyle: 'dashed', flex: 1, minHeight: 14 },
   texteDeLEtape: { flex: 1, gap: 1, paddingBottom: Spacing.two },
   pied: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
 });

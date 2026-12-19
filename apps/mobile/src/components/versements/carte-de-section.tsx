@@ -50,6 +50,26 @@ export type Proprietes = {
   /** Pas de chevron, pas de pliage : une carte qui ne s'ouvre pas. */
   statique?: boolean;
   /**
+   * ⛔ **R77.30 — LA VIGNETTE CARRÉE N'EST PAS POUR TOUT LE MONDE.**
+   *
+   * Mesuré sur les maquettes, en les recadrant plutôt qu'en les regardant :
+   * « Virement bancaire » porte son icône dans un **carré teinté** de son ton ;
+   * « Historique des virements » porte une **icône nue**. Je les avais toutes
+   * mises en carré, et la recette l'a dit en trois mots : *« bordures à tort ».*
+   *
+   * > *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU.*
+   * > Le carré teinté porte l'état — le donner à un lieu, c'est lui prêter un
+   * > état qu'il n'a pas.
+   */
+  vignette?: boolean;
+  /**
+   * Le trait qui sépare l'en-tête du corps. **Pointillé** dans la carte d'un
+   * virement (la frise en fait partie), **plein** ailleurs — c'est ce que
+   * montrent les deux maquettes, et la différence n'est pas gratuite : *un
+   * pointillé dit « la suite du même objet », un trait plein « autre chose ».*
+   */
+  pointille?: boolean;
+  /**
    * ⛔ **R77.29 — L'INFO-BULLE DE LA CARTE.**
    *
    * *« Le texte dans virement bancaire, mets-le dans info-bulle. »* Un
@@ -68,7 +88,8 @@ export type Proprietes = {
 
 export function CarteDeSection({
   icone, teinte, titre, sousTitre = null, valeur = null,
-  pastille = null, deplieParDefaut = false, statique = false, aide = null, children,
+  pastille = null, deplieParDefaut = false, statique = false,
+  vignette = false, pointille = false, aide = null, children,
 }: Proprietes) {
   const theme = useTheme();
   const [deplie, setDeplie] = useState(deplieParDefaut);
@@ -83,9 +104,13 @@ export function CarteDeSection({
 
   const entete = (
     <View style={styles.entete}>
-      <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
-        <Icone nom={icone} taille="petite" couleur={teinte.encre} />
-      </View>
+      {vignette ? (
+        <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
+          <Icone nom={icone} taille="petite" couleur={teinte.encre} />
+        </View>
+      ) : (
+        <Icone nom={icone} taille="moyenne" couleur={teinte.encre} />
+      )}
       <View style={styles.mots}>
         <View style={styles.titreEtAide}>
           <ThemedText type="smallBold">{titre}</ThemedText>
@@ -187,7 +212,11 @@ export function CarteDeSection({
         <View
           style={[
             styles.corps,
-            { display: deplie ? 'flex' : 'none', borderTopColor: theme.backgroundSelected },
+            {
+              display: deplie ? 'flex' : 'none',
+              borderTopColor: theme.backgroundSelected,
+              borderStyle: pointille ? 'dashed' : 'solid',
+            },
           ]}>
           {children}
         </View>
