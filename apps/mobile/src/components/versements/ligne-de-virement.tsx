@@ -98,17 +98,28 @@ export function LigneDeVirement({
       : formatMoneyFromCents(ligne.amountCents, etiquette, ligne.currencyCode);
 
   /**
-   * ⛔ **UNE RANGÉE, PAS UNE CARTE.** L'enfant porte sa propre surface — la
-   * demande de la recette — et **aucun chevron** : il n'a rien de plus à
-   * montrer. Le titre est ce que le membre cherche dans un historique : la
-   * **date**. Le sous-titre, le compte de destination.
+   * ⛔ **UNE RANGÉE, SUR LE MÊME FOND QUE L'ACCORDÉON** (R77.25).
+   *
+   * *« Regarde bien l'intérieur de l'accordéon d'historique de virement,
+   * reproduis la même chose. »* La maquette 03 montre, sous l'en-tête
+   * déplié : des lignes **sur le fond de la carte**, séparées par un **filet**,
+   * avec une **icône nue** — pas de vignette teintée, pas de surface à elles.
+   *
+   * ⛔ J'avais teinté ces lignes (fond `backgroundSelected`, vignette carrée) :
+   * elles redevenaient des objets, et l'accordéon redevenait bicolore — *ce
+   * que la recette avait déjà refusé une fois.*
+   *
+   * > *Un enfant se distingue par son RANG, pas par sa couleur : une icône
+   * > plus discrète, un filet, et c'est lu.*
+   *
+   * Le titre est ce qu'on cherche dans un historique — la **date** ; le
+   * sous-titre, le compte de destination. Aucun chevron : *on n'offre pas
+   * d'ouvrir ce qui n'a rien de plus à dire.*
    */
   if (rang === 'enfant') {
     return (
-      <View style={[styles.enfant, { backgroundColor: theme.backgroundSelected }]}>
-        <View style={[styles.vignetteDeLEnfant, { backgroundColor: habillage.fond }]}>
-          <Icone nom="portefeuille" taille="dansLeTexte" couleur={habillage.encre} />
-        </View>
+      <View style={[styles.enfant, { borderTopColor: theme.backgroundSelected }]}>
+        <Icone nom="portefeuille" taille="petite" couleur={habillage.encre} />
         <View style={styles.motsDeLEnfant}>
           <ThemedText type="smallBold">{mots.sousTitre ?? mots.etat}</ThemedText>
           {mots.destination !== null ? (
@@ -192,12 +203,11 @@ export function LigneDeVirement({
 }
 
 const styles = StyleSheet.create({
-  /** R77.16 — l'enfant d'un accordéon : une rangée, sur sa propre surface. */
+  /** R77.25 — l'enfant : même fond que l'accordéon, séparé par un filet. */
   enfant: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.two,
-    borderRadius: 12, paddingHorizontal: Spacing.two, paddingVertical: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.two,
   },
-  vignetteDeLEnfant: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   motsDeLEnfant: { flex: 1, gap: 1 },
   droiteDeLEnfant: { alignItems: 'flex-end', gap: Spacing.half },
   montantDeLEnfant: { fontVariant: ['tabular-nums'] },

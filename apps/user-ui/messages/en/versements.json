@@ -79,7 +79,7 @@
     "mediation": "Under mediation",
     "mediationTexte": "A cancellation retention is under review. The amount is not decided yet.",
     "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line.",
-    "virement": "Payout"
+    "virement": "Bank transfer"
   },
   "etapes": {
     "livree": "Delivery completed",
@@ -106,8 +106,7 @@
     "titre": "Payout history",
     "resume": "Latest · {date}",
     "vide": "No payout yet.",
-    "sansDate": "No date",
-    "totalDuMois": "{total} in total"
+    "sansDate": "No date"
   },
   "calendrierDesVirements": {
     "titre": "Payout calendar",

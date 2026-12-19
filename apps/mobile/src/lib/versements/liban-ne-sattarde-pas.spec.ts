@@ -90,10 +90,9 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
    * qu'avait produit D200 sur ce même bloc.
    *
    * ⚠️ **La fiche visait « au-dessus des informations », et R77.17 l'a fait
-   * rougir à tort.** Les sections vivent désormais dans un conteneur unique,
-   * dont « Informations et sécurité » est la dernière rangée ; le formulaire
-   * de RIB et sa confirmation sont **hors** du conteneur, parce qu'ils sont
-   * des gestes en cours et non des rubriques.
+   * rougir à tort** en déplaçant « Informations et sécurité ». Le formulaire
+   * de RIB et sa confirmation viennent après les rubriques, parce qu'ils sont
+   * des gestes en cours et non des sujets de la page.
    *
    * > *Une garde qui épingle une POSITION rougit dès qu'on déplace un
    * > voisin ; ce qu'il fallait épingler, c'est la RELATION.*
@@ -110,7 +109,6 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
     // Entre les deux, rien qu'une fermeture : aucune section ne s'intercale.
     const entreLesDeux = code.slice(code.indexOf('/>', formulaire), cases);
     expect(entreLesDeux).not.toContain('<CarteDeSection');
-    expect(entreLesDeux).not.toContain('<ConteneurDeRangees');
   });
 
   /**

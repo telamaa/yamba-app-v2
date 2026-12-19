@@ -11,6 +11,12 @@
  * trois sections, laquelle attend quelque chose, et combien.* Un empilement de
  * lignes grises demande de LIRE pour trouver la même chose.
  *
+ * ⚠️ **ET CES CARTES SONT INDÉPENDANTES — il n'y a pas de cadre autour.**
+ * R77.17 en avait dessiné un, pris sur les maquettes : c'était le **châssis du
+ * téléphone du mockup**, reconnaissable à ce qu'il englobait aussi l'en-tête de
+ * l'écran. *Une maquette montre le produit ET son support ; reproduire le
+ * support, c'est livrer le cadre de la photo avec la photo* (R77.23).
+ *
  * ── CE QUE CE GABARIT REMPLACE ─────────────────────────────────────────────
  * `Accordeon` (D173) reste le composant générique du dépôt. Celui-ci est sa
  * déclinaison pour un écran d'ARGENT : il ajoute l'icône, la valeur et la
@@ -159,40 +165,8 @@ export function CarteDeSection({
   );
 }
 
-/**
- * **LE CADRE DES MAQUETTES 02 ET 03 — ET IL ESPACE, IL NE COLLE PAS.**
- *
- * ⛔ **R77.22 — premier jet : un cadre et des filets. La recette : *« les blocs
- * sont collés, sépare-les, tu ne le vois pas ? »***
- *
- * J'avais lu la maquette 03, où les rubriques repliées se suivent de près, et
- * j'en avais conclu « une liste à filets ». La maquette 02 montre l'autre
- * moitié de la réponse : **des blocs arrondis, chacun sur sa surface, séparés
- * par un vide.** Le cadre les réunit ; il ne les soude pas.
- *
- * > *Un filet dit « ceci continue » ; un vide dit « ceci est autre chose ».*
- * > Entre deux rubriques indépendantes, c'est le vide qui est juste.
- *
- * Le cadre ne peint donc rien : il porte une bordure, une gouttière et
- * l'écart. Chaque enfant reste une carte — *ce qui se lit comme un objet doit
- * se dessiner comme un objet.*
- */
-export function ConteneurDeRangees({ children }: { children: React.ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.cadre, { borderColor: theme.backgroundSelected }]}>{children}</View>
-  );
-}
-
 const styles = StyleSheet.create({
-  /** Le cadre : il entoure et il AÈRE. Les blocs gardent leur propre surface. */
-  cadre: {
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.two,
-    gap: Spacing.two,
-  },
-  carte: { borderRadius: 14, overflow: 'hidden' },
+  carte: { borderRadius: 16, overflow: 'hidden' },
   cible: { minHeight: 44 },
   entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
   vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

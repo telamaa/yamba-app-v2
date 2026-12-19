@@ -7003,6 +7003,40 @@ l'ordre proposé ci-dessous.
   **deux** décrivaient. *Deux références montrent deux états du même écran — on lit ce qu'elles
   ont en commun, pas ce que la première laisse croire.*
   ⬜ **Non vu après ce tour.**
+- **R77.23** 🔵 **« supprime l'encadrement que t'as mis » — J'AVAIS DESSINÉ LE CHÂSSIS DU TÉLÉPHONE.**
+  ⛔ Le rectangle arrondi à bordure fine des maquettes 02 et 03 n'est pas un élément d'interface :
+  c'est le **bord de l'appareil du mockup**. **La preuve était dans l'image** — il englobe aussi
+  l'en-tête « ‹ Mes versements » et le badge « Vérifié », qui n'appartiennent à aucun conteneur de
+  contenu.
+  > **Une maquette montre le produit ET son support. Reproduire le support, c'est livrer le cadre
+  > de la photo avec la photo.**
+  Deux tours ont été passés à réparer ce que ce cadre abîmait (filets soudés, puis gouttières)
+  avant que la recette tranche. `ConteneurDeRangees` est **supprimé**, pas désactivé : *un
+  composant sans appelant est du code mort qui attend qu'on le rappelle par erreur.*
+- **R77.24** 🔵 **« met le bloc virement bancaire avec l'icône ; s'il n'y a pas de virement, le
+  message sera à la place de la date ».**
+  ⛔ Je rendais une **phrase grise** — pas d'icône, pas de titre, posée entre deux cartes.
+  > *Un état vide n'est pas l'absence d'un bloc : c'est le bloc, qui dit qu'il est vide.*
+  La rubrique appartient à l'écran, pas aux données : elle garde son icône et son titre, et la
+  phrase prend la place qu'aurait occupée la date. Ni montant, ni pastille, ni chevron — *on
+  n'offre pas d'ouvrir ce qui ne contient rien*, et un « 0,00 € » affirmerait un virement nul.
+  ✅ Et le titre devient celui de la maquette : **« Virement bancaire »** (`suivi.virement`).
+  ✅ **L'accordéon reste un accordéon** quand il y a un virement : frise, pastille, chevron —
+  épinglé par une fiche, dans les deux sens.
+- **R77.25** 🔵 **« Regarde bien l'intérieur de l'accordéon d'historique, reproduis la même chose ».**
+  ⛔ **J'avais peint les enfants.** Surface `backgroundSelected`, vignette carrée teintée : les
+  lignes redevenaient des objets, et l'accordéon redevenait bicolore — *ce que la recette avait
+  déjà refusé une fois.* La maquette montre l'inverse : des lignes **sur le fond de la carte**,
+  séparées par un **filet**, avec une **icône nue**.
+  > *Un enfant se distingue par son RANG, pas par sa couleur : une icône plus discrète, un filet,
+  > et c'est lu.*
+  ⛔ **Et « 220,00 € au total » au mois n'est pas dans la maquette** : « Décembre 2026 » y est
+  seul, en petit, à gauche. *Une addition que personne n'a demandée s'ajoute à ce qu'il faut
+  lire* — retirée sur les **deux** fronts, clé comprise.
+  ⛔ **Troisième garde de cette série écrite depuis une lecture fausse** (après le fond du corps,
+  R77.16, et la position des six cases, R77.17). *Tant qu'un écran n'a pas été regardé, une garde
+  d'interface fige une hypothèse.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

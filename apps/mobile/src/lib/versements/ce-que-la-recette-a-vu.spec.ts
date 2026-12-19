@@ -257,14 +257,30 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     });
 
     /**
-     * **ET CE SONT LES ENFANTS QUI CHANGENT DE FOND.** C'est la demande, lue
-     * cette fois dans le bon sens : une rangée d'historique porte sa propre
-     * surface, pour se détacher de la carte qui la contient.
+     * ⛔ **J'AI PEINT LES ENFANTS, PUIS LA MAQUETTE A DIT NON.**
+     *
+     * *« changer de fond de couleur pour les éléments enfants »* : j'ai donné
+     * aux lignes d'historique une surface et une vignette carrée. Puis
+     * *« regarde bien l'intérieur de l'accordéon, reproduis la même chose »* —
+     * et la maquette 03 montre l'inverse : des lignes **sur le fond de la
+     * carte**, séparées par un **filet**, avec une **icône nue**.
+     *
+     * > *Un enfant se distingue par son RANG, pas par sa couleur : une icône
+     * > plus discrète, un filet, et c'est lu.* Lui donner une surface le
+     * > rendait objet, et l'accordéon redevenait bicolore — ce que la recette
+     * > avait déjà refusé une fois.
+     *
+     * ⚠️ **Et c'est la troisième garde de ce lot écrite depuis une lecture
+     * fausse.** Elle exigeait la surface que la maquette interdit. *Tant qu'un
+     * écran n'a pas été regardé, une garde d'interface fige une hypothèse.*
      */
-    it('⛔ un enfant d’accordéon porte sa propre surface, et n’est pas une carte', () => {
+    it('⛔ un enfant d’accordéon est une RANGÉE : même fond, un filet, une icône nue', () => {
       const code = lignes();
       expect(code).toMatch(/rang === 'enfant'/);
-      expect(code).toMatch(/styles\.enfant,\s*\{ backgroundColor: theme\.backgroundSelected \}/);
+      // Aucune surface propre, aucune vignette : c'est le filet qui sépare.
+      expect(code).not.toContain('vignetteDeLEnfant');
+      expect(code).toMatch(/enfant:\s*\{[^}]*borderTopWidth/);
+      expect(code).not.toMatch(/styles\.enfant,\s*\{ backgroundColor/);
       // Une rangée, donc : ni CarteDeSection, ni chevron, dans cette branche.
       const branche = code.slice(code.indexOf("rang === 'enfant'"), code.indexOf('return (\n    <CarteDeSection'));
       expect(branche).not.toContain('CarteDeSection');
@@ -332,62 +348,82 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
   });
 
   /**
-   * ══ R77.17 / R77.18 — « FAIS EXACTEMENT LES MAQUETTES 02 ET 03 » ═════════
+   * ══ R77.17 → R77.23 — « FAIS EXACTEMENT LES MAQUETTES 02 ET 03 » ════════
    *
-   * Sixième tour. Les maquettes ne posent pas six cartes qui flottent : elles
-   * posent **un conteneur bordé** et, dedans, une rangée par sujet, séparées
-   * par un filet. *Six cartes font six objets à regarder ; un conteneur fait
-   * une liste, et une liste se parcourt.*
+   * ⛔ **ET LA PLUS GROSSE ERREUR DE CETTE SÉRIE A ÉTÉ DE TROP BIEN LES
+   * REPRODUIRE.** J'y ai vu un conteneur bordé entourant toutes les rubriques,
+   * je l'ai dessiné, puis j'ai passé deux tours à réparer ce qu'il abîmait —
+   * des filets qui soudaient les blocs, puis des gouttières — avant que la
+   * recette tranche : *« supprime l'encadrement que t'as mis ».*
+   *
+   * **C'était le châssis du téléphone du mockup.** La preuve était dans
+   * l'image : *il englobe aussi l'en-tête « ‹ Mes versements » et le badge
+   * « Vérifié »*, qui n'appartiennent à aucun conteneur de contenu.
+   *
+   * > **Une maquette montre le produit ET son support. Reproduire le support,
+   * > c'est livrer le cadre de la photo avec la photo.**
+   *
+   * Ce qui reste est ce que les maquettes montrent vraiment : des **cartes
+   * indépendantes**, qui se suivent avec un écart.
    */
-  describe('⛔ R77.17 — un conteneur, des rangées', () => {
-    it('toutes les rubriques vivent dans UN cadre', () => {
+  describe('⛔ R77.23 — des cartes indépendantes, aucun cadre', () => {
+    it('⛔ aucun conteneur n’entoure les rubriques', () => {
       const code = ecran();
-      expect(code).toContain('<ConteneurDeRangees>');
-      // Un seul cadre : deux en feraient deux objets.
-      expect(code.match(/<ConteneurDeRangees>/g) ?? []).toHaveLength(1);
-      const d = code.indexOf('<ConteneurDeRangees>');
-      const f = code.indexOf('</ConteneurDeRangees>');
-      expect((code.slice(d, f).match(/<CarteDeSection\n/g) ?? []).length).toBeGreaterThanOrEqual(2);
+      expect(code).not.toContain('ConteneurDeRangees');
+      // Et le composant n'existe plus : *un composant sans appelant est du
+      // code mort qui attend qu'on le rappelle par erreur.*
+      expect(gabarit()).not.toContain('ConteneurDeRangees');
+      expect(gabarit()).not.toContain('cadre:');
     });
 
     /**
-     * ⛔ **R77.22 — « les blocs sont collés, sépare-les, tu ne le vois pas ? »**
+     * ⛔ **R77.24 — « VIREMENT BANCAIRE » EST UN BLOC, MÊME VIDE.**
      *
-     * Mon premier cadre séparait ses rubriques par un **filet**. J'avais lu la
-     * maquette 03, où les rubriques repliées se suivent de près ; la maquette
-     * 02 montre l'autre moitié — **des blocs arrondis, chacun sur sa surface,
-     * séparés par un vide.**
+     * *« met le bloc virement bancaire avec l'icône ; s'il n'y a pas de
+     * virement le message sera en bas à la place de la date. »* Je rendais une
+     * **phrase grise**, sans icône ni titre, posée entre deux cartes.
      *
-     * > *Un filet dit « ceci continue » ; un vide dit « ceci est autre
-     * > chose ».* Entre deux rubriques indépendantes, c'est le vide qui est
-     * > juste.
-     *
-     * La garde vise donc le FAIT : le cadre écarte ses enfants et ne les
-     * sépare par aucun trait.
+     * > *Un état vide n'est pas l'absence d'un bloc : c'est le bloc, qui dit
+     * > qu'il est vide.* La rubrique appartient à l'écran, pas aux données.
      */
-    it('⛔ le cadre ÉCARTE ses blocs — il ne les soude pas par un filet', () => {
-      const code = gabarit();
-      expect(code).toMatch(/cadre:\s*\{[^}]*gap:/);
-      expect(code).toMatch(/cadre:\s*\{[^}]*padding:/);
-      expect(code).toMatch(/cadre:\s*\{[^}]*borderWidth/);
-      // Plus aucun séparateur entre enfants : c'est l'écart qui sépare.
-      expect(code).not.toContain('filet:');
-      // Et chaque bloc garde sa propre surface, donc se lit comme un objet.
-      expect(code).toMatch(/styles\.carte, \{ backgroundColor: theme\.backgroundElement \}/);
+    it('⛔ le bloc « Virement bancaire » existe même sans virement', () => {
+      const code = ecran();
+      const d = code.indexOf('actifs.length === 0 ? (');
+      expect(d).toBeGreaterThan(0);
+      const bloc = code.slice(d, code.indexOf(') : null}', d));
+      expect(bloc).toContain('<CarteDeSection');
+      expect(bloc).toContain('icone="portefeuille"');
+      // Le titre de la rubrique, et le message À LA PLACE DE LA DATE.
+      expect(bloc).toContain("titre={t('suivi.virement')}");
+      expect(bloc).toContain("sousTitre={t('suivi.vide')}");
+      // Ni montant, ni pastille : un « 0,00 € » affirmerait un virement nul.
+      expect(bloc).not.toContain('valeur=');
+      expect(bloc).not.toContain('pastille=');
+      // Et pas de chevron : *on n'offre pas d'ouvrir ce qui ne contient rien.*
+      expect(bloc).toContain('statique');
     });
 
     /**
-     * ⛔ **LE FORMULAIRE N'EST PAS UNE RUBRIQUE.** Il apparaît sur un geste et
-     * disparaît avec lui ; le ranger dans la liste des sujets ferait croire à
-     * une rubrique permanente. *Une liste de sujets n'accueille pas un
-     * formulaire.*
+     * **ET QUAND IL Y A UN VIREMENT, LE BLOC EST UN ACCORDÉON** — maquette 02 :
+     * on l'ouvre et la frise apparaît. *Ce qui a quelque chose de plus à
+     * montrer doit pouvoir le montrer.*
      */
-    it('⛔ le formulaire de RIB et sa confirmation restent HORS du conteneur', () => {
-      const code = ecran();
-      const fin = code.indexOf('</ConteneurDeRangees>');
-      expect(fin).toBeGreaterThan(0);
-      expect(code.indexOf('<FormulaireDeRib')).toBeGreaterThan(fin);
-      expect(code.indexOf('codeAttendu ? (')).toBeGreaterThan(fin);
+    it('⛔ un virement actif est un accordéon, avec sa frise et sa pastille', () => {
+      const code = lire('components/versements/ligne-de-virement.tsx');
+      const section = code.slice(code.indexOf('<CarteDeSection'));
+      expect(section).toContain('pastille={<PastilleDEtat');
+      expect(section).toContain("titre={montant !== null ? mots.titreSansMontant : mots.etat}");
+      // Des enfants : donc un chevron, donc un accordéon (`statique` absent).
+      expect(section).toContain('styles.frise');
+      expect(section).not.toContain('statique');
+    });
+
+    it('les rubriques sont des cartes, et l’écart vient du gabarit de page', () => {
+      // Chaque bloc porte sa surface : *ce qui se lit comme un objet doit se
+      // dessiner comme un objet.*
+      expect(gabarit()).toMatch(/styles\.carte, \{ backgroundColor: theme\.backgroundElement \}/);
+      // Et c'est le contenu défilant qui les écarte (R77.12 ⑤).
+      expect(ecran()).toMatch(/contenu:\s*\{\s*\.\.\.ContenuDePagePoussee,\s*gap:/);
     });
 
     /**

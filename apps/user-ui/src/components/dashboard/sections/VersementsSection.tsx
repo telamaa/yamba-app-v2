@@ -47,7 +47,6 @@ import { lireLeCalendrier } from "@/lib/calendrier-de-versement"; // R41.14 ③ 
 import { useLocale } from "next-intl";
 import { useWallet } from "@/hooks/useWallet";
 import { intlTagFor } from "@/lib/number-format";
-import { formatMoneyFromCents } from "@/lib/pricing-example";
 import { synthetiser } from "@/lib/versements/synthese-des-versements";
 import {
   dernierVirementJoue, historiqueParMois, versementsActifs, versementsEnMediation,
@@ -532,16 +531,9 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
                             month: "long", year: "numeric", timeZone: "UTC",
                           })}
                     </p>
-                    <p className="text-corps text-slate-500 tabular-nums dark:text-slate-400">
-                      {t("historique.totalDuMois", {
-                        total: formatMoneyFromCents(
-                          groupe.totalCents,
-                          etiquette,
-                          portefeuille.data?.carrier.currencyCode ?? "EUR"
-                        ),
-                      })}
-                    </p>
-                  </div>
+                    {/* ⛔ R77.25 — le total du mois n'est pas dans la maquette : « Décembre
+                        2026 » y est seul. *Une addition que personne n'a demandée
+                        s'ajoute à ce qu'il faut lire.* Retiré sur les deux fronts. */}                  </div>
                   {/* ⛔ R77.16 — `rang="enfant"` : une RANGÉE, pas un
                       repliable. Un repliable dans un repliable fait lire un
                       niveau d'arborescence qui n'existe pas. */}
