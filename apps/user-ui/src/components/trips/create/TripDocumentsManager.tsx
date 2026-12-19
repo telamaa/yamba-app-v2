@@ -19,6 +19,7 @@ import { useImageKitUpload, MAX_SIZE_MB } from "@/hooks/useImageKitUpload";
 import apiClient from "@/lib/api-client";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
+import { tailleDeFichier } from "@/lib/mesures/quantites";
 type TripDocument = {
   id: string;
   type: string;
@@ -39,14 +40,6 @@ type Props = {
   maxDocuments?: number;
   canEdit?: boolean;
 };
-
-
-function formatSize(bytes: number | null): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function isImage(mimeType: string | null): boolean {
   return !!mimeType && mimeType.startsWith("image/");
@@ -323,7 +316,7 @@ export default function TripDocumentsManager({
           {documents.map((doc) => {
             const Icon = isImage(doc.mimeType) ? ImageIcon : FileText;
             const status = getStatus(doc);
-            const taille = formatSize(doc.sizeBytes);
+            const taille = tailleDeFichier(doc.sizeBytes);
             const imagePreview = isImage(doc.mimeType);
             return (
               <div

@@ -16,6 +16,7 @@ import type { Booking } from "@/components/booking/booking-tracker/booking-track
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { intlTagFor } from "@/lib/number-format";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 type Props = {
   booking: Booking;
   compact?: boolean;
@@ -56,7 +57,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
           </div>
           <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
             {tBooking("categories." + booking.parcel.category)} ·{" "}
-            {formatNumber(booking.parcel.weightKg, locale)} kg
+            {nombreMontre(booking.parcel.weightKg, locale)} kg
           </div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {booking.parcel.description}
@@ -166,11 +167,4 @@ function formatWhen(
   }).format(date);
   const dateStr = locale === "fr" ? day + " " + month : month + " " + day;
   return dateStr + " " + t("delivered.when.at") + " " + time;
-}
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(intlTagFor(locale), {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

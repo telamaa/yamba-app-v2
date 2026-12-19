@@ -12,10 +12,11 @@
 "use client";
 
 import { Check, Package } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { poidsMontre } from "@/lib/mesures/quantites";
 
 type Props = {
   booking: Booking;
@@ -32,10 +33,14 @@ export default function BookingParcelChecklist({
                                                  compact = false,
                                                }: Props) {
   const t = useTranslations("bookingTracker");
+  // ⛔ R72 ⑦ — le poids était écrit `new Intl.NumberFormat("fr-FR", …)`, donc
+  // « 2,5 » avec une virgule française dans un écran entièrement anglais.
+  // *Un nombre montré à quelqu'un s'écrit dans SA langue* (D108).
+  const locale = useLocale();
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
   const carrierFirstName = booking.carrier.firstName;
-  const weight = formatWeight(booking.parcel.weightKg);
+  const weight = poidsMontre(booking.parcel.weightKg, locale);
 
   // Pré-calcule les labels avec des appels t() statiques (type-safe)
   const items: ChecklistItem[] = compact
@@ -149,12 +154,4 @@ export default function BookingParcelChecklist({
       </ul>
     </section>
   );
-}
-
-function formatWeight(kg: number): string {
-  const fr = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  });
-  return fr.format(kg);
 }

@@ -16,6 +16,7 @@ import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 export function SenderParcelCard({ booking }: { booking: Booking }) {
   const t = useTranslations("bookingTracker");
   const tBooking = useTranslations("booking");
@@ -29,7 +30,7 @@ export function SenderParcelCard({ booking }: { booking: Booking }) {
       <div className="text-sm font-semibold text-slate-900 dark:text-white">
         {t("senderTracking.sidebar.parcelSummary", {
           category: tBooking("categories." + booking.parcel.category),
-          weight: formatNumber(booking.parcel.weightKg, locale),
+          weight: nombreMontre(booking.parcel.weightKg, locale),
           value: formatMoney(booking.parcel.declaredValueEur, intlTagFor(locale)),
         })}
       </div>
@@ -123,12 +124,4 @@ export function SenderCoverageCard({ booking }: { booking: Booking }) {
       </p>
     </section>
   );
-}
-
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(intlTagFor(locale), {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

@@ -15,10 +15,10 @@
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
-import { intlTagFor } from "@/lib/number-format";
 
 import { jourEtMois } from "@/lib/temps/heures-et-dates";
 
+import { montantMontre } from "@/lib/mesures/quantites";
 type Props = {
   booking: Booking;
   variant?: "inset" | "flush";
@@ -32,7 +32,7 @@ export default function BookingAcceptedBanner({
   const locale = useLocale();
 
   const carrierFirstName = booking.carrier.firstName;
-  const amount = formatAmount(booking.payment.totalPaidEur, locale);
+  const amount = montantMontre(booking.payment.totalPaidEur, locale);
   const dateStr = jourEtMois(booking.trip.departureDate, locale);
 
   const containerClass =
@@ -77,11 +77,4 @@ export default function BookingAcceptedBanner({
       </div>
     </div>
   );
-}
-
-function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(intlTagFor(locale), {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }

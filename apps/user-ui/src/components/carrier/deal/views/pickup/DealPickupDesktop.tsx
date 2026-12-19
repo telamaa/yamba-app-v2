@@ -24,10 +24,10 @@ import PickupRefuseDialog from "./PickupRefuseDialog";
 import PickupWarningBanner from "./PickupWarningBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
-import { intlTagFor } from "@/lib/number-format";
 
 import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
 
+import { poidsMontre } from "@/lib/mesures/quantites";
 export default function DealPickupDesktop(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
   const locale = useLocale();
@@ -38,7 +38,7 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
   // ANO-WEB-50 (recette 5.16, même famille qu'ANO-WEB-44) : le prénom du destinataire vient du DTO,
   // plus du premier mot du lieu de livraison (« la remise à Brazzaville »).
   const recipientFirstName = deal.recipientFirstName || deal.deliveryLocation.city;
-  const weightKg = formatWeight(deal.parcel.weightKg, locale);
+  const weightKg = poidsMontre(deal.parcel.weightKg, locale);
   const dateStr = jourEtMois(deal.trip.departureDate, locale);
   const hourStr = heureDuJour(deal.trip.departureDate, locale);
 
@@ -141,11 +141,4 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
       />
     </>
   );
-}
-
-function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(intlTagFor(locale), {
-    minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(kg);
 }

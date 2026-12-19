@@ -14,6 +14,7 @@ import type { ParcelCategory } from "../deal.types";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
+import { poidsMontre } from "@/lib/mesures/quantites";
 type Props = {
   category: ParcelCategory;
   weightKg: number;
@@ -45,7 +46,7 @@ export default function DealParcelDetails({
           />
           <Field
             label={t("parcelDetails.weightDeclared")}
-            value={`${formatWeight(weightKg, locale)} ${t("parcelDetails.kg")}`}
+            value={`${poidsMontre(weightKg, locale)} ${t("parcelDetails.kg")}`}
           />
           <Field
             label={t("parcelDetails.valueDeclared")}
@@ -78,11 +79,3 @@ function Field({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(intlTagFor(locale), {
-    minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(kg);
-}
-

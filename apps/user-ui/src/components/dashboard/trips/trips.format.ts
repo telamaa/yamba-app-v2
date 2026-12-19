@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ParcelCategory } from "@/components/booking/booking.types";
 import { formatMoney as formatMoneyPartage } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { poidsAvecUnite } from "@/lib/mesures/quantites";
 import { heureDuJour, jourEtMois, jourSemaineEtJour } from "@/lib/temps/heures-et-dates";
 // Réutilisé depuis le module shipments — à remonter dans un lib/ partagé
 // si un 3e module en a besoin.
@@ -22,12 +23,9 @@ export function formatMoney(locale: string, amount: number): string {
   return formatMoneyPartage(amount, intlLocale(locale));
 }
 
+/** Adaptateur : la règle vit dans `lib/mesures/quantites.ts` (R72 ⑦). */
 export function formatWeight(locale: string, kg: number): string {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: "unit",
-    unit: "kilogram",
-    maximumFractionDigits: 1,
-  }).format(kg);
+  return poidsAvecUnite(kg, locale);
 }
 
 /**

@@ -70,7 +70,9 @@
     "totalForMyWeight": "Pour ton colis de {kg, number} kg",
     "remainingKg": "{kg, number} kg dispo",
     "surcharge": "{family} : +{pct} %",
-    "notEnoughKg": "Plus assez de place"
+    "notEnoughKg": "Plus assez de place",
+    "durationHours": "{h} h",
+    "durationHoursMinutes": "{h} h {m}"
   },
   "pricingSheet": {
     "title": "Tarifs par catégorie",

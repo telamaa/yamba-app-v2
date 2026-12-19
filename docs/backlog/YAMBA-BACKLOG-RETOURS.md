@@ -6804,10 +6804,42 @@ l'ordre proposé ci-dessous.
   où le travail n'est pas.*
   ⬜ **Non vu à l'écran.** Deux changements sont **visibles** : les minutes qui réapparaissent
   (français comme anglais) et le passage de « 02:35 PM » à « 14:35 » sur douze points, en anglais.
-  ⬜ **Ce qui reste de R72 ⑦ et n'a pas été fait** : les formateurs de **prix**, de **poids** et de
-  **durée** (`formatPrice` ×5, `formatWeight` ×6, `formatNumber` ×8, `formatAmount` ×4…), même
-  maladie, autre famille — et `formatNumber` et `formatAmount` ont **un seul corps chacun**, donc
-  ce sont de vraies copies, sans divergence à arbitrer.
+  ✅ **SECOND LOT LIVRÉ — les quantités, et le comptage a de nouveau trouvé des défauts.**
+  **24 déclarations, 6 noms**, et le classement par CORPS sépare le vrai du faux : `formatNumber`
+  **8 copies / 1 corps**, `formatAmount` **4 / 1**, `formatDuration` **2 / 1** — de vraies copies ;
+  `formatWeight` **6 / 4** et `formatSize` **2 / 2** — ⛔ **trois défauts**.
+  ⛔ ① **UN POIDS ÉCRIT EN FRANÇAIS, QUELLE QUE SOIT LA LANGUE.** `BookingParcelChecklist.tsx`
+  écrivait `new Intl.NumberFormat("fr-FR", …)` : un anglophone voyait « **2,5** », virgule
+  française, dans un écran entièrement anglais. *C'est **D108 mot pour mot**, toujours vivant deux
+  mois après* — et le fichier ne lisait même pas `useLocale()`.
+  ⛔ ② **DEUX `formatWeight` QUI NE RENDENT PAS LA MÊME CHOSE.** Trois copies rendent le **nombre
+  seul** (« 2,5 »), deux le nombre **avec son unité** (« 2,5 kg »). *Même nom, deux sorties* : un
+  copier-coller entre les deux ajoute ou retire le « kg ». D'où **deux noms** qui disent ce qu'ils
+  rendent — `poidsMontre` et `poidsAvecUnite`.
+  ⛔ ③ **UN GARDE PRÉSENT D'UN CÔTÉ, ABSENT DE L'AUTRE.** Deux fichiers du même dossier :
+  `TripDocumentsManager` rendait `""` sur une taille absente, `DocumentUpload` rendait **« null B »**.
+  *Deux lignes voisines, l'une gardée et l'autre non : toute différence est une décision ou un bug*
+  (A224 lot 4) — ici un bug.
+  ⚠️ **ET « 2 h 05 » ÉTAIT ÉCRIT DANS LES DEUX LANGUES.** Le « h » est un **mot**, pas une mise en
+  forme, et un anglophone ne lit pas le « h » détaché du français. La règle ne peut donc pas porter
+  son libellé (D274) : `dureeEnHeuresEtMinutes` rend **les deux nombres**, deux clés naissent dans
+  les quatre dictionnaires (`card.durationHours`, `card.durationHoursMinutes`), et c'est l'écran qui
+  met en phrase. **Le miroir FR/EN reste parfait.**
+  ✅ `lib/mesures/quantites.ts` (pur, **un seul import**), **18 fiches**, et un **troisième cliquet**
+  qui interdit en plus **toute étiquette de locale écrite en dur** dans un composant.
+  ⛔ **Et trois de mes propres fiches étaient fausses, les trois pour une raison déjà écrite ici** :
+  un attendu à « 24,5 » là où un montant à centimes en porte **deux** (*la fiche avait tort, pas le
+  code*) · un `JSON.stringify` qui rougissait sur les **noms des champs**, jamais rendus à l'écran
+  (*on vise ce qui est rendu, pas ce qui le transporte*) · et un détecteur qui se mordait sur **le
+  commentaire écrit pour dénoncer le défaut** — *cinquième fois en un mois*, d'où `sansCommentaires`.
+  ⬜ **Ce qui reste de R72 ⑦** : `formatPrice` (5 copies, 2 corps) et la famille de l'**argent**.
+  ⚠️ **Elle est d'une autre nature, et c'est mesuré** : les copies convergent **déjà** vers
+  `formatMoneyFromCents` de `lib/pricing-example.ts` ; leurs différences sont des **signatures**
+  (ordre des arguments, nullabilité, devise par défaut), pas des règles. ⛔ **Le vrai sujet y est
+  ailleurs** : `PriceBreakdown` porte des **euros en flottants** (`quote.totalShipperCents / 100`,
+  puis `round2(a + b + c)`), que `formatMoney` **remultiplie par 100** — un aller-retour par les
+  flottants sur de l'argent, là où la règle non négociable du dépôt dit *« les montants sont des
+  centimes en `Int`, jamais de `Float` »*. **Lot à part, et il touche le tunnel de réservation.**
 - **R72 ⑧** ⬜ **la migration de texte continue** : **165** ternaires chez **18** porteurs,
   `create-trip.config.ts` **32** en tête, `FinancesPreview.tsx` **28**, `booking.config.ts`
   **19**.
