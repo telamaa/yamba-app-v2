@@ -6,7 +6,31 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (105) — LA LISTE DE RECETTE EST RECONSTITUÉE : 61 POINTS 🔵, 61 CITÉS.**
+**Dernière mise à jour : 19/12/2026 (106) — LA LISTE DE RECETTE EST COMPLÈTE : 78 POINTS, 78 CITÉS — ET IL NE RESTE QUE CINQ TÂCHES.**
+
+⛔⛔ **Le second comptage a trouvé 21 points de plus, cachés par ⬜.** En confrontant **chaque point
+⬜ à son propre tableau de suivi** : **21 des 34 « à faire » portaient une PR FUSIONNÉE dans leur
+propre tableau**, douze lignes plus bas que leur marqueur de tête.
+> Alors ✅ cachait « jamais vu » ; ici **⬜ cachait « livré »**. *Une légende qui ment ment dans les
+> deux sens.* Le vrai chiffre est **78 livrés et jamais vus**, pas 61.
+
+✅ **Et cinq points ⬜ étaient clos sans l'avoir dit** : `booking.copy.ts` **supprimé du disque**,
+deux lots livrés par leur propre exécution (R72 ③ et ④), `admin-ui` consolidé, et une prémisse
+**renversée par le propriétaire** puis exécutée (R76.2 → R77.9).
+
+⬜ **IL RESTE CINQ TÂCHES, ET LES VOICI** :
+· **R72 ⑧ / R72.4** — la migration de texte (165 ternaires chez 18 porteurs) ;
+· **R73.3** — la journalisation unifiée (`pinoHttp`), **qui attend ta validation** ;
+· **R77.13** — le rythme entre blocs des neuf écrans poussés (`ContenuDePagePoussee` pose la
+  gouttière, pas le `gap`) ;
+· **R77.11** — hors SEPA, **parqué par décision** : *« le champ naîtra avec son destinataire »*.
+
+⚠️ **Prochain trou déjà visible** : les **24 points 🟡** ne sont cités que **huit fois** dans la
+liste de recette. *Le dire maintenant coûte une phrase.*
+
+---
+
+**Mise à jour précédente : 19/12/2026 (105) — LA LISTE DE RECETTE EST RECONSTITUÉE : 61 POINTS 🔵, 61 CITÉS.**
 
 ⛔ **L'outil qui sert à retrouver ce qu'on perd s'était perdu.** Mesuré avant d'ouvrir une recette
 globale : **61 points 🔵** au backlog, **38 cités** dans « 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à

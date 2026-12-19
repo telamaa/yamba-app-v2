@@ -2147,6 +2147,32 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > produire* — **y compris ce qui est correct et qu'on prendrait pour un défaut**. Cette dernière
 > part est ce qui distingue une liste de recette d'une liste de fonctionnalités.
 
+> ### ⛔⛔ ET LE SECOND COMPTAGE A TROUVÉ VINGT ET UN POINTS DE PLUS, CACHÉS PAR ⬜
+>
+> Le premier passage refermait l'écart sur les **61 🔵**. En confrontant ensuite **chaque point ⬜ à
+> son propre tableau de suivi**, la mesure a dit autre chose : **21 des 34 « à faire » portaient une
+> PR FUSIONNÉE dans leur propre tableau.** R48.2, R49.2, R49.3, R50.1, R50.2, R51.1, R52.1, R53.1,
+> R54.1, R55.1, R56.1 → R56.5, R57.1, R58.1, R59.1, R60.1, R61.1, R61.2.
+>
+> > **C'est le défaut du 10/12 à l'envers.** Alors ✅ cachait « jamais vu » ; ici **⬜ cachait
+> > « livré »**. *Une légende qui ment ment dans les deux sens*, et dans les deux cas c'est le
+> > marqueur de TÊTE qui contredit le tableau placé douze lignes plus bas.
+>
+> Le vrai chiffre est donc **78 points livrés et jamais vus**, pas 61. Ils sont **tous** cités
+> ci-dessous. Et **cinq points ⬜ étaient clos sans l'avoir dit** : `booking.copy.ts` **supprimé du
+> disque**, deux lots livrés par leur propre exécution (R72 ③ et ④), `admin-ui` consolidé, et une
+> prémisse **renversée par le propriétaire** puis exécutée (R76.2 → R77.9). *Un point clos qui garde
+> son ⬜ se recompte indéfiniment comme une tâche.*
+>
+> ⬜ **Il reste CINQ points réellement ouverts** : R72 ⑧ et R72.4 (la migration de texte), R73.3 (la
+> journalisation unifiée, **qui attend ta validation**), R77.13 (le rythme des neuf écrans poussés),
+> et R77.11 (hors SEPA, **parqué par décision** — *« le champ naîtra avec son destinataire »*).
+>
+> ⚠️ **Et le prochain trou de cette liste est déjà visible** : les **24 points 🟡** (livrés en
+> partie) n'y sont cités que **huit fois**. Un 🟡 porte une part livrée — donc regardable — et une
+> part nommée qui reste. *Le dire maintenant coûte une phrase ; le découvrir dans six semaines
+> coûtera un autre comptage.*
+
 | point | où c'est, à l'écran | ce qui doit se produire |
 |---|---|---|
 | **R42** filtrer ses gains | **Tableau de bord → Finances** (site) · **Bilan** (téléphone), avec des versements sur **deux mois différents** | une rangée **Tout · 2026 · juil. 2026 · mai 2026**. En choisissant **juil. 2026** : seules ses lignes, le total « envoyé » **devient celui de juillet**, et la mention « dont X ce mois-ci » **disparaît**. Un mois **sans ligne n'est pas proposé**. Et en changeant de période, les montants ne montrent **jamais** ceux de la précédente |
@@ -2224,6 +2250,22 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R77.25 / R77.30 / R77.31 / R77.32** l'intérieur des accordéons | **Mes versements** → ouvrir l'**historique** et une **rangée de virement** | des lignes **sur le fond de la carte**, séparées par un **filet**, avec une **icône nue** — *un enfant se distingue par son rang, pas par sa couleur*. Les puces de la frise sont des **ronds pleins sans bordure**. ⛔ **Et les pointillés sont DESSINÉS** : `borderStyle: 'dashed'` sur un seul côté rend un trait **plein** en React Native. ⚠️ Le trait vertical ne doit pas **étirer** les étapes : *`overflow: hidden` coupe le dessin, pas la mesure* |
 | **R77.9 / R78.2 / R78.6 / R78.7 / R78.8** modifier son RIB dans Yamba | **Mes versements → carte du compte bancaire → « ✏️ Modifier »** (téléphone). ⚠️ **Exige un build dev-client / EAS** : Expo Go ne contient pas `@stripe/stripe-react-native`, et sans lui l'écran affiche son repli | le formulaire s'ouvre **dans l'écran**, **aucune page externe**. Un IBAN à deux chiffres intervertis est refusé **sous le champ** ; une longueur fautive **cite les nombres** (« un IBAN FR fait 27 caractères ; celui-ci en a 24 »). La saisie se **groupe par quatre** sans rien corriger. Puis la **confirmation à six chiffres remplace le formulaire** dans sa carte, et **revenir annule** le changement. ⚠️ « **Informations et sécurité** » reste **le dernier bloc**, même formulaire ouvert |
 | **R78.1 / R78.3 / R78.4 / R78.5** importer un RIB en PDF | **Modifier le RIB → onglet « Importer un PDF »**, avec un vrai relevé, puis une **photo**, puis un **PDF scanné** (une image) | les champs se remplissent sous « **Informations extraites · à vérifier** », et le nom du fichier s'affiche. Une photo est refusée avec son **motif** ; un PDF **scanné** est accepté et ne propose **aucun IBAN** (la saisie manuelle reste ouverte). ⚠️ **Le document ne quitte jamais le téléphone** — c'est la propriété du lot, et elle ne se voit pas : ce qui se voit est la **phrase qui la promet**, sous le bouton d'import |
+| **R48.2** la zone de dépôt d'un billet | **publier un trajet → l'étape du billet**, sur le **site** | **une seule tuile** de dépôt, comme la grille de photos du téléphone (R48.1) — plus une grille pleine. ⚠️ **Ce que la tuile unique TAIT doit être dit ailleurs** : la grille pleine disait *combien* de pièces on peut déposer. ⬜ **Dette nommée** : `aria-label="Remove"` reste **en anglais, en dur**, sur les deux zones de dépôt — à entendre au lecteur d'écran |
+| **R50.1** les mots déjà traduits, retapés en anglais | **site, interface en FRANÇAIS** : l'assistant de création de trajet, les formulaires, les toasts | plus un mot d'anglais dans une valeur française. ⬜ **TROIS restent à voir, et seulement à l'écran** : le « **Fermer** » d'un **toast** (il faut en déclencher un) et deux libellés d'icône. ⬜ **Dette nommée, chiffrée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier |
+| **R50.2** le calendrier qui dit « Today » | **site, interface en FRANÇAIS** : le sélecteur de dates de la recherche | « **Aujourd'hui** », jamais « Today ». ⚠️ **C'est le NAVIGATEUR qui l'a trouvé**, pas une fiche — et l'essai *« , sélectionné »* (l'annonce au lecteur d'écran) **reste à jouer à l'écran** : c'est la part que le harnais ne voit pas |
+| **R51.1** « Help (UI only) » à un visiteur français | **site, accueil en FRANÇAIS** : les deux liens du bas · puis **`/share`** | `/share` **redirige** (vérifié à l'écran). ⛔ **`/help` attend TON arbitrage** : écrire la page · retirer les deux liens · ou les pointer vers un contact existant. ⚠️ **Tant qu'il n'est pas rendu, le lien mène toujours à une page en anglais** — c'est le seul rang de cette liste qui dit « il reste une décision, pas un geste » |
+| **R52.1** l'écran rouge du parcours de réservation | **tunnel de réservation sur le TÉLÉPHONE**, l'étape qui plantait — à **ouvrir**, simplement | aucun écran rouge : « Rendered more hooks than during the previous render » a disparu. ⚠️ **Un écran qui plante ne se prouve pas par une batterie** : ce rang existe parce que la seule preuve est de l'ouvrir |
+| **R53.1** le formulaire de carte | **tunnel de paiement sur le TÉLÉPHONE**, en **thème SOMBRE** | le champ de carte est le **composant natif de Stripe**, pas une mise en page à nous. ⚠️ **À regarder précisément en sombre** : `textColor` n'y est **pas** appliqué — c'est **Stripe** qui choisit la couleur du texte, et c'est là que ça se voit ou que ça ne se voit plus |
+| **R54.1** « Semaine {n} » qui casse la recherche | **site → page de résultats**, ouvrir le sélecteur de dates | plus de `FORMATTING_ERROR: the intl string context variable "n" was not provided` : la page s'affiche. ⚠️ **Le défaut avait été livré deux PR plus tôt**, et *mon propre jeu d'essai mentait aussi* — d'où un rang qui demande d'ouvrir, pas de relire |
+| **R55.1** le pied de page qui promettait cinq pages | **site, pied de page**, les cinq entrées | plus aucun lien mort. ✅ **Arbitré le 16/12 : une page SPÉCIFIQUE chacune** (« À propos », le blog, « Comment ça marche »). ⬜ **Le CONTENU reste une proposition de ma part** — ces pages engagent le produit. ⬜ Restent aussi **les données société** des mentions légales (R57.1) et **R41.6** |
+| **R56.1** le bouton « Bientôt disponible » qui mentait | **profil public d'un Voyageur**, le bouton pour lui écrire | il **n'est plus `disabled` en dur** et sa mention ne dit plus « bientôt » : la messagerie est livrée depuis D61. ⚠️ **Le mensonge était la première moitié du défaut** — la seconde (le fil hors réservation) est aux rangs suivants |
+| **R56.2 / R56.3** discuter avec quelqu'un sans réservation | **site** : profil public d'un membre → lui écrire, **étant simplement connecté** · puis rouvrir le même fil | un fil s'ouvre, **un seul par paire** (unicité composite en base), et le rouvrir **retombe sur le même**. ⚠️ **La règle d'abus** est la part à éprouver : ouvrir plusieurs fils vers plusieurs comptes d'affilée doit être refusé proprement, pas silencieusement |
+| **R56.4 / R56.5** le fil direct sur le téléphone | **téléphone** : profil public → écrire · puis l'**en-tête du site**, sa pastille de messages non lus | le fil direct existe **aussi** sur le téléphone — *la moitié qui manque, pas une option*. Et la **pastille de l'en-tête du site compte les fils directs**, pas seulement ceux des réservations : c'est le prix mesuré de D339, et c'est ce qu'on vient vérifier |
+| **R57.1** les mentions légales | **site → mentions légales**, en français **et** en anglais | une première version **sans une seule valeur inventée** : tout ce qui n'est pas connu est **absent**, jamais rempli au hasard. ⛔ **Les NEUF données de la société t'attendent** (raison sociale, forme, capital, RCS, TVA, siège, directeur de publication, hébergeur, contact) — *c'est le seul geste qui reste, et il rallume le lien tout seul* |
+| **R58.1** les quatre chiffres du compte bancaire | **Compte de versement** (site **et** téléphone), avec un compte Stripe **actif** | « Compte se terminant par **2606** » et la **date du dernier changement** — le champ était *déclaré, lu trois fois, servi à deux écrans, et écrit nulle part*. ✅ **Le « RIB modifiable » qui restait en arbitrage est livré** (R77.9 / R78). ⚠️ **Les trois champs du webhook restent vides sans `STRIPE_WEBHOOK_SECRET`** — si la date manque, c'est là qu'il faut regarder |
+| **R59.1** sortir du parcours de réservation | **téléphone** : entrer dans le tunnel, aller **loin** (étape 5, 6, 7), puis vouloir **partir** | une sortie **à portée de pouce**, sans remonter sept écrans. ⬜ **Et le site n'a jamais été regardé sur ce point** : *son assistant de réservation a-t-il une sortie ?* — à cocher dans la même session |
+| **R61.1 / R61.2** être prévenu d'un message | **deux comptes** : A écrit à B sur un fil **direct** ; B regarde ses **notifications in-app** · puis **attendre 15 minutes** sans lire, et ouvrir **Mailpit `localhost:8026`** | une **notification in-app**, et **aucun e-mail immédiat** — *in-app oui, e-mail non, aucun seuil* (D339 meurt ici). Puis, après 15 min de non-lecture, **une relance e-mail**, une seule. ⚠️ **La recette exige REDPANDA démarré** (`docker compose up -d && ./scripts/redpanda-bootstrap.sh`) : sans lui la notification ne part pas, et ce n'est **pas** un défaut du produit |
+| **R76.3** « Aucun… » dans une fente d'étiquette | **Compte de versement**, avec un compte **sans virement connu** | la phrase vit sur **sa propre ligne d'état**, avec son icône et son ton — plus tronquée à côté de « Compte se terminant par 2606 ». ⚠️ **« Aucun virement connu » est NEUTRE, jamais une alerte** : si la ligne est rouge ou orange, c'est le ton qui est tombé. *Une phrase dans une fente d'étiquette ne se tronque pas, elle disparaît* |
 
 ### ⬛ LIVRÉ ET **RIEN À REGARDER** — ce qui ne se recette pas à l'écran
 
@@ -2246,6 +2288,8 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R70.1** le contrôle i18n, éprouvé | **11 fiches** sur le script qui nourrit un contexte **requis** | le contexte `i18n messages (parse + miroir FR/EN)` — et une fiche de R68 **supprimée**, son affirmation étant fausse dans quatre documents |
 | **R72 ②** le cliquet des ternaires | **31 fichiers gravés** : un fichier neuf rougit, un fichier migré reste vert | la garde elle-même, et son **contre-essai joué des deux côtés**. *Entre interdire et laisser faire, il y a enregistrer* |
 | **R77.19** le recensement des teintes | **sept littérales de marque** écrites en décimal passées au jeton, détecteur élargi à `rgba()` | `couleurs.spec.ts` (87 fiches) et ses **cinq exceptions nommées**. ⚠️ Deux changements sont **théoriquement** visibles — mais à opacité identique, donc *il n'y a rien à voir, et c'est le but* |
+| **R49.2 / R49.3** les en-têtes datés | **37 en-têtes de section** datés **sur preuve** (deux signaux indépendants chacun), et une fiche qui empêche le 38ᵉ d'arriver sans date | la fiche elle-même — ⚠️ **ma première garde en ignorait six** : *ce qui empêche la répétition est la structure, pas la mémoire* (D105), à condition que la structure voie tout |
+| **R60.1** le script de `layout.tsx` | **rien** — trois mesures ont **reclassé le retour** : ce n'était pas un défaut du produit | les trois mesures, et une fiche navigateur. ⚠️ **Elle n'est PAS un contrôle de CI** : elle ne protège que les jours où on la joue — *un retour reclassé reste un retour, et sa mesure doit rester lisible* |
 
 ## R35 — « La dette des seeds » (12/12/2026, #649) — ET ELLE N'EXISTE PAS
 
@@ -5762,7 +5806,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R56 — « Bientôt disponible » sur un bouton de discussion (15/12/2026, recette)
 
-- **R56.1** ⬜ **LE BOUTON EST `disabled` EN DUR, SANS AUCUNE CONDITION — ET SA MENTION EST FAUSSE.**
+- **R56.1** 🔵 **LE BOUTON EST `disabled` EN DUR, SANS AUCUNE CONDITION — ET SA MENTION EST FAUSSE.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Retour de l'utilisateur, 15/12/2026** : *« pourquoi j'ai la mention "Bientôt disponible" sur l'icône
 > chat "Discuter avec Marc" sur le web ? Il doit être possible de discuter avec un user, la seule
@@ -5832,7 +5876,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > ⚠️ **Et un paramètre mal nommé est conservé exprès** : `?conversation=` porte un **`bookingId`**
 > (mesuré dans `sections/Messages.tsx`). Le nom est gardé pour ne pas casser les liens existants, et le
 > piège est **écrit** plutôt que redécouvert.
-- **R56.2** ⬜ **LE FIL HORS RÉSERVATION — D338 EST GRAVÉE, SON CODE S'ÉCRIT ICI.**
+- **R56.2** 🔵 **LE FIL HORS RÉSERVATION — D338 EST GRAVÉE, SON CODE S'ÉCRIT ICI.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **La demande d'origine, non servie par R56.1** : *« il doit être possible de discuter avec un user,
 > la seule condition c'est d'être connecté, valable sur le web et sur mobile »*. R56.1 a **arrêté le
@@ -5922,7 +5966,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > que viser une orthographe plutôt qu'un usage se paie**, dont une fois dans un détecteur (A224 lot 5).
 > Le détecteur vise désormais la propriété, et **il est lui-même sous fiche**.
 
-- **R56.3** ⬜ **LE FRONT DU FIL DIRECT — D338 ④ ET ⑤, ET LES DEUX NE PEUVENT PAS SE SÉPARER.**
+- **R56.3** 🔵 **LE FRONT DU FIL DIRECT — D338 ④ ET ⑤, ET LES DEUX NE PEUVENT PAS SE SÉPARER.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Le serveur est livré (#753) et PERSONNE ne l'appelle.** Les cinq routes de `/messages/direct`
 > répondent, aucun écran ne les connaît. *Un serveur qu'aucun front n'atteint n'a jamais été vu, et
@@ -5997,7 +6041,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > main (remède : employer celui qui existe), un bouton sans hauteur déclarée (44 px sur les quatre
 > états), et une dette de petits textes **payée** dont le fichier devait sortir de la carte (72 → 71).
 
-- **R56.4** ⬜ **LE FIL DIRECT SUR LE TÉLÉPHONE — LA MOITIÉ QUI MANQUE, PAS UNE OPTION.**
+- **R56.4** 🔵 **LE FIL DIRECT SUR LE TÉLÉPHONE — LA MOITIÉ QUI MANQUE, PAS UNE OPTION.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **La demande d'origine du 15/12, relue mot à mot** : *« il doit être possible de discuter avec un
 > user, la seule condition c'est d'être connecté, **valable sur le web et sur mobile** »*. R56.1 a
@@ -6120,7 +6164,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > public d'un membre** (sous « Suivre ») → **« Discuter avec X »**, 48 pt. Puis l'onglet **Messages** :
 > une seule liste, « Discussion » et corridors mêlés, la plus récente en tête.
 
-- **R56.5** ⬜ **D339 EST ARBITRÉE — ET SON ACCEPTATION A UN PRIX, MESURÉ.**
+- **R56.5** 🔵 **D339 EST ARBITRÉE — ET SON ACCEPTATION A UN PRIX, MESURÉ.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Demande de l'utilisateur, 16/12/2026** : *« tranche la D339 »*.
 >
@@ -6210,7 +6254,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 > invalide** : *un commentaire qui décrit un monde disparu ment avec l'autorité d'une règle.* Le contrat
 > régénéré ne bouge que d'**une** ligne.
 
-- **R61.2** ⬜ **LA RELANCE E-MAIL DU FIL DIRECT — ET D340 § 1D EST RÉVISÉE, PARCE QU'ELLE ÉTAIT FAUSSE.**
+- **R61.2** 🔵 **LA RELANCE E-MAIL DU FIL DIRECT — ET D340 § 1D EST RÉVISÉE, PARCE QU'ELLE ÉTAIT FAUSSE.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Arbitrage de l'utilisateur, 16/12/2026** : *« oui pour le mail »*, après que j'ai signalé mon
 > erreur.
@@ -6299,7 +6343,7 @@ plutôt qu'une ligne grise qui prétendrait savoir ;
 
 ## R60 — Le `<script>` de `layout.tsx` : l'avertissement React 19 (15/12/2026, recette — traité le 16/12)
 
-- **R60.1** ⬜ **CE N'EST PAS UN DÉFAUT DU PRODUIT, ET LE MESURER LE PROUVE.**
+- **R60.1** 🔵 **CE N'EST PAS UN DÉFAUT DU PRODUIT, ET LE MESURER LE PROUVE.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Neuvième retour de la recette du 15/12 au soir**, resté « ⬜ NON TRAITÉ » dans trois HANDOFF
 > successifs et **dans aucun R du backlog** — c'est-à-dire, selon la règle de tête de `CLAUDE.md`,
@@ -7090,7 +7134,7 @@ l'ordre proposé ci-dessous.
   qu'il dit ce qui était vrai au moment où il a été écrit : *un obstacle écrit sans être mesuré
   est un obstacle qu'on invente*, et celui-ci en était un — la voie ① était déclarée fermée
   (« du code non vérifiable sur ce Mac ») alors qu'elle était **éprouvable par fiches**.
-- **R77.10** ⬜ **BLOQUÉ ET NOMMÉ — l'import PDF d'un RIB.**
+- **R77.10** ➖ *(le texte d'origine, tel qu'il a été écrit — la clôture est le point ci-dessus. Son marqueur passe de ⬜ à ➖ le 19/12 : **un point clos qui garde son ⬜ se recompte comme une tâche**, et c'est précisément ce que ce lot corrige ailleurs.)* **BLOQUÉ ET NOMMÉ — l'import PDF d'un RIB.**
   Le brief l'avait prévu : *« En cas de blocage, propose une solution sécurisée et expose les
   modifications d'architecture nécessaires avant toute activation réelle. »*
   ⛔ **Les deux voies sont fermées aujourd'hui.** ① **Extraire sur l'appareil** : aucune
@@ -7288,7 +7332,7 @@ l'ordre proposé ci-dessous.
   *Une dette dont l'objet a disparu se ferme ; la laisser ouverte, c'est promettre un travail
   que plus personne n'attend.* ⚠️ Le texte d'origine reste, pour que la trace des bornes
   chiffrées par la spécification §5 ne se perde pas.
-- **R77.21** ⬜ **Dette nommée : l'aplat de la carte dominante est PLAT, la maquette est un dégradé.**
+- **R77.21** ➖ *(le texte d'origine, tel qu'il a été écrit — la clôture est le point ci-dessus. Son marqueur passe de ⬜ à ➖ le 19/12 : **un point clos qui garde son ⬜ se recompte comme une tâche**, et c'est précisément ce que ce lot corrige ailleurs.)* **Dette nommée : l'aplat de la carte dominante est PLAT, la maquette est un dégradé.**
   La spécification §5 décrit `#0D3935 → #0B5149 → #11655B`. `expo-linear-gradient` n'est pas dans
   le paquet, et *on n'ajoute pas une dépendance pour une nuance* : la valeur médiane est prise en
   aplat. Le jour où un second écran veut un dégradé, la dépendance se décide pour les deux.
@@ -7612,13 +7656,13 @@ l'ordre proposé ci-dessous.
   décrivant ce que l'écran fait, ses **six états globaux** et ses **sept états bancaires**,
   et ce que l'utilisateur peut y faire. ⛔ **Aucune modification de l'écran n'est faite** tant
   que le design n'est pas arbitré.
-- **R76.2** ⬜ ⚠️ **La demande porte une prémisse à corriger, et c'est le point le plus
+- **R76.2** ➖ **LA PRÉMISSE A ÉTÉ RENVERSÉE PAR LE PROPRIÉTAIRE, TROIS FOIS, ET LE GESTE EST LIVRÉ** (R77.9 / R78) : *« l'utilisateur doit pouvoir modifier le rib directement dans Yamba et non une redirection stripe »*. J'avais écrit que « modifier le RIB » ne devait pas être un geste de Yamba ; l'arbitrage dit l'inverse, il est exécuté, et le risque résiduel est écrit. ⚠️ **Le texte ci-dessous reste tel quel** : il dit ce qui était vrai de l'architecture avant que la décision soit prise. ⚠️ **La demande porte une prémisse à corriger, et c'est le point le plus
   important du brief** : « visualiser le RIB », « modifier le RIB » et « contrôle format du
   RIB » **ne sont pas, et ne doivent pas être, des gestes de Yamba**. Le texte de l'écran le
   dit déjà — *« Yamba ne voit jamais ton IBAN »*. Le serveur ne sert que **quatre chiffres**
   (`last4`), l'IBAN se saisit et se change **chez Stripe**, et le contrôle de format est le
   sien. Le brief demande donc de dessiner **l'accès** à ce geste, jamais un champ IBAN.
-- **R76.3** ⬜ **Défaut VU SUR LA CAPTURE, à corriger quel que soit le design retenu** : la
+- **R76.3** 🔵 **CORRIGÉ PAR LA REFONTE, VÉRIFIÉ DANS LE CODE le 19/12** : `bankUnknown` ne vit plus dans une fente de libellé — c'est désormais une **ligne d'état** à elle seule, avec son ton et son icône (`TON_DU_COMPTE` / `ICONE_DU_COMPTE`, R77.25), et *« Aucun virement connu » est NEUTRE, jamais une alerte*. ⬜ **Jamais vu à l'écran.** **Défaut VU SUR LA CAPTURE, à corriger quel que soit le design retenu** : la
   rangée du compte bancaire affiche « **Aucun…** » — c'est la phrase `bankUnknown` (« Aucun
   virement bancaire pour l'instant », 44 caractères) rendue dans une fente de libellé prévue
   pour un ou deux mots, à côté de « Compte se terminant par 2606 ». *Une phrase dans une
@@ -7967,7 +8011,7 @@ recommandation.*
 
 #### ▶︎ CE QUI EST PROPOSÉ, ET CE QUI ATTEND VOTRE VALIDATION
 
-- **R73.2** ⬜ **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
+- **R73.2** ➖ **LIVRÉ PAR SON EXÉCUTION** — voir le R73.2 🔵 plus bas (0 → 110 fiches, quatre défauts réels trouvés, les deux miroirs confrontés) et R73.2 ② (les 397 lignes de types confrontées aux cinq contrats). *Une proposition validée et exécutée ne reste pas « en attente de validation ».* **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
   miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
 - **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
   majeure de pino**. ⛔ *attend votre validation.*
@@ -8124,9 +8168,9 @@ semaine » n'existe pas** — l'intervalle « après le lundi, avant hier » est
 > **Demande de l'utilisateur, 18/12/2026** : *« enchaîne sur les 35 fichiers isFr »* — le périmètre que
 > R68 lui avait **explicitement réservé**. **Décision prise, je l'exécute.** Inscrit AVANT le code.
 
-- **R72.1** ⬜ **LE CODE MORT D'ABORD : `booking.copy.ts` N'A AUCUN CONSOMMATEUR.**
-- **R72.2** ⬜ **`create-trip` : la copie, la configuration et six composants.**
-- **R72.3** ⬜ **`dashboard` : la copie et dix-neuf composants.**
+- **R72.1** ➖ **CLOS — VÉRIFIÉ SUR LE DISQUE le 19/12** : `booking.copy.ts` **n'existe plus**, et les deux seuls fichiers qui le nomment encore sont des fiches de gouvernance qui **interdisent son retour**. *Un point qu'on garde ouvert sur un fichier supprimé se recompte comme une tâche.* **LE CODE MORT D'ABORD : `booking.copy.ts` N'A AUCUN CONSOMMATEUR.**
+- **R72.2** ➖ **LIVRÉ PAR R72 ③** (168 messages extraits de `create-trip`, fidélité prouvée texte contre texte). Le plan reste écrit ; son exécution est ailleurs. **`create-trip` : la copie, la configuration et six composants.**
+- **R72.3** ➖ **LIVRÉ PAR R72 ④** (141 ternaires → `dashboard.json`, l'arithmétique se referme trois fois). **`dashboard` : la copie et dix-neuf composants.**
 - **R72.4** ⬜ **Le reste, et les règles pures qui portent leurs libellés.**
 
 ### ⛔️ LA MESURE A ENCORE DÉPLACÉ LE SUJET — UN QUART DE LA DETTE EST DU CODE MORT
@@ -9136,7 +9180,7 @@ batterie verte).
 
 ## R61 — D338 1F : le poids d'un premier message d'inconnu (16/12/2026, arbitrage demandé)
 
-- **R61.1** ⬜ **TRANCHÉ : NOTIFICATION IN-APP OUI, E-MAIL NON, AUCUN SEUIL — ET D339 MEURT.**
+- **R61.1** 🔵 **TRANCHÉ : NOTIFICATION IN-APP OUI, E-MAIL NON, AUCUN SEUIL — ET D339 MEURT.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Demande de l'utilisateur, 16/12/2026** : *« tranche aussi D338 1F »*, après que R56.5 a
 > explicitement refusé de le faire. ⚠️ **J'avais écrit que cette question lui appartenait** ; il la
@@ -9273,7 +9317,7 @@ batterie verte).
 
 ## R53 — « Ta carte bancaire » : le numéro sur sa ligne, la date et le CVC sur la suivante (15/12/2026)
 
-- **R53.1** ⬜ **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.**
+- **R53.1** 🔵 **CE N'EST PAS UNE MISE EN PAGE À NOUS : C'EST UN AUTRE COMPOSANT NATIF.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Demande de l'utilisateur, 15/12/2026** : *« dans la page de paiement sur le parcours de booking,
 > page "Ta carte bancaire", placer les champs par Numéro de la carte en une ligne et mois + CVC sur une
@@ -9331,7 +9375,7 @@ batterie verte).
 
 ## R54 — `FORMATTING_ERROR` sur la page de recherche : une régression de R50.2 (15/12/2026, recette)
 
-- **R54.1** ⬜ **J'AI LIVRÉ CE DÉFAUT DEUX PR PLUS TÔT, ET IL CASSE LA PAGE DE RECHERCHE.**
+- **R54.1** 🔵 **J'AI LIVRÉ CE DÉFAUT DEUX PR PLUS TÔT, ET IL CASSE LA PAGE DE RECHERCHE.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Retour de l'utilisateur, 15/12/2026** :
 >
@@ -9387,7 +9431,7 @@ batterie verte).
 > visiteur anonyme.
 ## R52 — « Render Error » dans le tunnel de réservation (15/12/2026, recette)
 
-- **R52.1** ⬜ **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.**
+- **R52.1** 🔵 **UN HOOK APRÈS UNE SORTIE ANTICIPÉE — SOUS LE COMMENTAIRE QUI RACONTE LE MÊME DÉFAUT.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Retour de l'utilisateur, 15/12/2026** : *« j'ai une erreur dans les tests dans le parcours de
 > réservation, Render Error »*. L'écran rouge d'Expo, donc le téléphone.
@@ -9459,7 +9503,7 @@ batterie verte).
 
 ## R57 — Les mentions légales existent, et ce qui leur manque est NOMMÉ (15/12/2026)
 
-- **R57.1** ⬜ **PREMIÈRE VERSION, SANS UNE SEULE VALEUR INVENTÉE.**
+- **R57.1** 🟡 **PREMIÈRE VERSION, SANS UNE SEULE VALEUR INVENTÉE.** *(⬜ → 🟡 le 19/12 : **livré et fusionné, avec une part nommée qui reste** — le marqueur de tête disait « à faire » pendant que le tableau de suivi disait FUSIONNÉE. C'est le défaut du 10/12 à l'envers.)*
 
 > **Demande de l'utilisateur, 15/12/2026**, après R55.1 : *« fais une première version et mentionne les
 > données manquantes »*.
@@ -9521,7 +9565,7 @@ batterie verte).
 
 ## R55 — Cinq liens morts sur douze, dont les mentions légales (15/12/2026, vu à l'écran)
 
-- **R55.1** ⬜ **LE PIED DE PAGE PROMETTAIT CINQ PAGES QUI N'EXISTENT PAS.**
+- **R55.1** 🟡 **LE PIED DE PAGE PROMETTAIT CINQ PAGES QUI N'EXISTENT PAS.** *(⬜ → 🟡 le 19/12 : **livré et fusionné, avec une part nommée qui reste** — le marqueur de tête disait « à faire » pendant que le tableau de suivi disait FUSIONNÉE. C'est le défaut du 10/12 à l'envers.)*
 
 > **Retour de l'utilisateur, 15/12/2026** : *« les pages chartes, CGU… n'existent toujours pas, pourtant
 > c'était dans le backlog »*.
@@ -9636,7 +9680,7 @@ batterie verte).
 > Confidentialité**, et « Nous contacter » ouvre bien `mailto:support@yamba.app`.
 ## R59 — Sortir du tunnel de réservation sans le rejouer à l'envers (15/12/2026, recette)
 
-- **R59.1** ⬜ **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.**
+- **R59.1** 🔵 **IL N'Y A QU'UNE PORTE, ET ELLE EST DERRIÈRE : SEPT ÉCRANS À REMONTER POUR PARTIR.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Demande de l'utilisateur, 15/12/2026** : *« prévoir un bouton quitter ou abandonner dans le
 > processus de booking, car actuellement le retour refait tout le parcours pour sortir. »*
@@ -9684,7 +9728,7 @@ batterie verte).
 > toujours là**.
 ## R58 — Le RIB ne s'affiche nulle part, et R43.1 était marqué « livré » (15/12/2026, recette)
 
-- **R58.1** ⬜ **UN CHAMP DÉCLARÉ, LU TROIS FOIS, SERVI À DEUX ÉCRANS — ET ÉCRIT NULLE PART.**
+- **R58.1** 🔵 **UN CHAMP DÉCLARÉ, LU TROIS FOIS, SERVI À DEUX ÉCRANS — ET ÉCRIT NULLE PART.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Retour de l'utilisateur, 15/12/2026** : *« je ne peux toujours pas visualiser mon RIB dans
 > l'application, ni le modifier »*, sur l'écran **Compte de versement**.
@@ -9752,7 +9796,7 @@ batterie verte).
 
 ## R51 — Deux pages du site sont des ébauches en anglais, et l'une est dans le pied de page (15/12/2026, vu à l'écran)
 
-- **R51.1** ⬜ **« Help (UI only) » S'AFFICHE À UN VISITEUR FRANÇAIS, DEPUIS DEUX LIENS DE L'ACCUEIL.**
+- **R51.1** 🟡 **« Help (UI only) » S'AFFICHE À UN VISITEUR FRANÇAIS, DEPUIS DEUX LIENS DE L'ACCUEIL.** *(⬜ → 🟡 le 19/12 : **livré et fusionné, avec une part nommée qui reste** — le marqueur de tête disait « à faire » pendant que le tableau de suivi disait FUSIONNÉE. C'est le défaut du 10/12 à l'envers.)*
 
 > **Trouvé dans le navigateur**, en vérifiant R50.2 — donc **en regardant, pas en cherchant**. C'est la
 > troisième trouvaille d'affilée que la recette fait et qu'aucun balayage n'avait faite.
@@ -9831,7 +9875,7 @@ batterie verte).
 
 ## R50 — Onze noms accessibles ne sont dans la langue de personne (15/12/2026, dette promue de R48.2)
 
-- **R50.1** ⬜ **LE SITE A RETAPÉ EN ANGLAIS DES MOTS QU'IL AVAIT DÉJÀ TRADUITS.**
+- **R50.1** 🟡 **LE SITE A RETAPÉ EN ANGLAIS DES MOTS QU'IL AVAIT DÉJÀ TRADUITS.** *(⬜ → 🟡 le 19/12 : **livré et fusionné, avec une part nommée qui reste** — le marqueur de tête disait « à faire » pendant que le tableau de suivi disait FUSIONNÉE. C'est le défaut du 10/12 à l'envers.)*
 
 > **Trouvé le 15/12/2026** en nommant la dette de R48.2 (`aria-label="Remove"` sur deux zones de
 > dépôt). *On ne corrige pas l'écran qu'on nous montre, on compte les autres* (D105) — et le compte
@@ -9937,7 +9981,7 @@ batterie verte).
 > ⑤ le **logo** → « **Yamba** », et c'est correct. **À l'œil, il n'y a rien à voir** : ces chaînes ne
 > s'affichent jamais, c'est exactement pour cela que personne ne les avait trouvées.
 
-- **R50.2** ⬜ **LE CALENDRIER DIT « TODAY » À UN FRANCOPHONE — ET C'EST LE NAVIGATEUR QUI L'A TROUVÉ.**
+- **R50.2** 🔵 **LE CALENDRIER DIT « TODAY » À UN FRANCOPHONE — ET C'EST LE NAVIGATEUR QUI L'A TROUVÉ.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > **Vu à l'écran le 15/12/2026**, dans un vrai Chrome, en allant vérifier R50.1 au lieu d'en ajouter un
 > lot de plus. La cellule du jour, sur la page **française**, annonce :
@@ -10040,7 +10084,7 @@ batterie verte).
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#734 FUSIONNÉE** (`4fa06509`) | ➖ *(documentaire)* | **15 en-têtes** à rattacher PR par PR (famille R41, plus `A229`, `R41.2` et « le colis devient UN objet ») · **le remède de fond** : fiche de garde **ou** geste de clôture — arbitrage |
 
-- **R49.2** ⬜ **ET VOICI LE REMÈDE DE FOND, PUISQUE R49.1 A DIT QUE LE SIEN N'EN ÉTAIT PAS UN.**
+- **R49.2** 🔵 **ET VOICI LE REMÈDE DE FOND, PUISQUE R49.1 A DIT QUE LE SIEN N'EN ÉTAIT PAS UN.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > R49.1 s'est close sur sa propre critique : *« dater 31 en-têtes à la main ne protège de rien : le
 > 32ᵉ arrivera. Le défaut est qu'une section est écrite AVANT que son numéro existe, et que rien ne
@@ -10079,7 +10123,7 @@ batterie verte).
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | ➖ | ➖ | **#737 FUSIONNÉE** (`931c67e8`) | **10** (`sections-datees.spec.ts`, **quatre** contre-essais) | ➖ **soldé par R49.3** |
 
-- **R49.3** ⬜ **LES TRENTE-SEPT SONT DATÉS SUR PREUVE — ET MA GARDE EN IGNORAIT SIX.**
+- **R49.3** 🔵 **LES TRENTE-SEPT SONT DATÉS SUR PREUVE — ET MA GARDE EN IGNORAIT SIX.** *(⬜ → 🔵 le 19/12 : **le marqueur de tête disait « à faire » pendant que le tableau de suivi de ce point disait FUSIONNÉE**. C'est le défaut du 10/12 à l'envers — alors ✅ cachait « jamais vu », ici ⬜ cachait « livré ». Il ne reste que la recette.)*
 
 > R49.2 avait laissé **quinze** en-têtes indatables, chacun avec **la raison précise** de son
 > indatabilité. Ces raisons disaient aussi **ce qu'il faudrait pour les solder** : les voici soldés.
@@ -10181,7 +10225,7 @@ batterie verte).
 > posée à la suite des vignettes. Et les quatre états de la remise mesurent désormais
 > **432 · 464 · 490 · 514** pour un plafond de 627.
 
-- **R48.2** ⬜ **LE SITE N'A PAS UNE AUTRE MALADIE : IL A LA MÊME, DÉPLACÉE.**
+- **R48.2** 🟡 **LE SITE N'A PAS UNE AUTRE MALADIE : IL A LA MÊME, DÉPLACÉE.** *(⬜ → 🟡 le 19/12 : **livré et fusionné, avec une part nommée qui reste** — le marqueur de tête disait « à faire » pendant que le tableau de suivi disait FUSIONNÉE. C'est le défaut du 10/12 à l'envers.)*
 
 > **Mesuré le 15/12/2026**, en répondant à la question que R48.1 avait laissée écrite dans sa propre
 > colonne Web : *« a-t-il lui aussi deux formes d'ajout ? »* **Réponse : non, les cinq surfaces sont
