@@ -60373,3 +60373,56 @@ qui doit tenir dans son interligne. Un cinquième appelé « très petite » ser
 défaut. La fiche reste **close et ordonnée** : elle rougira au prochain ajout, et c'est le but.
 
 Batteries : mobile **4 882 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build du site ✓.
+
+### R77.16 — Deux rangs, une seule couleur (cinquième recette, 19/12/2026)
+
+**Deux fautes, et les deux étaient à moi.**
+
+#### ① L'imbrication
+
+`LigneDeVirement` rendait **toujours** une `CarteDeSection` : icône carrée, titre, pastille,
+chevron. Au premier rang c'est juste — les maquettes posent « Virement bancaire » comme une
+section. Mais l'historique rendait **les mêmes cartes dedans** : une section dans une section, et
+l'œil lisait un niveau d'arborescence qui n'existe pas.
+
+> *Deux choses de rang différent qui se dessinent pareil sont lues comme de même rang, peu
+> importe où elles sont posées.*
+
+Le composant prend donc un `rang` :
+
+| rang | où | forme |
+|---|---|---|
+| `section` (défaut) | un virement **actif**, au premier rang | carte, frise dépliable |
+| `enfant` | historique, jour du calendrier | **rangée** : date, compte, montant, pastille — sur sa propre surface, sans chevron |
+
+⚠️ **L'enfant ne se déplie pas**, et c'est délibéré : sa frise dirait trois fois « date non
+communiquée » pour un virement déjà arrivé. *On ne déplie pas ce qui n'a rien de plus à dire* — la
+question « où en est mon argent ? » se pose sur les virements actifs, et c'est là que la frise vit.
+
+#### ② J'avais coloré le mauvais objet
+
+La demande du tour précédent disait *« changer de fond de couleur pour les éléments enfants »*.
+J'ai teinté le **corps de l'accordéon** : la carte s'est retrouvée bicolore, en-tête d'un côté,
+contenu de l'autre — l'inverse exact.
+
+> *Un conteneur et son contenu ne sont pas le même objet. Teinter le contenant pour distinguer le
+> contenu les confond tous les deux.*
+
+La carte est d'une seule couleur, de l'en-tête au dernier enfant, séparée par un filet comme sur
+les maquettes ; ce sont les **rangées enfants** qui portent leur surface.
+
+#### ⛔ Et la fiche du tour précédent gardait l'erreur
+
+J'avais écrit une garde exigeant que le corps soit teinté. **Une garde écrite depuis une demande
+mal lue verrouille la mauvaise lecture** : elle ne protège plus, elle donne au défaut l'autorité
+d'une règle, et le prochain qui voudra corriger devra se justifier contre une fiche verte. C'est
+le revers de D126 — *une garde ne vaut que ce que vaut la lecture qui l'a produite*, et une
+demande d'interface se vérifie à l'écran avant d'être épinglée.
+
+#### Le site avait le même défaut
+
+`BlocRepliable` dans `BlocRepliable`, à l'identique. Il gagne le même `rang`, le `sousTitre` que
+seul le téléphone calculait, et la précision d'étape d'un cran plus bas — **oubliée côté site au
+tour précédent**. *Un geste fait sur un seul front est un geste à moitié fait.*
+
+Batteries : mobile **4 884 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.

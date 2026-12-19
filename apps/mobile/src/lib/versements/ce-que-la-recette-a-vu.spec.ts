@@ -214,18 +214,63 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     });
 
     /**
-     * ⛔ **« accordéon : changer de fond de couleur pour les éléments enfants
-     * afin de différencier visuellement ».** La séparation tenait sur un filet
-     * d'un pixel — *une frontière qui tient sur un cheveu n'est pas lue.*
+     * ⛔ **CETTE FICHE A GARDÉ MON ERREUR PENDANT UN TOUR, ET C'EST LA LEÇON.**
      *
-     * Trois surfaces du thème disent trois niveaux : la page, la carte
-     * (`backgroundElement`), le contenu déplié (`backgroundSelected`) — et une
-     * carte imbriquée redevient `backgroundElement`, donc se détache encore.
+     * La demande était *« changer de fond de couleur pour les ÉLÉMENTS
+     * ENFANTS »*. J'ai teinté le **CORPS de l'accordéon** — puis j'ai écrit
+     * une fiche qui exigeait exactement cela. La recette suivante a tranché :
+     * *« tout le fond de l'accordéon doit être de la même couleur ; ce que
+     * t'as fait, ce n'est vraiment pas ce que j'ai demandé. »*
+     *
+     * > **Une garde écrite depuis une demande mal lue verrouille la mauvaise
+     * > lecture.** Elle ne protège plus : elle empêche de revenir en arrière,
+     * > et elle donne au défaut l'autorité d'une règle.
+     *
+     * *Un conteneur et son contenu ne sont pas le même objet* : teinter le
+     * contenant pour distinguer le contenu les confond tous les deux. La carte
+     * est donc d'une seule couleur, de l'en-tête au dernier enfant — et ce
+     * sont les **enfants** qui portent leur propre surface.
      */
-    it('⛔ le contenu déplié a sa propre surface, pas un filet', () => {
+    it('⛔ l’accordéon est d’UNE seule couleur, en-tête et corps compris', () => {
       const code = gabarit();
-      expect(code).toMatch(/corps,\s*\{\s*display:[^}]*backgroundColor: theme\.backgroundSelected/);
-      expect(code).not.toMatch(/corps:\s*\{[^}]*borderTopWidth/);
+      // Le corps ne se peint pas : il hérite de la carte.
+      expect(code).not.toMatch(/corps,\s*\{\s*display:[^}]*backgroundColor/);
+      // Il se sépare par un filet, comme sur les maquettes.
+      expect(code).toMatch(/corps:\s*\{[^}]*borderTopWidth/);
+    });
+
+    /**
+     * **ET CE SONT LES ENFANTS QUI CHANGENT DE FOND.** C'est la demande, lue
+     * cette fois dans le bon sens : une rangée d'historique porte sa propre
+     * surface, pour se détacher de la carte qui la contient.
+     */
+    it('⛔ un enfant d’accordéon porte sa propre surface, et n’est pas une carte', () => {
+      const code = lignes();
+      expect(code).toMatch(/rang === 'enfant'/);
+      expect(code).toMatch(/styles\.enfant,\s*\{ backgroundColor: theme\.backgroundSelected \}/);
+      // Une rangée, donc : ni CarteDeSection, ni chevron, dans cette branche.
+      const branche = code.slice(code.indexOf("rang === 'enfant'"), code.indexOf('return (\n    <CarteDeSection'));
+      expect(branche).not.toContain('CarteDeSection');
+    });
+
+    /**
+     * ⛔ **« t'as modifié l'arborescence : Virement bancaire / Historique des
+     * virements, tu les as imbriqués ».** Le même composant rendait une
+     * section au premier rang **et** dans l'historique : on lisait une section
+     * dans une section. *Deux choses de rang différent qui se dessinent pareil
+     * sont lues comme de même rang, peu importe où elles sont posées.*
+     *
+     * La garde vise les trois points d'appel : actifs au premier rang,
+     * historique et jour du calendrier en enfants.
+     */
+    it('⛔ une ligne DANS un accordéon est déclarée enfant — les trois appels', () => {
+      const code = ecran();
+      // Les virements ACTIFS restent des sections : aucun `rang` sur cet appel.
+      const actifs = code.slice(code.indexOf('{actifs.map((ligne) => ('), code.indexOf('enMediation.length > 0'));
+      expect(actifs).toContain('<LigneDeVirement');
+      expect(actifs).not.toContain('rang=');
+      // L'historique et le calendrier, eux, rendent des enfants.
+      expect(code.match(/rang="enfant"/g) ?? []).toHaveLength(2);
     });
 
     /**

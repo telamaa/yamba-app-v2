@@ -366,6 +366,18 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
     quand: quandDeLEtape,
     destination: bank?.last4 != null ? t("suivi.destination", { last4: bank.last4 }) : null,
     arriveeEnBanque: t("suivi.arriveeEnBanque"),
+    /**
+     * R77.16 — la date, **telle que l'état la fait lire** : le SENS de `date`
+     * dépend de l'état (contrat A83), et une date future s'annonce comme
+     * prévue, jamais comme faite. Même calcul que sur le téléphone.
+     */
+    sousTitre: (() => {
+      const quand = enDate(ligne.date);
+      if (quand === null) return null;
+      return ligne.state === "UPCOMING"
+        ? t("etapes.prevue", { date: quand })
+        : t("etapes.le", { date: quand });
+    })(),
   });
 
   return (
@@ -523,11 +535,15 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
                       })}
                     </p>
                   </div>
+                  {/* ⛔ R77.16 — `rang="enfant"` : une RANGÉE, pas un
+                      repliable. Un repliable dans un repliable fait lire un
+                      niveau d'arborescence qui n'existe pas. */}
                   {groupe.lignes.map((ligne) => (
                     <LigneDeVirement
                       key={ligne.bookingId}
                       ligne={ligne}
                       etiquette={etiquette}
+                      rang="enfant"
                       mots={motsDUneLigne(ligne)}
                     />
                   ))}
@@ -577,6 +593,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
                   key={ligne.bookingId}
                   ligne={ligne}
                   etiquette={etiquette}
+                  rang="enfant"
                   mots={motsDUneLigne(ligne)}
                 />
               ))

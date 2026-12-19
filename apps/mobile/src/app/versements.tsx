@@ -722,12 +722,17 @@ function Contenu() {
                         })}
                       </ThemedText>
                     </View>
+                    {/* ⛔ R77.16 — `rang="enfant"` : une RANGÉE, pas une
+                        carte. Rendre ici la même carte qu'au premier rang
+                        imbriquait une section dans une section, et l'œil
+                        lisait un niveau d'arborescence qui n'existe pas. */}
                     {groupe.lignes.map((ligne) => (
                       <LigneDeVirement
                         key={ligne.bookingId}
                         ligne={ligne}
                         etiquette={etiquette}
                         sombre={sombre}
+                        rang="enfant"
                         mots={motsDUneLigne(ligne)}
                       />
                     ))}
@@ -802,6 +807,7 @@ function Contenu() {
                     ligne={ligne}
                     etiquette={etiquette}
                     sombre={sombre}
+                    rang="enfant"
                     mots={motsDUneLigne(ligne)}
                   />
                 ))

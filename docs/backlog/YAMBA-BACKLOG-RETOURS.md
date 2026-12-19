@@ -6891,6 +6891,32 @@ l'ordre proposé ci-dessous.
   ✅ **Les deux fronts font les cinq gestes dans le même lot**, et une fiche lit le jumeau web avec
   `readFileSync` (jamais un `import` : D93).
   ⬜ **Non vu après ce tour** — la recette suivante dira.
+- **R77.16** 🔵 **CINQUIÈME RECETTE — DEUX FAUTES, ET LES DEUX SONT À MOI.**
+  > *« je ne comprends pas ce que tu fais, t'as modifié l'arborescence : Virement bancaire /
+  > Historique des virements, tu les as imbriqués / tout le fond de l'accordéon doit être de la
+  > même couleur, ce que t'as fait ce n'est vraiment pas ce que j'ai demandé »*
+
+  ⛔ ① **L'IMBRICATION.** `LigneDeVirement` rendait **toujours** une `CarteDeSection` — icône
+  carrée, titre, pastille, chevron. Au premier rang c'est juste (les maquettes posent « Virement
+  bancaire » comme une section) ; mais **l'historique rendait les mêmes cartes dedans**, donc une
+  section dans une section. *Deux choses de rang différent qui se dessinent pareil sont lues comme
+  de même rang, peu importe où elles sont posées.* D'où `rang` : `section` au premier rang,
+  `enfant` — une **rangée** — dans un accordéon. Et l'enfant **ne se déplie pas** : sa frise
+  dirait trois fois « date non communiquée » pour un virement déjà arrivé.
+  ⛔ ② **J'AVAIS COLORÉ LE MAUVAIS OBJET.** La demande disait *« changer de fond pour les ÉLÉMENTS
+  ENFANTS »* ; j'ai teinté le **CORPS de l'accordéon**, qui s'est retrouvé bicolore — l'inverse
+  exact. *Un conteneur et son contenu ne sont pas le même objet : teinter le contenant pour
+  distinguer le contenu les confond tous les deux.* La carte est d'une seule couleur, de l'en-tête
+  au dernier enfant, et ce sont les **rangées enfants** qui portent leur surface.
+  ⛔ **Et la fiche écrite au tour précédent GARDAIT mon erreur.** Elle exigeait que le corps soit
+  teinté. **Une garde écrite depuis une demande mal lue verrouille la mauvaise lecture** : elle ne
+  protège plus, elle donne au défaut l'autorité d'une règle, et elle empêche de revenir en
+  arrière. Elle est retournée, avec sa raison écrite.
+  ✅ **Les deux fronts, dans le même lot** : le site avait **exactement** la même imbrication
+  (`BlocRepliable` dans `BlocRepliable`) et gagne le même `rang`. Il reçoit au passage le
+  `sousTitre` que seul le téléphone calculait, et la précision d'une étape y passe aussi d'un cran
+  sous l'étape (R77.15 ⑤, oublié côté site au tour précédent).
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

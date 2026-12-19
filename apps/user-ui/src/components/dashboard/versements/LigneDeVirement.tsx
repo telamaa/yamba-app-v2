@@ -11,6 +11,17 @@
  * virement bancaire appartient au Voyageur »* (R41.13 ③). L'écran le dit donc
  * **une fois**, dans la carte bancaire — ici, seulement ce que la donnée
  * justifie. La règle est dans `lib/versements/etapes-du-virement.ts`.
+ *
+ * ── ⛔ R77.16 — DEUX RANGS, COMME SUR LE TÉLÉPHONE ─────────────────────────
+ * Ce composant rendait **toujours** un `BlocRepliable`. Dans l'historique, on
+ * obtenait donc **un repliable dans un repliable** : une section dans une
+ * section, et l'œil lit un niveau d'arborescence qui n'existe pas. La recette
+ * l'a dit mot pour mot sur le téléphone — *« tu les as imbriqués »* — et le
+ * site avait exactement le même défaut.
+ *
+ * `rang="enfant"` rend une **rangée**, sur sa propre surface, sans repli :
+ * date, compte, montant, pastille. *On ne déplie pas ce qui n'a rien de plus
+ * à dire.*
  */
 import { formatMoneyFromCents } from "@/lib/pricing-example";
 import type { LigneDeVersement } from "@/lib/versements/lignes-de-versement";
@@ -30,6 +41,7 @@ export default function LigneDeVirement({
   ligne,
   etiquette,
   mots,
+  rang = "section",
 }: {
   ligne: LigneDeVersement;
   etiquette: string;
@@ -40,7 +52,11 @@ export default function LigneDeVirement({
     destination: string | null;
     /** R77.5 — où se suit l'arrivée en banque. `null` = on n'en parle pas. */
     arriveeEnBanque: string | null;
+    /** R77.16 — la date, telle que l'état la fait lire. Titre d'une rangée enfant. */
+    sousTitre: string | null;
   };
+  /** `section` au premier rang de la page ; `enfant` DANS un repliable. */
+  rang?: "section" | "enfant";
 }) {
   const ton = tonDeLaLigne(ligne.state);
   const etapes = etapesDuVirement(ligne);
@@ -52,6 +68,31 @@ export default function LigneDeVirement({
     ligne.amountCents === null
       ? null
       : formatMoneyFromCents(ligne.amountCents, etiquette, ligne.currencyCode);
+
+  if (rang === "enfant") {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-100 px-3 py-2 dark:bg-slate-800/60">
+        <div className="min-w-0">
+          <p className="truncate text-corps font-semibold text-slate-900 dark:text-slate-100">
+            {mots.sousTitre ?? mots.etat}
+          </p>
+          {mots.destination !== null && (
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">{mots.destination}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {montant !== null && (
+            <span className="text-corps font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+              {montant}
+            </span>
+          )}
+          <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${HABILLAGE[ton]}`}>
+            {mots.etat}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <BlocRepliable titre={montant ?? mots.etat} resume={montant === null ? null : mots.etat}>
@@ -73,7 +114,10 @@ export default function LigneDeVirement({
               <span className="block text-sm text-slate-900 dark:text-slate-100">
                 {mots.etape(etape.cle)}
               </span>
-              <span className="block text-sm text-slate-500 dark:text-slate-400">
+              {/* R77.15 — la PRÉCISION se lit sous l'étape qu'elle précise :
+                  deux textes de même taille se lisent comme deux informations
+                  de même rang. Même geste que sur le téléphone. */}
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
                 {mots.quand(etape.dateIso, etape.estUnePrevision)}
               </span>
             </span>

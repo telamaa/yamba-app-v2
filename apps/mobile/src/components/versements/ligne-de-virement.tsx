@@ -18,6 +18,32 @@
  *
  * L'écran la dit donc **une fois**, dans la carte bancaire, et une phrase dit
  * ici OÙ la suivre (D374). La règle est dans `lib/versements/etapes-du-virement.ts`.
+ *
+ * ── ⛔ R77.16 — DEUX RANGS, PARCE QU'UN SEUL AVAIT IMBRIQUÉ L'ÉCRAN ────────
+ * **La recette : *« t'as modifié l'arborescence : Virement bancaire /
+ * Historique des virements, tu les as imbriqués ».*** Et c'était exact.
+ *
+ * Ce composant rendait **toujours** une `CarteDeSection` — icône carrée,
+ * titre, pastille, chevron. Au premier rang c'est juste : les maquettes
+ * posent « Virement bancaire » comme une section. Mais l'historique rend les
+ * **mêmes** cartes **dedans** : on obtenait une section dans une section, et
+ * l'œil lisait un niveau d'arborescence qui n'existe pas.
+ *
+ * > *Deux choses de rang différent qui se dessinent pareil sont lues comme de
+ * > même rang — peu importe où elles sont posées.*
+ *
+ * D'où `rang` :
+ *   · **`section`** (défaut) — un virement ACTIF, au premier rang de l'écran :
+ *     carte, frise dépliable, tout ce que les maquettes 02 montrent ;
+ *   · **`enfant`** — une ligne D'HISTOIRE ou d'un jour du calendrier :
+ *     une **rangée**, pas une carte. Date, compte, montant, pastille, sur sa
+ *     propre surface — c'est ce que demandait *« changer de fond pour les
+ *     éléments enfants »*, et c'est ce que montre la maquette 03.
+ *
+ * ⚠️ **Et l'enfant ne se déplie pas.** Sa frise dirait trois fois « date non
+ * communiquée » pour un virement déjà arrivé : *on ne déplie pas ce qui n'a
+ * rien de plus à dire.* La question « où en est mon argent ? » se pose sur les
+ * virements actifs, et c'est là que la frise vit.
  */
 import { StyleSheet, View } from 'react-native';
 
@@ -48,12 +74,14 @@ type Mots = {
 };
 
 export function LigneDeVirement({
-  ligne, etiquette, mots, sombre,
+  ligne, etiquette, mots, sombre, rang = 'section',
 }: {
   ligne: LigneDeVersement;
   etiquette: string;
   mots: Mots;
   sombre: boolean;
+  /** `section` au premier rang de l'écran ; `enfant` DANS un accordéon. */
+  rang?: 'section' | 'enfant';
 }) {
   const theme = useTheme();
   const ton = tonDeLaLigne(ligne.state);
@@ -69,6 +97,34 @@ export function LigneDeVirement({
       ? null
       : formatMoneyFromCents(ligne.amountCents, etiquette, ligne.currencyCode);
 
+  /**
+   * ⛔ **UNE RANGÉE, PAS UNE CARTE.** L'enfant porte sa propre surface — la
+   * demande de la recette — et **aucun chevron** : il n'a rien de plus à
+   * montrer. Le titre est ce que le membre cherche dans un historique : la
+   * **date**. Le sous-titre, le compte de destination.
+   */
+  if (rang === 'enfant') {
+    return (
+      <View style={[styles.enfant, { backgroundColor: theme.backgroundSelected }]}>
+        <View style={[styles.vignetteDeLEnfant, { backgroundColor: habillage.fond }]}>
+          <Icone nom="portefeuille" taille="dansLeTexte" couleur={habillage.encre} />
+        </View>
+        <View style={styles.motsDeLEnfant}>
+          <ThemedText type="smallBold">{mots.sousTitre ?? mots.etat}</ThemedText>
+          {mots.destination !== null ? (
+            <ThemedText type="micro" themeColor="textSecondary">{mots.destination}</ThemedText>
+          ) : null}
+        </View>
+        <View style={styles.droiteDeLEnfant}>
+          {montant !== null ? (
+            <ThemedText type="smallBold" style={styles.montantDeLEnfant}>{montant}</ThemedText>
+          ) : null}
+          <PastilleDEtat ton={ton} libelle={mots.etat} sombre={sombre} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <CarteDeSection
       icone="portefeuille"
@@ -79,10 +135,10 @@ export function LigneDeVirement({
       pastille={<PastilleDEtat ton={ton} libelle={mots.etat} sombre={sombre} />}>
       {/* La frise : une pastille par étape, cochée quand c'est fait. */}
       <View style={styles.frise}>
-        {etapes.map((etape, rang) => {
+        {etapes.map((etape, position) => {
           const faite = etape.etat === 'FAITE';
           return (
-            <View key={`${etape.cle}-${rang}`} style={styles.etape}>
+            <View key={`${etape.cle}-${position}`} style={styles.etape}>
               <View style={styles.colonneDePuce}>
                 <View
                   style={[
@@ -95,7 +151,7 @@ export function LigneDeVirement({
                     couleur={faite ? habillage.encre : theme.textSecondary}
                   />
                 </View>
-                {rang < etapes.length - 1 ? (
+                {position < etapes.length - 1 ? (
                   <View style={[styles.trait, { backgroundColor: theme.backgroundSelected }]} />
                 ) : null}
               </View>
@@ -136,6 +192,15 @@ export function LigneDeVirement({
 }
 
 const styles = StyleSheet.create({
+  /** R77.16 — l'enfant d'un accordéon : une rangée, sur sa propre surface. */
+  enfant: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.two,
+    borderRadius: 12, paddingHorizontal: Spacing.two, paddingVertical: Spacing.two,
+  },
+  vignetteDeLEnfant: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  motsDeLEnfant: { flex: 1, gap: 1 },
+  droiteDeLEnfant: { alignItems: 'flex-end', gap: Spacing.half },
+  montantDeLEnfant: { fontVariant: ['tabular-nums'] },
   frise: { gap: 0 },
   etape: { flexDirection: 'row', gap: Spacing.two },
   colonneDePuce: { alignItems: 'center', width: 26 },
