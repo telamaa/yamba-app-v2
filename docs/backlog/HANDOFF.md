@@ -6,7 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (106) — LA LISTE DE RECETTE EST COMPLÈTE : 78 POINTS, 78 CITÉS — ET IL NE RESTE QUE CINQ TÂCHES.**
+**Dernière mise à jour : 19/12/2026 (107) — TOUTES LES TÂCHES SONT FAITES, SAUF DEUX QUI T'APPARTIENNENT.**
+
+✅ **R72 ⑦ est fini** (les heures, puis les quantités) · ✅ **R72 ⑧ / R72.4 : la migration de texte
+du site est finie** — 165 ternaires → **32**, et les 32 restants sont une **exception nommée** (trois
+vitrines de démonstration que `notFound()` écarte en production) · ✅ **R77.13 mesuré et corrigé** ·
+✅ **R77.10, R77.21, R72.1, R72.2, R72.3, R73.2, R76.2 fermés** après vérification.
+
+⛔ **CE QUE LES COMPTAGES ONT TROUVÉ, ET QUI N'ÉTAIT PAS DEMANDÉ** :
+· deux `formatHour` qui **jetaient les minutes** — un vol à 14h35 affiché « 14h00 » sur la frise ;
+· **douze points** où l'anglais sortait en **« 02:35 PM »** contre la décision de R72 ⑥ ;
+· un **poids écrit en `"fr-FR"` en dur** — « 2,5 » dans un écran anglais (D108, deux mois après) ;
+· **« Carrier »** en anglais là où le dépôt impose **« Traveler »** (A144), hors dictionnaire depuis
+  que la règle existe ;
+· le **libellé des familles recopié une quatrième fois**, et un **pluriel recollé à la main**.
+
+⚠️ **Et la CI a rattrapé un défaut que ma propre migration venait d'introduire** : un `{kg}` nu dans
+un dictionnaire, qu'`ICU` écrit « 1.5 » en français. *Une garde écrite pour un lot passé attrape le
+lot suivant* — c'est la CI qui l'a dit, pas moi.
+
+⬜ **IL RESTE DEUX POINTS, ET LES DEUX SONT DES DÉCISIONS, PAS DES GESTES** :
+· **R73.3 — la journalisation.** Mesuré : **deux majeures de pino cohabitent sans être dédupliquées**
+  (racine 10.3/11.0 contre trois services en 9.14/10.5) — montée à faible risque, mais *jamais dans
+  une PR de fonctionnalité* : c'est une `chore/deps`, elle attend ton GO. Et `pinoHttp` sur la
+  passerelle, `auth` et `trip` est **ta** décision : la passerelle **pose** le `x-correlation-id` sans
+  l'écrire dans sa ligne, `auth` et `trip` n'écrivent rien — *un identifiant de corrélation absent de
+  la ligne de celui qui l'a créé ne corrèle rien.* ⚠️ Et remplacer morgan, c'est refaire son
+  **caviardage d'URL**, sinon on écrit en clair ce qu'il masquait.
+· **R77.11 — hors SEPA.** Parqué **par décision** : *« le champ naîtra avec son destinataire »*.
+
+**Prochain pas, à ton choix** : le **cahier de recette n° 8 (mobile)**, le **build dev-client / EAS**
+(préalable de R77.9 et de tout R78), ou le **GO sur `chore/deps`** pour la journalisation.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (106) — LA LISTE DE RECETTE EST COMPLÈTE : 78 POINTS, 78 CITÉS — ET IL NE RESTE QUE CINQ TÂCHES.**
 
 ⛔⛔ **Le second comptage a trouvé 21 points de plus, cachés par ⬜.** En confrontant **chaque point
 ⬜ à son propre tableau de suivi** : **21 des 34 « à faire » portaient une PR FUSIONNÉE dans leur

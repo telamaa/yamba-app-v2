@@ -8096,8 +8096,33 @@ recommandation.*
 
 - **R73.2** ➖ **LIVRÉ PAR SON EXÉCUTION** — voir le R73.2 🔵 plus bas (0 → 110 fiches, quatre défauts réels trouvés, les deux miroirs confrontés) et R73.2 ② (les 397 lignes de types confrontées aux cinq contrats). *Une proposition validée et exécutée ne reste pas « en attente de validation ».* **consolider `admin-ui`** : harnais de test, types générés depuis OpenAPI, fiche de
   miroir des 47 libellés. **0 €/mois.** ⛔ *attend votre validation — c'est du code.*
-- **R73.3** ⬜ **unifier la journalisation** : `pinoHttp` sur gateway, auth et trip, et **une seule
-  majeure de pino**. ⛔ *attend votre validation.*
+- **R73.3** 🟡 **MESURÉ LE 19/12 — LA DÉCISION EST PRÊTE, ET ELLE SE DÉCOUPE EN DEUX.**
+  Le point disait *« unifier la journalisation : `pinoHttp` sur gateway, auth et trip, et une seule
+  majeure de pino »*, sans un chiffre. Voici les chiffres.
+
+  | service | ce qu'il journalise aujourd'hui |
+  |---|---|
+  | **deal**, **notification**, **message** | `pino` + `pinoHttp`, avec le `correlationId` en propriété |
+  | **api-gateway** | **`morgan("dev")`** — et son jeton `:url` est RÉÉCRIT pour **caviarder** les URL (une mesure de confidentialité qu'il ne faut pas perdre) |
+  | **auth-service**, **trip-service** | ⛔ **rien** — ni morgan, ni pino : `console` et le silence |
+
+  ⛔ **① DEUX MAJEURES DE PINO COHABITENT, ET CE N'EST PAS DÉDUPLIQUÉ.** Mesuré par `npm ls` :
+  la racine déclare `pino@^10.3.1` / `pino-http@^11.0.0`, et **les trois manifestes de service**
+  déclarent `pino@^9.5.0` / `pino-http@^10.3.0` — installés à **9.14.0** et **10.5.0**, donc
+  **en plus** de la copie racine, jamais `deduped`. *Le dépôt a sa propre règle là-dessus :
+  « `npm ls <pkg>` doit dire deduped ».*
+  ✅ **La surface utilisée est minuscule** — `pino({ name, level })` et
+  `pinoHttp({ logger, customProps })` —, donc la montée 9 → 10 est **à faible risque**.
+  ⛔ **Mais elle ne se fait PAS dans une PR de fonctionnalité** : *jamais de changement de dépendance
+  dans un lot produit* (règle de tête de `CLAUDE.md`). C'est une `chore/deps`, et elle attend un GO.
+  ⬜ **② `pinoHttp` sur les trois autres : c'est TA décision, et voici ce qu'elle coûte.**
+  La passerelle **pose** le `x-correlation-id` (`randomUUID()` s'il manque) et les trois services
+  pino le reprennent — mais **la passerelle elle-même ne l'écrit pas dans sa ligne de log**, et
+  `auth` et `trip` n'écrivent aucune ligne. *Un identifiant de corrélation qui ne figure pas dans
+  la ligne de celui qui l'a créé ne corrèle rien.* Un appel ne se suit donc **pas** de bout en bout.
+  ⚠️ **Et le remplacement de morgan n'est pas neutre** : son jeton `:url` caviarde les URL
+  d'autocomplétion de lieux. *Remplacer un journal, c'est remplacer ses caviardages* — toute bascule
+  vers `pinoHttp` doit refaire ce travail, ou elle écrira en clair ce que morgan masquait.
 - **R73.2** 🔵 **LIVRÉ — `admin-ui` passe de 0 à 105 fiches / 6 suites** (D361), et le lot a trouvé
   **quatre défauts réels** avant d'écrire une correction : `money(NaN)` rendait **« NaN € »** *sur un
   dossier d'argent*, `money(Infinity)` **« ∞ € »**, la file des litiges affichait **« J+NaN »** et
