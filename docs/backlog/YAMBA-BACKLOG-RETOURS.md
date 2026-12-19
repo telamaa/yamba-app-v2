@@ -6709,9 +6709,30 @@ l'ordre proposé ci-dessous.
   la phrase existait depuis R62, dans l'autre dictionnaire.
   ✅ La fiche **suit le parcours** et garde le déménagement **dans les deux sens** ; deux de ses
   assertions épinglaient une **mise en page** (l'import sur une ligne) et visent désormais le fait.
-- **R77.7** ⬜ 🔵 **LA RECETTE** : rien de R77 à R77.6 n'a été vu à l'écran, sur aucun des trois
-  fronts — et c'est ce qui conditionne la fermeture de l'ancienne sortie de « Finances ». Vingt-six
-  tests d'acceptation sont écrits dans `YAMBA-DOC-METIER.md`.
+- **R77.7** 🟡 **PREMIÈRE RECETTE JOUÉE (19/12, 03:20) — ET ELLE A REFUSÉ L'ÉCRAN** (D376).
+  Retour de l'utilisateur, capture à l'appui : *« ça ne correspond pas aux interfaces attendues
+  (trop de texte… et c'est pas du tout l'attendu) »*. **Il a raison, et les trois défauts sont la
+  même faute : j'ai AJOUTÉ les sections sans RETIRER l'ancien écran.** Une refonte qui superpose
+  n'est pas une refonte, c'est un empilement.
+  ⛔ ① **Le paragraphe juridique s'affichait DEUX fois** — dans l'accordéon « Informations » *et*
+  en pied. Je l'avais déplacé **sans retirer l'original**.
+  ⛔ ② **Deux pavés de quatre lignes** (l'état « Prêt à recevoir… » et le rythme « Quand Stripe
+  envoie… ») repoussaient le montant **À recevoir** en troisième position, **sous la ligne de
+  flottaison** — le premier critère d'acceptation, violé. Le pavé d'état est désormais
+  **conditionné** (il disparaît quand rien n'est à faire) et le rythme vit **dans l'accordéon du
+  calendrier**.
+  ⛔ ③ **« Voir mon compte et mes virements » doublait « Modifier chez Stripe »**, à deux écrans
+  de distance l'un de l'autre.
+  ⛔ ④ **Et la rangée bancaire était PIRE qu'avant** : `RangeeDeReglage` pose `numberOfLines={1}`
+  **des deux côtés**, et les phrases de `banque.json` font 40 à 90 caractères. R76.3 dénonçait
+  « Aucun… » ; mon premier jet a simplement **échangé les deux fentes**, d'où « I.. ». *Changer de
+  côté ne répare pas une fente trop courte* — c'est désormais une carte à lignes libres.
+  ✅ **Et une garde est née de la capture** (`lecran-ne-se-repete-pas.spec.ts`, 6 fiches,
+  contre-essai joué) : **4 838 fiches étaient vertes pendant que l'écran disait tout en double**,
+  parce que *le harnais ne rend aucun composant*. Elle attrape la seule chose qu'un texte peut
+  dire — **la répétition**. Le reste se regarde.
+  ⬜ **À revoir à l'écran** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
+  flottante masque une ligne d'accordéon sur la capture — non traité.
 - **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
   `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
   calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées

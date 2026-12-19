@@ -413,51 +413,37 @@ function Contenu() {
               avec la réponse longue. (Spécification §2 : limiter les textes
               visibles au strict nécessaire.) */}
 
-          {/* La carte d'état. **Le ton ACCÉLÈRE la lecture, il ne la porte pas**
-              (WCAG 1.4.1, la règle de `ton-du-statut.ts`) : le titre dit tout,
-              même en niveaux de gris. */}
-          <View style={[styles.carte, { backgroundColor: habillage.fond }]}>
-            <ThemedText type="subtitle" style={{ color: habillage.encre }}>
-              {t(`etats.${cle}.titre`)}
-            </ThemedText>
-            <ThemedText type="small" style={[styles.carteTexte, { color: habillage.encre }]}>
-              {t(`etats.${cle}.texte`)}
-            </ThemedText>
-            {/* Le NOMBRE d'exigences, jamais leur nom : ce sont des
-                identifiants techniques de Stripe (D83). */}
-            {exigences > 0 ? (
-              <ThemedText type="smallBold" style={{ color: habillage.encre }}>
-                {t('exigences.compte', { nombre: exigences })}
+          {/**
+            * ⛔ **R77.7 — LE PAVÉ D'ÉTAT A DISPARU QUAND TOUT VA BIEN.**
+            *
+            * Vu à l'écran le 19/12 : deux cartes de quatre lignes occupaient le
+            * premier écran — l'état (« Prêt à recevoir tes versements… ») et le
+            * calendrier (« Quand Stripe envoie l'argent… ») —, et le montant
+            * « À recevoir » n'apparaissait **qu'en troisième position, après
+            * défilement**. Le premier critère d'acceptation de la refonte était
+            * donc violé : *le Voyageur comprend où est son argent sans ouvrir
+            * un accordéon* — il ne doit pas non plus avoir à faire défiler.
+            *
+            * **Un état qui n'appelle aucun geste n'a pas besoin d'un pavé.** Le
+            * badge de l'en-tête le dit ; la carte ne reste que lorsqu'il y a
+            * quelque chose à FAIRE (ou à comprendre : vérification, échec de
+            * lecture). *La spécification le demandait mot pour mot — « éviter
+            * les gros bandeaux de statut », « une action requise ne doit pas
+            * être cachée » — et je l'avais ajouté AU LIEU de remplacer.*
+            */}
+          {!actif ? (
+            <View style={[styles.carte, { backgroundColor: habillage.fond }]}>
+              <ThemedText type="subtitle" style={{ color: habillage.encre }}>
+                {t(`etats.${cle}.titre`)}
               </ThemedText>
-            ) : null}
-          </View>
-
-          {calendrier !== null ? (
-            <View
-              style={[
-                styles.carte,
-                styles.calendrier,
-                { backgroundColor: habillageDuCalendrier.fond },
-              ]}>
-              <ThemedText type="smallBold" style={{ color: habillageDuCalendrier.encre }}>
-                {t('calendrier.titre')}
+              <ThemedText type="small" style={[styles.carteTexte, { color: habillage.encre }]}>
+                {t(`etats.${cle}.texte`)}
               </ThemedText>
-              <ThemedText
-                type="small"
-                style={[styles.carteTexte, { color: habillageDuCalendrier.encre }]}>
-                {t(calendrier.cle, {
-                  ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
-                  ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
-                })}
-              </ThemedText>
-              {/* Les jours de battement : le délai que le Voyageur VIT en plus de
-                  la fenêtre de Yamba. Zéro n'est pas affiché — il ne retient
-                  rien, et sa phrase inquiéterait pour rien. */}
-              {calendrier.battement !== null ? (
-                <ThemedText
-                  type="small"
-                  style={[styles.carteTexte, { color: habillageDuCalendrier.encre }]}>
-                  {t('calendrier.battement', { jours: calendrier.battement })}
+              {/* Le NOMBRE d'exigences, jamais leur nom : ce sont des
+                  identifiants techniques de Stripe (D83). */}
+              {exigences > 0 ? (
+                <ThemedText type="smallBold" style={{ color: habillage.encre }}>
+                  {t('exigences.compte', { nombre: exigences })}
                 </ThemedText>
               ) : null}
             </View>
@@ -568,6 +554,26 @@ function Contenu() {
               resume={prochaine !== null && enDate(prochaine) !== null
                 ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
                 : t('calendrierDesVirements.resumeSansDate')}>
+              {/* ⛔ R77.7 — le RYTHME était un pavé permanent en haut d'écran.
+                  Il appartient au calendrier : c'est la question à laquelle il
+                  répond. *Un bloc qui répond à une question qu'on se pose une
+                  fois ne reste pas affiché à chaque visite.* */}
+              {calendrier !== null ? (
+                <View style={[styles.rythme, { backgroundColor: habillageDuCalendrier.fond }]}>
+                  <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
+                    {t(calendrier.cle, {
+                      ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                      ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                    })}
+                  </ThemedText>
+                  {calendrier.battement !== null ? (
+                    <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
+                      {t('calendrier.battement', { jours: calendrier.battement })}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              ) : null}
+
               <GrilleDuCalendrier
                 mois={grille}
                 jourChoisi={jourChoisi}
@@ -614,15 +620,32 @@ function Contenu() {
               {/* L'IBAN MASQUÉ — quatre chiffres, pas un de plus. *Yamba n'a
                   jamais eu l'IBAN* : le serveur ne sert que `last4`, et on ne
                   reconstitue rien à partir de lui (spécification §2). */}
-              <RangeeDeReglage
-                icone="banque"
-                libelle={
-                  compte.last4 !== null
+              {/**
+                * ⛔ **R76.3 / R77.7 — LA RANGÉE ÉTAIT LE MAUVAIS COMPOSANT, ET
+                * C'EST LA VRAIE CAUSE DU « Aucun… » DE LA CAPTURE DU 18/12.**
+                *
+                * `RangeeDeReglage` est fait pour « un libellé à gauche, UNE
+                * chose courte à droite », et il pose `numberOfLines={1}` **des
+                * deux côtés**. Les phrases de `banque.json` font 40 à 90
+                * caractères : elles y sont tronquées **quoi qu'on y mette**.
+                * Mon premier jet s'est contenté d'échanger les deux fentes —
+                * on a donc gagné « I.. » à la place de « Aucun… ». *Changer de
+                * côté ne répare pas une fente trop courte.*
+                *
+                * Une carte à trois lignes, chacune libre de s'étendre :
+                * le compte, son état, sa date. *Une phrase dans une fente
+                * d'étiquette ne se tronque pas, elle disparaît.*
+                */}
+              <View style={styles.compte}>
+                <ThemedText type="smallBold">
+                  {compte.last4 !== null
                     ? t('compteBancaire.masque', { last4: compte.last4 })
-                    : t('compteBancaire.aucun')
-                }
-                valeur={tb(compte.etat)}
-              />
+                    : t('compteBancaire.aucun')}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {tb(compte.etat)}
+                </ThemedText>
+              </View>
 
               {/**
                 * ⛔ **R77.5 — L'ARRIVÉE EN BANQUE, ENFIN AFFICHÉE.**
@@ -723,17 +746,10 @@ function Contenu() {
             />
           ) : null}
 
-          {actif ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: occupe }}
-              disabled={occupe}
-              onPress={() => void ouvrirLeTableauDeBord()}
-              style={styles.lien}>
-              <ThemedText type="linkPrimary">{t('gestes.tableauDeBord')}</ThemedText>
-            </Pressable>
-          ) : null}
-
+          {/* ⛔ **R77.7 — CE LIEN FAISAIT DOUBLON.** « Voir mon compte et mes
+              virements » apparaissait ici, tout en bas, alors que la carte
+              bancaire porte déjà « Modifier chez Stripe » — *deux portes vers
+              le même geste, à deux écrans de distance l'une de l'autre.* */}
           {/* Réessayer n'est offert QUE sur un échec de lecture : ailleurs,
               l'état affiché est celui que le serveur a donné. */}
           {echec ? (
@@ -804,14 +820,11 @@ function Contenu() {
             </View>
           ) : null}
 
-          {/* À QUOI SERVENT CES DONNÉES, dit une fois et en clair. Le membre
-              s'apprête à confier une pièce d'identité et un IBAN à un tiers :
-              la phrase nomme la raison, l'obligation, et ce que Yamba ne voit
-              pas. *Un parcours de vérification sans sa raison se lit comme une
-              intrusion.* */}
-          <ThemedText type="small" style={styles.note}>
-            {t('aQuoiCaSert')}
-          </ThemedText>
+          {/* ⛔ **R77.7 — LE PARAGRAPHE JURIDIQUE ÉTAIT AFFICHÉ DEUX FOIS.**
+              Vu à l'écran : une fois dans l'accordéon « Informations », et une
+              seconde ici, en pied. *Je l'avais déplacé sans retirer l'original* —
+              et la spécification demandait précisément qu'aucun paragraphe
+              juridique ne reste permanent. */}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -829,6 +842,10 @@ export default function EcranDesVersements() {
 }
 
 const styles = StyleSheet.create({
+  /** R77.7 — trois lignes libres, là où `RangeeDeReglage` n'en tolère qu'une. */
+  compte: { gap: Spacing.half, paddingVertical: Spacing.two },
+  /** R77.7 — le rythme des virements, DANS l'accordéon du calendrier. */
+  rythme: { borderRadius: 12, padding: Spacing.two, gap: Spacing.half },
   enTeteDuMois: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   ecran: { flex: 1 },
   zone: { flex: 1 },

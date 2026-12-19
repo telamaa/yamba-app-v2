@@ -60123,3 +60123,88 @@ du site ✓ · `i18n messages` **37 domaines**, miroir parfait · **zéro dépen
 ligne de serveur**.
 
 🔵 **Non vu à l'écran.**
+
+## R77.7 — Une refonte qui superpose n'est pas une refonte (D376, 19/12/2026)
+
+**Première recette de l'écran refondu, 03:20. Elle l'a refusé.**
+
+> *« ça ne correspond pas aux interfaces attendues (trop de texte… et c'est pas du tout
+> l'attendu) »*
+
+Il a raison, et les quatre défauts sont **une seule faute** : j'ai **ajouté** les sections neuves
+**sans retirer** l'ancien écran.
+
+### Ce que la capture montrait
+
+| # | défaut | correction |
+|---|---|---|
+| ① | le paragraphe juridique affiché **deux fois** | déplacé dans l'accordéon… et **jamais retiré du pied** |
+| ② | deux pavés de 4 lignes repoussaient **« À recevoir »** sous la ligne de flottaison | pavé d'état **conditionné**, rythme **dans** l'accordéon du calendrier |
+| ③ | « Voir mon compte et mes virements » doublait « Modifier chez Stripe » | un seul point d'entrée |
+| ④ | la rangée bancaire **pire qu'avant** : « I.. » | carte à lignes libres |
+
+Le ② est le plus grave : **le premier critère d'acceptation de la refonte, violé par l'écran qui
+la livrait.** *Le Voyageur comprend où est son argent sans ouvrir un accordéon* — il ne doit pas
+non plus avoir à faire défiler.
+
+### ⛔ Et le ④ est le plus instructif : j'avais échangé les fentes au lieu de changer de composant
+
+R76.3 avait **nommé** le défaut le 18/12 : « Aucun… », une phrase de 44 caractères dans une fente
+d'étiquette. Le 19, l'écran affichait « **I..** ».
+
+La cause n'était pas le *contenu* des fentes :
+
+```tsx
+// rangee-de-reglage.tsx — « Libellé à gauche, UNE chose à droite »
+<ThemedText style={styles.libelle} numberOfLines={1}>{libelle}</ThemedText>
+<ThemedText … numberOfLines={1} style={styles.valeur}>{valeur}</ThemedText>
+```
+
+`numberOfLines={1}` **des deux côtés**, par conception. Les phrases de `banque.json` font 40 à 90
+caractères : **elles y sont tronquées quoi qu'on y mette.**
+
+> *Changer de côté ne répare pas une fente trop courte.*
+
+Et j'avais lu ce défaut, je l'avais écrit au backlog, **et je l'ai refait en croyant le corriger**.
+
+### Et 4 838 fiches étaient vertes pendant ce temps
+
+Aucune ne pouvait voir un paragraphe rendu deux fois ni un mur de texte : *le harnais ne rend
+aucun composant* (A223, frontière assumée).
+
+> **C'est la démonstration la plus nette du 🔵 de ce dépôt** — *un écran non vu n'est pas livré,
+> c'est une hypothèse déployée* (D107).
+
+Les 31 fiches de règles et les 26 tests d'acceptation écrits n'y changeaient rien : ils décrivaient
+ce que l'écran **devait faire**, pas ce qu'il **montrait**.
+
+### D'où une garde qui attrape ce qu'un texte peut dire — et seulement cela
+
+```ts
+it('⛔ le paragraphe juridique est rendu UNE SEULE fois', () => {
+  expect(appels('aQuoiCaSert')).toBe(1);
+});
+it('⛔ le tableau de bord hébergé n’a qu’UN point d’entrée', …);
+it('⛔ le pavé d’état est CONDITIONNÉ', …);
+it('⛔ le rythme vit DANS l’accordéon du calendrier', …);
+it('⛔ la carte bancaire n’utilise PLUS une rangée à une seule ligne', …);
+```
+
+⛔ Elle **ne juge ni la hiérarchie ni la densité** : cela se regarde. *Ce qu'une garde peut
+attraper, elle doit l'attraper* (D126) — et il faut dire franchement ce qu'elle ne peut pas, sinon
+elle rassure. Contre-essai joué : un `aQuoiCaSert` réinjecté la fait rougir.
+
+### La leçon de méthode
+
+J'ai livré **sept lots** (R77 → R77.6) en marquant chacun 🔵 « non vu à l'écran », et le premier
+regard a refusé le premier.
+
+> **Le 🔵 n'est pas une formalité de fin de message : c'est un travail qui reste à faire.** Plus il
+> s'accumule, plus la correction coûte cher — ici quatre défauts d'un coup, dont un que j'avais
+> moi-même nommé la veille.
+
+**Batterie après correction** : mobile **4 844 / 205** (+6) · user-ui **2 145 / 129** · typecheck
+**12/12**.
+
+🟡 **À regarder de nouveau** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
+flottante masque une ligne d'accordéon sur la capture — **non traité**.
