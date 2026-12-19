@@ -6717,6 +6717,33 @@ l'ordre proposé ci-dessous.
   Je l'avais voulu dominant — *« les quatre chiffres sont ce qu'on vient reconnaître »*. Mais
   **reconnaître n'est pas lire de loin** : quatre chiffres se retrouvent d'un coup d'œil à la
   taille du texte courant. *Grossir ce qui compte finit par écraser ce qui l'entoure.*
+- **R78.9** 🟡 **LE PARCOURS DE BOUT EN BOUT — CE QUI A ÉTÉ JOUÉ, ET CE QUI RESTE.**
+  ⛔ **PREMIÈRE TROUVAILLE, ET ELLE BLOQUAIT TOUT** : l'`auth-service` du poste tournait **depuis
+  le 18/12 à 12:07**, soit avant la moindre ligne de ce chantier. `POST /api/carrier/bank-account`
+  rendait **404** — « Continuer » aurait échoué sur le téléphone sans rien dire d'utile.
+  *Un serveur de développement qui ne redémarre pas transforme un lot livré en lot absent.*
+  Relancé : la route répond désormais `401 TOKEN_MISSING` sans session, ce qui est le bon refus.
+  ⛔ **DEUXIÈME TROUVAILLE : les gardes du serveur n'étaient éprouvées NULLE PART.** Tout ce que
+  R77.9 promet — refuser les coordonnées bancaires, valider la forme du jeton, exiger la fenêtre
+  sudo, n'écrire que quatre chiffres — ne vivait que dans des commentaires.
+  > *Une promesse que seule une relecture tient n'est pas tenue.* Les fiches de l'écran gardaient
+  > le téléphone ; le serveur, lui, n'avait rien.
+  ✅ `carrier-bank-account.controller.spec.ts` — **22 fiches**, et elles épinglent **l'ORDRE**
+  autant que les refus :
+  · un corps portant `iban`/`bic`/`swift`/… est refusé **avant** la fenêtre sudo — *on ne fait pas
+    payer une erreur de client par un dérangement de la personne* ;
+  · la **présence de la clé** suffit, même vide, même `null` — *lire pour refuser, c'est déjà
+    avoir lu* ;
+  · sudo refusé → **aucun appel à Stripe, aucune écriture** — *un compte externe créé avant la
+    confirmation est un compte que personne n'a voulu* ;
+  · `default_for_currency: true` est exigé — *un compte ajouté sans être choisi est un membre qui
+    attend un virement parti ailleurs* ;
+  · la base ne reçoit **que** `bankAccountLast4` et la date, vérifié par `Object.keys`.
+  ⬜ **CE QUI RESTE, ET POURQUOI JE NE PEUX PAS LE JOUER** : il faut une session de membre et le
+  **code à six chiffres reçu par e-mail**. Forger un jeton d'accès a été refusé par la machine —
+  *et c'est la bonne réponse* —, et le courriel part sur la vraie boîte Gmail (`EMAIL_PROVIDER=smtp`),
+  que je ne lis pas. **Les trois derniers maillons se jouent depuis le téléphone** : toucher
+  « Modifier », saisir un IBAN, recevoir le code, le saisir.
 - **R78.3** 🔵 **Deux retraits sur la carte « Modifier le RIB ».**
   ✅ **La phrase « Ton IBAN part directement chez Stripe… » quitte le formulaire.** Elle y était
   sous les champs, et je l'avais défendue ainsi : *« c'est à l'instant où l'on confie son IBAN
