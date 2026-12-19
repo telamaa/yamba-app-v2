@@ -1091,7 +1091,13 @@ const styles = StyleSheet.create({
   titreDeSection: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: Spacing.three },
   /** R77.12 — entre le titre de la page (30) et celui d'une carte (13). */
   nomDeSection: { fontFamily: Font.bold },
-  vide: { paddingVertical: Spacing.two },
+  /**
+   * ⛔ **R77.20 — elle touchait le bord gauche.** Dans le conteneur, toutes les
+   * rangées sont rentrées de `Spacing.three` ; cette phrase, non — elle se
+   * lisait comme un texte tombé là. *Une rangée qui n'a pas la gouttière des
+   * autres n'est pas une rangée, c'est une faute de mise en page.*
+   */
+  vide: { padding: Spacing.three },
   /** R77.12 — le repli du prestataire, DANS la carte du compte. */
   repli: { gap: Spacing.half, paddingTop: Spacing.one },
   lienDuRepli: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

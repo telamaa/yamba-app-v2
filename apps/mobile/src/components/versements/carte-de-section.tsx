@@ -91,7 +91,7 @@ export function CarteDeSection({
       ) : null}
       {!statique ? (
         <Animated.View
-          style={{ transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
+          style={{ transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ['90deg', '270deg'] }) }] }}>
           {/**
             * ⛔ **C'ÉTAIT `echanger`, ET ÇA SE VOYAIT : DEUX FLÈCHES ⇅.**
             *
@@ -100,9 +100,21 @@ export function CarteDeSection({
             * D143) — et `echanger` veut dire « permuter », pas « déplier ».
             * J'avais choisi le nom sans regarder le glyphe.
             *
-            * `Accordeon` (D173) tranchait déjà la question trois fichiers plus
-            * loin : `chevron-avant` tourné de 0 à **90°**. *La question n'est
-            * pas « comment la faire » mais « où est-elle déjà faite ».*
+            * `Accordeon` (D173) donnait le glyphe — `chevron-avant` — et c'est
+            * de lui qu'il vient. *La question n'est pas « comment la faire »
+            * mais « où est-elle déjà faite ».*
+            *
+            * ⛔ **MAIS PAS SA ROTATION.** `Accordeon` tourne de 0 à 90°, donc
+            * son chevron pointe à DROITE au repos. Les maquettes 02 et 03 le
+            * posent vers le BAS fermé et vers le HAUT ouvert — 90° → 270°.
+            * *Reprendre un composant voisin ne dispense pas de regarder ce
+            * qu'il fait* : j'avais copié la rotation avec le glyphe, et
+            * l'écran affichait des « › » là où il fallait des « ⌄ ».
+            *
+            * ⚠️ `Accordeon` **n'est pas touché** : il sert des dizaines
+            * d'écrans et sa rotation y est juste depuis D173. *On ne change
+            * pas une charte parce qu'un écran a besoin d'autre chose* — c'est
+            * l'écran qui porte sa déclinaison.
             */}
           <Icone nom="chevron-avant" taille="petite" couleur={theme.textSecondary} />
         </Animated.View>

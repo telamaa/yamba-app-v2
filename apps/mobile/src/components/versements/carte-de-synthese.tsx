@@ -70,7 +70,7 @@ export function CarteDeSynthese({ synthese, etiquette, mots }: Proprietes) {
   ];
 
   return (
-    <View style={[styles.barre, { backgroundColor: Brand.teal }]}>
+    <View style={[styles.barre, { backgroundColor: Brand.tealProfond }]}>
       <View style={styles.rangee}>
         <View style={styles.etiquette}>
           <ThemedText type="small" style={[styles.surTeal, { color: Brand.encreSurTeal }]}>

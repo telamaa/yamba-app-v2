@@ -123,7 +123,27 @@ export function CarteDuCompteBancaire({
         ) : null}
       </View>
 
-      <View style={[styles.pied, { borderTopColor: theme.backgroundSelected }]}>
+      {/**
+        * ⛔ **R77.20 — CE PIED SE LISAIT COMME UNE RANGÉE DE PLUS.**
+        *
+        * Il porte son propre filet depuis R77.8, ce qui était juste quand la
+        * carte flottait seule. Dans le conteneur de R77.17, le filet interne a
+        * **exactement la couleur et l'épaisseur** de ceux qui séparent les
+        * rubriques : « Aucun virement bancaire pour l'instant » apparaissait
+        * donc comme une rubrique à part entière, entre le compte et les
+        * informations.
+        *
+        * > *Un séparateur qui ressemble à celui du niveau au-dessus promeut ce
+        * > qu'il sépare.*
+        *
+        * En rangée, le filet disparaît : l'état devient la troisième ligne du
+        * bloc bancaire, ce qu'il a toujours été.
+        */}
+      <View
+        style={[
+          styles.pied,
+          rangee ? styles.piedEnRangee : { borderTopColor: theme.backgroundSelected },
+        ]}>
         <View style={styles.etat}>
           <Icone nom={ICONE_DU_COMPTE[etat]} taille="petite" couleur={tonDeLEtat.encre} />
           <ThemedText type="small" style={[styles.etatTexte, { color: tonDeLEtat.encre }]}>
@@ -161,6 +181,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     gap: Spacing.half,
   },
+  /** En rangée : pas de filet, et l'état remonte contre le numéro. */
+  piedEnRangee: { borderTopWidth: 0, paddingTop: 0, paddingBottom: Spacing.three },
   etat: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   etatTexte: { flex: 1 },
 });

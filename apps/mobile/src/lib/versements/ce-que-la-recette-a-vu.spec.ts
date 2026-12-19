@@ -53,12 +53,24 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     const code = gabarit();
     expect(code).toContain("nom=\"chevron-avant\"");
     expect(code).not.toContain("nom=\"echanger\"");
-    // Et il tourne de 90°, comme l'accordéon du dépôt — 180° renverrait le
-    // chevron vers la gauche, ce qui ne veut rien dire.
-    expect(code).toContain("outputRange: ['0deg', '90deg']");
+    /**
+     * ⛔ **ET IL POINTE VERS LE BAS AU REPOS, VERS LE HAUT UNE FOIS OUVERT.**
+     *
+     * J'avais repris du voisin `Accordeon` **le glyphe ET sa rotation** (0 →
+     * 90°), ce qui fait pointer le chevron à DROITE fermé. Les maquettes 02 et
+     * 03 le posent vers le bas, et l'écran affichait des « › » là où il
+     * fallait des « ⌄ ». *Reprendre un composant voisin ne dispense pas de
+     * regarder ce qu'il fait.*
+     */
+    expect(code).toContain("outputRange: ['90deg', '270deg']");
 
-    // La même règle sur l'accordéon générique, pour que les deux ne divergent
-    // pas : *deux composants qui dessinent le même geste le dessinent pareil.*
+    /**
+     * ⚠️ **`Accordeon` garde SA rotation, et ce n'est pas une divergence
+     * oubliée.** Il sert des dizaines d'écrans où elle est juste depuis D173 ;
+     * *on ne change pas une charte parce qu'un écran a besoin d'autre chose.*
+     * Ce qui doit rester commun, c'est le **glyphe** — on vise l'usage, pas
+     * l'orthographe d'une transformation.
+     */
     expect(lire('components/ui/accordeon.tsx')).toContain("nom=\"chevron-avant\"");
   });
 

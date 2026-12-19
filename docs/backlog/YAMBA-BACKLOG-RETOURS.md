@@ -6960,6 +6960,31 @@ l'ordre proposé ci-dessous.
   ✅ En attendant, le voile de la carte de synthèse porte sa justification **dans son propre
   fichier** : *une justification qu'aucune garde ne réclame se note quand même, ou elle n'existera
   jamais.*
+- **R77.20** 🔵 **SEPTIÈME RECETTE — QUATRE ÉCARTS AVEC LA MAQUETTE, MESURÉS SUR LA CAPTURE.**
+  ⛔ ① **Le teal n'était pas le bon.** La barre sortait en teal VIF (`Brand.teal`, #0F766E) là où
+  la spécification §5 chiffre la valeur attendue : *« dégradé teal profond (#0D3935 → #0B5149 →
+  #11655B) »*. Un jeton `Brand.tealProfond` (#0B5149) naît pour les aplats — *une couleur lisible
+  en petit sur du blanc n'est pas une couleur sur laquelle écrire en blanc* : l'accent et l'aplat
+  n'ont pas le même travail. ⚠️ **Et les deux fronts avaient divergé sur la seule couleur que la
+  spécification chiffre** : le site était déjà en `teal-800`/`teal-900`, profond. Seul le
+  téléphone était faux.
+  ⛔ ② **Les chevrons pointaient à DROITE.** J'avais repris du voisin `Accordeon` **le glyphe ET
+  sa rotation** (0 → 90°). Les maquettes les posent vers le bas fermé, vers le haut ouvert : 90° →
+  270°. *Reprendre un composant voisin ne dispense pas de regarder ce qu'il fait.* `Accordeon`
+  n'est pas touché : sa rotation est juste sur ses dizaines d'écrans depuis D173.
+  ⛔ ③ **« Aucun virement en cours. » touchait le bord gauche** — toutes les autres rangées sont
+  rentrées de 16 px. *Une rangée sans la gouttière des autres n'est pas une rangée.*
+  ⛔ ④ **Le pied de la carte bancaire se lisait comme une rangée de plus.** Son filet interne avait
+  **exactement** la couleur et l'épaisseur de ceux qui séparent les rubriques : « Aucun virement
+  bancaire pour l'instant » apparaissait comme une rubrique. *Un séparateur qui ressemble à celui
+  du niveau au-dessus promeut ce qu'il sépare.* En rangée, il disparaît.
+  ✅ **Et le RIB est devenu modifiable à l'écran** : « ✏️ Modifier » s'affiche, la clé publiable
+  est bien dans le paquet depuis que Metro est lancé par Nx (R77.14).
+  ⬜ **Non vu après ce tour.**
+- **R77.21** ⬜ **Dette nommée : l'aplat de la carte dominante est PLAT, la maquette est un dégradé.**
+  La spécification §5 décrit `#0D3935 → #0B5149 → #11655B`. `expo-linear-gradient` n'est pas dans
+  le paquet, et *on n'ajoute pas une dépendance pour une nuance* : la valeur médiane est prise en
+  aplat. Le jour où un second écran veut un dégradé, la dépendance se décide pour les deux.
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est
