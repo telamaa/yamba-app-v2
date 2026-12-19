@@ -35,6 +35,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { avecOpacite, TEAL } from '@/lib/couleurs';
 import { Icone } from '@/components/ui/icone';
 import { Brand } from '@/constants/theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
@@ -154,6 +155,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // Le fond reste celui du produit : la célébration est dans le MOUVEMENT, pas
     // dans une couleur de fête qu'aucun autre écran ne parle.
-    backgroundColor: 'rgba(15,118,110,0.12)',
+    backgroundColor: avecOpacite(TEAL, 0.12),
   },
 });

@@ -24245,6 +24245,12 @@ Aucun onglet n'apparaît. Les conditions de son activation sont écrites au back
 document ne devra jamais atteindre les serveurs de Yamba, et l'IBAN extrait devra suivre
 exactement le chemin de l'IBAN tapé.
 
+> ➖ **REMPLACÉE PAR RG-R78-01 le 19/12/2026.** Les trois conditions sont remplies : l'extraction
+> se fait **sur l'appareil**, le document ne quitte jamais le téléphone, et l'IBAN extrait entre
+> dans le même champ que l'IBAN tapé — donc dans le même contrôle de clé et la même tokenisation.
+> La règle reste écrite parce qu'elle dit ce qui était vrai, et parce que sa condition de levée
+> est ce qui a guidé la solution.
+
 ### RG-R77-25 — L'état du compte bancaire porte une icône, pas seulement une couleur
 
 Sept états, chacun avec son mot et son icône. « Aucun virement connu » est **neutre**, jamais une
@@ -24266,3 +24272,73 @@ alerte : c'est l'état normal d'un compte tout neuf.
 | 10 | Sur un appareil où la saisie est impossible | Une phrase l'explique, et la porte du prestataire reste offerte — *un geste absent sans explication laisse croire à une panne* |
 | 11 | Chercher un champ « BIC » | Il n'y en a pas |
 | 12 | Chercher un bouton « Importer un PDF » | Il n'y en a pas |
+
+## R78 — Importer son RIB, et confirmer le changement (19/12/2026)
+
+### RG-R78-01 — Un RIB en PDF se lit sur le téléphone, et nulle part ailleurs
+
+Le Voyageur peut choisir un PDF depuis son téléphone. Le fichier **ne quitte jamais l'appareil** :
+il n'est ni envoyé, ni écrit sur disque, ni journalisé. Yamba n'en reçoit rien — ni le document,
+ni l'IBAN qu'il contient.
+
+### RG-R78-02 — Les informations extraites sont proposées, jamais appliquées
+
+Ce que la lecture du PDF trouve remplit les champs sous la mention **« Informations extraites · à
+vérifier »**. Le Voyageur les relit et les corrige. *Une extraction qui se trompe d'IBAN est pire
+qu'une saisie manuelle* : rien n'est envoyé sans que quelqu'un ait regardé.
+
+### RG-R78-03 — Un IBAN n'est rendu par l'extraction que si sa clé est juste
+
+Si le PDF ne contient aucun IBAN dont la clé mod 97 passe, aucun IBAN n'est proposé. Un document
+scanné (une image, sans texte) ne produit rien, et le Voyageur saisit à la main. *Mieux vaut un
+champ vide qu'un champ faux.*
+
+### RG-R78-04 — Un fichier trop gros, d'un autre type, ou illisible est refusé avec son motif
+
+Quatre refus distincts : annulé, mauvais type, trop volumineux (8 Mo), illisible. Chacun porte sa
+phrase. *« Ça n'a pas marché » n'est pas un motif.*
+
+### RG-R78-05 — Le refus d'un IBAN dit LEQUEL des quatre refus il est
+
+Vide, mal formé, mauvaise longueur, clé fausse. Celui de la longueur **cite les nombres** : « Un
+IBAN FR fait 27 caractères ; celui-ci en a 24. » *Un reproche chiffré se corrige ; un reproche
+vague se subit.* Un pays dont la longueur n'est pas connue retombe sur la phrase générale et n'est
+**pas** refusé pour sa longueur : *on ne reproche pas une longueur qu'on ne connaît pas.*
+
+### RG-R78-06 — La saisie se groupe par quatre, et ne corrige rien
+
+Le champ affiche l'IBAN par groupes de quatre, comme un relevé, pour qu'il se relise. Il met en
+capitales et ne touche à rien d'autre : **un caractère interdit reste visible**. *Une mise en
+forme qui corrige la saisie cache la faute au lieu de la montrer.*
+
+### RG-R78-07 — La confirmation à six chiffres remplace le formulaire, à sa place
+
+Une fois l'IBAN validé, la carte affiche **« Confirmer la modification »** : l'explication, les
+six cases, le bouton, et « Renvoyer un code » quand il sert. Elle **remplace** le formulaire, elle
+ne s'ajoute pas plus bas. *Une confirmation qu'il faut aller chercher se lit comme un écran qui ne
+répond pas.*
+
+### RG-R78-08 — Revenir en arrière annule le changement en cours
+
+Le jeton bancaire en attente est abandonné. Il est à usage unique et de courte vie : le garder
+« au cas où » ne rendrait service à personne. *Une sortie qui laisse un geste à moitié fait est
+pire qu'une sortie absente.*
+
+### RG-R78-09 — « Informations et sécurité » reste le dernier bloc, quel que soit l'état de l'écran
+
+Ouvrir « Modifier le RIB » ne le pousse pas au-dessus de la saisie. *Une rubrique de fin de page
+est une rubrique de fin de page* — sa place ne dépend pas de ce qui s'ouvre au-dessus, et c'est ce
+qui la rend trouvable.
+
+### Tests d'acceptation (R78)
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher « Importer un PDF » et choisir un relevé | Les champs se remplissent sous « Informations extraites · à vérifier » ; le nom du fichier s'affiche |
+| 2 | Choisir une photo au lieu d'un PDF | Refus avec le motif « type » ; aucun champ n'est touché |
+| 3 | Choisir un PDF scanné (une image) | Le fichier est accepté, **aucun IBAN n'est proposé** ; la saisie manuelle reste ouverte |
+| 4 | Saisir un IBAN FR de 24 caractères | « Un IBAN FR fait 27 caractères ; celui-ci en a 24. » |
+| 5 | Saisir un IBAN d'un pays absent de la table, clé juste | **Accepté** ; Stripe tranchera |
+| 6 | Valider un IBAN correct | La carte affiche « Confirmer la modification » **à la place** du formulaire |
+| 7 | Toucher le chevron de retour depuis la confirmation | Le formulaire revient **vide de jeton** ; rien n'a été changé chez Stripe |
+| 8 | Ouvrir « Modifier le RIB » et faire défiler | « Informations et sécurité » est **sous** le formulaire, avant le pied de page |

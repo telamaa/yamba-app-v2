@@ -143,6 +143,31 @@ describe('③ les constantes recopiées ne divergent pas de leur original', () =
  */
 const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
   {
+    fichier: 'app/(tabs)/index.tsx',
+    raison:
+      "Deux VOILES et une charnière, aucun n'étant une couleur de marque : `rgba(2,6,23,0.55)` assombrit l'image d'en-tête pour que le texte blanc y reste lisible (une opacité sur une PHOTO, dont on ne connaît pas les couleurs), et `rgba(148,163,184,0.3)` sépare deux sections sur un fond photographique, où un filet de thème disparaîtrait. Le mangue, lui, est passé par `avecOpacite(MANGUE, …)` en R77.19.",
+  },
+  {
+    fichier: 'app/search/edit.tsx',
+    raison:
+      "Le même voile d'assombrissement que l'accueil (`rgba(2,6,23, VEIL_OPACITY)`), dont l'opacité est une CONSTANTE nommée du module : une opacité posée sur une photo, pas une teinte de palette. Le mangue de la sélection est passé par `avecOpacite` en R77.19.",
+  },
+  {
+    fichier: 'app/alerte/ville.tsx',
+    raison:
+      "Un voile noir à 35 % derrière la feuille modale, pour que le contenu de l'écran s'efface sans disparaître. Le noir d'un scrim n'est pas une couleur de thème : il est le MÊME dans les deux apparences, et c'est ce qui le rend lisible des deux côtés.",
+  },
+  {
+    fichier: 'app/deal/[id]/pickup.tsx',
+    raison:
+      "Le même voile de scrim que l'alerte de ville, à 45 % : la remise affiche une photo en grand, et un voile plus dense garde le bouton de fermeture lisible par-dessus. *Une opacité se règle sur le fond qu'elle couvre.*",
+  },
+  {
+    fichier: 'components/versements/carte-de-synthese.tsx',
+    raison:
+      "Un VOILE blanc à 35 % sur l'aplat mangue : la bulle du ⓘ. Ce n'est pas une couleur mais une OPACITÉ posée sur un fond connu — une teinte de thème y serait illisible d'un côté ou de l'autre, puisque la barre reste mangue en clair comme en sombre, exactement comme `Brand.encreSurMangue`. Elle ne porte aucune information seule : le texte est écrit dessus.",
+  },
+  {
     fichier: 'components/trip-result-card.tsx',
     raison:
       'Palette `Accents` avec ses DEUX apparences (clair et sombre), déjà arbitrée : elle fait ce que D208 demande, dans son fichier.',
@@ -233,27 +258,25 @@ describe('④ le recensement des teintes écrites en dur', () => {
     .filter(({ fichier, source }) => {
       if (fichier === 'lib/couleurs.ts' || fichier === 'constants/theme.ts') return false;
       /**
-       * ⛔ **CE DÉTECTEUR NE VOIT QUE LES `#RRGGBB`, ET C'EST UN TROU MESURÉ.**
+       * ⛔ **IL NE VOYAIT QUE LES `#RRGGBB`, ET R77.19 A MESURÉ CE QUE ÇA
+       * CACHAIT : LA MARQUE, ÉCRITE EN DÉCIMAL, DANS SEPT FICHIERS.**
        *
-       * R77.17 l'a découvert en passant dessous sans le vouloir : la carte de
-       * synthèse a perdu ses deux points colorés et gagné un voile
-       * `rgba(255,255,255,0.12)`. Plus de dièse, donc plus de porteur, donc
-       * **plus d'exception à justifier** — pour une couleur toujours écrite
-       * en dur. *Un détecteur qui ne connaît qu'une notation laisse passer
-       * l'autre*, et c'est le défaut des guillemets simples d'A224 lot 5,
-       * rejoué sur une autre orthographe.
+       * `rgba(255,153,0,0.15)` est le mangue. `rgba(15,118,110,0.12)` est le
+       * teal. `rgba(255,184,77,0.6)` est le mangue éclairci du site. Aucun des
+       * trois ne portait de dièse, donc **aucun n'était un porteur**, donc
+       * aucun n'avait de raison à écrire — pour des couleurs de marque
+       * recopiées à la main.
        *
-       * ⚠️ **L'élargissement a été ESSAYÉ, puis retiré, et le chiffre est
-       * écrit** : `|\brgba?\(` fait apparaître **dix fichiers** qui n'ont
-       * jamais été examinés (`app/(tabs)/index.tsx`, `app/search/edit.tsx`,
-       * `components/search-calendar.tsx`…). Leur donner une raison écrite est
-       * un lot à soi — *une exception sans raison est une omission déguisée*,
-       * et en inventer dix d'un coup serait pire que le trou.
+       * > *Une couleur recopiée sous une autre notation échappe à tous les
+       * > balayages qui cherchent la première.* Et **un faux négatif est pire
+       * > qu'un trou, parce qu'il rassure** (A224 lot 5).
        *
-       * **Dette nommée (R77.19), pas glissée.** Le voile de la carte de
-       * synthèse porte sa justification dans son propre fichier, en attendant.
+       * Les sept sont passées par `avecOpacite(JETON, α)` — la fonction
+       * existait déjà, écrite en son temps « pour tuer une littérale », et
+       * **personne ne l'importait** : *une source de vérité qu'on n'importe
+       * pas est un commentaire* (D110).
        */
-      return /#[0-9A-Fa-f]{6}\b/.test(sansCommentaires(source));
+      return /#[0-9A-Fa-f]{6}\b|\brgba?\(/.test(sansCommentaires(source));
     });
 
   it('a bien trouvé des porteurs — un balayage qui ne balaie rien est vert pour la pire raison', () => {

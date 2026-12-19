@@ -60500,3 +60500,144 @@ est une omission déguisée*. Dette nommée (R77.19) ; le voile porte sa justifi
 propre fichier.
 
 Batteries : mobile **4 886 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.
+
+### R77.19 → R77.37 — La charte, la mangue, et le trou du recensement (19/12/2026, D377 10A→29C)
+
+Dix-neuf lots dans la même PR (#819), tous nés de captures d'écran. Ce qui mérite d'être lu par
+quelqu'un qui reprend le chantier tient en quatre points.
+
+#### 1. Le pointillé de React Native n'existe pas sur un seul côté
+
+`borderStyle: 'dashed'` n'est honoré **que si les quatre côtés portent une bordure**. Une zone de
+dépôt avec `borderBottomWidth: 1` + `borderStyle: 'dashed'` sort **pleine**, sans avertissement,
+sur l'appareil comme au typecheck. D'où `components/versements/trait-pointille.tsx` : soixante-
+quatre tirets dessinés et **découpés** (`overflow: 'hidden'`), horizontaux ou verticaux.
+
+⚠️ **Et `overflow: 'hidden'` découpe le DESSIN, jamais la MESURE.** La colonne verticale
+réclamait ~380 px de hauteur au moteur de mise en page et poussait tout l'accordéon vers le bas,
+alors qu'à l'écran elle était coupée à la bonne taille. Remède : `position: 'absolute'` +
+`height: '100%'`, et surtout **pas** `flex: 1` — un enfant absolu ne participe plus à la mesure.
+
+#### 2. J'ai dessiné le cadre du téléphone comme si c'était un conteneur
+
+Les maquettes sont des captures d'iPhone : elles portent le **biseau de l'appareil**. J'en ai fait
+un composant (`ConteneurDeRangees`) et passé deux tours à rattraper ce qu'il cassait, jusqu'à
+« supprime l'encadrement que t'as mis ».
+
+> *Une maquette montre un produit DANS un appareil ; tout ce qui est l'appareil n'est pas le
+> produit.* Le test est simple : ce trait existerait-il sur une autre taille d'écran ?
+
+#### 3. Trois de mes propres gardes avaient été écrites depuis une consigne mal lue
+
+Le fond du corps, la position des six cases, la surface des enfants : chaque fois, la fiche
+**verrouillait la mauvaise lecture**, et il a fallu la renverser, pas la corriger. Deux autres ont
+rougi **sur leur ancre et non sur leur règle** — l'une découpait à partir de `'{codeAttendu ? ('`,
+l'autre exigeait que les six cases *suivent* le formulaire alors qu'elles le *remplacent*.
+
+> *Une garde écrite trop tôt grave une opinion.* Ce qu'une fiche doit viser est le mot affiché et
+> l'exclusion mutuelle, jamais la forme d'une condition.
+
+#### 4. Le recensement des teintes ne voyait qu'une notation — et ce qu'il cachait était la marque
+
+`apps/mobile/src/lib/couleurs.spec.ts` cherchait `/#[0-9A-Fa-f]{6}\b/`. J'avais écrit, au lot
+R77.19, que l'élargir ferait apparaître **dix fichiers** à qui inventer dix raisons, et j'avais
+**retiré l'élargissement**. Mesuré fichier par fichier, trois mois de prudence tombaient :
+
+| littérale | ce que c'était | remède |
+|---|---|---|
+| `rgba(255,153,0,α)` ×11 | `Brand.mango` | `avecOpacite(MANGUE, α)` |
+| `rgba(15,118,110,0.12)` | `Brand.teal` | `avecOpacite(TEAL, 0.12)` |
+| `rgba(26,26,26,0.7)` | `Brand.encreSurMangue` | `avecOpacite(ENCRE_SUR_MANGUE, 0.7)` |
+| `rgba(255,184,77,0.6)` | le mangue éclairci du site en sombre | nouveau jeton `MANGUE_SUR_SOMBRE` |
+
+**Sept fichiers**, zéro dièse, donc zéro porteur, donc **aucune raison à écrire** — pour des
+couleurs de marque recopiées à la main. *Une couleur recopiée sous une autre notation échappe à
+tous les balayages qui cherchent la première*, et **un faux négatif est pire qu'un trou : il
+rassure** (le défaut des guillemets simples d'A224 lot 5, rejoué sur une autre orthographe).
+
+⛔ **Et le remède existait déjà, avec zéro usage.** `avecOpacite(hex, opacite)` vit dans
+`lib/couleurs.ts` depuis sa création, écrite « pour tuer une littérale », et **personne ne
+l'importait** : *une source de vérité qu'on n'importe pas est un commentaire* (D110), troisième
+fois dans ce dépôt après `AppContainer` et `max-w-7xl`.
+
+Le détecteur lit désormais `/#[0-9A-Fa-f]{6}\b|\brgba?\(/`. Les **cinq** littérales restantes ne
+sont pas des couleurs mais des **opacités**, chacune nommée avec sa raison : deux voiles
+d'assombrissement sur des **photos** (accueil, éditeur de recherche), deux **scrims** de feuille
+modale (alerte de ville, remise de colis), et la bulle du ⓘ sur l'aplat mangue. *Une opacité se
+règle sur le fond qu'elle couvre* — et un scrim est délibérément **le même** dans les deux
+apparences, ce qui est exactement ce qui le rend lisible des deux côtés.
+
+> *Quand un lot est refusé pour son coût, on mesure le coût avant de reconduire le refus.* Il n'y
+> avait pas dix raisons à écrire : il y en avait cinq, et sept littérales à **supprimer**.
+
+#### Deux dettes closes parce qu'elles sont devenues fausses
+
+**R77.10** (« l'import PDF est bloqué ») est livré par R78.1, par une troisième voie que le point
+ne nommait pas. Sa voie ① était déclarée fermée — *« du code non vérifiable sur ce Mac, sur un
+chemin bancaire »* — alors qu'elle était **éprouvable par fiches**. *Un obstacle écrit sans être
+mesuré est un obstacle qu'on invente.*
+
+**R77.21** (le dégradé teal de la carte dominante) n'a plus d'objet : la barre est **mangue** sur
+demande de l'utilisateur, et les deux jetons de teal profond nés pour ce dégradé ont été
+**supprimés** au même lot, pas gardés « au cas où ». *Une dette dont l'objet a disparu se ferme ;
+la laisser ouverte, c'est promettre un travail que plus personne n'attend.*
+
+Les deux textes d'origine restent au backlog, tels quels : ils disent ce qui était vrai le jour où
+ils ont été écrits.
+
+Batteries : mobile **4 930 / 209** · user-ui **2 146 / 129** · auth-service **1 085 / 91** ·
+typecheck **12/12**.
+
+### R78.1 → R78.9 — Lire un PDF sur l'appareil, et confirmer par code (19/12/2026)
+
+#### Extraire un IBAN d'un PDF sans bibliothèque et sans serveur
+
+`apps/mobile/src/lib/versements/extraction-du-rib.ts` est **pur** (zéro import React Native) et
+fait quatre choses :
+
+1. `fluxDuPdf` balaie les paires `stream` / `endstream`, **décompresse** les flux `/FlateDecode`
+   avec `unzlibSync` (`fflate`), et **saute** `/DCTDecode`, `/JPXDecode`, `/CCITTFaxDecode` — un
+   RIB scanné est une image, et une image n'a pas de texte ;
+2. `chainesDuFlux` collecte les chaînes `(…)` en honorant les échappements et l'**imbrication**
+   des parenthèses, et les joint par une espace ;
+3. `ibanDuTexte` ne rend un IBAN **que si la clé mod 97 passe** — *une extraction qui se trompe
+   d'IBAN est pire qu'une saisie manuelle* ;
+4. `bicDuTexte` ne cherche qu'**après** le mot `BIC` ou `SWIFT`, et `titulaireDuTexte` prend le
+   **premier libellé qui correspond**, dont la réponse peut être « rien ».
+
+⛔ **Ce dernier point est une correction trouvée par une fiche** : ma liste de libellés tombait en
+cascade du précis (« Titulaire du compte : ») vers le court (« Titulaire »), **à la même
+position**, et rendait « du compte : A ». *Le premier libellé qui correspond décide, et sa réponse
+peut être vide* — sinon la liste se répond à elle-même.
+
+`lib/choisir-un-rib-pdf.ts` tient la porte : `expo-document-picker` en `require` paresseux, type
+MIME vérifié, taille vérifiée **deux fois** (avant et après lecture, 8 Mo), nombre magique `%PDF`,
+et jamais d'écriture sur disque. Le document ne quitte pas l'appareil — c'est la propriété que
+R77.9 défendait, et elle tient.
+
+#### Le serveur, éprouvé pour la première fois
+
+`carrier-bank-account.controller.spec.ts` — **22 fiches** — épingle **l'ordre** autant que les
+refus, parce que l'ordre est ici une propriété de sécurité :
+
+- un corps portant `iban` / `bic` / `swift` / `routingNumber` est refusé **avant** la fenêtre sudo
+  — *on ne fait pas payer une erreur de client par un dérangement de la personne* ;
+- la **présence de la clé** suffit, même vide, même `null` — *lire pour refuser, c'est déjà avoir
+  lu* ;
+- sudo refusé → **aucun appel à Stripe, aucune écriture** — *un compte externe créé avant la
+  confirmation est un compte que personne n'a voulu* ;
+- `default_for_currency: true` est exigé — *un compte ajouté sans être choisi est un membre qui
+  attend un virement parti ailleurs* ;
+- la base ne reçoit **que** `bankAccountLast4` et la date, vérifié par `Object.keys`.
+
+⚠️ **Et la première trouvaille de la recette n'était pas dans le code** : l'`auth-service` du poste
+tournait depuis le 18/12 à 12:07, donc `POST /api/carrier/bank-account` rendait **404**. *Un
+serveur de développement qui ne redémarre pas transforme un lot livré en lot absent*, et aucune
+fiche ne peut le dire — elles lisent le code, pas le processus qui écoute le port.
+
+#### Ce qui n'a pas pu être joué, et pourquoi
+
+Les trois derniers maillons (toucher « Modifier », recevoir le code, le saisir) demandent une
+session de membre et le code à six chiffres reçu par e-mail. **Forger un jeton d'accès a été
+refusé par la machine, et c'est la bonne réponse** ; le courriel part sur une vraie boîte.
+*Quand un parcours ne peut pas être joué, on dit lequel et jusqu'où.*

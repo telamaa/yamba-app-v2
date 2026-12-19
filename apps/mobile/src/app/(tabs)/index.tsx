@@ -42,6 +42,7 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
+import { avecOpacite, MANGUE } from '@/lib/couleurs';
 import { HeaderActions } from '@/components/header-actions';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
@@ -845,8 +846,8 @@ export default function SearchScreen() {
               isEmptyFacet(count, active) && styles.tabEmpty,
               active
                 ? {
-                    backgroundColor: dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair,
-                    borderColor: 'rgba(255,153,0,0.5)',
+                    backgroundColor: dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair,
+                    borderColor: avecOpacite(MANGUE, 0.5),
                   }
                 : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
             ]}>
@@ -1288,9 +1289,9 @@ export default function SearchScreen() {
                           styles.chip,
                           {
                             backgroundColor: choisi
-                              ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
+                              ? dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair
                               : theme.backgroundElement,
-                            borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
+                            borderColor: choisi ? avecOpacite(MANGUE, 0.5) : 'transparent',
                           },
                           isEmptyFacet(compte, choisi) && styles.chipEmpty,
                           pressed && styles.pressed,
@@ -1330,9 +1331,9 @@ export default function SearchScreen() {
                         styles.chip,
                         {
                           backgroundColor: choisi
-                            ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
+                            ? dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair
                             : theme.backgroundElement,
-                          borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
+                          borderColor: choisi ? avecOpacite(MANGUE, 0.5) : 'transparent',
                         },
                         isEmptyFacet(compte, choisi) && styles.chipEmpty,
                         pressed && styles.pressed,

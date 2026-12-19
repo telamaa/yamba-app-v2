@@ -6959,6 +6959,13 @@ l'ordre proposé ci-dessous.
   refus initial, levée par décision de l'utilisateur, et **tracée**.
   ℹ️ **Le site remplit déjà l'exigence autrement** (R77.3 / D373) : le composant Connect intégré
   édite le RIB **dans la page**, cadre et saisie appartenant à Stripe. Aucune redirection non plus.
+- **R77.10** ➖ **DETTE CLOSE PAR R78.1 — remplacée, pas abandonnée.** L'import PDF est livré,
+  par la **troisième voie** que ce point ne nommait pas : extraire **sur l'appareil**, sans
+  bibliothèque d'analyse et sans envoi du document. Les quatre conditions écrites ci-dessous
+  (a→d) sont satisfaites ou nommées dans R78.1. ⚠️ **Le texte d'origine reste tel quel**, parce
+  qu'il dit ce qui était vrai au moment où il a été écrit : *un obstacle écrit sans être mesuré
+  est un obstacle qu'on invente*, et celui-ci en était un — la voie ① était déclarée fermée
+  (« du code non vérifiable sur ce Mac ») alors qu'elle était **éprouvable par fiches**.
 - **R77.10** ⬜ **BLOQUÉ ET NOMMÉ — l'import PDF d'un RIB.**
   Le brief l'avait prévu : *« En cas de blocage, propose une solution sécurisée et expose les
   modifications d'architecture nécessaires avant toute activation réelle. »*
@@ -7101,20 +7108,34 @@ l'ordre proposé ci-dessous.
   ⚠️ **Masqué sur le site aussi** : un calendrier retiré du téléphone et laissé sur le site, c'est
   le produit qui dit deux choses.
   ⬜ **À rallumer** : une ligne, le jour venu.
-- **R77.19** ⬜ **TROU MESURÉ : le recensement des teintes ne voit que les `#RRGGBB`.**
-  Découvert en passant dessous sans le vouloir : la carte de synthèse a perdu ses deux points
-  colorés (donc son exception) et gagné un voile `rgba(255,255,255,0.12)` — **plus de dièse, donc
-  plus de porteur, donc plus d'exception à justifier**, pour une couleur toujours écrite en dur.
-  *Un détecteur qui ne connaît qu'une notation laisse passer l'autre* — c'est le défaut des
-  guillemets simples d'A224 lot 5, rejoué sur une autre orthographe. **Et un faux négatif est pire
-  qu'un trou : il rassure.**
-  ⚠️ **L'élargissement a été ESSAYÉ puis RETIRÉ, et le chiffre est écrit : `|\brgba?\(` fait
-  apparaître DIX fichiers** jamais examinés (`app/(tabs)/index.tsx`, `app/search/edit.tsx`,
-  `components/search-calendar.tsx`…). Leur écrire une raison est un lot à soi — *une exception
-  sans raison est une omission déguisée*, et en inventer dix d'un coup serait pire que le trou.
-  ✅ En attendant, le voile de la carte de synthèse porte sa justification **dans son propre
-  fichier** : *une justification qu'aucune garde ne réclame se note quand même, ou elle n'existera
-  jamais.*
+- **R77.19** 🔵 **LE TROU EST BOUCHÉ — ET CE QU'IL CACHAIT N'ÉTAIT PAS UN VOILE, C'ÉTAIT LA MARQUE.**
+  ⛔ Le recensement des teintes ne voyait que les `#RRGGBB`. J'avais écrit, à ce lot, que
+  l'élargir ferait apparaître **dix fichiers** à qui il faudrait inventer dix raisons.
+  **Mesuré fichier par fichier, la réalité était autre : sept des littérales n'étaient pas des
+  voiles, c'était le mangue, le teal et l'encre de la marque, écrits en décimal.**
+  `rgba(255,153,0,0.15)` est `Brand.mango`. `rgba(15,118,110,0.12)` est `Brand.teal`.
+  `rgba(26,26,26,0.7)` est `Brand.encreSurMangue`.
+  > *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+  > première.* Elles n'avaient pas de dièse, donc **pas de porteur**, donc **aucune raison à
+  > écrire** — pour des couleurs de marque recopiées à la main dans sept fichiers.
+  ⛔ **Et le dépôt avait déjà le remède, avec zéro usage** : `avecOpacite(hex, opacite)` vit dans
+  `lib/couleurs.ts`, écrite en son temps « pour tuer une littérale », et **personne ne
+  l'importait**. *Une source de vérité qu'on n'importe pas est un commentaire* (D110), et c'est
+  la troisième fois que ce dépôt le paie — après `AppContainer` et `max-w-7xl`.
+  ✅ **Sept littérales passées au jeton**, dans sept fichiers : l'accueil (6), l'éditeur de
+  recherche, la feuille de signalement, le calendrier (3), la rangée de réglage, la conversation,
+  la marque de réussite. Un jeton naît au passage — `MANGUE_SUR_SOMBRE = '#FFB84D'`, le mangue
+  éclairci que le site sert déjà en apparence sombre.
+  ✅ **Le détecteur voit enfin les deux notations** (`/#[0-9A-Fa-f]{6}\b|\brgba?\(/`).
+  ⛔ **Et les cinq qui restent ne sont pas des couleurs : ce sont des OPACITÉS**, chacune nommée
+  avec sa raison — deux voiles d'assombrissement sur des **photos** (accueil, éditeur de
+  recherche), deux **scrims** de feuille modale (alerte de ville, remise), et la bulle du ⓘ sur
+  l'aplat mangue. *Une opacité se règle sur le fond qu'elle couvre* : une teinte de thème y serait
+  illisible d'un côté ou de l'autre, et un scrim est volontairement le MÊME dans les deux
+  apparences — c'est ce qui le rend lisible des deux côtés.
+  > *Dix exceptions inventées d'un coup auraient été pires que le trou* — c'était vrai. Mais
+  > **la peur du lot n'était pas la bonne mesure** : il n'y avait pas dix raisons à écrire, il y
+  > en avait cinq, et sept littérales à **supprimer**.
 - **R77.20** 🔵 **SEPTIÈME RECETTE — QUATRE ÉCARTS AVEC LA MAQUETTE, MESURÉS SUR LA CAPTURE.**
   ⛔ ① **Le teal n'était pas le bon.** La barre sortait en teal VIF (`Brand.teal`, #0F766E) là où
   la spécification §5 chiffre la valeur attendue : *« dégradé teal profond (#0D3935 → #0B5149 →
@@ -7136,6 +7157,13 @@ l'ordre proposé ci-dessous.
   ✅ **Et le RIB est devenu modifiable à l'écran** : « ✏️ Modifier » s'affiche, la clé publiable
   est bien dans le paquet depuis que Metro est lancé par Nx (R77.14).
   ⬜ **Non vu après ce tour.**
+- **R77.21** ➖ **DETTE SANS OBJET DEPUIS R77.37 — la carte dominante n'est plus teal, elle est
+  MANGUE**, et la barre de synthèse est un aplat de `Brand.mango` sur demande de l'utilisateur
+  (« le cadre "À recevoir" est noir, il devrait être couleur mangue »). Les deux jetons de teal
+  profond nés pour ce dégradé ont été **supprimés** au même lot, pas conservés « au cas où ».
+  *Une dette dont l'objet a disparu se ferme ; la laisser ouverte, c'est promettre un travail
+  que plus personne n'attend.* ⚠️ Le texte d'origine reste, pour que la trace des bornes
+  chiffrées par la spécification §5 ne se perde pas.
 - **R77.21** ⬜ **Dette nommée : l'aplat de la carte dominante est PLAT, la maquette est un dégradé.**
   La spécification §5 décrit `#0D3935 → #0B5149 → #11655B`. `expo-linear-gradient` n'est pas dans
   le paquet, et *on n'ajoute pas une dépendance pour une nuance* : la valeur médiane est prise en

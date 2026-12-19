@@ -59119,3 +59119,247 @@ changeant de commande de démarrage, l'autre en construisant un dev-client.
   `tsconfig.base.json` doit aussi aller dans le `webpack.config.js` de chaque service).
 - Chercher dans le produit les autres replis « polis » : *un geste qui se retire tout seul sans
   dire pourquoi est indiscernable d'une panne* — pour le membre comme pour celui qui développe.
+
+## Chapitre — Lire un PDF sans bibliothèque, et pourquoi c'était possible (R78.1, D377 20A)
+
+### Le problème, et le refus qui l'a précédé
+
+Trois jours plus tôt, R77.10 avait **déclaré le lot bloqué** :
+
+> « ① **Extraire sur l'appareil** : aucune bibliothèque d'analyse PDF dans le paquet, et en écrire
+> une (flux `FlateDecode`, polices, opérateurs `Tj`/`TJ`) serait du code non vérifiable sur ce
+> Mac, sur un chemin bancaire. »
+
+Le refus était honnête et il était **faux**, pour une raison qui vaut d'être comprise : « non
+vérifiable sur ce Mac » confond *ne pas pouvoir ouvrir l'application* et *ne pas pouvoir éprouver
+la règle*. Un module pur se joue dans Jest, et Jest tourne très bien sur un Mac de 2017.
+
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente.*
+
+### Ce qu'est un PDF, en trois paragraphes
+
+Un PDF est un fichier **texte** qui contient des **objets** numérotés, dont certains portent un
+**flux binaire** entre les mots-clés `stream` et `endstream`. Le dictionnaire qui précède le flux
+dit comment il est encodé : `/FlateDecode` (zlib), `/DCTDecode` (JPEG), `/CCITTFaxDecode` (fax).
+
+Une fois décompressé, un flux de **contenu de page** est une suite d'opérateurs PostScript-isants.
+Celui qui nous intéresse écrit du texte :
+
+```
+BT /F1 12 Tf 72 720 Td (Titulaire du compte : Marven MABIALA) Tj ET
+```
+
+Les chaînes sont entre **parenthèses**, et c'est là tout le sujet : on n'a pas besoin de comprendre
+les polices, les matrices de transformation ou l'ordre d'affichage pour **récolter les chaînes**.
+Un RIB est un document de quinze lignes ; l'IBAN y est écrit en clair.
+
+### Le code, et ses trois pièges
+
+```ts
+// apps/mobile/src/lib/versements/extraction-du-rib.ts
+function fluxDuPdf(octets: Uint8Array): string[] {
+  const brut = texteDe(octets);
+  const flux: string[] = [];
+  let depuis = 0;
+  for (;;) {
+    const debut = brut.indexOf('stream', depuis);
+    if (debut === -1) break;
+    const fin = brut.indexOf('endstream', debut);
+    if (fin === -1) break;
+    // L'en-tête du flux : le dictionnaire qui le précède dit s'il est compressé.
+    const entete = brut.slice(Math.max(0, debut - 400), debut);
+    // `stream` est suivi de CRLF ou LF, jamais d'autre chose.
+    let d = debut + 'stream'.length;
+    if (brut.charCodeAt(d) === 13) d += 1;
+    if (brut.charCodeAt(d) === 10) d += 1;
+    const corps = octets.subarray(d, fin);
+    if (/\/Fl(ate)?Decode/.test(entete)) {
+      try {
+        flux.push(texteDe(unzlibSync(corps)));
+      } catch {
+        // Un flux illisible n'arrête rien : les autres peuvent porter le texte.
+      }
+    } else if (!/\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode/.test(entete)) {
+      // Les flux d'IMAGE sont écartés : les décoder ne rendrait aucun texte.
+      flux.push(texteDe(corps));
+    }
+    depuis = fin + 'endstream'.length;
+  }
+  return flux;
+}
+```
+
+⚠️ **On ne « parse » pas un PDF, et c'est délibéré.** Un analyseur complet — table des objets,
+références croisées, filtres en cascade — serait des milliers de lignes pour un gain nul : *ce
+qu'on cherche est du texte, et le texte d'un PDF vit dans ses flux de contenu.* On les prend tous,
+on décompresse ce qui l'est, et on laisse tomber le reste **sans bruit** : le `catch` vide est ici
+la bonne réponse, parce qu'un flux illisible n'empêche pas les autres de porter l'IBAN.
+
+**Piège ①, l'imbrication des parenthèses.** `(Il a dit (bonjour))` est **une** chaîne, pas deux.
+Un `indexOf(')')` naïf la coupe au mauvais endroit. Le collecteur tient donc un compteur de
+profondeur et honore `\(`, `\)`, `\\` :
+
+```ts
+let profondeur = 1;
+let mot = '';
+i += 1;
+while (i < flux.length && profondeur > 0) {
+  const c = flux.charCodeAt(i);
+  if (c === ANTISLASH) {
+    // Une séquence d'échappement : on prend le caractère suivant tel quel.
+    mot += flux[i + 1] ?? '';
+    i += 2;
+    continue;
+  }
+  if (c === PARENTHESE_OUVRANTE) profondeur += 1;
+  if (c === PARENTHESE_FERMANTE) {
+    profondeur -= 1;
+    if (profondeur === 0) { i += 1; break; }
+  }
+  mot += flux[i];
+  i += 1;
+}
+```
+
+⚠️ **Et les morceaux se joignent par une ESPACE, jamais par rien** : l'opérateur `TJ` découpe un
+mot en morceaux pour régler l'approche — `[(Bon) -20 (jour)] TJ` — et recoller sans séparateur
+fabriquerait des mots qui n'existent pas. L'espace en trop est sans conséquence : *on cherche des
+motifs, pas une mise en page.*
+
+**Piège ②, un flux qui ne s'inflate pas n'est pas une panne.** Un PDF mal formé, un flux chiffré,
+un encodage inconnu : on **saute** et on continue. L'extraction rend « rien » ; la saisie manuelle
+est toujours là.
+
+**Piège ③, et c'est une fiche qui l'a trouvé.** `AVANT_LE_TITULAIRE` liste les libellés du plus
+précis au plus court — « titulaire du compte », « titulaire », « nom » — et ma première version
+**cherchait une meilleure réponse** au lieu de s'arrêter au premier libellé trouvé :
+
+```ts
+for (const libelle of AVANT_LE_TITULAIRE) {
+  const i = abaisse.indexOf(libelle);
+  if (i === -1) continue;
+  const suite = texte
+    .slice(i + libelle.length, i + libelle.length + 80)
+    .replace(/^[\s:·.\-–—]+/, '');
+  const nom = suite.split(/[\n\r]|\s{3,}/)[0]?.trim() ?? '';
+  return nom.length >= 2 && nom.length <= 60 && !/\d/.test(nom) ? nom : null;
+}
+return null;
+```
+
+Sur « Titulaire du compte : A », le libellé long correspondait, rendait « A » — trop court, donc
+rejeté — et la boucle **continuait** vers « titulaire », qui re-correspondait **à la même
+occurrence** et découpait après lui : « du compte : A ». Un mot de liaison promu en nom de
+personne.
+
+Le correctif tient dans la place du `return` : il est **dans** la boucle. La liste devient une
+liste de **priorité** et non une liste de tentatives.
+
+> *Le premier libellé qui correspond décide, et sa réponse peut être « rien ».* Une cascade qui
+> cherche « une meilleure réponse » finit par se répondre à elle-même.
+
+### Ce que la fiche vérifie, et ce qu'elle ne peut pas vérifier
+
+Elle vérifie la **règle** : un IBAN n'est rendu que si la clé mod 97 passe, un BIC n'est lu
+qu'après le mot `BIC`, une imbrication de parenthèses survit, un flux image est sauté. Elle
+construit ses PDF à la main, avec `zlibSync`.
+
+Elle ne vérifie **pas** que les RIB de la Société Générale ou de la BNP se lisent : cela demande
+de vrais documents, et la condition est écrite au backlog. *Une fiche dit jusqu'où elle garde.*
+
+### Pour aller plus loin
+
+- `fflate` était **déjà dans l'arbre** à la version 0.4.9, tirée par `posthog-js` (une dépendance
+  du **site**). La copie du mobile est donc **nichée à dessein** — et c'est l'exception à la règle
+  « une copie nichée masque la racine » : ici les deux apps ont des cibles différentes, et `npm ci
+  --dry-run` le confirme.
+- Le module est **pur** (zéro import React Native) parce que le harnais A223 tourne en
+  `testEnvironment: node`. *Quand un test ne peut pas charger ton code, il te dit où est la
+  frontière : déplace le code, pas la frontière.*
+
+## Chapitre — Un détecteur qui ne connaît qu'une orthographe (R77.19, D377 29A→29C)
+
+### Le trou, et la phrase qui l'a laissé ouvert
+
+`apps/mobile/src/lib/couleurs.spec.ts` recense les fichiers qui écrivent une couleur **en dur** et
+exige de chacun soit une couverture, soit une **exception avec sa raison**. Son détecteur était :
+
+```ts
+return /#[0-9A-Fa-f]{6}\b/.test(sansCommentaires(source));
+```
+
+Trois jours plus tôt, j'avais essayé `|\brgba?\(`, vu **dix fichiers** apparaître, et **retiré
+l'élargissement**, en écrivant au backlog :
+
+> « Leur écrire une raison est un lot à soi — *une exception sans raison est une omission
+> déguisée*, et en inventer dix d'un coup serait pire que le trou. »
+
+La phrase est juste. **La décision ne l'était pas**, parce qu'elle supposait dix raisons à écrire
+sans être allée voir.
+
+### Ce que la mesure a dit
+
+```sh
+grep -rn 'rgba\?(' apps/mobile/src --include='*.tsx' | grep -v '^\s*\*'
+```
+
+Sur les littérales trouvées, **sept n'étaient pas des voiles** :
+
+| littérale | ce que c'était |
+|---|---|
+| `rgba(255,153,0,0.15)` et dix sœurs | `Brand.mango`, le mangue de la marque |
+| `rgba(15,118,110,0.12)` | `Brand.teal` |
+| `rgba(26,26,26,0.7)` | `Brand.encreSurMangue` |
+| `rgba(255,184,77,0.6)` | le mangue éclairci servi en apparence sombre |
+
+Sans dièse, **aucune n'était un porteur**, donc aucune n'avait de raison à écrire — pour des
+couleurs de marque recopiées à la main dans sept fichiers.
+
+> *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+> première.* Et **un faux négatif est pire qu'un trou, parce qu'il rassure** : le recensement
+> disait « tout est couvert » en regardant à côté.
+
+C'est le défaut d'A224 lot 5 — son détecteur ne connaissait que les guillemets **doubles** et
+déclarait « oubliés » sept modules parfaitement couverts — rejoué sur une autre orthographe, dans
+l'autre sens.
+
+### Le remède existait, et personne ne l'importait
+
+```ts
+// apps/mobile/src/lib/couleurs.ts — écrite en son temps « pour tuer une littérale »
+export const avecOpacite = (hex: string, opacite: number): string => { … };
+```
+
+Zéro usage. *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — troisième fois
+dans ce dépôt, après `AppContainer.tsx` qui se déclarait « source de vérité […] change-les ici UNE
+SEULE FOIS » avec un seul importateur, et `max-w-7xl` recopié 51 fois dans 37 fichiers.
+
+### Ce qui reste, et pourquoi ce ne sont pas des couleurs
+
+Cinq littérales survivent, chacune nommée :
+
+- deux **voiles d'assombrissement** posés sur des **photos** (`rgba(2,6,23,0.55)` sur l'en-tête de
+  l'accueil, le même dans l'éditeur de recherche) : on ne connaît pas les couleurs d'une photo, et
+  un jeton de thème ne garantirait rien ;
+- deux **scrims** de feuille modale (`rgba(0,0,0,0.35)`, `rgba(0,0,0,0.45)`) : un scrim est
+  délibérément **le même** en clair et en sombre, et c'est ce qui le rend lisible des deux côtés ;
+- la bulle du ⓘ sur l'aplat mangue (`rgba(255,255,255,0.35)`) : une opacité sur un fond **connu**,
+  qui ne porte aucune information seule — le texte est écrit dessus.
+
+> *Une opacité se règle sur le fond qu'elle couvre.* Une couleur se nomme ; une opacité se mesure.
+
+### La leçon de méthode, qui dépasse les couleurs
+
+**Quand un lot est refusé pour son coût, on mesure le coût avant de reconduire le refus.** Ici le
+coût annoncé était « dix raisons à inventer » ; le coût réel était « cinq raisons à écrire et sept
+littérales à **supprimer** » — c'est-à-dire que le lot **réduisait** la dette au lieu de
+l'étendre.
+
+### Pour aller plus loin
+
+- Un balayage se vise sur un **usage**, jamais sur une orthographe. Ce dépôt l'a payé six fois en
+  un mois, dans les deux sens : faux positifs (le mot cherché dans un commentaire qui l'explique)
+  et faux négatifs (les guillemets simples, les `rgba`). D'où `sansCommentaires(source)`, présent
+  dans les deux détecteurs.
+- Une fiche qui compte doit **prouver qu'elle a compté** (`modules().length >= 20`). Un balayage
+  qui ne balaie rien est vert pour la pire des raisons.

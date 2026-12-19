@@ -6,7 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (102) — R77.8 / R77.9 : L'ÉCRAN REBÂTI AUX MAQUETTES, ET LE RIB QUI SE CHANGE DANS YAMBA.**
+**Dernière mise à jour : 19/12/2026 (103) — R77.19 / R78.1→R78.9 : LE RIB SE CHANGE DANS YAMBA, PDF COMPRIS, ET DEUX DETTES SONT CLOSES PARCE QU'ELLES SONT DEVENUES FAUSSES.**
+
+⛔ **Le recensement des teintes ne voyait qu'une notation, et ce qu'il cachait n'était pas un
+voile : c'était la marque.** `rgba(255,153,0,α)` est `Brand.mango`, `rgba(15,118,110,0.12)` est
+`Brand.teal` — **sept fichiers**, zéro dièse, donc zéro porteur, donc aucune raison à écrire.
+> *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+> première*, et **un faux négatif est pire qu'un trou, parce qu'il rassure.**
+
+Le remède existait **avec zéro usage** : `avecOpacite(hex, opacite)`, écrite « pour tuer une
+littérale ». *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — troisième fois
+dans ce dépôt. Détecteur élargi à `rgba?(`, **cinq exceptions nommées** : deux voiles sur des
+photos, deux scrims de feuille modale, la bulle du ⓘ. *Une opacité se règle sur le fond qu'elle
+couvre.*
+
+⚠️ **Et la peur du lot n'était pas la bonne mesure.** J'avais écrit « dix exceptions à inventer
+seraient pires que le trou » et retiré l'élargissement. Il y avait **cinq** raisons à écrire et
+**sept littérales à supprimer** : le lot réduisait la dette. *Quand un lot est refusé pour son
+coût, on mesure le coût avant de reconduire le refus.*
+
+✅ **R77.10 et R77.21 sont closes ➖, parce qu'elles sont devenues fausses.** L'import PDF est livré
+(R78.1, extraction **sur l'appareil** — la voie déclarée « non vérifiable sur ce Mac » était
+éprouvable par fiches) ; le dégradé teal n'a plus d'objet depuis que la carte dominante est
+mangue, et ses deux jetons ont été supprimés plutôt que gardés « au cas où ».
+
+⬜ **CE QUI RESTE, ET C'EST LA MÊME CHOSE QUE DEPUIS NEUF LOTS : LA RECETTE.** Les trois derniers
+maillons du parcours RIB (toucher « Modifier », recevoir le code, le saisir) demandent une session
+de membre et le code reçu par e-mail. **Forger un jeton d'accès a été refusé par la machine, et
+c'est la bonne réponse.** Ils se jouent **depuis l'iPhone de l'utilisateur**.
+
+Batteries : mobile **4 930 / 209** · user-ui **2 146 / 129** · auth-service **1 085 / 91** ·
+typecheck **12/12**. PR **#819**.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (102) — R77.8 / R77.9 : L'ÉCRAN REBÂTI AUX MAQUETTES, ET LE RIB QUI SE CHANGE DANS YAMBA.**
 **Deuxième refus de recette sur le même écran** (*« ne correspond pas aux pages de refontes
 attendues »*, huit maquettes). Les sections étaient des **lignes grises** là où les maquettes
 posent des **cartes** — vignette teintée, titre, valeur, pastille d'état. Rebâti.
