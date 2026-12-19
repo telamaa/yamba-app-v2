@@ -1,5 +1,6 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { formats } from "./formats";
 import { routing } from "./routing";
 
 export default getRequestConfig(async ({ requestLocale }) => {
@@ -96,6 +97,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
   ]);
   return {
     locale,
+    // R72 ⑦ — les formats de date NOMMÉS, pour que le 24 h ne dépende
+    // plus de qui se souvient de l'écrire.
+    formats,
     messages: {
       common: common.default,
       home: home.default,

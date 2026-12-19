@@ -13,6 +13,7 @@ import { Check, Package, Plane, MapPin, Home, XCircle } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api";
 
+import { intlTagFor } from "@/lib/number-format";
 type Milestone = "ACCEPTED" | "PICKED_UP" | "IN_TRANSIT" | "ARRIVED" | "DELIVERED" | "CLOSED";
 type View = {
   milestone: Milestone;
@@ -38,7 +39,7 @@ export default function TrackingClient({ token }: { token: string }) {
       .catch(() => setState({ view: null, status: "gone" }));
   }, [token]);
 
-  const fmt = (iso: string | null, withTime = false) => (iso ? new Intl.DateTimeFormat(locale, withTime ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "long", day: "numeric", month: "long" }).format(new Date(iso)) : "—");
+  const fmt = (iso: string | null, withTime = false) => (iso ? new Intl.DateTimeFormat(intlTagFor(locale), withTime ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "long", day: "numeric", month: "long" }).format(new Date(iso)) : "—");
 
   if (state.status === "loading") return <div className="mx-auto max-w-xl px-4 py-16 text-center text-sm text-slate-500">…</div>;
 

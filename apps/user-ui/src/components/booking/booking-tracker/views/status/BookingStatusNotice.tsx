@@ -111,12 +111,7 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
         ? booking.delivery?.deliveredAt
         : booking.closedAt;
   const date = dateIso
-    ? format.dateTime(new Date(dateIso), {
-        day: "numeric",
-        month: "long",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? format.dateTime(new Date(dateIso), "jourMoisHeure")
     : null;
 
   return (

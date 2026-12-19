@@ -59363,3 +59363,184 @@ l'étendre.
   dans les deux détecteurs.
 - Une fiche qui compte doit **prouver qu'elle a compté** (`modules().length >= 20`). Un balayage
   qui ne balaie rien est vert pour la pire des raisons.
+
+## Chapitre — Compter avant de corriger, et ce que « onze corps pour cinq noms » veut dire (R72 ⑦, D377 30A→30E)
+
+### Le point de départ : une dette décrite par son volume
+
+Le backlog disait : *« des 131 `locale: string` du site, 33 étaient des paramètres de route ; les
+98 autres sont des `formatPrice`, `formatDateShort`, `formatShortDate`… recopiés fichier par
+fichier »*. Une dette de **volume** — beaucoup de copies, à factoriser.
+
+La première chose faite n'a pas été de factoriser, mais de **comparer les corps** :
+
+```python
+# on normalise les espaces, on hache, on groupe par nom
+body = re.sub(r"\s+", " ", source[declaration.start():fin]).strip()
+corps[nom].append((fichier, hashlib.sha1(body.encode()).hexdigest()[:8]))
+```
+
+```
+formateur                copies  variantes
+formatShortDate               9          4
+formatTime                    9          3
+formatHour                    5          4
+```
+
+**Ce n'était pas une dette de volume, c'était une dette de vérité.** Vingt-six déclarations, cinq
+noms, **onze règles différentes** — c'est-à-dire que le produit ne savait plus ce qu'il affichait.
+
+> *Compter les copies dit l'ampleur du travail ; comparer leurs corps dit s'il y a un bug dedans.*
+
+### Le bug qu'on ne trouve qu'en comparant
+
+```ts
+// TrackingTimeline.tsx — les deux, à douze lignes d'écart
+function formatTime(date, locale) { … `${h}h${m}` }   // garde les minutes
+function formatHour(date, locale) { … `${h}h00`  }    // les jette
+```
+
+Chacune est défendable isolément. Le défaut est **dans leur collection**, et c'est la deuxième fois
+que ce dépôt le rencontre sous cette forme exacte : D105 avait trouvé quatre tailles de chevron de
+retour en comptant `grep -o 'size={[0-9]*}' | sort | uniq -c`.
+
+> *Quand un utilisateur dit « c'est différent des autres », ne corrige pas l'écran qu'il montre :
+> compte les autres.*
+
+Reste à vérifier que la donnée porte vraiment des minutes — sinon le `h00` serait juste par
+coïncidence :
+
+```tsx
+// StepTrip.tsx
+<input type="time" value={draft.departureTime} … />   // pas de `step` → minutes libres
+```
+
+Le contrefactuel tient : un Voyageur **peut** saisir 14:35, donc l'écran **ment**.
+
+### Le second défaut : une décision qui ne s'applique pas toute seule
+
+R72 ⑥ a tranché, et la décision tient en une ligne :
+
+```ts
+export function intlTagFor(locale: string): string {
+  return locale === 'fr' ? 'fr-FR' : 'en-GB';   // 'en-GB' → 24 h
+}
+```
+
+Mesuré dans Node avant d'écrire une ligne de code :
+
+```
+$ node -e "for (const t of ['en','en-GB']) console.log(t, new Intl.DateTimeFormat(t,{hour:'2-digit',minute:'2-digit'}).format(new Date(2026,11,15,14,35)))"
+en      02:35 PM
+en-GB   14:35
+```
+
+Douze appels recevaient la locale **brute**. Trois formes, trois raisons :
+
+| forme | pourquoi elle échappe |
+|---|---|
+| `new Intl.DateTimeFormat(locale, …)` | la locale brute, au lieu de `intlTagFor(locale)` |
+| `date.toLocaleTimeString(locale, …)` | idem, et ma première expression régulière ne cherchait que `toLocaleString` |
+| `format.dateTime(x, { … })` | next-intl formate avec la locale **active**, qui est `"en"` |
+
+Et le pire cas portait son aveu en commentaire :
+
+```ts
+/** FR "14h00" / EN "2:00 PM" */      // ← la décision contraire, écrite
+export function formatTimeShort(locale: string, iso: string): string {
+  …
+  return new Intl.DateTimeFormat("en-US", { … }).format(date);   // ← et "en-US" en dur
+}
+```
+
+> *Une décision de produit qui ne vaut que là où quelqu'un a pensé à l'appliquer n'est pas une
+> décision.*
+
+### Trois domiciles, et pourquoi pas `hour12: false` recopié douze fois
+
+Ajouter l'option à chaque appel aurait corrigé les douze **et laissé le treizième arriver en
+silence** — c'est la forme même du défaut qu'on répare. D'où des **formats nommés** :
+
+```ts
+// i18n/formats.ts
+const HEURE = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+export const formats = {
+  dateTime: {
+    jourMoisHeure: { day: "numeric", month: "long", ...HEURE },
+    jourMoisAnneeHeure: { day: "numeric", month: "long", year: "numeric", ...HEURE },
+    jourMoisCourtHeure: { day: "numeric", month: "short", ...HEURE },
+  },
+} satisfies Formats;
+```
+
+```ts
+// i18n/next-intl.d.ts — le nom devient TYPÉ
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+    Formats: typeof formats;
+  }
+}
+```
+
+À l'appel : `format.dateTime(openedAt, "jourMoisHeure")`. Une faute de frappe ne compile plus —
+*ce qu'un contrôle requis peut attraper, il doit l'attraper* (D126).
+
+⚠️ **Et `hour12: false` est écrit, pas déduit de `en-GB`** : un format nommé est servi avec la
+locale active, qui reste `"en"`. *On ne compte pas sur une étiquette pour porter une décision qu'on
+peut écrire.*
+
+### Les deux cliquets, et pourquoi l'analyseur plutôt que la regex
+
+Mon balayage de remplacement cherchait `^function format(ShortDate|Time|Hour)\(`. Il a trouvé
+quatorze fichiers. **La fiche, elle, en a trouvé un quinzième** :
+
+```
+booking/BookingSummarySidebar.tsx → formatDateShort, formatTimeShort
+```
+
+Les mêmes fonctions, sous les noms **inversés**. C'est pour cela que le cliquet demande à
+l'analyseur :
+
+```ts
+const visiter = (n: ts.Node): void => {
+  if (ts.isFunctionDeclaration(n) && n.name && parametreDeLocale(n.parameters)) { … }
+  if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
+    const init = n.initializer;
+    if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) { … }
+  }
+  ts.forEachChild(n, visiter);
+};
+```
+
+Une déclaration s'écrit `function` ou `const … =>`, sur une ligne ou sur six ; on cherche **ce qui
+est déclaré**, pas comment c'est écrit (D362).
+
+⚠️ **Et la signature décide, pas le nom.** `DealExpiryBanner.tsx` déclare un
+`formatTime(hours, minutes, t)` qui est un **compte à rebours** : aucun instant à mettre en forme.
+*Un homonyme n'est pas une copie*, et le ramasser aurait fabriqué un faux positif — ceux-là, on
+finit par les désactiver, et **un balayage désactivé est pire qu'un balayage absent**.
+
+### Le piège payé dans ce lot : une fiche verte qui ne compilait pas
+
+Les 22 fiches étaient vertes. `TypeScript (fiches de test)` a dit :
+
+```
+error TS2305: Module '"node:fs"' has no exported member 'globSync'.
+```
+
+Jest transpile sans vérifier les types ; `globSync` existe à l'exécution dans ce Node et pas dans
+les `@types/node` du dépôt. *Une fiche verte n'est pas une fiche correcte* (A224 lot 2) — et c'est
+précisément pourquoi ce contrôle est requis depuis le 28/11. Remplacé par le `readdirSync` récursif
+que six autres balayages du site utilisent déjà : *devant une classe de défaut, la première
+question n'est pas « comment » mais « où est-ce déjà résolu ? »*
+
+### Pour aller plus loin
+
+- Le module est **pur, avec un seul import**, et une fiche le vérifie en lisant sa propre source :
+  une règle testable est une règle que le harnais peut charger (A223/A224).
+- Le jumeau mobile a été **compté** : zéro copie, zéro locale brute. *Un comptage dit aussi où le
+  travail n'est pas* — et cela évite de chercher un jumeau qui n'existe pas.
+- Ce qui reste de R72 ⑦ est nommé : les formateurs de **prix**, de **poids** et de **durée**. Deux
+  d'entre eux (`formatNumber` ×8, `formatAmount` ×4) n'ont **qu'un seul corps** — ce sont de
+  vraies copies, sans divergence à arbitrer, donc un lot plus simple que celui-ci.

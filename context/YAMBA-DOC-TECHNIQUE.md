@@ -60641,3 +60641,117 @@ Les trois derniers maillons (toucher « Modifier », recevoir le code, le saisir
 session de membre et le code à six chiffres reçu par e-mail. **Forger un jeton d'accès a été
 refusé par la machine, et c'est la bonne réponse** ; le courriel part sur une vraie boîte.
 *Quand un parcours ne peut pas être joué, on dit lequel et jusqu'où.*
+
+### R72 ⑦ — Vingt-six formateurs d'instant, onze corps, deux défauts visibles (19/12/2026, D377 30A→30E)
+
+#### Le comptage d'abord, la correction ensuite
+
+Le point disait « 98 formateurs recopiés, cela se solde par un module partagé ». En les classant
+par **ce que leur corps contient** plutôt que par leur nom, la dette a changé de nature :
+
+| nom | copies | corps distincts |
+|---|---|---|
+| `formatShortDate` | 9 | **4** |
+| `formatTime` | 9 | **3** |
+| `formatHour` | 5 | **4** |
+| `formatDateShort` / `formatTimeShort` | 2 + 2 | 2 + 2 |
+
+Ce ne sont donc pas vingt-six copies : ce sont **onze règles différentes portant cinq noms**.
+
+#### Défaut ① — deux corps jettent les minutes
+
+```ts
+// TrackingTimeline.tsx — le MÊME fichier déclarait les deux, à douze lignes d'écart
+function formatTime(date, locale) { … `${h}h${m}` }   // garde les minutes
+function formatHour(date, locale) { … `${h}h00`  }    // les jette
+```
+
+Et c'est `formatHour` qui met en forme le `departureDate`. Le Voyageur saisit son heure dans un
+`<input type="time">` **sans `step`**, donc à la minute près : un vol à **14h35** s'affiche
+« 14h35 » sur sa bannière de suivi et « **14h00** » sur sa frise, pour le même champ, sur deux
+écrans du même parcours.
+
+> *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle absent* (D100)
+> — et ici c'est l'heure à laquelle quelqu'un doit être quelque part.
+
+#### Défaut ② — R72 ⑥ était contournée douze fois
+
+R72 ⑥ a tranché que l'anglais du produit est **britannique**, donc l'heure sur **vingt-quatre
+heures**, et la décision vit dans une ligne :
+
+```ts
+export function intlTagFor(locale: string): string {
+  return locale === 'fr' ? 'fr-FR' : 'en-GB';
+}
+```
+
+Mesuré dans Node, et c'est tout le sujet :
+
+```
+en      02:35 PM     ← la locale brute
+en-GB   14:35        ← intlTagFor
+```
+
+Douze appels ne passaient pas par là. `format.dateTime(x, { … })` de next-intl formate avec la
+locale **active** (`"en"`) ; `new Intl.DateTimeFormat(locale, …)` et `toLocaleTimeString(locale, …)`
+reçoivent la locale brute. Et `trips.format.ts` forçait `"en-US"` **en dur**, avec son commentaire
+qui l'annonçait — `FR "14h00" / EN "2:00 PM"` — soit exactement le défaut que R72 ⑤ avait nommé.
+`etiquette-du-jour.ts`, lui, promettait « 18:09 » dans son en-tête et rendait « 06:09 PM ».
+
+> *Une décision de produit qui ne vaut que là où quelqu'un a pensé à l'appliquer n'est pas une
+> décision.* Et *un commentaire qui dit le résultat attendu ne le produit pas.*
+
+#### Trois domiciles, et aucun quatrième
+
+1. `apps/user-ui/src/lib/temps/heures-et-dates.ts` — pur, **un seul import** (`intlTagFor`) :
+   `heureDuJour`, `jourEtMois`, `jourSemaineEtJour`, `jourMoisEtHeure` ;
+2. `intlTagFor(locale)` pour les appels `Intl` directs ;
+3. `apps/user-ui/src/i18n/formats.ts` — des **formats nommés** de next-intl portant
+   `hour12: false`, typés par `AppConfig.Formats` (donc une faute de frappe ne compile pas, D126).
+
+⚠️ **`hour12: false` est écrit, et pas seulement `en-GB` déduit** : un format nommé est servi avec
+la locale active, qui reste `"en"`. *On ne compte pas sur une étiquette pour porter une décision
+qu'on peut écrire.*
+
+Les trois fonctions de `trips.format.ts` deviennent des **adaptateurs** : elles ne gardent que
+l'ordre des arguments, que leurs vingt-trois appels attendent — *on déplace une règle sans déplacer
+vingt-trois appels.*
+
+#### Le garde d'entrée que trois copies sur quatre n'avaient pas
+
+`new Date(iso)` sur une chaîne fautive rend `Invalid Date`, dont `getDate()` vaut `NaN`, et l'écran
+affiche « NaN déc. ». **Toute comparaison avec `NaN` est fausse**, donc aucune condition ne
+l'arrête : il faut le refuser à l'entrée. Cette famille a été payée **trois fois en une journée**
+(`formatExpiresIn`, `formatMemberSince`, `formatRelativeDate`, A224 lots 3 et 4). Le module rend
+`""`.
+
+#### Deux cliquets, qui visent un usage et non une orthographe
+
+- **aucune déclaration locale de formateur d'instant** dans `src/components` — demandé à
+  l'**analyseur TypeScript** (D362), parce qu'une déclaration s'écrit `function` ou `const … =>`,
+  sur une ligne ou sur six. C'est lui qui a trouvé le quinzième fichier que mon expression
+  régulière avait manqué (`BookingSummarySidebar.tsx`, sous les noms inversés `formatDateShort` /
+  `formatTimeShort`) ;
+- **aucune demande d'heure sur locale brute**, ni options en vrac dans `format.dateTime` — la garde
+  cherche *une demande d'heure* et regarde **à qui l'étiquette a été confiée**, plutôt que de
+  chercher `"en-US"`.
+
+⚠️ **La signature décide, pas le nom.** `DealExpiryBanner.tsx` déclare un
+`formatTime(hours, minutes, t)` qui est un **compte à rebours** : il n'y a pas d'instant à mettre en
+forme. *Un homonyme n'est pas une copie*, et le confondre aurait fabriqué un faux positif — ceux-là,
+on finit par les désactiver. Même raison pour garder intact le `formatShortDate` de
+`public-trip.helpers.ts`, qui rend « 15 décembre 2026 ».
+
+#### Ce que le comptage dit aussi : où le travail n'est pas
+
+Le mobile ne déclare **aucun** formateur en double et **aucune** heure sur locale brute. La dette
+était du site seul, et c'est une information : elle évite d'aller chercher un jumeau qui n'existe
+pas.
+
+⛔ **Et `TypeScript (fiches de test)` a rattrapé ce que Jest laissait passer** : `globSync` n'est
+pas exporté de `node:fs` dans les types de ce dépôt, et les 22 fiches étaient **vertes**. *Une
+fiche verte n'est pas une fiche correcte* (A224 lot 2). Remplacé par le `readdirSync` récursif des
+six autres balayages du site.
+
+Batteries : user-ui **2 168 / 130** (+22) · mobile **4 930 / 209** · typecheck **12/12** · build du
+site ✓.

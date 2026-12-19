@@ -19,6 +19,8 @@ import type { Booking } from "@/components/booking/booking-tracker/booking-track
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { intlTagFor } from "@/lib/number-format";
 
+import { jourEtMois } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   compact?: boolean;
@@ -33,7 +35,7 @@ export default function BookingAcceptedRecap({ booking, compact = false }: Props
   const recipient = booking.recipient;
 
   const departureDate = new Date(booking.trip.departureDate);
-  const dateStr = formatShortDate(departureDate, locale);
+  const dateStr = jourEtMois(departureDate, locale);
   const hour = departureDate.getHours();
 
   return (
@@ -137,12 +139,4 @@ function formatNumber(value: number, locale: string): string {
     minimumFractionDigits: value % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 2,
   }).format(value);
-}
-
-function formatShortDate(date: Date, locale: string): string {
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
 }

@@ -24342,3 +24342,30 @@ qui la rend trouvable.
 | 6 | Valider un IBAN correct | La carte affiche « Confirmer la modification » **à la place** du formulaire |
 | 7 | Toucher le chevron de retour depuis la confirmation | Le formulaire revient **vide de jeton** ; rien n'a été changé chez Stripe |
 | 8 | Ouvrir « Modifier le RIB » et faire défiler | « Informations et sécurité » est **sous** le formulaire, avant le pied de page |
+
+## R72 ⑦ — L'heure que l'on montre (19/12/2026)
+
+### RG-R72-07 — Une heure affichée porte les minutes qui ont été saisies
+
+Le Voyageur choisit son heure de départ à la minute près. Tous les écrans qui la répètent affichent
+**la même** : un vol à 14h35 ne devient pas « 14h00 » parce qu'on change d'écran.
+
+### RG-R72-08 — L'heure s'écrit sur vingt-quatre heures, dans les deux langues
+
+« 14:35 », jamais « 2:35 PM ». Yamba est un produit logistique sur des corridors Europe ↔ Afrique,
+où l'heure d'une remise est une donnée d'exploitation : elle se lit sans décodage. Seul le
+séparateur suit la langue — « 14h35 » en français, « 14:35 » sinon.
+
+### RG-R72-09 — Une date illisible n'affiche rien, jamais « NaN »
+
+Un instant absent ou mal formé rend une chaîne vide. L'écran montre alors « — » ou rien, selon
+l'endroit, mais jamais un reste de calcul.
+
+### Tests d'acceptation (R72 ⑦)
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet à 14h35, ouvrir le suivi du colis | **14h35** sur la bannière **et** sur la frise d'étapes |
+| 2 | Basculer l'interface en anglais sur un écran de litige | « December 15 at **14:35** », jamais « 02:35 PM » |
+| 3 | Ouvrir le tableau de bord Voyageur en anglais | l'heure des rendez-vous est en 24 h, comme le reste du site |
+| 4 | Un message de fil, interface en anglais | « 18:09 », jamais « 06:09 PM » |

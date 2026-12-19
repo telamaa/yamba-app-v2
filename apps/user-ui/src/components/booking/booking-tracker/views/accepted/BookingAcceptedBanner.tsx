@@ -17,6 +17,8 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import { intlTagFor } from "@/lib/number-format";
 
+import { jourEtMois } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   variant?: "inset" | "flush";
@@ -31,7 +33,7 @@ export default function BookingAcceptedBanner({
 
   const carrierFirstName = booking.carrier.firstName;
   const amount = formatAmount(booking.payment.totalPaidEur, locale);
-  const dateStr = formatShortDate(booking.trip.departureDate, locale);
+  const dateStr = jourEtMois(booking.trip.departureDate, locale);
 
   const containerClass =
     variant === "flush"
@@ -82,13 +84,4 @@ function formatAmount(amount: number, locale: string): string {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
-}
-
-function formatShortDate(iso: string, locale: string): string {
-  const date = new Date(iso);
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
 }

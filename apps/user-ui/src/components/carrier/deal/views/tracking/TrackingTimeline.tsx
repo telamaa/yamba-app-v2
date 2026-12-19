@@ -24,6 +24,8 @@ import type {
 import { getNextEvent } from "./TrackingSpotlight";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   deal: DealRequest;
   confirmedEvents: DealTrackingEventId[];
@@ -68,7 +70,7 @@ export default function TrackingTimeline({
       state: "done",
       num: 1,
       title: t("timeline.steps.accepted"),
-      sub: `${t("timeline.yesterday")} · ${formatTime(acceptedAt, locale)}`,
+      sub: `${t("timeline.yesterday")} · ${heureDuJour(acceptedAt, locale)}`,
     },
     {
       key: "pickedUp",
@@ -76,7 +78,7 @@ export default function TrackingTimeline({
       num: 2,
       title: t("timeline.steps.pickedUp"),
       sub: pickedUpAt
-        ? `${t("timeline.today")} · ${formatTime(pickedUpAt, locale)} · ${
+        ? `${t("timeline.today")} · ${heureDuJour(pickedUpAt, locale)} · ${
           deal.pickup?.locationName ?? ""
         }`
         : undefined,
@@ -99,7 +101,7 @@ export default function TrackingTimeline({
       num: 4,
       title: t("timeline.steps.departed"),
       sub: t("timeline.steps.departedSub", {
-        hour: formatHour(departureDate, locale),
+        hour: heureDuJour(departureDate, locale),
       }),
       optional: true,
     },
@@ -111,7 +113,7 @@ export default function TrackingTimeline({
       sub: arrivalDate
         ? t("timeline.steps.arrivedSub", {
           destinationCity,
-          hour: formatHour(arrivalDate, locale),
+          hour: heureDuJour(arrivalDate, locale),
         })
         : undefined,
       optional: true,
@@ -211,15 +213,4 @@ export default function TrackingTimeline({
       </ol>
     </section>
   );
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? `${h}h${m}` : `${h}:${m}`;
-}
-
-function formatHour(date: Date, locale: string): string {
-  const h = date.getHours();
-  return locale === "fr" ? `${h}h00` : `${h}:00`;
 }

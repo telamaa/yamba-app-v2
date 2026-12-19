@@ -36,12 +36,13 @@ import {
 } from "@/lib/messaging/rendez-vous";
 import type { ConversationThread, Meetup } from "./messaging.types";
 
+import { intlTagFor } from "@/lib/number-format";
 function formatSlot(startAt: string, endAt: string, locale: string): string {
   const start = new Date(startAt);
   const end = new Date(endAt);
   const day = start.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-  const from = start.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  const to = end.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const from = start.toLocaleTimeString(intlTagFor(locale), { hour: "2-digit", minute: "2-digit" });
+  const to = end.toLocaleTimeString(intlTagFor(locale), { hour: "2-digit", minute: "2-digit" });
   return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${from} - ${to}`;
 }
 
@@ -120,7 +121,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
       ? null
       : t("meetup.resumeComplet", {
           statut: t(cleDuResume(accordeon.resume.statut)),
-          quand: new Date(accordeon.resume.debutMs).toLocaleString(locale, {
+          quand: new Date(accordeon.resume.debutMs).toLocaleString(intlTagFor(locale), {
             day: "numeric",
             month: "short",
             hour: "2-digit",

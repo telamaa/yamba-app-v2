@@ -6636,10 +6636,59 @@ l'ordre proposé ci-dessous.
   R72 ⑤ a rendu possible. *Une décision qu'on ne peut pas défaire en une ligne n'est pas une
   décision, c'est un engagement.* 🔵 **À regarder en recette** : n'importe quel écran portant
   une date ou une heure, interface en anglais.
-- **R72 ⑦** ⬜ **la dette SUIVANTE, chiffrée** : des 131 `locale: string` du site, 33 étaient
-  des paramètres de route (typés) ; les **98** autres sont des `formatPrice`,
-  `formatDateShort`, `formatShortDate`… **recopiés fichier par fichier**. C'est **D123 dans
-  la famille des dates et heures**, et cela se solde par un module partagé.
+- **R72 ⑦** 🔵 **LIVRÉ — ET LE COMPTAGE A TROUVÉ DEUX DÉFAUTS VISIBLES, PAS UNE DETTE DE STYLE.**
+  Le site déclarait **vingt-six** formateurs d'instant dans ses composants, sous **cinq** noms, et
+  ces cinq noms recouvraient **onze corps différents** :
+  `formatShortDate` 9 copies / 4 corps · `formatTime` 9 / 3 · `formatHour` 5 / 4 ·
+  `formatDateShort` et `formatTimeShort` 2 / 2.
+  ⛔ ① **DEUX DE CES CORPS JETTENT LES MINUTES.** `formatHour` existait en deux versions qui
+  rendent `${h}h00` **en lisant une vraie date** — et `TrackingTimeline.tsx` déclare **les deux**,
+  à douze lignes d'écart : `formatTime` garde les minutes, `formatHour` les jette, et c'est
+  `formatHour` qui met en forme le `departureDate`.
+  Le Voyageur saisit son heure dans un `<input type="time">` **sans pas**. Un vol à **14h35**
+  s'affiche « 14h35 » sur sa bannière de suivi et « **14h00** » sur sa frise, pour le même champ,
+  sur deux écrans du même parcours.
+  > *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle absent*
+  > (D100) — et ici c'est l'heure à laquelle quelqu'un doit être quelque part.
+  ⛔ ② **ET R72 ⑥ ÉTAIT CONTOURNÉE DOUZE FOIS.** La décision « l'anglais du produit est
+  britannique, donc 24 h » vit dans `intlTagFor` (`en-GB`). Mais un appel qui reçoit la locale
+  **brute** — `"en"` — obtient le format **américain** : `new Intl.DateTimeFormat("en", {hour:
+  "2-digit"})` rend « **02:35 PM** ». Et `format.dateTime(x, { … })` de next-intl formate avec la
+  locale active, qui est `"en"`.
+  · `trips.format.ts` forçait même **`"en-US"` en dur**, et son commentaire l'annonçait :
+    *`FR "14h00" / EN "2:00 PM"`* — le défaut que R72 ⑤ avait nommé, écrit noir sur blanc ;
+  · huit écrans de litige et de clôture passaient par `format.dateTime` avec options en vrac ;
+  · `etiquette-du-jour.ts` promettait « 18:09 » dans son commentaire et rendait « 06:09 PM ».
+  > *Une décision de produit qui ne vaut que là où quelqu'un a pensé à l'appliquer n'est pas une
+  > décision.* Et *un commentaire qui dit le résultat attendu ne le produit pas.*
+  ✅ **Un domicile, et trois seulement** : `lib/temps/heures-et-dates.ts` (pur, un seul import),
+  `intlTagFor`, et des **formats nommés** de next-intl (`i18n/formats.ts`) qui portent
+  `hour12: false` — *on ne compte pas sur une étiquette pour porter une décision qu'on peut
+  écrire*. Les adaptateurs de `trips.format.ts` ne gardent que l'ordre des arguments, que leurs
+  vingt-trois appels attendent : *on déplace une règle sans déplacer vingt-trois appels.*
+  ✅ **Et le garde d'entrée que trois copies sur quatre n'avaient pas** : `new Date(iso)` sur une
+  chaîne fautive rend `Invalid Date`, `getDate()` vaut `NaN`, l'écran affiche « NaN déc. ». Cette
+  famille a été payée **trois fois en une journée** (A224 lots 3 et 4). Rend `""`.
+  ✅ **22 fiches**, dont **deux cliquets qui visent un USAGE et non une orthographe** (D362) :
+  aucune déclaration locale de formateur d'instant dans `src/components` — demandé à
+  l'**analyseur TypeScript**, parce qu'une déclaration s'écrit `function` ou `const … =>`, sur une
+  ligne ou sur six — et aucune demande d'heure qui reçoive la locale brute ou des options en vrac.
+  ⚠️ **La signature décide, pas le nom** : `DealExpiryBanner.tsx` déclare un
+  `formatTime(hours, minutes, t)` qui est un **compte à rebours**. *Un homonyme n'est pas une
+  copie*, et le confondre aurait fabriqué un faux positif — ceux-là, on finit par les désactiver.
+  ⚠️ **`formatShortDate` de `public-trip.helpers.ts` est GARDÉ tel quel** : il rend « 15 décembre
+  2026 », année et mois en toutes lettres. *Deux fonctions qui rendent deux choses ne sont pas des
+  copies, même avec le même nom* — et cet homonyme est la trace du nom mal choisi, d'où les noms
+  par ce qui est RENDU (`jourEtMois`, `heureDuJour`, `jourSemaineEtJour`).
+  ✅ **LE JUMEAU A ÉTÉ COMPTÉ, ET IL EST PROPRE** : le mobile ne déclare **aucun** formateur en
+  double et **aucune** heure sur locale brute. La dette était du site seul — *un comptage dit aussi
+  où le travail n'est pas.*
+  ⬜ **Non vu à l'écran.** Deux changements sont **visibles** : les minutes qui réapparaissent
+  (français comme anglais) et le passage de « 02:35 PM » à « 14:35 » sur douze points, en anglais.
+  ⬜ **Ce qui reste de R72 ⑦ et n'a pas été fait** : les formateurs de **prix**, de **poids** et de
+  **durée** (`formatPrice` ×5, `formatWeight` ×6, `formatNumber` ×8, `formatAmount` ×4…), même
+  maladie, autre famille — et `formatNumber` et `formatAmount` ont **un seul corps chacun**, donc
+  ce sont de vraies copies, sans divergence à arbitrer.
 - **R72 ⑧** ⬜ **la migration de texte continue** : **165** ternaires chez **18** porteurs,
   `create-trip.config.ts` **32** en tête, `FinancesPreview.tsx` **28**, `booking.config.ts`
   **19**.

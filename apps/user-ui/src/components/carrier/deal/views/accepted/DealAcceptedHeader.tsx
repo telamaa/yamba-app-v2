@@ -12,7 +12,8 @@ import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DealRequest } from "@/components/carrier/deal/deal.types";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
-import { intlTagFor } from "@/lib/number-format";
+
+import { jourEtMois } from "@/lib/temps/heures-et-dates";
 
 type Props = {
   deal: DealRequest;
@@ -28,7 +29,7 @@ export default function DealAcceptedHeader({
   const t = useTranslations("carrierDealAccepted");
   const locale = useLocale();
 
-  const dateStr = formatShortDate(deal.trip.departureDate, locale);
+  const dateStr = jourEtMois(deal.trip.departureDate, locale);
   const subtitle = t("subtitle", {
     originCity: deal.trip.originCity,
     destinationCity: deal.trip.destinationCity,
@@ -77,13 +78,4 @@ export default function DealAcceptedHeader({
       </p>
     </div>
   );
-}
-
-function formatShortDate(iso: string, locale: string): string {
-  const date = new Date(iso);
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
 }

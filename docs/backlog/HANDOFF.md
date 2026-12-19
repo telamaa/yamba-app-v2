@@ -6,7 +6,46 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (103) — R77.19 / R78.1→R78.9 : LE RIB SE CHANGE DANS YAMBA, PDF COMPRIS, ET DEUX DETTES SONT CLOSES PARCE QU'ELLES SONT DEVENUES FAUSSES.**
+**Dernière mise à jour : 19/12/2026 (104) — R72 ⑦ : VINGT-SIX FORMATEURS D'INSTANT, ONZE CORPS, DEUX DÉFAUTS VISIBLES.**
+
+⛔ **Le comptage a changé la nature de la dette.** Le point annonçait « 98 formateurs recopiés, à
+factoriser ». En comparant les **corps** et non les noms : vingt-six déclarations, **cinq noms**,
+**onze règles différentes**. *Compter les copies dit l'ampleur du travail ; comparer leurs corps
+dit s'il y a un bug dedans.*
+
+⛔ ① **Deux corps jettent les minutes.** `TrackingTimeline.tsx` déclarait `formatTime` (qui les
+garde) et `formatHour` (qui rend `${h}h00`) **à douze lignes d'écart**, et appliquait le fautif au
+`departureDate`. Le champ de saisie est un `<input type="time">` **sans `step`** : un vol à 14h35
+s'affichait « 14h35 » sur la bannière et « **14h00** » sur la frise.
+> *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle absent* (D100)
+> — et c'est l'heure à laquelle quelqu'un doit être quelque part.
+
+⛔ ② **R72 ⑥ était contournée douze fois.** La décision « anglais britannique, donc 24 h » vit dans
+`intlTagFor` (`en-GB`) ; la locale brute `"en"` donne le format américain. `trips.format.ts`
+forçait `"en-US"` **en dur** avec son aveu en commentaire (`FR "14h00" / EN "2:00 PM"`), et
+`etiquette-du-jour.ts` promettait « 18:09 » en rendant « 06:09 PM ».
+> *Une décision de produit qui ne vaut que là où quelqu'un a pensé à l'appliquer n'est pas une
+> décision.*
+
+✅ **Trois domiciles, et aucun quatrième** : `lib/temps/heures-et-dates.ts` (pur, un import),
+`intlTagFor`, et des **formats nommés** de next-intl portant `hour12: false` et **typés**
+(`AppConfig.Formats`). **22 fiches**, dont deux cliquets qui demandent à l'**analyseur TypeScript**
+— c'est lui qui a trouvé le quinzième fichier que ma regex avait manqué.
+
+✅ **Le jumeau mobile a été compté : il est propre.** Zéro copie, zéro locale brute. *Un comptage
+dit aussi où le travail n'est pas.*
+
+⬜ **DEUX CHANGEMENTS SONT VISIBLES ET N'ONT PAS ÉTÉ VUS** : les minutes qui réapparaissent
+(français comme anglais) et « 02:35 PM » → « 14:35 » sur douze points, en anglais.
+⬜ **Reste de R72 ⑦** : les formateurs de prix, de poids et de durée — même maladie, autre famille,
+et deux d'entre eux n'ont **qu'un seul corps** (de vraies copies, sans arbitrage).
+
+Batteries : user-ui **2 168 / 130** (+22) · mobile **4 930 / 209** · typecheck **12/12** · build du
+site ✓. Branche `fix/r72-7-une-heure-ne-sinvente-pas`, empilée sur #819.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (103) — R77.19 / R78.1→R78.9 : LE RIB SE CHANGE DANS YAMBA, PDF COMPRIS, ET DEUX DETTES SONT CLOSES PARCE QU'ELLES SONT DEVENUES FAUSSES.**
 
 ⛔ **Le recensement des teintes ne voyait qu'une notation, et ce qu'il cachait n'était pas un
 voile : c'était la marque.** `rgba(255,153,0,α)` est `Brand.mango`, `rgba(15,118,110,0.12)` est

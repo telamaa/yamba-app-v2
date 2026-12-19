@@ -20,7 +20,7 @@ export function CompletedBanner({ booking, compact = false }: { booking: Booking
   const format = useFormatter();
   const completedAt = booking.completedAt ? new Date(booking.completedAt) : null;
   const date = completedAt
-    ? format.dateTime(completedAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    ? format.dateTime(completedAt, "jourMoisHeure")
     : "";
   const byShipper = booking.completedBy === "SHIPPER";
   // Clos par la médiation (D55) : la ligne dit la décision, jamais « sans signalement de ta part » (ANO-WEB-04).

@@ -26,6 +26,8 @@ import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 import { intlTagFor } from "@/lib/number-format";
 
+import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
+
 export default function DealPickupDesktop(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
   const locale = useLocale();
@@ -37,8 +39,8 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
   // plus du premier mot du lieu de livraison (« la remise à Brazzaville »).
   const recipientFirstName = deal.recipientFirstName || deal.deliveryLocation.city;
   const weightKg = formatWeight(deal.parcel.weightKg, locale);
-  const dateStr = formatShortDate(deal.trip.departureDate, locale);
-  const hourStr = formatHour(deal.trip.departureDate, locale);
+  const dateStr = jourEtMois(deal.trip.departureDate, locale);
+  const hourStr = heureDuJour(deal.trip.departureDate, locale);
 
   return (
     <>
@@ -139,20 +141,6 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
       />
     </>
   );
-}
-
-function formatShortDate(iso: string, locale: string): string {
-  const date = new Date(iso);
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
-}
-
-function formatHour(iso: string, locale: string): string {
-  const h = new Date(iso).getHours();
-  return locale === "fr" ? `${h}h00` : `${h}:00`;
 }
 
 function formatWeight(kg: number, locale: string): string {

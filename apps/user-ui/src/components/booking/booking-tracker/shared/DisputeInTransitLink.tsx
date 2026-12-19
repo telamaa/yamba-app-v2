@@ -53,7 +53,7 @@ export default function DisputeInTransitLink({ booking, align = "left" }: Props)
         <Clock3 size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
         <span>
           {t("senderTracking.reportLocked", {
-            date: format.dateTime(opensAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+            date: format.dateTime(opensAt, "jourMoisHeure"),
           })}
         </span>
       </p>

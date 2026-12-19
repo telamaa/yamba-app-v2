@@ -29,6 +29,7 @@ import type { DirectThreadSummary } from "./direct.types";
 import type { FilSelectionne, RangeeDeFil } from "@/lib/messagerie/selection-de-fil";
 import { clefDeSelection } from "@/lib/messagerie/selection-de-fil";
 
+import { intlTagFor } from "@/lib/number-format";
 function relative(iso: string, locale: string): string {
   const diffMin = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   if (diffMin < 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "minute");
@@ -111,7 +112,7 @@ export default function ConversationsList({
                   {c.nextMeetup && (
                     <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       <CalendarClock size={10} />
-                      {new Date(c.nextMeetup.startAt).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      {new Date(c.nextMeetup.startAt).toLocaleString(intlTagFor(locale), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       {c.nextMeetup.status === "PROPOSED" ? ` · ${t("list.toConfirm")}` : ""}
                     </p>
                   )}

@@ -40,7 +40,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
   const shipperFirstName = deal.shipper.firstName;
   const recipientFirstName = deal.recipient?.firstName ?? deal.recipientFirstName; // ANO-WEB-44
   const dateTime = (iso?: string) =>
-    iso ? format.dateTime(new Date(iso), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+    iso ? format.dateTime(new Date(iso), "jourMoisHeure") : "";
 
   const steps: StepperStep[] = [
     { id: "accepted", label: t("timeline.steps.accepted") },

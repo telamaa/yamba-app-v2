@@ -12,7 +12,8 @@ import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
-import { intlTagFor } from "@/lib/number-format";
+
+import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
 
 type Props = {
   booking: Booking;
@@ -28,8 +29,8 @@ export default function BookingPickupPhotos({ booking, compact = false }: Props)
 
   const carrierFirstName = booking.carrier.firstName;
   const pickedUpDate = new Date(pickup.pickedUpAt);
-  const dateStr = formatShortDate(pickedUpDate, locale);
-  const timeStr = formatTime(pickedUpDate, locale);
+  const dateStr = jourEtMois(pickedUpDate, locale);
+  const timeStr = heureDuJour(pickedUpDate, locale);
 
   return (
     <section
@@ -79,18 +80,4 @@ export default function BookingPickupPhotos({ booking, compact = false }: Props)
       <PhotoThumbs photos={pickup.photos} tone="amber" size="lg" className="mt-3" />
     </section>
   );
-}
-
-function formatShortDate(date: Date, locale: string): string {
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? `${h}h${m}` : `${h}:${m}`;
 }

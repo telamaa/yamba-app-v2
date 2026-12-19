@@ -47,8 +47,9 @@ import { grouperParJour } from "@/lib/messagerie/groupes-par-jour"; // D173, sor
 // désormais un domicile unique, et sa DÉCISION vit dans un module pur dupliqué
 // octet pour octet avec le téléphone (`paliers-du-jour.ts`).
 import { dateComplete, etiquetteDuJour, heureDuMessage } from "@/lib/messagerie/etiquette-du-jour";
+import { intlTagFor } from "@/lib/number-format";
 function timeLabel(iso: string, locale: string): string {
-  return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(intlTagFor(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
