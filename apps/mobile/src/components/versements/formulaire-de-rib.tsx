@@ -46,8 +46,9 @@ import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import { choisirUnRibPdf, lImportDeRibEstPossible } from '@/lib/choisir-un-rib-pdf';
 import {
-  normaliserLIban, paysDeLIban, refusDeLIban, titulaireEstPlausible,
+  grouperLIban, normaliserLIban, paysDeLIban, refusDeLIban, titulaireEstPlausible,
 } from '@/lib/versements/iban';
+import type { RefusDIban } from '@/lib/versements/iban';
 
 export type SaisieDuRib = { titulaire: string; iban: string; pays: string };
 
@@ -68,7 +69,14 @@ export type MotsDuRib = {
   iban: string;
   ibanPlaceholder: string;
   continuer: string;
-  ibanInvalide: string;
+  /**
+   * ⛔ **UN MESSAGE PAR MOTIF, et c'est tout l'objet de R78.7.** La règle
+   * distingue quatre refus depuis R77.9 ; l'écran les écrasait en un seul
+   * — *« cet IBAN ne semble pas valide » n'est pas un diagnostic, c'est un
+   * haussement d'épaules.* Celui qui a tapé 24 caractères au lieu de 27 doit
+   * l'apprendre de l'écran, pas en comptant.
+   */
+  refusDeLIban: (refus: RefusDIban, saisi: string) => string;
   titulaireManquant: string;
 };
 
@@ -138,11 +146,11 @@ export function FormulaireDeRib({
     const nomValide = titulaireEstPlausible(titulaire);
     const refus = refusDeLIban(iban);
     setErreurDuTitulaire(nomValide ? null : mots.titulaireManquant);
-    setErreurDeLIban(refus === null ? null : mots.ibanInvalide);
+    setErreurDeLIban(refus === null ? null : mots.refusDeLIban(refus, iban));
     if (!nomValide || refus !== null) return;
 
     const pays = paysDeLIban(iban);
-    if (pays === null) { setErreurDeLIban(mots.ibanInvalide); return; }
+    if (pays === null) { setErreurDeLIban(mots.refusDeLIban('forme', iban)); return; }
 
     const reussi = await onEnregistreAction({
       titulaire: titulaire.trim(),
@@ -176,9 +184,19 @@ export function FormulaireDeRib({
 
       <View style={styles.champ}>
         <ThemedText type="small" themeColor="textSecondary">{mots.iban}</ThemedText>
+        {/* ⛔ R78.7 — l'IBAN est groupé par quatre à la frappe : *vingt-sept
+            caractères d'un seul tenant ne se vérifient pas à l'œil.* La valeur
+            stockée reste la saisie telle quelle ; c'est `normaliserLIban` qui
+            tranche au moment d'envoyer.
+
+            ⚠️ Et le commentaire est ICI, pas entre deux attributs : un
+            commentaire de bloc dans une liste d'attributs JSX donne `TS1003`
+            — **troisième fois dans la même journée.** Celui-ci en portait la
+            syntaxe en exemple, et **il se terminait donc lui-même** : on ne
+            cite pas une fin de commentaire à l'intérieur d'un commentaire. */}
         <TextInput
           value={iban}
-          onChangeText={setIban}
+          onChangeText={(v) => setIban(grouperLIban(v))}
           placeholder={mots.ibanPlaceholder}
           placeholderTextColor={theme.textSecondary}
           autoComplete="off"

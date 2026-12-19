@@ -79,6 +79,37 @@ export function refusDeLIban(saisi: string): RefusDIban | null {
   return null;
 }
 
+/**
+ * La longueur attendue pour un pays, ou `null` si on ne la connaît pas.
+ *
+ * ⛔ **Exportée pour que l'écran puisse DIRE le nombre.** Un refus
+ * « longueur » sans chiffre oblige le membre à compter ses caractères :
+ * *« cet IBAN ne semble pas valide » n'est pas un diagnostic, c'est un
+ * haussement d'épaules.* `null` signifie « pays inconnu de la table », et
+ * l'écran se rabat alors sur la phrase générale — *on ne reproche pas une
+ * longueur qu'on ne connaît pas.*
+ */
+export function longueurAttendueDeLIban(pays: string): number | null {
+  return LONGUEURS[pays.toUpperCase()] ?? null;
+}
+
+/**
+ * L'IBAN **groupé par quatre**, comme il est imprimé sur un relevé.
+ *
+ * C'est une aide à la SAISIE et à la relecture : vingt-sept caractères d'un
+ * seul tenant ne se vérifient pas à l'œil. *Un format qui aide à relire évite
+ * la faute qu'aucune clé ne rattrape — celle qu'on ne voit pas.*
+ *
+ * ⚠️ **Il ne nettoie que les espaces** : tout le reste est rendu tel quel,
+ * y compris ce qui n'a rien à faire là. *Une mise en forme qui corrige la
+ * saisie cache la faute au lieu de la montrer* — c'est `refusDeLIban` qui
+ * refuse, pas l'affichage.
+ */
+export function grouperLIban(saisi: string): string {
+  const sansEspace = saisi.replace(/\s/g, '').toUpperCase();
+  return (sansEspace.match(/.{1,4}/g) ?? []).join(' ');
+}
+
 /** Le pays d'un IBAN — les deux premières lettres. `null` si illisible. */
 export function paysDeLIban(saisi: string): string | null {
   const iban = normaliserLIban(saisi);

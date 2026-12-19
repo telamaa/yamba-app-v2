@@ -94,6 +94,7 @@ import {
 import { CarteDeSynthese } from '@/components/versements/carte-de-synthese';
 import { CarteDeSection } from '@/components/versements/carte-de-section';
 import { ConfirmationDuRib } from '@/components/versements/confirmation-du-rib';
+import { longueurAttendueDeLIban, normaliserLIban, paysDeLIban } from '@/lib/versements/iban';
 import { CarteDuCompteBancaire } from '@/components/versements/carte-du-compte-bancaire';
 import { FormulaireDeRib, type SaisieDuRib } from '@/components/versements/formulaire-de-rib';
 import { laSaisieDuRibEstPossible, tokeniserLeRib } from '@/lib/rib-tokenise';
@@ -1051,7 +1052,27 @@ function Contenu() {
                 iban: t('rib.iban'),
                 ibanPlaceholder: t('rib.ibanPlaceholder'),
                 continuer: t('rib.continuer'),
-                ibanInvalide: t('rib.ibanInvalide'),
+                /**
+                 * ⛔ **UNE CLÉ CALCULÉE DE PLUS, DONC ÉCRITE EN TOUTES
+                 * LETTRES.** `rib.iban${Motif}` serait invisible de `tsc`, du
+                 * contrôle i18n et du harnais — l'angle mort de D83. Les
+                 * quatre motifs sont donc nommés ici, et le défaut rendrait
+                 * la phrase générale plutôt qu'un chemin de clé.
+                 */
+                refusDeLIban: (refus, saisi) => {
+                  if (refus === 'vide') return t('rib.ibanVide');
+                  if (refus === 'forme') return t('rib.ibanForme');
+                  if (refus === 'cle') return t('rib.ibanCle');
+                  const pays = paysDeLIban(saisi);
+                  const attendue = pays === null ? null : longueurAttendueDeLIban(pays);
+                  // *On ne reproche pas une longueur qu'on ne connaît pas.*
+                  if (pays === null || attendue === null) return t('rib.ibanInvalide');
+                  return t('rib.ibanLongueur', {
+                    pays,
+                    attendue,
+                    saisie: normaliserLIban(saisi).length,
+                  });
+                },
                 titulaireManquant: t('rib.titulaireManquant'),
               }}
             />

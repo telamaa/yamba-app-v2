@@ -1,5 +1,6 @@
 import {
-  normaliserLIban, paysDeLIban, quatreDerniers, refusDeLIban, titulaireEstPlausible,
+  grouperLIban, longueurAttendueDeLIban, normaliserLIban, paysDeLIban, quatreDerniers,
+  refusDeLIban, titulaireEstPlausible,
 } from './iban';
 
 /**
@@ -101,5 +102,56 @@ describe('⛔ la clé de contrôle attrape ce que la forme laisse passer', () =>
     }
     expect(titulaireEstPlausible(' ')).toBe(false);
     expect(titulaireEstPlausible('')).toBe(false);
+  });
+
+  /**
+   * ══ R78.7 — DIRE LE MOTIF, PAS « INVALIDE » ══════════════════════════════
+   *
+   * La règle distinguait déjà quatre refus ; **l'écran les écrasait en une
+   * seule phrase**. Pour en dire un — la longueur — il faut le nombre attendu,
+   * d'où cette fonction : *un refus « longueur » sans chiffre oblige le membre
+   * à compter ses caractères.*
+   */
+  describe('la longueur attendue se demande, elle ne se devine pas', () => {
+    it('rend le nombre pour un pays connu, insensible à la casse', () => {
+      expect(longueurAttendueDeLIban('FR')).toBe(27);
+      expect(longueurAttendueDeLIban('be')).toBe(16);
+    });
+
+    /**
+     * ⛔ *On ne reproche pas une longueur qu'on ne connaît pas* — et
+     * `refusDeLIban` ne refuse pas non plus un pays absent de la table.
+     */
+    it('⛔ rend `null` pour un pays absent de la table, et rien n’est refusé', () => {
+      expect(longueurAttendueDeLIban('ZZ')).toBeNull();
+      // 24 caractères, clé volontairement juste : seul le pays est inconnu.
+      expect(refusDeLIban('ZZ68539007547034')).not.toBe('longueur');
+    });
+  });
+
+  describe('le groupement par quatre aide à relire', () => {
+    it('groupe, met en capitales, et ne laisse pas d’espace en trop', () => {
+      expect(grouperLIban('fr7630006000011234567890189')).toBe(
+        'FR76 3000 6000 0112 3456 7890 189'
+      );
+      expect(grouperLIban('')).toBe('');
+      expect(grouperLIban('FR76 ')).toBe('FR76');
+    });
+
+    /**
+     * ⛔ **IL NE CORRIGE RIEN, ET C'EST LE POINT.** Un caractère interdit reste
+     * visible : *une mise en forme qui corrige la saisie cache la faute au
+     * lieu de la montrer.* C'est `refusDeLIban` qui refuse.
+     */
+    it('⛔ un caractère interdit survit au groupement, pour être vu', () => {
+      expect(grouperLIban('FR76@000')).toBe('FR76 @000');
+      expect(refusDeLIban('FR76@000')).toBe('forme');
+    });
+
+    /** *Grouper puis normaliser rend l'original* : la mise en forme est inerte. */
+    it('et le groupement est réversible par la normalisation', () => {
+      const brut = 'FR7630006000011234567890189';
+      expect(normaliserLIban(grouperLIban(brut))).toBe(brut);
+    });
   });
 });

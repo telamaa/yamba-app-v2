@@ -6693,6 +6693,30 @@ l'ordre proposé ci-dessous.
   serait *un contrôle qui affirme ce que le produit ne fait pas* (D100) — la faute même pour
   laquelle R77.10 avait refusé de le dessiner.
   ⬜ **Non vu à l'écran** — et c'est le premier parcours de ce lot qui demande un vrai fichier.
+- **R78.7** 🔵 **LE CONTRÔLE DE FORMAT DIT CE QU'IL REFUSE.**
+  ⛔ La règle distingue **quatre** motifs depuis R77.9 — `vide`, `forme`, `longueur`, `cle` — et
+  l'écran les écrasait en une seule phrase : « Cet IBAN ne semble pas valide. »
+  > *« Invalide » n'est pas un diagnostic, c'est un haussement d'épaules.* Celui qui a tapé 24
+  > caractères au lieu de 27 doit l'apprendre de l'écran, pas en comptant lui-même.
+  ✅ Quatre phrases, et celle de la longueur **cite les nombres** : « Un IBAN FR fait 27
+  caractères ; celui-ci en a 24. » *Un reproche chiffré se corrige ; un reproche vague se subit.*
+  ⚠️ **Pays inconnu de la table → la phrase générale**, jamais un nombre inventé : *on ne reproche
+  pas une longueur qu'on ne connaît pas* — et `refusDeLIban` ne refuse pas ces IBAN non plus,
+  Stripe tranchera.
+  ✅ **Et la saisie se relit** : le champ groupe par quatre à la frappe, comme un relevé. Vingt-
+  sept caractères d'un seul tenant ne se vérifient pas à l'œil. ⛔ Le groupement **ne corrige
+  rien** — un caractère interdit reste visible : *une mise en forme qui corrige la saisie cache
+  la faute au lieu de la montrer.*
+  ✅ Deux fonctions pures de plus (`longueurAttendueDeLIban`, `grouperLIban`), **7 fiches**, dont
+  le contre-essai « grouper puis normaliser rend l'original ».
+  ⛔ **Et j'ai repayé `TS1003` une troisième fois dans la journée** — un commentaire de bloc entre
+  deux attributs JSX. Pire : le commentaire que j'écrivais pour **dénoncer** le piège en citait la
+  syntaxe, donc **il se terminait lui-même**. *On ne cite pas une fin de commentaire à
+  l'intérieur d'un commentaire.*
+- **R78.8** 🔵 **Le numéro « •••• 2606 » descend de 20 à 15 pt.**
+  Je l'avais voulu dominant — *« les quatre chiffres sont ce qu'on vient reconnaître »*. Mais
+  **reconnaître n'est pas lire de loin** : quatre chiffres se retrouvent d'un coup d'œil à la
+  taille du texte courant. *Grossir ce qui compte finit par écraser ce qui l'entoure.*
 - **R78.3** 🔵 **Deux retraits sur la carte « Modifier le RIB ».**
   ✅ **La phrase « Ton IBAN part directement chez Stripe… » quitte le formulaire.** Elle y était
   sous les champs, et je l'avais défendue ainsi : *« c'est à l'instant où l'on confie son IBAN

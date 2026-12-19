@@ -178,4 +178,45 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
       /iban|saisie|titulaire|rib(?!Ouvert)/i,
     );
   });
+
+  /**
+   * ══ R78.7 — LE CONTRÔLE DE FORMAT DIT CE QU'IL REFUSE ════════════════════
+   *
+   * ⛔ La règle distingue **quatre** motifs depuis R77.9 — `vide`, `forme`,
+   * `longueur`, `cle` — et l'écran les écrasait en une seule phrase :
+   * « Cet IBAN ne semble pas valide. »
+   *
+   * > *« Invalide » n'est pas un diagnostic, c'est un haussement d'épaules.*
+   * > Celui qui a tapé 24 caractères au lieu de 27 doit l'apprendre de
+   * > l'écran, pas en comptant lui-même.
+   *
+   * ⚠️ Et le refus de longueur **cite les nombres** — le pays, l'attendu, le
+   * saisi : *un reproche chiffré se corrige ; un reproche vague se subit.*
+   */
+  it('⛔ chacun des quatre refus a sa phrase, et la longueur cite ses nombres', () => {
+    const code = ecran();
+    for (const cle of ['rib.ibanVide', 'rib.ibanForme', 'rib.ibanCle', 'rib.ibanLongueur']) {
+      expect(code).toContain(cle);
+    }
+    expect(code).toContain('attendue,');
+    expect(code).toContain('saisie: normaliserLIban(saisi).length');
+    // *On ne reproche pas une longueur qu'on ne connaît pas* : pays inconnu →
+    // la phrase générale, jamais un nombre inventé.
+    expect(code).toContain("if (pays === null || attendue === null) return t('rib.ibanInvalide');");
+  });
+
+  /**
+   * **ET LA SAISIE SE RELIT.** Vingt-sept caractères d'un seul tenant ne se
+   * vérifient pas à l'œil : le champ groupe par quatre, comme un relevé.
+   *
+   * ⛔ **Le groupement ne corrige rien** — un caractère interdit reste
+   * visible : *une mise en forme qui corrige la saisie cache la faute au lieu
+   * de la montrer.*
+   */
+  it('l’IBAN se groupe par quatre à la frappe, et rien n’est corrigé', () => {
+    const code = formulaire();
+    expect(code).toContain('onChangeText={(v) => setIban(grouperLIban(v))}');
+    // Et c'est la normalisation qui tranche au moment d'envoyer.
+    expect(code).toContain('iban: normaliserLIban(iban)');
+  });
 });

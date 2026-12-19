@@ -103,7 +103,13 @@ export function CarteDuCompteBancaire({
           {/* *Les quatre chiffres sont ce qu'on vient reconnaître.* Les points
               sont des puces typographiques, jamais des chiffres masqués : il
               n'y a rien à démasquer, Yamba n'a que ces quatre-là. */}
-          <ThemedText type="subtitle" style={styles.numero}>{mots.numero}</ThemedText>
+          {/* ⛔ **R78.8 — IL ÉTAIT EN `subtitle` (20 pt), PLUS GROS QUE TOUT
+              LE RESTE DE L'ÉCRAN.** Je l'avais voulu ainsi — *« les quatre
+              chiffres sont ce qu'on vient reconnaître »* — mais reconnaître
+              n'est pas lire de loin : quatre chiffres se retrouvent d'un coup
+              d'œil à la taille du texte courant. *Grossir ce qui compte finit
+              par écraser ce qui l'entoure.* */}
+          <ThemedText type="default" style={styles.numero}>{mots.numero}</ThemedText>
         </View>
 
         {modifiable ? (
