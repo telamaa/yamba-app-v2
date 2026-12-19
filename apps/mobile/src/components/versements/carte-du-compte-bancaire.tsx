@@ -61,7 +61,7 @@ export type MotsDuCompte = {
 };
 
 export function CarteDuCompteBancaire({
-  etat, sombre, occupe, modifiable, mots, onModifierAction,
+  etat, sombre, occupe, modifiable, mots, onModifierAction, repli = null,
 }: {
   etat: EtatDuCompte;
   sombre: boolean;
@@ -74,6 +74,15 @@ export function CarteDuCompteBancaire({
   modifiable: boolean;
   mots: MotsDuCompte;
   onModifierAction: () => void;
+  /**
+   * ⛔ **LE REPLI SE RANGE DANS LA CARTE, PAS SOUS ELLE.** Vu à l'écran le
+   * 19/12 : « La saisie n'est pas possible sur cet appareil. Passe par ton
+   * tableau de bord Stripe. » s'étalait **hors de toute carte**, pleine
+   * largeur, suivi d'un lien nu — et la bulle du menu développeur d'Expo
+   * passait par-dessus. *Un texte qui n'appartient à aucun bloc appartient à
+   * l'écran entier, et c'est ce qu'on lit.*
+   */
+  repli?: React.ReactNode;
 }) {
   const theme = useTheme();
   const teinte = habillageDuTon('neutre', sombre);
@@ -125,6 +134,8 @@ export function CarteDuCompteBancaire({
         {mots.changeLe !== null ? (
           <ThemedText type="small" themeColor="textSecondary">{mots.changeLe}</ThemedText>
         ) : null}
+
+        {repli}
       </View>
     </View>
   );

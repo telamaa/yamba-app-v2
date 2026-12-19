@@ -66,6 +66,7 @@ import { Icone } from '@/components/ui/icone';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
+import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
@@ -593,7 +594,6 @@ function Contenu() {
               synthese={synthese}
               etiquette={etiquette}
               compacte={sectionOuverte}
-              vide={t('synthese.rienARecevoir')}
               mots={{
                 aRecevoir: t('synthese.aRecevoir'),
                 enCours: t('synthese.enCours'),
@@ -621,12 +621,30 @@ function Contenu() {
               Les maquettes ne mettent pas le suivi dans un accordéon : elles
               posent un titre, un compte à droite, et les virements dessous.
               *Ce qui attend de l'argent ne se replie pas.* */}
+          {/**
+            * ⛔ **LE TITRE DISAIT « AUCUN EN COURS », ET LA LIGNE SOUS LUI
+            * « AUCUN VIREMENT EN COURS. »** Vu à l'écran le 19/12 : deux
+            * phrases collées, pour le même fait. C'est le défaut de D376,
+            * commis une ligne plus bas — *je comptais les appels d'UNE clé, pas
+            * deux clés qui disent la même chose.*
+            *
+            * Le compte à droite ne s'affiche donc **que lorsqu'il compte
+            * quelque chose** ; à zéro, la phrase d'état suffit et elle est
+            * mieux placée (elle est là où les virements seraient).
+            *
+            * ⛔ **Et le titre était à la taille d'un titre d'écran** (`subtitle`,
+            * 20 pt gras) : il rivalisait avec « Mes versements » juste au-dessus.
+            * Les maquettes le posent entre le titre de la page et celui d'une
+            * carte — c'est donc ce qu'il doit être : 15 pt gras.
+            */}
           {synthese !== null ? (
             <View style={styles.titreDeSection}>
-              <ThemedText type="subtitle">{t('suivi.titre')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('suivi.resume', { nombre: actifs.length })}
-              </ThemedText>
+              <ThemedText type="default" style={styles.nomDeSection}>{t('suivi.titre')}</ThemedText>
+              {actifs.length > 0 ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('suivi.resume', { nombre: actifs.length })}
+                </ThemedText>
+              ) : null}
             </View>
           ) : null}
 
@@ -826,30 +844,31 @@ function Contenu() {
                     ? tb('changedAt', { date: enDate(compte.compteChangeLe) as string })
                     : null,
               }}
+              repli={
+                /**
+                 * ⛔ **LE REPLI N'EST PAS RETIRÉ, IL EST DÉPASSÉ** (fiche de
+                 * R62, mot pour mot). Sans module natif — Expo Go — ou sans
+                 * clé publiable, la saisie dans Yamba **ne peut pas aboutir** :
+                 * on le DIT, et on rouvre la porte du prestataire. *Un geste
+                 * absent sans explication laisse croire à une panne.*
+                 */
+                laSaisieDuRibEstPossible() ? null : (
+                  <View style={styles.repli}>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('rib.indisponible')}
+                    </ThemedText>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: occupe }}
+                      disabled={occupe}
+                      onPress={() => void ouvrirLeTableauDeBord()}
+                      style={styles.lienDuRepli}>
+                      <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
+                    </Pressable>
+                  </View>
+                )
+              }
             />
-          ) : null}
-
-          {/**
-            * ⛔ **LE REPLI N'EST PAS RETIRÉ, IL EST DÉPASSÉ** (fiche de R62, mot
-            * pour mot). Sans module natif — Expo Go — ou sans clé publiable, la
-            * saisie dans Yamba **ne peut pas aboutir** : on le DIT, et on
-            * rouvre la porte du prestataire. *Un geste absent sans explication
-            * laisse croire à une panne.*
-            */}
-          {compte !== null && !laSaisieDuRibEstPossible() ? (
-            <View style={styles.repli}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('rib.indisponible')}
-              </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: occupe }}
-                disabled={occupe}
-                onPress={() => void ouvrirLeTableauDeBord()}
-                style={styles.lien}>
-                <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
-              </Pressable>
-            </View>
           ) : null}
 
           {/**
@@ -1046,11 +1065,14 @@ export default function EcranDesVersements() {
 
 const styles = StyleSheet.create({
   /** R77.8 — un titre de section, hors carte, avec son compte à droite. */
-  titreDeSection: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: Spacing.two },
+  titreDeSection: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: Spacing.three },
+  /** R77.12 — entre le titre de la page (30) et celui d'une carte (13). */
+  nomDeSection: { fontFamily: Font.bold },
   vide: { paddingVertical: Spacing.two },
-  /** R77.8 — le repli du prestataire, quand la saisie ne peut pas aboutir. */
-  repli: { gap: Spacing.half, paddingHorizontal: Spacing.one },
-  securise: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, paddingTop: Spacing.four },
+  /** R77.12 — le repli du prestataire, DANS la carte du compte. */
+  repli: { gap: Spacing.half, paddingTop: Spacing.one },
+  lienDuRepli: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  securise: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, paddingTop: Spacing.three },
   /** R77.7 — trois lignes libres, là où `RangeeDeReglage` n'en tolère qu'une. */
   compte: { gap: Spacing.half, paddingVertical: Spacing.two },
   /** R77.7 — le rythme des virements, DANS l'accordéon du calendrier. */
@@ -1058,8 +1080,22 @@ const styles = StyleSheet.create({
   enTeteDuMois: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
-  contenu: { ...ContenuDePagePoussee },
+  /**
+   * D201 — le gabarit d'un écran poussé n'a qu'un domicile
+   * (`lib/gabarit-de-page.ts`). ⛔ **Mais il ne dit rien de l'espace ENTRE les
+   * blocs, et cet écran en a onze.**
+   *
+   * Vu à l'écran le 19/12 : « Historique », « Calendrier » et « Mon compte
+   * bancaire » se touchaient presque — trois cartes lues comme un seul pavé.
+   * *Un rythme absent n'est pas un rythme serré : c'est l'absence de groupes.*
+   * La spécification chiffre l'attendu (§5) : « espaces entre sections ~10–15 px ».
+   *
+   * ⚠️ **Et le `gap` est posé ICI, pas dans `ContenuDePagePoussee`** : ce
+   * gabarit sert **neuf écrans poussés**, et leur donner un rythme d'un coup
+   * dépasse de loin ce lot. *Ne pas modifier ce qui n'a rien à voir avec la
+   * refonte* — la consigne est écrite dans la demande. Dette nommée (R77.13).
+   */
+  contenu: { ...ContenuDePagePoussee, gap: Spacing.two },
   // D201 — la gouttière était posée DEUX fois : 24 par le conteneur, 24 ici.
   // Le retour partait donc 48 px du bord quand le titre en était à 24.
   intro: { marginTop: Spacing.one, marginBottom: Spacing.three },

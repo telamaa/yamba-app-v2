@@ -68,8 +68,7 @@
     "enCours": "En cours",
     "aVenir": "À venir",
     "recusCeMois": "Reçus ce mois",
-    "explication": "Ce que Yamba te doit : les virements en cours et ceux à venir.",
-    "rienARecevoir": "Rien à recevoir pour l'instant."
+    "explication": "Ce que Yamba te doit : les virements en cours et ceux à venir."
   },
   "suivi": {
     "titre": "Suivi des virements",

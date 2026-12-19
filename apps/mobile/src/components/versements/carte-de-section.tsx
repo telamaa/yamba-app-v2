@@ -79,8 +79,20 @@ export function CarteDeSection({
       ) : null}
       {!statique ? (
         <Animated.View
-          style={{ transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
-          <Icone nom="echanger" taille="petite" couleur={theme.textSecondary} />
+          style={{ transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
+          {/**
+            * ⛔ **C'ÉTAIT `echanger`, ET ÇA SE VOYAIT : DEUX FLÈCHES ⇅.**
+            *
+            * Vu à l'écran le 19/12 sur les trois cartes repliables. Le nom
+            * d'icône de ce dépôt dit ce que l'icône VEUT DIRE (`lib/icones.ts`,
+            * D143) — et `echanger` veut dire « permuter », pas « déplier ».
+            * J'avais choisi le nom sans regarder le glyphe.
+            *
+            * `Accordeon` (D173) tranchait déjà la question trois fichiers plus
+            * loin : `chevron-avant` tourné de 0 à **90°**. *La question n'est
+            * pas « comment la faire » mais « où est-elle déjà faite ».*
+            */}
+          <Icone nom="chevron-avant" taille="petite" couleur={theme.textSecondary} />
         </Animated.View>
       ) : null}
     </View>

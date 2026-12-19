@@ -60303,3 +60303,46 @@ commun aux cinq services).
 incompatible with this version of Expo Go »* : macOS 13.7 plafonne Xcode à 15.2
 et iOS à 17.2, là où SDK 58 demande plus récent. La recette ne peut se jouer
 que sur un vrai appareil à jour.
+
+### R77.12 / R77.14 — Ce que la troisième recette a corrigé (même PR, D377 8A/9A)
+
+Premier regard réel sur cet écran en neuf lots (captures d'un iPhone de l'utilisateur, ce Mac ne
+pouvant plus ouvrir l'application).
+
+| défaut vu | correction |
+|---|---|
+| le chevron des cartes repliables était **⇅** (`echanger` = *permuter*) | `chevron-avant`, rotation 0 → 90°, comme `Accordeon` (D173) |
+| « aucun en cours » écrit **deux fois**, l'un sous l'autre | le compte à droite du titre ne s'affiche que s'il compte quelque chose |
+| zéro dit **trois fois** dans la carte dominante | une seule phrase (l'explication) ; la décomposition s'efface via `laSyntheseEstVide` |
+| le repli du prestataire **hors de toute carte** | il devient un enfant de `CarteDuCompteBancaire`, sous son filet |
+| « tout est trop serré » — onze blocs, **zéro `gap`** | `gap: Spacing.two` sur le contenu de CET écran ; `Spacing.three` au-dessus d'un titre de section ; la carte dominante passe de `Spacing.half` (2 px) à `Spacing.one` |
+
+Les deux fronts font les mêmes gestes dans le même lot (le site perd aussi sa phrase « rien à
+recevoir » et sa décomposition d'un vide) : *deux fronts qui rangent différemment la même
+information divergeront sur la suivante.*
+
+#### Le RIB invisible : la cause mesurée
+
+La capture montrait le repli, pas le formulaire. Diagnostic par le **paquet servi**, jamais par
+le code source :
+
+```sh
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp" -o bundle.js
+# puis lire le module d'environnement virtuel en tête de fichier
+```
+
+Il ne contenait que `EXPO_PUBLIC_PROJECT_ROOT` : **la clé publiable Stripe était absente**. Expo
+ne lit les `.env` que du dossier du projet (`apps/mobile`, qui n'en a pas) ; la clé vit dans le
+`.env` de la racine. `npx nx start @yamba-app/mobile` l'injecte, `npm start` depuis `apps/mobile`
+non — vérifié dans les deux sens.
+
+`rib-tokenise.ts` prévient désormais en `__DEV__`, avec **un message par cause** : variable
+absente (changer de commande) ou module natif absent (construire un dev-client). Expo Go ne
+contient pas `@stripe/stripe-react-native`.
+
+**Et la roue dentée flottante n'est pas de nous** : aucun composant du dépôt ne la dessine, c'est
+la bulle du menu développeur d'Expo. R77.7 l'avait inscrite comme un défaut à traiter — *un
+défaut attribué au mauvais propriétaire est un lot de travail inventé.*
+
+Batteries après ce tour : mobile **4 876 / 208** · user-ui **2 146 / 129** · typecheck **12/12** ·
+build du site ✓ · i18n miroir parfait.

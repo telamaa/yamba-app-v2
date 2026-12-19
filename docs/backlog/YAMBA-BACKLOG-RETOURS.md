@@ -6821,6 +6821,53 @@ l'ordre proposé ci-dessous.
   document), (c) une politique de rétention du fichier choisi (jamais écrit sur disque, effacé à
   la fermeture de l'écran), (d) des cas de test sur de vrais RIB de plusieurs banques — *une
   extraction qui se trompe d'IBAN est pire qu'une saisie manuelle.*
+- **R77.12** 🟡 **TROISIÈME RECETTE (19/12, 05:07) — L'ÉCRAN Y RESSEMBLE ENFIN, QUATRE DÉFAUTS
+  RESTENT** (D377 8A/9A). **Premier regard réel en neuf lots** : deux captures d'un iPhone, parce
+  que ce Mac ne peut plus ouvrir l'application.
+  ⛔ ① **Le chevron était deux flèches ⇅.** `echanger` rend `arrow.up.arrow.down` : *permuter*,
+  pas *déplier*. Dans ce dépôt une icône est nommée par ce qu'elle VEUT DIRE (D143) — **j'avais
+  choisi le nom sans regarder le glyphe**, sur les trois cartes repliables. La réponse était trois
+  fichiers plus loin, dans `Accordeon` : `chevron-avant`, tourné de 0 à 90°.
+  ⛔ ② **« Aucun en cours » écrit deux fois**, l'un sous l'autre. C'est D376 commis une ligne plus
+  bas : *je comptais les appels d'UNE clé, pas deux clés qui disent la même chose.*
+  ⛔ ③ **Zéro dit trois fois** dans la carte dominante. *La décomposition d'un vide est un vide en
+  trois morceaux* — elle s'efface, et c'est `laSyntheseEstVide` qui le dit : **la règle pure
+  existait et plus rien ne l'appliquait.**
+  ⛔ ④ **Le repli du prestataire flottait hors de toute carte**, pleine largeur. Il est rentré
+  sous le filet de la carte du compte.
+  ⛔ ⑤ **« tout est trop serré »** : onze blocs, **zéro `gap`**. Posé sur cet écran (voir R77.13).
+  ✅ `ce-que-la-recette-a-vu.spec.ts` (7 fiches) épingle les quatre défauts textuels. ⚠️ Elle ne
+  juge **ni la hiérarchie, ni la densité, ni la justesse d'un glyphe** — cela se regarde, et c'est
+  écrit dans son en-tête plutôt que tu.
+  ⛔ **Et la roue dentée flottante n'est pas à nous.** R77.7 l'avait notée comme un défaut à
+  traiter ; balayage du dépôt : **aucun composant ne la dessine**. C'est la bulle du menu
+  développeur d'Expo, absente en production. *Un défaut attribué au mauvais propriétaire est un
+  lot de travail inventé.*
+- **R77.14** ✅ **LE RIB ÉTAIT INVISIBLE, ET LA CAUSE N'ÉTAIT PAS CELLE QU'ON CROYAIT** (D377 9A).
+  La capture montrait *« La saisie n'est pas possible sur cet appareil. Passe par ton tableau de
+  bord Stripe. »* — **une phrase juste pour le membre, fausse pour le développeur.**
+  ✅ **Mesuré sur le paquet RÉELLEMENT SERVI** (`entry.bundle` récupéré, module d'environnement
+  virtuel lu) : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` **valait `undefined`**. Metro avait été
+  démarré par `cd apps/mobile && npm start` : **Expo ne lit les `.env` que du dossier du projet**,
+  qui n'en a pas, et la clé vit dans le `.env` de la **racine**.
+  ✅ **Contre-mesure jouée** : relancé par `npx nx start @yamba-app/mobile`, le même paquet porte
+  la clé. C'est la commande que `CLAUDE.md` écrit déjà — *une commande documentée n'est pas une
+  commande suivie.*
+  ⚠️ **Et j'ai failli accuser le mauvais coupable** : trois `pk_test_` apparaissaient dans le
+  paquet — ce sont des **commentaires de documentation du SDK Stripe**. *Un `grep` qui compte n'a
+  rien prouvé tant qu'on n'a pas lu le contexte.*
+  ✅ **Remède durable** : en `__DEV__`, le repli nomme **laquelle** des deux conditions manque
+  (clé absente / module natif absent) — elles n'ont pas le même remède. *Un repli qui parle la
+  langue du membre ne dit rien au développeur.*
+  ⬜ **Reste à vérifier à l'écran** : avec la clé présente, `@stripe/stripe-react-native` doit
+  encore être **chargeable**. Expo Go ne contient pas ce module natif : si le repli persiste, il
+  faudra un build **dev-client / EAS** pour voir le formulaire. Le message de développement le dira.
+- **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
+  `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
+  écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est
+  posé **localement**, parce que *ne pas modifier ce qui n'a rien à voir avec la refonte* est une
+  consigne de la demande. Le jour où on le remonte dans le gabarit, c'est un lot à soi, avec une
+  capture par écran.
 - **R77.11** ⬜ **Hors SEPA : `routingNumber`, pas un BIC.** Le jour où Yamba verse hors zone
   IBAN, Stripe réclamera un numéro de routage — le champ naîtra **avec son destinataire**.
 - **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).

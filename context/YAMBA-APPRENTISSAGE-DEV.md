@@ -59025,3 +59025,97 @@ dans six mois en regardant la même maquette.
 - Lire `apps/mobile/src/lib/versements/liban-ne-sattarde-pas.spec.ts` : une garde qui balaie les
   `useState` d'un écran pour refuser qu'un seul d'entre eux nomme une donnée bancaire. Elle vise
   un **usage**, pas une orthographe, et porte son contre-essai.
+
+## Chapitre — Diagnostiquer avec le paquet SERVI, pas avec le code source (R77.14, D377 9A)
+
+### Le symptôme
+
+Une capture d'écran d'un iPhone réel : à l'endroit où devait s'ouvrir le formulaire de RIB,
+l'application affichait *« La saisie n'est pas possible sur cet appareil. Passe par ton tableau
+de bord Stripe. »*
+
+Le code disait pourtant :
+
+```ts
+export function laSaisieDuRibEstPossible(): boolean {
+  return stripePublishableKey() !== null && charger() !== null;
+}
+```
+
+Deux conditions. Laquelle a échoué ? Le code source ne le dit pas, et **la phrase affichée non
+plus** : elle est écrite pour le membre, à qui la cause technique n'apporte rien.
+
+### Le réflexe coûteux
+
+Le réflexe est de raisonner : *« `@stripe/stripe-react-native` est un module natif, Expo Go ne
+contient pas les modules natifs, donc c'est ça »*. C'est plausible, c'est même souvent vrai — et
+ici c'était **faux**.
+
+> *Une cause plausible n'est pas une cause* (D107). Ce dépôt a payé cette leçon sur un en-tête
+> mal positionné ; elle vaut mot pour mot pour un module absent.
+
+### Le contrôle qui tranche : le bundle servi
+
+Metro expose le paquet que l'appareil reçoit vraiment. On le récupère, et on lit ce qu'il
+contient :
+
+```sh
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp" -o bundle.js
+```
+
+`babel-preset-expo` ne remplace pas `process.env.EXPO_PUBLIC_X` par une valeur littérale : il
+pose en tête du paquet un **module d'environnement virtuel** qui définit les variables une fois.
+C'est lui qu'il faut lire :
+
+```js
+process.env = Object.defineProperties(process.env, {
+  "EXPO_PUBLIC_PROJECT_ROOT": { enumerable: true, value: "/…/apps/mobile" }
+});
+```
+
+**Une seule variable.** `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait `undefined` sur l'appareil, et
+le module natif n'y était pour rien.
+
+### La cause réelle, et pourquoi elle est contre-intuitive
+
+Expo charge les fichiers `.env` **du dossier du projet Expo** — ici `apps/mobile`, qui n'en a
+aucun. La clé vit dans le `.env` de la **racine** du dépôt.
+
+- `npx nx start @yamba-app/mobile` → Nx fusionne le `.env` de la racine dans l'environnement du
+  processus, et Expo ne l'écrase pas. **La clé est injectée.**
+- `cd apps/mobile && npm start` → personne ne charge le `.env` de la racine. **La clé est absente.**
+
+Contre-mesure jouée, et c'est ce qui transforme l'hypothèse en fait : le même paquet, redemandé
+après un redémarrage par Nx, portait la clé.
+
+### Le piège dans le piège : un `grep` qui compte
+
+Le premier balayage disait « 3 occurrences de `pk_test_` dans le paquet » — donc la clé y était,
+donc le problème venait d'ailleurs. **Faux.** Les trois occurrences étaient des exemples dans les
+**commentaires de documentation du SDK Stripe Connect** :
+
+```
+* connectInstance = loadConnectAndInitialize({ publishableKey: 'pk_test_…',
+```
+
+> *Un `grep` qui compte n'a rien prouvé tant qu'on n'a pas lu le contexte.* Compter des
+> occurrences répond à « combien », jamais à « lesquelles ».
+
+### Le remède durable : faire parler le repli au développeur
+
+Le vrai défaut n'est pas la variable manquante — c'est qu'**une heure a été perdue** parce que le
+produit disait poliment autre chose.
+
+```ts
+if (__DEV__ && (cle === null || module === null)) pourquoiPasEnDev(cle === null, module === null);
+```
+
+Deux messages distincts, parce que les deux causes n'ont pas le même remède : l'une se répare en
+changeant de commande de démarrage, l'autre en construisant un dev-client.
+
+### Pour aller plus loin
+
+- La même famille de pièges existe côté webpack (`CLAUDE.md` : un alias ajouté à
+  `tsconfig.base.json` doit aussi aller dans le `webpack.config.js` de chaque service).
+- Chercher dans le produit les autres replis « polis » : *un geste qui se retire tout seul sans
+  dire pourquoi est indiscernable d'une panne* — pour le membre comme pour celui qui développe.

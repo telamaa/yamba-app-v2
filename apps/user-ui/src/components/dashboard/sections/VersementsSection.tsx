@@ -445,7 +445,6 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           <CarteDeSynthese
             synthese={synthese}
             etiquette={etiquette}
-            vide={t("synthese.rienARecevoir")}
             mots={{
               aRecevoir: t("synthese.aRecevoir"),
               enCours: t("synthese.enCours"),

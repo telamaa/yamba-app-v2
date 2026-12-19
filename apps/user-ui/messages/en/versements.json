@@ -68,8 +68,7 @@
     "enCours": "In progress",
     "aVenir": "Scheduled",
     "recusCeMois": "Received this month",
-    "explication": "What Yamba owes you: payouts in progress and scheduled ones.",
-    "rienARecevoir": "Nothing incoming right now."
+    "explication": "What Yamba owes you: payouts in progress and scheduled ones."
   },
   "suivi": {
     "titre": "Payout tracking",

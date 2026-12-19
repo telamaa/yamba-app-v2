@@ -18,14 +18,11 @@ import { laSyntheseEstVide, type Synthese } from "@/lib/versements/synthese-des-
 export default function CarteDeSynthese({
   synthese,
   etiquette,
-  vide,
   mots,
 }: {
   synthese: Synthese;
   /** Étiquette BCP 47 — elle vient d'`intlTagFor`, jamais reconstruite (D369). */
   etiquette: string;
-  /** Ce qu'on dit quand il n'y a rien. ⛔ *Un vide n'est pas une erreur.* */
-  vide: string;
   mots: { aRecevoir: string; enCours: string; aVenir: string; recusCeMois: string; explication: string };
 }) {
   const argent = (cents: number) => formatMoneyFromCents(cents, etiquette, synthese.devise);
@@ -38,10 +35,22 @@ export default function CarteDeSynthese({
             la valeur change. */}
         <p className="text-4xl font-bold tabular-nums">{argent(synthese.aRecevoirCents)}</p>
         <p className="mt-1 text-sm opacity-75">
-          {laSyntheseEstVide(synthese) ? vide : mots.explication}
+          {/* ⛔ R77.12 — il y avait DEUX phrases pour dire zéro : « 0,00 € »
+              puis « Rien à recevoir pour l'instant. ». Le montant le dit déjà ;
+              ce que le membre ignore, c'est ce que « à recevoir » recouvre.
+              *On garde la phrase qui apprend quelque chose* — et le téléphone
+              fait le même geste dans le même lot. */}
+          {mots.explication}
         </p>
       </div>
 
+      {/* ⛔ **ET LA DÉCOMPOSITION D'UN VIDE EST UN VIDE EN DEUX MORCEAUX.**
+          « En cours 0,00 € » et « À venir 0,00 € » sous un total de 0,00 € :
+          la ligne n'apprend rien. Elle ne s'affiche que lorsqu'il y a quelque
+          chose à décomposer — et c'est `laSyntheseEstVide` qui le dit, la règle
+          pure qui existait déjà et que plus rien n'appliquait. Même geste sur
+          le téléphone, dans le même lot. */}
+      {laSyntheseEstVide(synthese) ? null : (
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         {[
           { libelle: mots.enCours, valeur: synthese.enCoursCents },
@@ -58,6 +67,7 @@ export default function CarteDeSynthese({
           </div>
         ))}
       </div>
+      )}
 
       {/* ⛔ `null` ne veut pas dire zéro : il veut dire « une période est
           filtrée, la question n'a pas de sens ici » (D328). La carte s'efface

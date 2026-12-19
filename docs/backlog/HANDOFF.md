@@ -25,6 +25,27 @@ l'appareil**, le serveur reçoit un `btok_` et **refuse** tout corps portant des
 > ⬜ **Nommé, pas fait** : l'import PDF d'un RIB (R77.10, bloqué — les deux voies défont la
 > propriété de sécurité du lot) et le `routingNumber` hors SEPA (R77.11).
 
+**TROISIÈME RECETTE, 05:07 — et c'est le PREMIER REGARD RÉEL en neuf lots** (captures d'un iPhone
+de l'utilisateur). L'écran ressemble enfin aux maquettes. Quatre défauts corrigés dans la même PR :
+le **chevron était deux flèches ⇅** (`echanger` = *permuter* ; la réponse était dans `Accordeon`),
+« aucun en cours » écrit **deux fois**, zéro dit **trois fois** dans la carte dominante, le repli
+du prestataire **hors de toute carte** — plus le rythme entre blocs (*« tout est trop serré »* :
+onze blocs, zéro `gap`).
+
+> ⛔ **ET LE RIB ÉTAIT INVISIBLE POUR UNE RAISON QUI N'ÉTAIT PAS LA BONNE.** L'écran disait
+> « la saisie n'est pas possible sur cet appareil » — **juste pour le membre, faux pour le
+> développeur**. Mesuré sur le **paquet servi** : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait
+> `undefined`, parce que Metro avait été lancé par `cd apps/mobile && npm start` et qu'**Expo ne
+> lit les `.env` que du dossier du projet**. `npx nx start @yamba-app/mobile` l'injecte — vérifié
+> dans les deux sens. *Une commande documentée n'est pas une commande suivie.*
+>
+> ⬜ **Reste à voir** : avec la clé, `@stripe/stripe-react-native` doit encore être chargeable —
+> **Expo Go ne contient pas ce module natif**. Si le repli persiste, il faut un build dev-client /
+> EAS. Le message de développement le dira maintenant.
+>
+> ℹ️ **La roue dentée flottante n'est pas à nous** : aucun composant du dépôt ne la dessine, c'est
+> la bulle du menu développeur d'Expo. R77.7 l'avait inscrite comme un défaut — elle sort.
+
 ---
 
 **Mise à jour précédente : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**

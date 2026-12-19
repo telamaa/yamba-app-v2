@@ -66,7 +66,44 @@ function charger(): ModuleStripe | null {
  * — l'écran propose alors le parcours du prestataire.
  */
 export function laSaisieDuRibEstPossible(): boolean {
-  return stripePublishableKey() !== null && charger() !== null;
+  const cle = stripePublishableKey();
+  const module = charger();
+  if (__DEV__ && (cle === null || module === null)) pourquoiPasEnDev(cle === null, module === null);
+  return cle !== null && module !== null;
+}
+
+/**
+ * ⛔ **UNE PHRASE POUR LE MEMBRE A MASQUÉ UN DÉFAUT DE MACHINE, UNE HEURE DURANT.**
+ *
+ * Vu à l'écran le 19/12 : « La saisie n'est pas possible sur cet appareil.
+ * Passe par ton tableau de bord Stripe. » — une phrase **juste pour le membre**,
+ * et **fausse pour le développeur** : l'appareil allait très bien. Metro avait
+ * été démarré par `cd apps/mobile && npm start`, donc **sans le `.env` de la
+ * racine** : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait `undefined` dans le
+ * paquet servi, et le geste se retirait tout seul, poliment.
+ *
+ * > *Un repli qui parle la langue du membre ne dit rien au développeur.* Celui-ci
+ * > reste muet en production (`__DEV__`) et nomme, en développement, **laquelle**
+ * > des deux conditions manque — parce qu'elles n'ont pas du tout le même remède.
+ *
+ * Mesuré sur le paquet servi : `npx nx start @yamba-app/mobile` injecte la clé
+ * (Nx fusionne le `.env` de la racine) ; `npm start` depuis `apps/mobile` ne
+ * l'injecte pas (Expo ne lit les `.env` que du dossier du projet, qui n'en a pas).
+ */
+function pourquoiPasEnDev(cleAbsente: boolean, moduleAbsent: boolean): void {
+  if (cleAbsente) {
+    console.warn(
+      '[rib] EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY absente du paquet servi. ' +
+        'Démarre Metro par « npx nx start @yamba-app/mobile » : Expo ne lit les .env ' +
+        'que du dossier apps/mobile, et la clé vit dans le .env de la RACINE.',
+    );
+  }
+  if (moduleAbsent) {
+    console.warn(
+      '[rib] @stripe/stripe-react-native indisponible : module natif absent de ce ' +
+        'client. Il faut un build dev-client ou EAS — Expo Go ne le contient pas.',
+    );
+  }
 }
 
 export type RibSaisi = {
