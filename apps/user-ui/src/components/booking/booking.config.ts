@@ -272,15 +272,15 @@ export function validateStep1(
     if (w === null) {
       errors.weightKg = t("validation.weightRequired");
     } else if (w > MAX_PARCEL_KG) {
-      errors.weightKg = t("validation.weightMax", { MAX_PARCEL_KG: MAX_PARCEL_KG });
+      errors.weightKg = t("validation.weightMax", { maxKg: MAX_PARCEL_KG });
     } else if (typeof trip.remainingKg === "number" && w > trip.remainingKg) {
       // CAP-01 — vérifié aussi côté serveur à la réservation
-      errors.weightKg = t("validation.weightOverRemaining", { trip_remainingKg: trip.remainingKg });
+      errors.weightKg = t("validation.weightOverRemaining", { kg: trip.remainingKg });
     }
   } else if (typeof trip.remainingKg === "number") {
     const need = draft.product === "CHECKED_BAG_23KG" ? 23 : 12;
     if (need > trip.remainingKg) {
-      errors.product = t("validation.bagOverRemaining", { trip_remainingKg: trip.remainingKg });
+      errors.product = t("validation.bagOverRemaining", { kg: trip.remainingKg });
     }
   }
   if (!isPositiveNumber(draft.declaredValueEur)) {

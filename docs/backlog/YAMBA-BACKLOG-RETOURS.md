@@ -7657,7 +7657,23 @@ l'ordre proposé ci-dessous.
   gardés « au cas où ». *Un jeton de marque sans appelant n'est pas une réserve : c'est une
   invitation à repeindre quelque chose en silence.* La mesure, elle, reste écrite au registre.
   ⬜ **Non vu après ce tour.**
-- **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
+- **R77.13** 🔵 **MESURÉ ÉCRAN PAR ÉCRAN — ET LA DETTE N'ÉTAIT PAS CE QU'ELLE DISAIT.**
+  Sur les **douze** écrans qui étalent `ContenuDePagePoussee` : **neuf** n'ont **aucun** `gap` sur
+  leur conteneur, **deux** en posent un à `Spacing.three` (**16**) et **un** à `ESPACE_ENTRE_BLOCS`
+  (**24**, posé par R77.34).
+  ⛔ **Donc trois écrans en posaient un, avec DEUX valeurs** — et la charte est chiffrée : D149 dit
+  **24**, *« franc : c'est lui qui dit autre sujet »*, et R77.34 y a déjà aligné « Mes versements »
+  en le comparant à « Mes trajets » et « Mes envois ».
+  ✅ `membres-bloques` et `suppression-de-compte` passent de **16 à 24**. *Un littéral qui vit dans
+  un composant ne protège que ce composant* (D110) — ici il vivait dans deux écrans, et il n'était
+  pas le bon. ⬜ **Changement VISIBLE de 8 px sur ces deux écrans**, à regarder en recette.
+  ⛔ **ET LA FICHE N'AJOUTE PAS DE `gap` AUX NEUF AUTRES, DÉLIBÉRÉMENT.** Leur rythme vient de leurs
+  sous-conteneurs ; leur en poser un changerait **neuf écrans d'un coup** — *un changement
+  d'interface ne se raisonne pas, il se REGARDE* (D98), et ce Mac ne peut pas ouvrir l'application.
+  ✅ **Ce qu'elle fait à la place : les NOMMER, un par un, avec sa raison.** La dette passe
+  d'anonyme (« les neuf écrans poussés ») à **listée**, et un dixième ne s'ajoutera pas en silence.
+  *Une dette anonyme ne se solde pas.* **6 fiches**, dont deux qui gardent la garde : une raison
+  fait plus de 40 caractères, et **une raison qui nomme un écran disparu rougit**.
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est
   posé **localement**, parce que *ne pas modifier ce qui n'a rien à voir avec la refonte* est une

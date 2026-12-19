@@ -155,11 +155,11 @@ export default function StepReview({
         sub={
           [
             draft.flightLayoverCities &&
-            (tCreate("review.layover", { draft_flightLayoverCities: draft.flightLayoverCities })),
+            (tCreate("review.layover", { cities: draft.flightLayoverCities })),
             draft.trainStopCities &&
-            (tCreate("review.connection", { draft_trainStopCities: draft.trainStopCities })),
+            (tCreate("review.connection", { cities: draft.trainStopCities })),
             draft.travelReference &&
-            (tCreate("review.reference", { draft_travelReference: draft.travelReference })),
+            (tCreate("review.reference", { reference: draft.travelReference })),
           ]
             .filter(Boolean)
             .join(" · ") || undefined

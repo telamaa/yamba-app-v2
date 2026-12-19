@@ -201,7 +201,7 @@
     "capacityZero": "La capacité doit être supérieure à 0",
     "surchargeInvalid": "Surcharge entre 1 et 100 %",
     "bagPriceZero": "Le forfait doit être supérieur à 0",
-    "bagNeedsCapacity": "Nécessite une capacité d'au moins {kg} kg",
+    "bagNeedsCapacity": "Nécessite une capacité d'au moins {kg, number} kg",
     "priceZero": "Le prix doit être supérieur à 0",
     "priceEmpty": "Prix requis",
     "pickupLocationRequired": "Indique où l'Expéditeur te remet le colis",
@@ -228,9 +228,9 @@
   },
   "review": {
     "editSection": "Modifier une section",
-    "layover": "Escale : {draft_flightLayoverCities}",
-    "connection": "Correspondance : {draft_trainStopCities}",
-    "reference": "Réf. {draft_travelReference}",
+    "layover": "Escale : {cities}",
+    "connection": "Correspondance : {cities}",
+    "reference": "Réf. {reference}",
     "yourTicket": "Ton billet",
     "optional": "facultatif",
     "ticketUnlocks": "Il débloque le badge « Voyage vérifié »."

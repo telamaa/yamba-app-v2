@@ -71,8 +71,8 @@
     "remainingKg": "{kg, number} kg left",
     "surcharge": "{family}: +{pct}%",
     "notEnoughKg": "Not enough room",
-    "durationHours": "{h}h",
-    "durationHoursMinutes": "{h}h {m}"
+    "durationHours": "{h, number}h",
+    "durationHoursMinutes": "{h, number}h {m}"
   },
   "pricingSheet": {
     "title": "Prices by category",

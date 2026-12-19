@@ -296,7 +296,7 @@
     "removed": "Document removed",
     "removeError": "Failed to remove",
     "addTitle": "Add a ticket or proof",
-    "maxReached": "{maxDocuments} documents maximum per trip — remove one to add another.",
+    "maxReached": "{maxDocuments, number} documents maximum per trip — remove one to add another.",
     "preview": "Preview",
     "openInNewTab": "Open in new tab",
     "none": "No documents",

@@ -296,7 +296,7 @@
     "removed": "Document supprimé",
     "removeError": "Erreur lors de la suppression",
     "addTitle": "Ajouter un billet ou justificatif",
-    "maxReached": "{maxDocuments} documents maximum par trajet — supprime un document pour en ajouter un autre.",
+    "maxReached": "{maxDocuments, number} documents maximum par trajet — supprime un document pour en ajouter un autre.",
     "preview": "Prévisualiser",
     "openInNewTab": "Ouvrir dans un nouvel onglet",
     "none": "Aucun document",

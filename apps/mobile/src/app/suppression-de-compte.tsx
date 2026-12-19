@@ -53,6 +53,7 @@ import {
   type Etape,
 } from '@/lib/suppression-de-compte';
 
+import { ESPACE_ENTRE_BLOCS } from '@/lib/gabarit-de-reglages';
 const LONGUEUR_DU_CODE = 6;
 
 function Contenu() {
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
   contenu: {
     ...ContenuDePagePoussee,
     flex: 1,
-    gap: Spacing.three,
+    gap: ESPACE_ENTRE_BLOCS,
     paddingTop: Spacing.four,
     paddingBottom: 0,
   },

@@ -201,7 +201,7 @@
     "capacityZero": "Capacity must be greater than 0",
     "surchargeInvalid": "Surcharge between 1 and 100%",
     "bagPriceZero": "Flat rate must be greater than 0",
-    "bagNeedsCapacity": "Requires a capacity of at least {kg} kg",
+    "bagNeedsCapacity": "Requires a capacity of at least {kg, number} kg",
     "priceZero": "Price must be greater than 0",
     "priceEmpty": "Price required",
     "pickupLocationRequired": "Say where the Shipper hands you the parcel",
@@ -228,9 +228,9 @@
   },
   "review": {
     "editSection": "Edit a section",
-    "layover": "Layover: {draft_flightLayoverCities}",
-    "connection": "Connection: {draft_trainStopCities}",
-    "reference": "Ref. {draft_travelReference}",
+    "layover": "Layover: {cities}",
+    "connection": "Connection: {cities}",
+    "reference": "Ref. {reference}",
     "yourTicket": "Your ticket",
     "optional": "optional",
     "ticketUnlocks": "It unlocks the “Verified trip” badge."
