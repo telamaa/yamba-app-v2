@@ -1,0 +1,40 @@
+{
+  "titre": "Parcel tracking",
+  "resume": "{faits, plural, one {# step of {total}} other {# steps of {total}}}",
+  "aucun": "This parcel never travelled: the request stopped before handover.",
+  "aide": "Who did what, and what comes next. Steps are posted from the Deal page.",
+  "actes": {
+    "DEMANDE": "The request",
+    "REPONSE": "The Traveler's answer",
+    "PAIEMENT": "The payment",
+    "REMISE": "The handover",
+    "VOYAGE": "The journey",
+    "LIVRAISON": "The delivery",
+    "VERIFICATION": "The verification",
+    "VERSEMENT": "The payout"
+  },
+  "acteurs": {
+    "EXPEDITEUR": {
+      "fait": "by the Shipper",
+      "aFaire": "up to the Shipper"
+    },
+    "VOYAGEUR": {
+      "fait": "by the Traveler",
+      "aFaire": "up to the Traveler"
+    },
+    "DESTINATAIRE": {
+      "fait": "by the recipient",
+      "aFaire": "up to the recipient"
+    },
+    "YAMBA": {
+      "fait": "by Yamba",
+      "aFaire": "up to Yamba"
+    }
+  },
+  "etats": {
+    "fait": "done",
+    "courant": "in progress",
+    "a-venir": "upcoming"
+  },
+  "gele": "A dispute is open: the journey is paused while it is reviewed."
+}

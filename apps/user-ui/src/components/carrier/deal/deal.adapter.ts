@@ -70,6 +70,7 @@ export type CarrierBookingViewDto = {
     publicSlug?: string | null;
   };
   requestedAt: string;
+  acceptedAt?: string | null;   // R43.4 — servi par `toMilestones`, jamais déclaré jusqu'ici
   expiresAt: string;
   pickedUpAt?: string | null;
   deliveredAt?: string | null;
@@ -161,6 +162,7 @@ export function toDealRequest(view: CarrierBookingViewDto): DealRequest {
     status: view.status,
     allowedActions: view.allowedActions,
     createdAt: view.requestedAt,
+    acceptedAt: view.acceptedAt ?? undefined,
     expiresAt: view.expiresAt,
 
     shipper: {

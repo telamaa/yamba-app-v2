@@ -96,6 +96,14 @@ export type DealRequest = {
   allowedActions?: readonly string[];
   createdAt: string;          // ISO — quand la demande a été émise
   expiresAt: string;          // ISO — deadline pour accepter
+  /**
+   * ⛔ **R43.4 — SERVI DEPUIS TOUJOURS, DÉCLARÉ NULLE PART.** `toMilestones` du
+   * `booking-view.mapper` le met dans **les deux** vues ; le site ne le
+   * déclarait pas, donc il tombait à `JSON.parse`. *Un contrat se vérifie dans
+   * les DEUX sens : ce que chaque client peut ÉMETTRE, et ce qu'il peut LIRE*
+   * (D102) — troisième fois dans ce dépôt.
+   */
+  acceptedAt?: string;
   shipper: DealShipper;
   trip: DealTripContext;
   parcel: {

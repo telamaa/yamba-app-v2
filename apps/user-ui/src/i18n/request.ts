@@ -57,6 +57,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     blocage, // D245 — ne plus faire affaire
     marketing, // R55.1 ⑤ (D346) — « Comment ça marche », « À propos », le blog
     banque, // R77.4 — les mots du compte bancaire, PARTAGÉS avec le téléphone
+    parcours, // R43.4 — le journal du colis, les MÊMES mots que le téléphone
   ] = await Promise.all([
     import(`../../messages/${locale}/common.json`),
     import(`../../messages/${locale}/home.json`),
@@ -94,6 +95,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/blocage.json`), // D245
     import(`../../messages/${locale}/marketing.json`), // R55.1 ⑤ (D346)
     import(`../../messages/${locale}/banque.json`), // R77.4
+    import(`../../messages/${locale}/parcours.json`), // R43.4
   ]);
   return {
     locale,
@@ -137,6 +139,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       blocage: blocage.default, // D245 — ne plus faire affaire
       marketing: marketing.default, // R55.1 ⑤ (D346)
       banque: banque.default, // R77.4
+      parcours: parcours.default, // R43.4
     },
   };
 });
