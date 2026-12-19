@@ -58888,3 +58888,140 @@ Sans quoi un « voir plus bas » laconique passerait la garde en vidant la déci
 - La différence entre **inférence** et **fait** : « le virement bancaire du 18 est postérieur à mon
   transfert du 16, donc il le contient » est plausible et faux une fois sur deux. Une plausibilité
   affichée comme un fait est un mensonge à retardement.
+
+## Chapitre — Tokeniser une donnée sensible : ce que « ne jamais la recevoir » veut dire en code (R77.9, D377)
+
+### Le problème
+
+Un membre doit pouvoir changer son RIB **dans** l'application. Dans le même temps, l'architecture
+promet que Yamba ne détient aucune coordonnée bancaire : elle ne connaît que les quatre derniers
+chiffres servis par le prestataire.
+
+Ces deux phrases semblent se contredire. Elles ne se contredisent pas, et comprendre pourquoi est
+tout l'objet de ce chapitre.
+
+### La notion : la tokenisation côté client
+
+Un **jeton** (ici `btok_…`) est une référence opaque, à usage unique et de courte vie, qui
+désigne une donnée détenue par un tiers. Le principe est ancien — c'est celui des cartes
+bancaires sur le web depuis quinze ans — et il tient en un déplacement de la frontière :
+
+```
+  SANS tokenisation                          AVEC tokenisation côté client
+  ─────────────────                          ─────────────────────────────
+  appareil ──IBAN──▶ MON serveur             appareil ──IBAN──▶ serveur du PRESTATAIRE
+                      │                                           │
+                      └──IBAN──▶ prestataire                      └──jeton──▶ appareil
+                                                                                 │
+  mon serveur a VU l'IBAN,                   mon serveur ──jeton──▶ prestataire
+  l'a peut-être journalisé,                  mon serveur n'a JAMAIS vu l'IBAN
+  et doit prouver qu'il ne l'a pas gardé
+```
+
+La différence n'est pas théorique : dans le second cas, aucune ligne de journal, aucun dump de
+base, aucune capture réseau côté serveur ne peut contenir l'IBAN. **La propriété se prouve par
+l'absence de chemin, pas par une politique.**
+
+### Dans le code
+
+`apps/mobile/src/lib/rib-tokenise.ts` :
+
+```ts
+const { token, error } = await stripe.createToken({
+  type: 'BankAccount',
+  accountNumber: saisi.iban,       // ← part vers api.stripe.com, pas vers Yamba
+  country: saisi.pays,
+  currency: devise.toLowerCase(),
+  accountHolderName: saisi.titulaire,
+  accountHolderType: 'Individual',
+});
+```
+
+Le SDK est chargé **paresseusement** (`require` au moment de l'appel), comme `stripe-sheet.ts` le
+fait déjà : un module natif absent d'Expo Go ne doit pas faire planter l'écran au montage, il
+doit faire répondre « la saisie n'est pas possible ici ».
+
+### Le piège n°1 : un champ absent du contrat n'est pas un champ refusé
+
+Le contrôleur aurait pu se contenter de lire `req.body.token` et d'ignorer le reste. C'est
+insuffisant. Un client mal écrit, un futur SDK plus bavard, un objet Zod `loose` — et l'IBAN
+arrive dans le corps de la requête, donc dans les journaux d'accès, donc dans la sauvegarde.
+
+```ts
+for (const interdit of ["iban","accountNumber","account_number","bic","swift","routingNumber"]) {
+  if (interdit in corps)
+    return next(new ValidationError("Bank details must never reach Yamba",
+      { code: "BANK_DETAILS_NOT_ACCEPTED" }));
+}
+```
+
+Refuser **bruyamment** transforme une promesse en propriété observable : si un client se met un
+jour à envoyer un IBAN, on l'apprend par un refus, pas par un audit.
+
+### Le piège n°2 : que garde-t-on pendant une confirmation asynchrone ?
+
+Le serveur exige une fenêtre de sécurité (un code à six chiffres par e-mail). Le premier appel
+échoue donc en `SUDO_REQUIRED`, et il faut pouvoir **rejouer** le geste une fois le code validé.
+
+Le réflexe est de garder la saisie :
+
+```ts
+// ⛔ CE QU'IL NE FAUT PAS FAIRE
+const [saisieEnAttente, setSaisieEnAttente] = useState<SaisieDuRib | null>(null);
+```
+
+Cela laisse un IBAN vivant dans l'état de l'application pendant les minutes que dure la lecture
+d'un e-mail — exactement le risque que toute l'architecture cherche à éviter.
+
+```ts
+// ✅ CE QU'IL FAUT FAIRE : la tokenisation a DÉJÀ eu lieu
+const [jetonEnAttente, setJetonEnAttente] = useState<string | null>(null);
+```
+
+Le jeton ne contient aucune coordonnée. Le formulaire s'efface à l'instant. Et le jeton est
+**vidé avant** d'être rejoué, parce qu'un `btok_` envoyé deux fois est un refus du prestataire :
+
+```ts
+const jeton = jetonEnAttente;
+setJetonEnAttente(null);
+await enregistrerLeCompteBancaire(jeton);
+```
+
+### Le piège n°3 : la clé mod-97 ne se calcule pas avec un `Number`
+
+Un IBAN fait jusqu'à 34 caractères ; une fois les lettres converties en deux chiffres chacune, le
+nombre à réduire dépasse largement les 2⁵³ que tient un flottant IEEE 754. Un `Number(...)` donne
+un résultat **silencieusement faux**, et `BigInt` n'est pas garanti partout.
+
+On réduit donc chiffre par chiffre, ce qui est exact et tient en trois lignes :
+
+```ts
+let reste = 0;
+for (const c of chiffres) reste = (reste * 10 + Number(c)) % 97;
+return reste === 1;
+```
+
+`reste` ne dépasse jamais 969 : aucune perte de précision possible.
+
+Le test qui compte n'est pas « un IBAN valide passe » — c'est **deux chiffres intervertis**. Un
+contrôle de longueur ne le voit pas, un œil humain non plus, et c'est précisément la faute de
+frappe la plus fréquente.
+
+### Le piège n°4 : un champ dessiné d'après une maquette, et que personne ne lit
+
+Les maquettes montrent un champ « BIC (si nécessaire) ». Mon premier jet l'a déclaré dans le type
+`Mots`… **et ne l'a jamais rendu**. Variante du défaut que ce dépôt a rencontré quatre fois en
+trois jours : une donnée servie, analysée, et affichée nulle part.
+
+La bonne question n'est pas « la maquette le montre-t-elle ? » mais **« qui le lit ? »**. Ici :
+personne. `createToken` n'envoie pas de BIC, et le pays se déduit de l'IBAN. Le champ n'existe
+donc pas, et la raison est écrite dans l'en-tête du fichier pour que personne ne le « rajoute »
+dans six mois en regardant la même maquette.
+
+### Pour aller plus loin
+
+- Chercher les autres endroits du dépôt où une donnée sensible traverse un serveur sans raison :
+  la question « qui a besoin de VOIR cette valeur ? » est souvent « personne ».
+- Lire `apps/mobile/src/lib/versements/liban-ne-sattarde-pas.spec.ts` : une garde qui balaie les
+  `useState` d'un écran pour refuser qu'un seul d'entre eux nomme une donnée bancaire. Elle vise
+  un **usage**, pas une orthographe, et porte son contre-essai.

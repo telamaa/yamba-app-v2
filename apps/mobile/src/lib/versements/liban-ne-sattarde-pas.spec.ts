@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { sansCommentaires } from '@packages/source/sans-commentaires';
+
+/**
+ * liban-ne-sattarde-pas.spec.ts — LA PROMESSE DU PARCOURS RIB, TENUE PAR UNE GARDE.
+ * ==================================================================================
+ * **R77.9 met un champ IBAN dans Yamba, après trois demandes et deux refus
+ * argumentés de ma part.** L'arbitrage est pris ; ce qui reste à faire, c'est
+ * que la promesse qui l'accompagne ne soit pas une phrase.
+ *
+ * Elle tient en une ligne : **l'IBAN existe le temps d'être échangé contre un
+ * jeton, et pas une seconde de plus.**
+ *
+ * ```
+ *   l'écran ──IBAN──▶ SDK Stripe ──▶ api.stripe.com ──jeton──▶ serveur Yamba
+ *                      (appareil)                     (btok_…)
+ * ```
+ *
+ * ── CE QUE CETTE FICHE A TROUVÉ, ET QUI N'ÉTAIT PAS ÉVIDENT ────────────────
+ * Le serveur refuse le geste tant que la **fenêtre sudo** est fermée (D65) :
+ * il répond `SUDO_REQUIRED`, un code part par e-mail, et le membre le saisit.
+ * Il faut donc garder de quoi **rejouer** le geste — et la réponse évidente,
+ * « garder la saisie pour la renvoyer », est la mauvaise : elle laisse un IBAN
+ * dans l'état de l'application pendant les minutes que dure la lecture d'un
+ * e-mail.
+ *
+ * > **Ce qui est gardé est le JETON**, à usage unique et de courte vie, qui ne
+ * > contient aucune coordonnée bancaire — et le formulaire s'efface à
+ * > l'instant. *Ce qu'on n'a pas besoin de garder, on ne le garde pas.*
+ *
+ * ⚠️ **Ce que cette fiche ne prouve PAS, et qui doit rester écrit** : entre la
+ * frappe et la tokenisation, l'IBAN vit dans l'état du formulaire. C'est le
+ * prix d'un champ dessiné par nous — la raison de mon refus initial (D373),
+ * levée par décision de l'utilisateur, et tracée.
+ */
+const SRC = resolve(__dirname, '../..');
+const lire = (chemin: string) => sansCommentaires(readFileSync(resolve(SRC, chemin), 'utf8'));
+
+describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
+  const ecran = () => lire('app/versements.tsx');
+  const formulaire = () => lire('components/versements/formulaire-de-rib.tsx');
+
+  it('le balayage lit bien les deux fichiers — sinon tout le reste est vert pour rien', () => {
+    // *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+    expect(ecran().length).toBeGreaterThan(20_000);
+    expect(formulaire().length).toBeGreaterThan(2_000);
+  });
+
+  /**
+   * ⛔ **L'ÉCRAN NE DÉTIENT JAMAIS LA SAISIE.** Elle naît dans le formulaire,
+   * traverse `onEnregistreAction` et meurt là. Si un `useState` de l'écran
+   * portait un IBAN, il survivrait à la fermeture du formulaire.
+   */
+  it('⛔ aucun état de l’écran ne porte une coordonnée bancaire', () => {
+    const code = ecran();
+    const etats = [...code.matchAll(/useState<?[^>]*>?\(/g)].map((m) => {
+      const avant = code.slice(Math.max(0, m.index - 120), m.index);
+      return avant.slice(avant.lastIndexOf('const'));
+    });
+    expect(etats.length).toBeGreaterThan(5);
+    for (const declaration of etats) {
+      expect(declaration).not.toMatch(/iban|saisie|titulaire|rib(?!Ouvert)/i);
+    }
+  });
+
+  /**
+   * **Et ce qui attend derrière la porte sudo est le JETON.** La garde vise un
+   * USAGE — la variable existe, elle est alimentée par le jeton de la
+   * tokenisation, et c'est elle que la confirmation rejoue.
+   */
+  it('⛔ c’est le JETON qui attend la fenêtre sudo, jamais la saisie', () => {
+    const code = ecran();
+    expect(code).toContain('jetonEnAttente');
+    expect(code).toContain('setJetonEnAttente(tokenise.jeton)');
+    // Rejoué à la validation du code, et vidé AVANT l'appel : un jeton à usage
+    // unique rejoué deux fois est un refus du prestataire.
+    expect(code).toMatch(/const jeton = jetonEnAttente;\s*setJetonEnAttente\(null\);/);
+    expect(code).toContain('await enregistrerLeCompteBancaire(jeton)');
+  });
+
+  /**
+   * ⛔ **LA CONFIRMATION SE LIT LÀ OÙ LE GESTE A ÉTÉ FAIT.** Le bloc des six
+   * cases vivait tout en bas de l'écran, sous le calendrier et les
+   * informations : le membre validait son RIB et la suite l'attendait trois
+   * écrans plus loin. *Une confirmation qu'il faut aller chercher se lit comme
+   * un écran qui ne répond pas* — c'est le signalement qu'avait déjà produit
+   * D200 sur ce même bloc.
+   */
+  it('⛔ les six cases sont AU-DESSUS des informations, pas sous le pied de page', () => {
+    const code = ecran();
+    const cases = code.indexOf('codeAttendu ? (');
+    const compte = code.indexOf("compteBancaire.titre");
+    const infos = code.indexOf("infos.titre");
+    expect(compte).toBeGreaterThan(0);
+    expect(cases).toBeGreaterThan(compte);
+    expect(cases).toBeLessThan(infos);
+  });
+
+  /**
+   * **Le formulaire s'efface dès que la saisie ne sert plus** — que
+   * l'enregistrement ait abouti ou qu'il attende un code. *Une donnée bancaire
+   * qui survit à son usage est une donnée qu'on n'avait pas besoin de garder.*
+   */
+  it('le formulaire efface sa saisie dès qu’elle ne sert plus', () => {
+    const code = formulaire();
+    expect(code).toMatch(/if \(reussi\) \{ setTitulaire\(''\); setIban\(''\); \}/);
+  });
+
+  /**
+   * ⛔ **ET IL NE COLLECTE QUE CE QUI PART.** Les maquettes dessinent un champ
+   * « BIC (si nécessaire) » ; la tokenisation n'en envoie aucun. *Un contrôle
+   * qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle
+   * absent* (D100) — et sur une donnée bancaire, c'est demander au membre de
+   * confier quelque chose pour rien.
+   */
+  it('⛔ aucun champ ne collecte une donnée que personne n’envoie', () => {
+    const code = formulaire();
+    const envoye = lire('lib/rib-tokenise.ts');
+    for (const inutile of ['bic', 'swift', 'routingNumber']) {
+      expect(code.toLowerCase()).not.toContain(`mots.${inutile.toLowerCase()}`);
+      expect(envoye.toLowerCase()).not.toContain(inutile.toLowerCase());
+    }
+    // Et ce qui EST saisi part bien : les trois champs du jeton.
+    for (const envoie of ['accountNumber', 'accountHolderName', 'country']) {
+      expect(envoye).toContain(envoie);
+    }
+  });
+
+  /**
+   * **Le contre-essai.** *Une garde qu'on n'a pas vue rougir n'a rien prouvé* —
+   * on soumet au détecteur d'états la forme qu'aurait la faute.
+   */
+  it('⛔ et le détecteur attrape bien ce qu’il doit attraper', () => {
+    const faute = "  const [iban, setIban] = useState('');";
+    expect(faute).toMatch(/iban|saisie|titulaire|rib(?!Ouvert)/i);
+    // Et il n'accuse pas l'ouverture du formulaire, qui ne porte aucune donnée.
+    expect('  const [ribOuvert, setRibOuvert] = useState(false);').not.toMatch(
+      /iban|saisie|titulaire|rib(?!Ouvert)/i,
+    );
+  });
+});

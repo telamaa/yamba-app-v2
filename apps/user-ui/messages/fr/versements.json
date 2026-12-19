@@ -78,7 +78,8 @@
     "destination": "Destination •••• {last4}",
     "mediation": "En médiation",
     "mediationTexte": "Une retenue d'annulation est examinée. Le montant n'est pas encore décidé.",
-    "arriveeEnBanque": "Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit dans « Mon compte bancaire », pas ligne par ligne."
+    "arriveeEnBanque": "Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit dans « Mon compte bancaire », pas ligne par ligne.",
+    "virement": "Virement"
   },
   "etapes": {
     "livree": "Livraison effectuée",
@@ -129,16 +130,47 @@
   "compteBancaire": {
     "titre": "Mon compte bancaire",
     "aucun": "Aucun compte enregistré",
-    "masque": "IBAN enregistré •••• {last4}",
+    "masque": "•••• {last4}",
     "modifier": "Modifier",
     "ouvrirChezStripe": "Modifier chez Stripe",
-    "pourquoiStripe": "Pourquoi chez Stripe ?",
-    "pourquoiStripeTexte": "Yamba ne voit jamais ton IBAN : c'est notre prestataire de paiement qui le détient et le vérifie. Changer ton compte se fait donc chez lui, en sécurité — et ton nouveau compte apparaît ici une fois enregistré.",
+    "pourquoiStripeTexte": "Ton IBAN ne passe jamais par les serveurs de Yamba : il part directement chez notre prestataire de paiement, qui le détient et le vérifie. Yamba n'en conserve que les quatre derniers chiffres, pour que tu reconnaisses ton compte.",
     "apresChangement": "Un changement de compte suspend les virements le temps de la vérification.",
-    "indisponible": "L'écran de ton compte bancaire n'a pas pu s'ouvrir ici. Passe par ton tableau de bord Stripe."
+    "indisponible": "L'écran de ton compte bancaire n'a pas pu s'ouvrir ici. Passe par ton tableau de bord Stripe.",
+    "enregistre": "Compte bancaire enregistré",
+    "annuler": "Annuler"
   },
   "infos": {
-    "titre": "Informations",
-    "resume": "Délais et vérifications"
+    "titre": "Informations et sécurité",
+    "resume": "Délais et protection des données"
+  },
+  "badge": {
+    "NON_CONFIGURE": "À créer",
+    "INCOMPLET": "À compléter",
+    "ACTION_REQUISE": "Action requise",
+    "VERIFICATION_EN_COURS": "En vérification",
+    "ACTIF": "Vérifié",
+    "inconnu": "Indisponible"
+  },
+  "legende": {
+    "fait": "Reçu",
+    "encours": "En cours",
+    "neutre": "Planifié",
+    "alerte": "Refusé",
+    "attention": "À vérifier"
+  },
+  "securise": "Paiements sécurisés par Stripe",
+  "rib": {
+    "titre": "Modifier le RIB",
+    "titulaire": "Titulaire du compte",
+    "titulairePlaceholder": "Nom et prénom",
+    "iban": "IBAN",
+    "ibanPlaceholder": "FR•• •••• •••• ••••",
+    "continuer": "Continuer",
+    "jamaisStocke": "Ton IBAN part directement chez Stripe : Yamba ne le reçoit pas, ne l'enregistre pas et ne le journalise pas.",
+    "ibanInvalide": "Cet IBAN ne semble pas valide. Vérifie les chiffres.",
+    "titulaireManquant": "Indique le nom du titulaire du compte.",
+    "indisponible": "La saisie n'est pas possible sur cet appareil. Passe par ton tableau de bord Stripe.",
+    "refus": "Ce compte n'a pas pu être enregistré. Vérifie les informations et réessaie.",
+    "enregistre": "Compte bancaire enregistré. Les virements reprennent après vérification."
   }
 }

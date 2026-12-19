@@ -24192,3 +24192,77 @@ mieux qu'une attente nue.
 | 4 | Téléphone **et** site | Les mêmes mots, aux mêmes endroits |
 
 🔵 **Aucun de ces quatre tests n'a été joué à l'écran.**
+
+## R77.8 / R77.9 — « Je veux changer mon RIB, dans Yamba »
+
+**Le besoin, réaffirmé trois fois.** *« L'utilisateur doit pouvoir modifier le rib directement
+dans Yamba et non une redirection stripe. »* Jusqu'ici le Voyageur était renvoyé vers le tableau
+de bord du prestataire : il quittait Yamba, voyait une autre marque, et revenait sans savoir si
+quelque chose avait été enregistré.
+
+### RG-R77-18 — Le RIB se modifie dans l'écran, sans quitter Yamba
+
+« Modifier » ouvre un formulaire **sous la carte du compte**, dans l'écran « Mes versements ».
+La carte du compte reste lisible pendant la modification : *on ne remplace pas ce qu'on compare.*
+
+### RG-R77-19 — Yamba ne reçoit jamais de coordonnées bancaires
+
+L'IBAN est échangé contre un **jeton à usage unique** par le prestataire, **sur l'appareil**. Le
+serveur de Yamba reçoit ce jeton, jamais l'IBAN.
+
+Et il ne se contente pas de ne pas le lire : **il refuse** toute demande qui en porterait un.
+*Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+une bonne raison.*
+
+### RG-R77-20 — Yamba ne conserve que quatre chiffres, et une date
+
+`•••• 2606` et la date du changement. Ni titulaire, ni banque, ni BIC, et **rien n'est
+reconstitué** à partir des quatre chiffres.
+
+### RG-R77-21 — Changer son RIB demande une confirmation par code
+
+Un code à six chiffres part par e-mail (fenêtre de sécurité de 15 minutes). La saisie du code
+apparaît **à l'endroit du geste**, sous la carte du compte — pas en bas de l'écran.
+
+Pendant cette attente, **l'IBAN n'existe plus** : c'est le jeton qui patiente, et le formulaire
+s'est effacé.
+
+### RG-R77-22 — Un IBAN mal saisi est refusé avant d'être envoyé
+
+Longueur attendue pour le pays, puis **clé de contrôle mod-97**. C'est elle qui attrape le cas
+que l'œil ne voit pas : **deux chiffres intervertis**. L'erreur s'affiche **sous le champ**
+concerné — *une erreur loin de sa cause oblige à chercher.*
+
+### RG-R77-23 — Un champ n'est demandé que si quelqu'un le lit
+
+Les maquettes dessinent un champ « BIC (si nécessaire) ». Il n'est jamais nécessaire dans la zone
+IBAN, et rien ne l'enverrait : il n'existe donc pas. *Demander une donnée bancaire pour rien est
+pire que ne pas la demander.*
+
+### RG-R77-24 — L'import d'un RIB en PDF n'est pas proposé tant qu'il n'est pas sûr
+
+Aucun onglet n'apparaît. Les conditions de son activation sont écrites au backlog (R77.10) : le
+document ne devra jamais atteindre les serveurs de Yamba, et l'IBAN extrait devra suivre
+exactement le chemin de l'IBAN tapé.
+
+### RG-R77-25 — L'état du compte bancaire porte une icône, pas seulement une couleur
+
+Sept états, chacun avec son mot et son icône. « Aucun virement connu » est **neutre**, jamais une
+alerte : c'est l'état normal d'un compte tout neuf.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher « Modifier » sur la carte du compte | Le formulaire s'ouvre **dans l'écran**, sous la carte ; aucune page externe ne s'ouvre |
+| 2 | Saisir un IBAN dont deux chiffres sont intervertis | Refus **sous le champ IBAN**, avant tout envoi |
+| 3 | Laisser le titulaire vide | Refus **sous le champ titulaire** |
+| 4 | Valider un IBAN correct, première fois de la session | Un code à six chiffres arrive par e-mail ; les cases apparaissent **sous la carte du compte** |
+| 5 | Pendant l'attente du code, revenir à la carte | Le formulaire est **vide** : plus aucun IBAN à l'écran |
+| 6 | Saisir le bon code | Le compte est enregistré ; la carte affiche les nouveaux quatre chiffres |
+| 7 | Saisir un code expiré | Un message, et la possibilité d'en **redemander un** |
+| 8 | Toucher la croix du formulaire | Le formulaire se ferme ; **le compte existant est inchangé** |
+| 9 | Regarder la carte sans compte enregistré | « Aucun compte enregistré », et « Modifier » reste offert |
+| 10 | Sur un appareil où la saisie est impossible | Une phrase l'explique, et la porte du prestataire reste offerte — *un geste absent sans explication laisse croire à une panne* |
+| 11 | Chercher un champ « BIC » | Il n'y en a pas |
+| 12 | Chercher un bouton « Importer un PDF » | Il n'y en a pas |

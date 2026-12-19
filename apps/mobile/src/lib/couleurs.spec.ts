@@ -143,6 +143,11 @@ describe('③ les constantes recopiées ne divergent pas de leur original', () =
  */
 const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
   {
+    fichier: 'components/versements/carte-de-synthese.tsx',
+    raison:
+      "Deux POINTS de distinction sur un aplat teal profond — ambre pour « en cours », gris-bleu pour « à venir ». Ils ne suivent PAS le thème, exactement comme `Brand.encreSurTeal` : la carte est teal en clair comme en sombre, donc une couleur de thème y deviendrait illisible d'un côté. Et ils ne portent aucune information seuls — le libellé est écrit à côté (WCAG 1.4.1). Ajouté par R77.8.",
+  },
+  {
     fichier: 'components/trip-result-card.tsx',
     raison:
       'Palette `Accents` avec ses DEUX apparences (clair et sombre), déjà arbitrée : elle fait ce que D208 demande, dans son fichier.',

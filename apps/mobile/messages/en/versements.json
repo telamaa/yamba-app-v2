@@ -78,7 +78,8 @@
     "destination": "To •••• {last4}",
     "mediation": "Under mediation",
     "mediationTexte": "A cancellation retention is under review. The amount is not decided yet.",
-    "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line."
+    "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line.",
+    "virement": "Payout"
   },
   "etapes": {
     "livree": "Delivery completed",
@@ -129,16 +130,47 @@
   "compteBancaire": {
     "titre": "My bank account",
     "aucun": "No account on file",
-    "masque": "IBAN on file •••• {last4}",
+    "masque": "•••• {last4}",
     "modifier": "Change",
     "ouvrirChezStripe": "Change with Stripe",
-    "pourquoiStripe": "Why with Stripe?",
-    "pourquoiStripeTexte": "Yamba never sees your bank details: our payment provider holds and verifies them. Changing your account therefore happens with them, securely — and your new account appears here once registered.",
+    "pourquoiStripeTexte": "Your bank details never pass through Yamba's servers: they go straight to our payment provider, which holds and verifies them. Yamba only keeps the last four digits, so that you can recognise your account.",
     "apresChangement": "Changing accounts pauses payouts while the new one is verified.",
-    "indisponible": "Your bank account screen could not open here. Use your Stripe dashboard instead."
+    "indisponible": "Your bank account screen could not open here. Use your Stripe dashboard instead.",
+    "enregistre": "Bank account on file",
+    "annuler": "Cancel"
   },
   "infos": {
-    "titre": "Information",
-    "resume": "Delays and checks"
+    "titre": "Information and security",
+    "resume": "Delays and data protection"
+  },
+  "badge": {
+    "NON_CONFIGURE": "Set up account",
+    "INCOMPLET": "Setup incomplete",
+    "ACTION_REQUISE": "Action required",
+    "VERIFICATION_EN_COURS": "Under review",
+    "ACTIF": "Verified",
+    "inconnu": "Unavailable"
+  },
+  "legende": {
+    "fait": "Received",
+    "encours": "In progress",
+    "neutre": "Scheduled",
+    "alerte": "Failed",
+    "attention": "To check"
+  },
+  "securise": "Payments secured by Stripe",
+  "rib": {
+    "titre": "Change bank account",
+    "titulaire": "Account holder",
+    "titulairePlaceholder": "First and last name",
+    "iban": "IBAN",
+    "ibanPlaceholder": "FR•• •••• •••• ••••",
+    "continuer": "Continue",
+    "jamaisStocke": "Your IBAN goes straight to Stripe: Yamba does not receive it, store it or log it.",
+    "ibanInvalide": "This IBAN does not look valid. Check the digits.",
+    "titulaireManquant": "Enter the account holder's name.",
+    "indisponible": "Entry is not available on this device. Use your Stripe dashboard instead.",
+    "refus": "This account could not be saved. Check the details and try again.",
+    "enregistre": "Bank account saved. Payouts resume after verification."
   }
 }

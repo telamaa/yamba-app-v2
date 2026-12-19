@@ -6,7 +6,28 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
+**Dernière mise à jour : 19/12/2026 (102) — R77.8 / R77.9 : L'ÉCRAN REBÂTI AUX MAQUETTES, ET LE RIB QUI SE CHANGE DANS YAMBA.**
+**Deuxième refus de recette sur le même écran** (*« ne correspond pas aux pages de refontes
+attendues »*, huit maquettes). Les sections étaient des **lignes grises** là où les maquettes
+posent des **cartes** — vignette teintée, titre, valeur, pastille d'état. Rebâti.
+Et le RIB se modifie **dans l'écran**, après trois réaffirmations : l'IBAN est tokenisé **sur
+l'appareil**, le serveur reçoit un `btok_` et **refuse** tout corps portant des coordonnées.
+
+> ⛔ **CE QUI ATTEND DERRIÈRE LA PORTE SUDO EST LE JETON, JAMAIS LA SAISIE.** Garder l'IBAN pour le
+> renvoyer après le code e-mail le laisserait vivre dans l'état de l'app pendant la lecture d'un
+> e-mail. *Ce qu'on n'a pas besoin de garder, on ne le garde pas.*
+>
+> 🔵 **ET JE N'AI PAS PU VOIR CET ÉCRAN.** Le simulateur démarre, Expo Go répond *« Project is
+> incompatible with this version of Expo Go »* — macOS 13.7 plafonne Xcode à 15.2 / iOS 17.2, SDK 58
+> veut plus récent. **La recette ne peut se jouer que sur l'iPhone de l'utilisateur**, et c'est la
+> neuvième fois d'affilée que cet écran est livré sans avoir été vu.
+>
+> ⬜ **Nommé, pas fait** : l'import PDF d'un RIB (R77.10, bloqué — les deux voies défont la
+> propriété de sécurité du lot) et le `routingNumber` hors SEPA (R77.11).
+
+---
+
+**Mise à jour précédente : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
 Retour de recette sur **iPhone physique et web**. ⛔ **Ce n'était pas une régression** : l'heure exacte
 n'a jamais été permanente sous une bulle — c'est **D173**, et **R07.6** le demandait. Le propriétaire a
 regardé l'écran et tranché autrement. **D354 renverse D173**, et le renversement est **écrit**.

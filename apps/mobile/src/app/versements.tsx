@@ -62,6 +62,7 @@ import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { CodeInput, CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
+import { Icone } from '@/components/ui/icone';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
@@ -71,6 +72,7 @@ import { ApiError } from '@/lib/api/client';
 import {
   lireLEtatDeVersement,
   ouvrirLaConfigurationDeVersement,
+  enregistrerLeCompteBancaire,
   ouvrirLeTableauDeBordDeVersement,
   type EtatDeVersementServi,
 } from '@/lib/api/carrier.api';
@@ -86,8 +88,13 @@ import {
   nombreDExigences,
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
-import { Accordeon } from '@/components/ui/accordeon';
 import { CarteDeSynthese } from '@/components/versements/carte-de-synthese';
+import { CarteDeSection } from '@/components/versements/carte-de-section';
+import { CarteDuCompteBancaire } from '@/components/versements/carte-du-compte-bancaire';
+import { FormulaireDeRib, type SaisieDuRib } from '@/components/versements/formulaire-de-rib';
+import { laSaisieDuRibEstPossible, tokeniserLeRib } from '@/lib/rib-tokenise';
+import { PastilleDEtat } from '@/components/versements/pastille-detat';
+import { TONS_DE_LA_LEGENDE } from '@/components/versements/grille-du-calendrier';
 import { GrilleDuCalendrier } from '@/components/versements/grille-du-calendrier';
 import { LigneDeVirement } from '@/components/versements/ligne-de-virement';
 import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
@@ -98,7 +105,7 @@ import {
   dernierVirementJoue, historiqueParMois, versementsActifs, versementsEnMediation,
   type LigneDeVersement as LigneServie,
 } from '@/lib/versements/lignes-de-versement';
-import { prochaineMiseADisposition } from '@/lib/versements/etapes-du-virement';
+import { prochaineMiseADisposition, tonDeLaLigne } from '@/lib/versements/etapes-du-virement';
 import { construireLeMois, moisCourant, moisVoisin } from '@/lib/versements/mois-du-calendrier';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -146,10 +153,37 @@ function Contenu() {
   /** Le mois affiché par le calendrier, en UTC. Le membre en est maître ensuite. */
   const [moisAffiche, setMoisAffiche] = useState<string>(() => moisCourant());
   const [jourChoisi, setJourChoisi] = useState<string | null>(null);
+  /**
+   * **R77.8 — la synthèse cède la place dès qu'on ouvre un détail.** Les
+   * maquettes le montrent : le total reste lisible en barre, et l'écran donne
+   * la place à ce qu'on vient de demander. *Un résumé qui ne cède jamais la
+   * place finit par occuper l'écran de quelqu'un qui lit autre chose.*
+   */
+  const [sectionOuverte, setSectionOuverte] = useState(false);
+  /** R77.9 — le formulaire de RIB, déplié dans la carte bancaire. */
+  const [ribOuvert, setRibOuvert] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   /** Le tableau de bord attend un code : la fenêtre sudo s'est refermée (D65). */
   const [codeAttendu, setCodeAttendu] = useState(false);
+  /**
+   * ⛔ **LE JETON ATTEND LA PORTE SUDO — JAMAIS L'IBAN.**
+   *
+   * Changer son compte bancaire est un geste sensible : le serveur répond
+   * `SUDO_REQUIRED` et envoie un code par e-mail (D65). Il faut donc garder de
+   * quoi REJOUER le geste une fois le code validé — et la question est : garder
+   * quoi ?
+   *
+   * La réponse évidente serait « la saisie », pour la renvoyer telle quelle.
+   * **C'est la mauvaise.** La tokenisation a déjà eu lieu : l'IBAN est parti
+   * chez Stripe et n'est plus nécessaire. Ce qu'on garde est le **jeton**, à
+   * usage unique et de courte vie, qui ne contient aucune coordonnée bancaire.
+   *
+   * > *Ce qu'on n'a pas besoin de garder, on ne le garde pas* — et le
+   * > formulaire s'efface à l'instant même, au lieu d'attendre le code avec un
+   * > IBAN à l'écran.
+   */
+  const [jetonEnAttente, setJetonEnAttente] = useState<string | null>(null);
   const [code, setCode] = useState('');
   /** Le dernier refus du serveur — il décide du message ET des gestes offerts. */
   const [refus, setRefus] = useState<string | null>(null);
@@ -209,6 +243,62 @@ function Contenu() {
   }, [occupe, relire, t]);
 
   /** Le tableau de bord Stripe Express, pour un compte déjà actif. */
+  /**
+   * **R77.9 — ENREGISTRER UN NOUVEAU COMPTE BANCAIRE.**
+   *
+   * Trois étapes, et **la première ne passe pas par nos serveurs** :
+   *   ① le SDK de Stripe tokenise l'IBAN **sur l'appareil** ;
+   *   ② le jeton part au serveur de Yamba, qui l'attache au compte Connect ;
+   *   ③ on relit l'état — *le serveur seul sait où en est le compte* (la règle
+   *      de cet écran depuis D168).
+   *
+   * ⛔ Aucun message d'erreur de Stripe n'est rendu tel quel : il est en
+   * anglais et technique. *Un refus porte un code, et c'est le front qui le dit
+   * dans la langue du membre* (A146, D83).
+   */
+  const enregistrerLeRib = useCallback(async (saisie: SaisieDuRib): Promise<boolean> => {
+    if (occupe) return false;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const devise = bilan?.carrier.currencyCode ?? 'EUR';
+      const tokenise = await tokeniserLeRib(saisie, devise);
+      if (!tokenise.ok) {
+        setMessage(t(tokenise.cle === 'indisponible' ? 'rib.indisponible' : 'rib.refus'));
+        return false;
+      }
+      try {
+        await enregistrerLeCompteBancaire(tokenise.jeton);
+      } catch (erreur) {
+        if (erreur instanceof ApiError && erreur.code === 'SUDO_REQUIRED') {
+          // La porte s'ouvre et le JETON attend derrière — pas l'IBAN, qui n'a
+          // plus de raison d'exister (voir `jetonEnAttente`).
+          try {
+            await demanderLeCodeSudo();
+            setJetonEnAttente(tokenise.jeton);
+            setRibOuvert(false);
+            setCodeAttendu(true);
+            setCode('');
+            // `true` : *la saisie peut être effacée.* Ce n'est pas « c'est
+            // enregistré » — c'est « cet IBAN ne sert plus à rien ».
+            return true;
+          } catch {
+            setMessage(t('rib.refus'));
+            return false;
+          }
+        }
+        setMessage(t('rib.refus'));
+        return false;
+      }
+      setRibOuvert(false);
+      setMessage(t('rib.enregistre'));
+      await relire();
+      return true;
+    } finally {
+      setOccupe(false);
+    }
+  }, [bilan, occupe, relire, t]);
+
   const ouvrirLeTableauDeBord = useCallback(async () => {
     if (occupe) return;
     setOccupe(true);
@@ -261,6 +351,27 @@ function Contenu() {
       setRefus(null);
       setCodeAttendu(false);
       setOccupe(false);
+      /**
+       * ⛔ **LA PORTE NE MÈNE PAS TOUJOURS AU MÊME ENDROIT.** Elle s'ouvrait
+       * pour un seul geste — ouvrir le tableau de bord — et R77.9 lui en donne
+       * un second : enregistrer un compte bancaire. *Une porte qui suppose
+       * d'où l'on vient envoie tout le monde au même endroit.*
+       */
+      if (jetonEnAttente !== null) {
+        const jeton = jetonEnAttente;
+        setJetonEnAttente(null);
+        setOccupe(true);
+        try {
+          await enregistrerLeCompteBancaire(jeton);
+          setMessage(t('rib.enregistre'));
+          await relire();
+        } catch {
+          setMessage(t('rib.refus'));
+        } finally {
+          setOccupe(false);
+        }
+        return;
+      }
       await ouvrirLeTableauDeBord();
     } catch (erreur) {
       const refusDuServeur = erreur instanceof ApiError ? erreur.code : null;
@@ -273,7 +384,7 @@ function Contenu() {
       if (estSansIssue(refusDuServeur)) setCodeAttendu(false);
       setOccupe(false);
     }
-  }, [code, ouvrirLeTableauDeBord, ta]);
+  }, [code, jetonEnAttente, ouvrirLeTableauDeBord, relire, t, ta]);
 
   /**
    * Redemander un code.
@@ -387,12 +498,37 @@ function Contenu() {
     return estUnePrevision ? t('etapes.prevue', { date: texte }) : t('etapes.le', { date: texte });
   };
 
+  /**
+   * ⛔ **R77.8 — L'ÉTAT DEVIENT UN BADGE DANS L'EN-TÊTE.**
+   *
+   * La spécification le demandait (§2) : *« badge d'état du compte Voyageur
+   * compact à droite, avec icône et libellé »*. Mon premier écran en faisait
+   * un pavé de quatre lignes, qui repoussait le montant sous la ligne de
+   * flottaison — refusé en recette, et à raison.
+   *
+   * ⚠️ **Une action requise ne vit PAS que dans le badge** : la carte d'état
+   * reste affichée dès qu'un geste est attendu (`!actif`). *Un badge résume ;
+   * il ne remplace pas une consigne.*
+   */
+  const badge = (
+    <PastilleDEtat ton={apparence.ton} libelle={t(`badge.${cle}`)} sombre={sombre} />
+  );
+
   const motsDUneLigne = (ligne: LigneServie) => ({
     etat: t(`etatsDuVirement.${ligne.state}`),
     etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
     quand: quandDeLEtape,
     destination: compte?.last4 != null ? t('suivi.destination', { last4: compte.last4 }) : null,
     arriveeEnBanque: t('suivi.arriveeEnBanque'),
+    titreSansMontant: t('suivi.virement'),
+    sousTitre: (() => {
+      const quand = enDate(ligne.date);
+      if (quand === null) return null;
+      // Le SENS de `date` dépend de l'état (contrat A83) : une date future est
+      // annoncée comme prévue, jamais comme faite.
+      const prevue = ligne.state === 'UPCOMING';
+      return prevue ? t('etapes.prevue', { date: quand }) : t('etapes.le', { date: quand });
+    })(),
   });
   // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
   const habillageDuCalendrier = habillageDuTon(
@@ -404,7 +540,7 @@ function Contenu() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <EnTeteDePage retour={t('retour')} titre={t('titre')} />
+          <EnTeteDePage retour={t('retour')} titre={t('titre')} action={badge} />
           {/* ⛔ **LE SOUS-TITRE A QUITTÉ LE HAUT DE L'ÉCRAN.** Il disait « le
               compte sur lequel Yamba t'envoie l'argent » juste au-dessus d'une
               carte qui dit « À recevoir — ce que Yamba te doit ». *Deux lignes
@@ -456,59 +592,98 @@ function Contenu() {
             <CarteDeSynthese
               synthese={synthese}
               etiquette={etiquette}
+              compacte={sectionOuverte}
               vide={t('synthese.rienARecevoir')}
               mots={{
                 aRecevoir: t('synthese.aRecevoir'),
                 enCours: t('synthese.enCours'),
                 aVenir: t('synthese.aVenir'),
-                recusCeMois: t('synthese.recusCeMois'),
                 explication: t('synthese.explication'),
               }}
             />
           ) : null}
 
-          {/* ══ SUIVI — un accordéon par virement, résumé visible fermé ════ */}
-          {synthese !== null ? (
-            <Accordeon
-              titre={t('suivi.titre')}
-              resume={t('suivi.resume', { nombre: actifs.length })}
-              signale={synthese.demandeUnGeste}
-              deplieParDefaut={actifs.length > 0}>
-              {actifs.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">{t('suivi.vide')}</ThemedText>
-              ) : (
-                actifs.map((ligne) => (
-                  <LigneDeVirement
-                    key={ligne.bookingId}
-                    ligne={ligne}
-                    etiquette={etiquette}
-                    sombre={sombre}
-                    mots={motsDUneLigne(ligne)}
-                  />
-                ))
+          {synthese !== null && synthese.recusCeMoisCents !== null ? (
+            <CarteDeSection
+              statique
+              icone="coche"
+              teinte={habillageDuTon('fait', sombre)}
+              titre={t('synthese.recusCeMois')}
+              valeur={formatMoneyFromCents(
+                synthese.recusCeMoisCents,
+                etiquette,
+                bilan?.carrier.currencyCode ?? 'EUR'
               )}
+            />
+          ) : null}
 
-              {/* ⛔ `HELD` a sa propre place : son montant est `null` par
-                  contrat, *rien n'est encore décidé*. Le ranger ailleurs
-                  promettrait une somme qui n'existe pas. */}
-              {enMediation.length > 0 ? (
-                <View style={styles.bloc}>
-                  <ThemedText type="smallBold">{t('suivi.mediation')}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('suivi.mediationTexte')}
-                  </ThemedText>
-                </View>
-              ) : null}
-            </Accordeon>
+          {/* ══ SUIVI — un TITRE DE SECTION, puis une carte par virement ══
+              Les maquettes ne mettent pas le suivi dans un accordéon : elles
+              posent un titre, un compte à droite, et les virements dessous.
+              *Ce qui attend de l'argent ne se replie pas.* */}
+          {synthese !== null ? (
+            <View style={styles.titreDeSection}>
+              <ThemedText type="subtitle">{t('suivi.titre')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('suivi.resume', { nombre: actifs.length })}
+              </ThemedText>
+            </View>
+          ) : null}
+
+          {synthese !== null && actifs.length === 0 ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
+              {t('suivi.vide')}
+            </ThemedText>
+          ) : null}
+
+          {actifs.map((ligne) => (
+            <LigneDeVirement
+              key={ligne.bookingId}
+              ligne={ligne}
+              etiquette={etiquette}
+              sombre={sombre}
+              mots={motsDUneLigne(ligne)}
+            />
+          ))}
+
+          {/* ⛔ `HELD` a sa propre place : son montant est `null` par contrat,
+              *rien n'est encore décidé*. Le ranger ailleurs promettrait une
+              somme qui n'existe pas. */}
+          {enMediation.length > 0 ? (
+            <CarteDeSection
+              statique
+              icone="arbitrage"
+              teinte={habillageDuTon('attention', sombre)}
+              titre={t('suivi.mediation')}
+              sousTitre={t('suivi.mediationTexte')}
+            />
           ) : null}
 
           {/* ══ HISTORIQUE — groupé par mois civil UTC ═════════════════════ */}
           {synthese !== null ? (
-            <Accordeon
+            <CarteDeSection
+              icone="horloge"
+              teinte={habillageDuTon(dernier !== null ? 'fait' : 'neutre', sombre)}
               titre={t('historique.titre')}
-              resume={dernier !== null && enDate(dernier.date) !== null
-                ? t('historique.resume', { date: enDate(dernier.date) as string })
-                : null}>
+              sousTitre={
+                dernier !== null && enDate(dernier.date) !== null
+                  ? t('historique.resume', { date: enDate(dernier.date) as string })
+                  : null
+              }
+              valeur={
+                dernier !== null && dernier.amountCents !== null
+                  ? formatMoneyFromCents(dernier.amountCents, etiquette, dernier.currencyCode)
+                  : null
+              }
+              pastille={
+                dernier !== null ? (
+                  <PastilleDEtat
+                    ton={tonDeLaLigne(dernier.state)}
+                    libelle={t(`etatsDuVirement.${dernier.state}`)}
+                    sombre={sombre}
+                  />
+                ) : null
+              }>
               {groupes.length === 0 ? (
                 <ThemedText type="small" themeColor="textSecondary">{t('historique.vide')}</ThemedText>
               ) : (
@@ -540,24 +715,25 @@ function Contenu() {
                   </View>
                 ))
               )}
-            </Accordeon>
+            </CarteDeSection>
           ) : null}
 
           {/* ══ CALENDRIER — navigable, et il n'invente aucune date ════════
               Le résumé dit « prochaine MISE À DISPOSITION », pas « prochaine
-              arrivée » : le serveur sert `payoutDueAt`, pas une date d'arrivée
-              bancaire. *Un délai inventé reste inventé même quand il est
-              plausible* (R30.1). */}
+              arrivée » : le serveur sert `payoutDueAt` (R30.1). */}
           {synthese !== null ? (
-            <Accordeon
+            <CarteDeSection
+              icone="calendrier"
+              teinte={habillageDuTon('neutre', sombre)}
               titre={t('calendrierDesVirements.titre')}
-              resume={prochaine !== null && enDate(prochaine) !== null
-                ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
-                : t('calendrierDesVirements.resumeSansDate')}>
+              sousTitre={
+                prochaine !== null && enDate(prochaine) !== null
+                  ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
+                  : t('calendrierDesVirements.resumeSansDate')
+              }>
               {/* ⛔ R77.7 — le RYTHME était un pavé permanent en haut d'écran.
                   Il appartient au calendrier : c'est la question à laquelle il
-                  répond. *Un bloc qui répond à une question qu'on se pose une
-                  fois ne reste pas affiché à chaque visite.* */}
+                  répond. */}
               {calendrier !== null ? (
                 <View style={[styles.rythme, { backgroundColor: habillageDuCalendrier.fond }]}>
                   <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
@@ -577,6 +753,7 @@ function Contenu() {
               <GrilleDuCalendrier
                 mois={grille}
                 jourChoisi={jourChoisi}
+                sombre={sombre}
                 onJour={setJourChoisi}
                 onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
                 mots={{
@@ -587,8 +764,10 @@ function Contenu() {
                   moisPrecedent: t('calendrierDesVirements.moisPrecedent'),
                   moisSuivant: t('calendrierDesVirements.moisSuivant'),
                   nomDuJour: (quantieme, nombre) => `${quantieme} — ${t('suivi.resume', { nombre })}`,
+                  legende: (ton) => t(`legende.${ton}`),
                 }}
               />
+
               {jourChoisi === null ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {t('calendrierDesVirements.aucunJourChoisi')}
@@ -608,84 +787,60 @@ function Contenu() {
                   />
                 ))
               )}
-            </Accordeon>
+            </CarteDeSection>
           ) : null}
 
-          {/* **LE COMPTE, NOMMÉ.** Une clé à traduire et quatre chiffres : *le
-              front traduit, il ne recompose rien* (A83). Les mots vivent dans le
-              domaine `banque`, partagé avec le Bilan — *deux copies des mêmes
-              phrases divergent* (D110). */}
+          {/* ══ MON COMPTE BANCAIRE ══════════════════════════════════════
+              *Yamba n'a jamais eu l'IBAN* : le serveur ne sert que `last4`, et
+              on ne reconstitue rien à partir de lui.
+
+              ⛔ **R77.8 — CETTE SECTION ÉTAIT UN ACCORDÉON DE SIX LIGNES.**
+              État, dernier virement, date de changement, avertissement, lien
+              « Modifier », puis un accordéon DE PLUS (« Pourquoi chez
+              Stripe ? »). Les maquettes en font une carte statique de trois
+              éléments, « Modifier » en haut à droite. *Le geste principal
+              d'une carte ne se mérite pas au bout de quatre paragraphes.*
+              Les deux textes d'explication sont descendus dans
+              « Informations et sécurité », où la spécification les range. */}
           {compte !== null ? (
-            <BlocDeReglages titre={t('compteBancaire.titre')}>
-              {/* L'IBAN MASQUÉ — quatre chiffres, pas un de plus. *Yamba n'a
-                  jamais eu l'IBAN* : le serveur ne sert que `last4`, et on ne
-                  reconstitue rien à partir de lui (spécification §2). */}
-              {/**
-                * ⛔ **R76.3 / R77.7 — LA RANGÉE ÉTAIT LE MAUVAIS COMPOSANT, ET
-                * C'EST LA VRAIE CAUSE DU « Aucun… » DE LA CAPTURE DU 18/12.**
-                *
-                * `RangeeDeReglage` est fait pour « un libellé à gauche, UNE
-                * chose courte à droite », et il pose `numberOfLines={1}` **des
-                * deux côtés**. Les phrases de `banque.json` font 40 à 90
-                * caractères : elles y sont tronquées **quoi qu'on y mette**.
-                * Mon premier jet s'est contenté d'échanger les deux fentes —
-                * on a donc gagné « I.. » à la place de « Aucun… ». *Changer de
-                * côté ne répare pas une fente trop courte.*
-                *
-                * Une carte à trois lignes, chacune libre de s'étendre :
-                * le compte, son état, sa date. *Une phrase dans une fente
-                * d'étiquette ne se tronque pas, elle disparaît.*
-                */}
-              <View style={styles.compte}>
-                <ThemedText type="smallBold">
-                  {compte.last4 !== null
+            <CarteDuCompteBancaire
+              etat={compte.etat}
+              sombre={sombre}
+              occupe={occupe}
+              modifiable={laSaisieDuRibEstPossible()}
+              onModifierAction={() => setRibOuvert((v) => !v)}
+              mots={{
+                titre: t('compteBancaire.titre'),
+                numero:
+                  compte.last4 !== null
                     ? t('compteBancaire.masque', { last4: compte.last4 })
-                    : t('compteBancaire.aucun')}
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {tb(compte.etat)}
-                </ThemedText>
-              </View>
+                    : t('compteBancaire.aucun'),
+                modifier: ribOuvert ? t('compteBancaire.annuler') : t('compteBancaire.modifier'),
+                etatTexte: tb(compte.etat),
+                dernierVirement:
+                  compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null
+                    ? tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })
+                    : null,
+                changeLe:
+                  compte.compteChangeLe !== null && enDate(compte.compteChangeLe) !== null
+                    ? tb('changedAt', { date: enDate(compte.compteChangeLe) as string })
+                    : null,
+              }}
+            />
+          ) : null}
 
-              {/**
-                * ⛔ **R77.5 — L'ARRIVÉE EN BANQUE, ENFIN AFFICHÉE.**
-                *
-                * `lastPayoutAt` est servi depuis R41.13 ③ et **lu** par
-                * `compte-bancaire-servi.ts` depuis R43.1 — il n'était affiché
-                * **nulle part sur le téléphone**, alors que le site le montrait
-                * sur son écran « Finances ». *Un fait servi, parsé, et jamais
-                * rendu est un fait que personne n'a.*
-                *
-                * C'est **l'étape que la maquette réclamait par virement**, posée
-                * là où la donnée la met : au niveau du Voyageur, une fois.
-                */}
-              {compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })}
-                </ThemedText>
-              ) : null}
-
-              {/**
-                * ⛔ **« MODIFIER » OUVRE CHEZ STRIPE, ET CE N'EST PAS UN RENVOI
-                * AU SITE.**
-                *
-                * La maquette 08 dessine un formulaire IBAN dans la page. Trois
-                * faits, vérifiés dans la documentation Stripe le 04/12/2026 et
-                * déjà consignés en tête de ce fichier, l'interdisent sur le
-                * téléphone :
-                *
-                *  ① la page hébergée de Stripe est **interdite en WebView** ;
-                *  ② les composants intégrés Connect **n'ont pas de liaison
-                *     React Native**, et affichent eux-mêmes une vue web
-                *     authentifiée qu'on « ne peut pas éliminer » ;
-                *  ③ dessiner le champ nous-mêmes ferait de Yamba un
-                *     **collecteur d'IBAN** — exactement ce que l'architecture
-                *     évite, et ce que la spécification interdit sans arbitrage.
-                *
-                * Reste donc le geste que Stripe prescrit : le navigateur
-                * système, derrière la fenêtre sudo (D65). *Un parcours qu'on ne
-                * peut pas rendre natif se dit, il ne se simule pas.*
-                */}
+          {/**
+            * ⛔ **LE REPLI N'EST PAS RETIRÉ, IL EST DÉPASSÉ** (fiche de R62, mot
+            * pour mot). Sans module natif — Expo Go — ou sans clé publiable, la
+            * saisie dans Yamba **ne peut pas aboutir** : on le DIT, et on
+            * rouvre la porte du prestataire. *Un geste absent sans explication
+            * laisse croire à une panne.*
+            */}
+          {compte !== null && !laSaisieDuRibEstPossible() ? (
+            <View style={styles.repli}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('rib.indisponible')}
+              </ThemedText>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: occupe }}
@@ -694,74 +849,63 @@ function Contenu() {
                 style={styles.lien}>
                 <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
               </Pressable>
-
-              <Accordeon titre={t('compteBancaire.pourquoiStripe')}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('compteBancaire.pourquoiStripeTexte')}
-                </ThemedText>
-              </Accordeon>
-
-              {/* Un changement de RIB suspend les virements : la date explique
-                  l'attente, donc la phrase n'apparaît QUE quand elle a lieu
-                  d'être. *Un avertissement permanent n'avertit plus.* */}
-              {compte.compteChangeLe !== null ? (
-                <>
-                  {enDate(compte.compteChangeLe) !== null ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {tb('changedAt', { date: enDate(compte.compteChangeLe) as string })}
-                    </ThemedText>
-                  ) : null}
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('compteBancaire.apresChangement')}
-                  </ThemedText>
-                </>
-              ) : null}
-            </BlocDeReglages>
+            </View>
           ) : null}
 
-          {/* ══ INFORMATIONS — le paragraphe juridique QUITTE le fil ═══════
-              *Aucun paragraphe juridique permanent* (spécification §2) : il
-              répond à une question qu'on se pose une fois, pas à chaque visite.
-              Les avertissements qui exigent une action, eux, restent dehors. */}
-          <Accordeon titre={t('infos.titre')} resume={t('infos.resume')}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('sousTitre')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('aQuoiCaSert')}
-            </ThemedText>
-          </Accordeon>
-
-          {message !== null ? (
-            <ThemedText type="small" style={styles.message} accessibilityRole="alert">
-              {message}
-            </ThemedText>
-          ) : null}
-
-          {ouvre ? (
-            <BoutonPrincipal
-              libelle={occupe ? t('ouverture.encours') : t(`gestes.${apparence.geste}`)}
-              onPressAction={() => void ouvrirLeFormulaire()}
-              enCours={occupe}
+          {/**
+            * ⛔ **R77.9 — « MODIFIER » OUVRE LE FORMULAIRE DANS YAMBA.**
+            *
+            * Demandé trois fois par l'utilisateur, après deux refus argumentés
+            * de ma part : *« l'utilisateur doit pouvoir modifier le rib
+            * directement dans Yamba et non une redirection stripe »*. Sa
+            * décision, donc, et elle est implémentée — **par la voie la plus
+            * sûre qui existe** : le SDK natif de Stripe tokenise l'IBAN **sur
+            * l'appareil**, et le serveur de Yamba ne reçoit qu'un jeton à usage
+            * unique. *L'IBAN n'atteint jamais nos serveurs, n'est jamais
+            * journalisé, n'est jamais stocké.*
+            *
+            * ⚠️ **Ce qui reste vrai et doit être écrit** : entre la frappe et
+            * la tokenisation, l'IBAN vit dans l'état de l'application. C'est le
+            * prix d'un champ dessiné par nous, et c'est pourquoi je l'avais
+            * déconseillé — l'arbitrage est pris, il est tracé.
+            *
+            * Le formulaire est une **carte à lui**, sous celle du compte, comme
+            * les maquettes 05 à 08 : la carte du compte reste lisible pendant
+            * qu'on la modifie — *on ne remplace pas ce qu'on compare.*
+            */}
+          {ribOuvert && laSaisieDuRibEstPossible() ? (
+            <FormulaireDeRib
+              occupe={occupe}
+              onEnregistreAction={enregistrerLeRib}
+              onFermerAction={() => setRibOuvert(false)}
+              mots={{
+                titre: t('rib.titre'),
+                titulaire: t('rib.titulaire'),
+                titulairePlaceholder: t('rib.titulairePlaceholder'),
+                iban: t('rib.iban'),
+                ibanPlaceholder: t('rib.ibanPlaceholder'),
+                continuer: t('rib.continuer'),
+                fermer: t('compteBancaire.annuler'),
+                jamaisStocke: t('rib.jamaisStocke'),
+                ibanInvalide: t('rib.ibanInvalide'),
+                titulaireManquant: t('rib.titulaireManquant'),
+              }}
             />
           ) : null}
 
-          {/* ⛔ **R77.7 — CE LIEN FAISAIT DOUBLON.** « Voir mon compte et mes
-              virements » apparaissait ici, tout en bas, alors que la carte
-              bancaire porte déjà « Modifier chez Stripe » — *deux portes vers
-              le même geste, à deux écrans de distance l'une de l'autre.* */}
-          {/* Réessayer n'est offert QUE sur un échec de lecture : ailleurs,
-              l'état affiché est celui que le serveur a donné. */}
-          {echec ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={occupe}
-              onPress={() => void relire()}
-              style={styles.lien}>
-              <ThemedText type="linkPrimary">{t('reessayer')}</ThemedText>
-            </Pressable>
-          ) : null}
-
+          {/**
+            * ⛔ **LA CONFIRMATION SE LIT LÀ OÙ LE GESTE A ÉTÉ FAIT.**
+            *
+            * Ce bloc vivait **tout en bas de l'écran**, sous le calendrier, le
+            * compte bancaire et les informations : le membre validait son RIB,
+            * et les six cases l'attendaient trois écrans plus loin, hors du
+            * champ de vision. *Une confirmation qu'il faut aller chercher se
+            * lit comme un écran qui ne répond pas* — c'est mot pour mot le
+            * signalement qu'avait déjà produit D200 sur ce même bloc, et je
+            * venais de le reproduire en déplaçant le geste sans déplacer sa
+            * réponse. (Maquette 08 : la confirmation remplace le formulaire,
+            * sous la carte du compte.)
+            */}
           {/**
             * **D200 — LA PORTE SUDO DISAIT LE MAUVAIS MOT, et elle n'avait pas
             * de sortie.**
@@ -820,11 +964,70 @@ function Contenu() {
             </View>
           ) : null}
 
+          {/* ══ INFORMATIONS ET SÉCURITÉ ═════════════════════════════════
+              *Aucun paragraphe juridique permanent* : il répond à une question
+              qu'on se pose une fois, pas à chaque visite. */}
+          <CarteDeSection
+            icone="bouclier"
+            teinte={habillageDuTon('neutre', sombre)}
+            titre={t('infos.titre')}
+            sousTitre={t('infos.resume')}>
+            <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('aQuoiCaSert')}</ThemedText>
+            {/* ⛔ **R77.8 — CES DEUX TEXTES VIVAIENT DANS LA CARTE BANCAIRE**,
+                dont l'un dans un accordéon imbriqué. La spécification range les
+                réponses longues ici et demande qu'« aucun paragraphe juridique
+                permanent » ne reste à l'écran. *On ne supprime pas une phrase
+                vraie : on la range là où elle est attendue.* */}
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.pourquoiStripeTexte')}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.apresChangement')}
+            </ThemedText>
+          </CarteDeSection>
+
+          {message !== null ? (
+            <ThemedText type="small" style={styles.message} accessibilityRole="alert">
+              {message}
+            </ThemedText>
+          ) : null}
+
+          {ouvre ? (
+            <BoutonPrincipal
+              libelle={occupe ? t('ouverture.encours') : t(`gestes.${apparence.geste}`)}
+              onPressAction={() => void ouvrirLeFormulaire()}
+              enCours={occupe}
+            />
+          ) : null}
+
+          {/* ⛔ **R77.7 — CE LIEN FAISAIT DOUBLON.** « Voir mon compte et mes
+              virements » apparaissait ici, tout en bas, alors que la carte
+              bancaire porte déjà « Modifier chez Stripe » — *deux portes vers
+              le même geste, à deux écrans de distance l'une de l'autre.* */}
+          {/* Réessayer n'est offert QUE sur un échec de lecture : ailleurs,
+              l'état affiché est celui que le serveur a donné. */}
+          {echec ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={occupe}
+              onPress={() => void relire()}
+              style={styles.lien}>
+              <ThemedText type="linkPrimary">{t('reessayer')}</ThemedText>
+            </Pressable>
+          ) : null}
+
           {/* ⛔ **R77.7 — LE PARAGRAPHE JURIDIQUE ÉTAIT AFFICHÉ DEUX FOIS.**
               Vu à l'écran : une fois dans l'accordéon « Informations », et une
               seconde ici, en pied. *Je l'avais déplacé sans retirer l'original* —
               et la spécification demandait précisément qu'aucun paragraphe
               juridique ne reste permanent. */}
+          {/* Le pied des maquettes : *qui détient l'argent se dit, une fois,
+              en bas.* */}
+          <View style={styles.securise}>
+            <Icone nom="cadenas" taille="petite" couleur={theme.textSecondary} />
+            <ThemedText type="small" themeColor="textSecondary">{t('securise')}</ThemedText>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -842,6 +1045,12 @@ export default function EcranDesVersements() {
 }
 
 const styles = StyleSheet.create({
+  /** R77.8 — un titre de section, hors carte, avec son compte à droite. */
+  titreDeSection: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: Spacing.two },
+  vide: { paddingVertical: Spacing.two },
+  /** R77.8 — le repli du prestataire, quand la saisie ne peut pas aboutir. */
+  repli: { gap: Spacing.half, paddingHorizontal: Spacing.one },
+  securise: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, paddingTop: Spacing.four },
   /** R77.7 — trois lignes libres, là où `RangeeDeReglage` n'en tolère qu'une. */
   compte: { gap: Spacing.half, paddingVertical: Spacing.two },
   /** R77.7 — le rythme des virements, DANS l'accordéon du calendrier. */

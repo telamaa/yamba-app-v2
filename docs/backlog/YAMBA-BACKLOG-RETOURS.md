@@ -6733,6 +6733,96 @@ l'ordre proposé ci-dessous.
   dire — **la répétition**. Le reste se regarde.
   ⬜ **À revoir à l'écran** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
   flottante masque une ligne d'accordéon sur la capture — non traité.
+- **R77.8** 🔵 **DEUXIÈME RECETTE JOUÉE (19/12, 03:54) — REFUSÉE AUSSI ; L'ÉCRAN EST REBÂTI AUX
+  MAQUETTES** (D377).
+  Retour : *« La page actuelle ne correspond pas aux pages de refontes attendues, captures dans
+  le repertoire `context/prompt/refonte Versement` »* — **huit maquettes**, cette fois.
+  ⛔ D376 avait retiré les doublons ; il restait un **empilement de lignes grises** là où les
+  maquettes posent des **cartes**. *Et ce n'est pas de la décoration* : d'un coup d'œil on voit
+  qu'il y a trois sections, laquelle attend quelque chose, et combien — un empilement de lignes
+  demande de LIRE pour trouver la même chose.
+  ✅ `carte-de-section.tsx` (le gabarit : vignette carrée teintée, titre, sous-titre, valeur,
+  pastille, chevron animé, contenu **monté** quand replié), `pastille-detat.tsx` (icône + mot,
+  *jamais une couleur seule*), `carte-de-synthese.tsx` (une carte dominante, le montant en gros,
+  deux colonnes à pastilles), `ligne-de-virement.tsx` (frise verticale à marqueurs ronds),
+  `grille-du-calendrier.tsx` (jours teintés par état + légende).
+  ✅ **Et la carte bancaire cesse d'être un accordéon de six lignes** — dont un accordéon DE PLUS
+  à l'intérieur (« Pourquoi chez Stripe ? »). `carte-du-compte-bancaire.tsx` : titre,
+  `•••• 2606` en **valeur**, « ✏️ Modifier » **en haut à droite**, un filet, l'état avec son
+  icône. *Le geste principal d'une carte ne se mérite pas au bout de quatre paragraphes.* Les
+  deux explications descendent dans « Informations et sécurité » — **et le site fait le même
+  geste dans le même lot**, parce que *deux fronts qui rangent différemment la même phrase
+  divergeront sur la suivante.*
+  ⛔ **La règle de couleur de l'état bancaire a trouvé son domicile parce qu'une garde a rougi** :
+  mon premier jet écrivait `=== 'bankArrived'` dans l'écran (*le front traduit une clé, il ne
+  recompose rien*, A83). `TON_DU_COMPTE` / `ICONE_DU_COMPTE` vivent désormais à côté de la liste
+  des sept états — un huitième état sera une **erreur de compilation**, pas un état sans couleur.
+  `bankUnknown` est **neutre** : *peindre en rouge ce qu'on ne sait pas, c'est inventer une
+  mauvaise nouvelle.*
+  ⬜ **Non vu à l'écran, et pour une raison mesurée** : le simulateur démarre, Expo Go s'ouvre, et
+  il répond *« Project is incompatible with this version of Expo Go »* — macOS 13.7 plafonne
+  Xcode à 15.2 / iOS 17.2, SDK 58 veut plus récent. **La recette ne peut se jouer que sur
+  l'iPhone de l'utilisateur.**
+- **R77.9** 🔵 **LIVRÉ — LE RIB SE MODIFIE DANS YAMBA, SANS REDIRECTION** (D377).
+  > *« pour rappel, l'utilisateur doit pouvoir modifier le rib directement dans Yamba et non une
+  > redirection stripe »* — **troisième réaffirmation**, après deux refus argumentés de ma part
+  > (D371, D373). **L'arbitrage est pris, il est exécuté, et le risque résiduel est écrit.**
+
+  ✅ **Le chemin, et pourquoi c'est le plus sûr disponible** :
+  ```
+    l'écran ──IBAN──▶ SDK Stripe ──▶ api.stripe.com ──jeton──▶ serveur Yamba
+                       (appareil)                     (btok_…)
+  ```
+  `createToken({ type: 'BankAccount' })` échange l'IBAN contre un jeton à usage unique **sur
+  l'appareil**. **L'IBAN n'atteint jamais les serveurs de Yamba, n'y est jamais journalisé, n'y
+  est jamais stocké.**
+  ✅ **Et le serveur REFUSE les coordonnées bancaires, il ne se contente pas de ne pas les lire.**
+  `POST /carrier/bank-account` rejette tout corps portant `iban`, `accountNumber`, `bic`, `swift`
+  ou `routingNumber` (`BANK_DETAILS_NOT_ACCEPTED`) **avant toute autre chose** — *un champ absent
+  du contrat n'est pas un champ refusé.* Puis la forme du jeton, puis `requireSudo` (D65). Yamba
+  n'écrit que `bankAccountLast4` et `bankAccountChangedAt`.
+  ⛔ **Ce qui attend derrière la porte sudo est le JETON, jamais la saisie.** Le serveur répond
+  `SUDO_REQUIRED`, un code part par e-mail, et il faut de quoi rejouer le geste. Garder la saisie
+  laisserait un IBAN dans l'état de l'application pendant la lecture d'un e-mail ; le jeton, lui,
+  ne contient aucune coordonnée — et le formulaire s'efface à l'instant. *Ce qu'on n'a pas besoin
+  de garder, on ne le garde pas.* (`liban-ne-sattarde-pas.spec.ts`, 7 fiches.)
+  ⛔ **Et la confirmation se lit là où le geste a été fait.** Les six cases vivaient **tout en bas
+  de l'écran** : on validait son RIB et la suite attendait trois écrans plus loin. C'est **mot
+  pour mot le signalement de D200 sur ce même bloc**, refait en déplaçant le geste sans déplacer
+  sa réponse.
+  ⛔ **Le champ « BIC » des maquettes n'existe pas, et c'est voulu.** La tokenisation envoie
+  `accountNumber`, `country`, `currency`, `accountHolderName` — rien d'autre ; le pays se
+  **déduit** de l'IBAN. *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un
+  contrôle absent* (D100). Mon premier jet le déclarait dans son type **sans jamais le rendre** :
+  le défaut servi/analysé/rendu-nulle-part, **quatrième fois en trois jours**, dans mon code neuf.
+  ✅ **Validation de forme, côté appareil** : `iban.ts` — normalisation, longueur par pays,
+  **mod-97 calculé chiffre par chiffre** (jamais `Number` ni `BigInt` : un IBAN dépasse la
+  précision d'un flottant), et une fiche qui couvre la **transposition de deux chiffres**, le cas
+  que seule la clé attrape.
+  ⚠️ **Ce qui reste vrai et doit rester écrit** : entre la frappe et la tokenisation, l'IBAN vit
+  dans l'état de l'application. C'est le prix d'un champ dessiné par nous — la raison de mon
+  refus initial, levée par décision de l'utilisateur, et **tracée**.
+  ℹ️ **Le site remplit déjà l'exigence autrement** (R77.3 / D373) : le composant Connect intégré
+  édite le RIB **dans la page**, cadre et saisie appartenant à Stripe. Aucune redirection non plus.
+- **R77.10** ⬜ **BLOQUÉ ET NOMMÉ — l'import PDF d'un RIB.**
+  Le brief l'avait prévu : *« En cas de blocage, propose une solution sécurisée et expose les
+  modifications d'architecture nécessaires avant toute activation réelle. »*
+  ⛔ **Les deux voies sont fermées aujourd'hui.** ① **Extraire sur l'appareil** : aucune
+  bibliothèque d'analyse PDF dans le paquet, et en écrire une (flux `FlateDecode`, polices,
+  opérateurs `Tj`/`TJ`) serait du code non vérifiable sur ce Mac, sur un chemin bancaire.
+  ② **Envoyer le document au serveur de Yamba** : la spécification l'interdit mot pour mot
+  (« ne pas stocker ni journaliser l'IBAN/PDF brut dans le système actuel ») et cela **défait tout
+  R77.9**, dont la propriété centrale est que Yamba ne reçoit aucune coordonnée.
+  ✅ **Aucun onglet « Importer un PDF » n'est donc affiché** : *un contrôle qui affirme ce que le
+  produit ne fait pas* (D100) est la faute dénoncée au même lot pour le BIC.
+  ⬜ **Ce qu'il faudrait, nommé** : (a) une bibliothèque d'extraction de texte PDF compatible
+  Hermes **ou** un module natif, (b) une revue de sécurité disant que l'IBAN extrait suit
+  exactement le même chemin que l'IBAN tapé (tokenisation sur l'appareil, aucun envoi du
+  document), (c) une politique de rétention du fichier choisi (jamais écrit sur disque, effacé à
+  la fermeture de l'écran), (d) des cas de test sur de vrais RIB de plusieurs banques — *une
+  extraction qui se trompe d'IBAN est pire qu'une saisie manuelle.*
+- **R77.11** ⬜ **Hors SEPA : `routingNumber`, pas un BIC.** Le jour où Yamba verse hors zone
+  IBAN, Stripe réclamera un numéro de routage — le champ naîtra **avec son destinataire**.
 - **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
   `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
   calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées
@@ -6778,7 +6868,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 → #818 ouvertes** | ✅ mobile **4 838 / 204** (+48) · user-ui **2 145 / 129** (+7) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.7** : la RECETTE — c'est elle qui autorisera à fermer l'ancienne sortie de « Finances ». 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
+| 🔵 **rebâti aux maquettes + RIB éditable, jamais vu** | 🔵 **idem — parité PROUVÉE** | 🔵 **rebâti, RIB déjà éditable en page (R77.3)** | 🟡 **`POST /carrier/bank-account`** (auth-service, sudo, refus explicite des coordonnées) | 🟡 **#814 → #819 ouvertes** | ✅ mobile **4 869 / 207** (+79) · user-ui **2 146 / 129** (+8) · auth-service **1 063 / 90** · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **LA RECETTE, sur l'iPhone de l'utilisateur** — ce Mac ne peut pas ouvrir l'app (Expo Go trop ancien pour SDK 58 sous iOS 17.2). Puis **R77.10** (PDF, bloqué et nommé) et **R77.11** (hors SEPA). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

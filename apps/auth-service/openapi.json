@@ -3504,6 +3504,96 @@
         }
       }
     },
+    "/carrier/bank-account": {
+      "post": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "carrier"
+        ],
+        "summary": "Replace the payout bank account from a device-made Stripe token (R77.9, sudo)",
+        "description": "The member types the IBAN in Yamba's own screen; the Stripe SDK on the device exchanges it for a single-use btok_ token, and only that token reaches this route. A body carrying iban/accountNumber/bic/swift/routingNumber is REFUSED (details.code = BANK_DETAILS_NOT_ACCEPTED), never ignored. Yamba stores the last 4 digits and the change date, nothing else.",
+        "operationId": "replaceCarrierBankAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierBankAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved — last4 of the new default account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierBankAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (ValidationError — details.errors per field when available)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — details.code = SUDO_REQUIRED when the sudo window is closed (D65)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No Stripe account yet (STRIPE_ACCOUNT_MISSING)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/carrier/account-session": {
       "post": {
         "security": [
@@ -16393,6 +16483,40 @@
         ],
         "additionalProperties": false,
         "description": "Short-lived AccountSession client secret for an embedded Connect component"
+      },
+      "CarrierBankAccountRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^btok_[A-Za-z0-9]+$"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "description": "A single-use Stripe bank-account token created ON THE DEVICE by the Stripe SDK. Bank details (iban, accountNumber, bic, swift, routingNumber) are REFUSED by the controller, never merely ignored"
+      },
+      "CarrierBankAccountResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "last4": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          }
+        },
+        "required": [
+          "success",
+          "last4"
+        ],
+        "additionalProperties": false,
+        "description": "The new default external account's last 4 digits — the only part of a bank account Yamba ever stores (CarrierPage.bankAccountLast4)"
       },
       "CarrierBankLeg": {
         "type": "object",

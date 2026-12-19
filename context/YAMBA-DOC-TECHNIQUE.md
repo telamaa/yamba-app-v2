@@ -60208,3 +60208,98 @@ regard a refusé le premier.
 
 🟡 **À regarder de nouveau** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
 flottante masque une ligne d'accordéon sur la capture — **non traité**.
+
+## R77.8 / R77.9 — L'écran rebâti aux maquettes, et le RIB qui se change dans Yamba (D377, 19/12/2026)
+
+### Ce qui a été fait, et pourquoi
+
+Deux recettes de suite ont refusé l'écran « Mes versements ». La première
+(R77.7) disait « trop de texte » ; la seconde, huit maquettes à l'appui, disait
+que **la page ne ressemble toujours pas à ce qui était attendu**.
+
+Le diagnostic tient en une phrase : les sections étaient rendues en **lignes
+grises empilées** là où les maquettes posent des **cartes**. Ce n'est pas une
+question de goût. Une carte porte une vignette teintée, un titre, un
+sous-titre, une valeur et une pastille d'état : *d'un coup d'œil on voit
+combien il y a de sections, laquelle attend quelque chose, et de quel montant
+il s'agit*. Un empilement de lignes oblige à lire.
+
+### Les composants neufs
+
+| fichier | rôle |
+|---|---|
+| `components/versements/carte-de-section.tsx` | le **gabarit** : vignette carrée teintée, titre, sous-titre, valeur, pastille, chevron animé. Le contenu reste **monté** quand il est replié (D173) — le calendrier garde son mois et son jour choisi. |
+| `components/versements/pastille-detat.tsx` | icône **et** mot par ton — *une couleur seule n'est pas une information* (critère AA). |
+| `components/versements/carte-du-compte-bancaire.tsx` | la carte bancaire des maquettes : titre, `•••• 2606` en **valeur**, « ✏️ Modifier » **en haut à droite**, un filet, l'état avec son icône. |
+| `components/versements/formulaire-de-rib.tsx` | le formulaire, dans **sa propre carte** sous celle du compte, avec sa croix de sortie. |
+| `lib/versements/iban.ts` | normalisation, longueur par pays, **mod-97 chiffre par chiffre**. |
+| `lib/rib-tokenise.ts` | l'échange IBAN → jeton, par le SDK natif, **sur l'appareil**. |
+
+### La carte bancaire : six lignes devenues trois éléments
+
+Avant, elle était un `CarteDeSection` — donc un accordéon — et contenait
+l'état, la date du dernier virement, celle du changement, l'avertissement qui
+suit un changement, un lien « Modifier », **et un accordéon de plus** intitulé
+« Pourquoi chez Stripe ? ». Six réponses autour du seul chiffre qu'on vient
+chercher.
+
+Les deux textes d'explication descendent dans « Informations et sécurité », où
+la spécification range les réponses longues — **et le site fait le même geste
+dans le même lot** : deux fronts qui rangent différemment la même phrase
+divergeront sur la suivante.
+
+### Le parcours RIB, pas à pas
+
+```
+  ① l'écran          ② le SDK Stripe        ③ api.stripe.com    ④ le serveur Yamba
+     IBAN tapé   ──▶   createToken()    ──▶    renvoie btok_  ──▶  attache le compte
+                        (sur l'appareil)                            écrit last4 + date
+```
+
+`apps/auth-service/src/controller/carrier.controller.ts` →
+`replaceCarrierBankAccount`, dans cet ordre :
+
+1. **refuser** tout corps portant `iban`, `accountNumber`, `account_number`,
+   `bic`, `swift` ou `routingNumber` → `BANK_DETAILS_NOT_ACCEPTED` ;
+2. valider la **forme** du jeton (`^btok_[A-Za-z0-9]+$`) → `BANK_TOKEN_INVALID` ;
+3. vérifier qu'un compte Connect existe → `STRIPE_ACCOUNT_MISSING` ;
+4. `await requireSudo(req)` — la fenêtre de 15 minutes (D65) ;
+5. `stripe.accounts.createExternalAccount(..., { default_for_currency: true })` ;
+6. écrire `bankAccountLast4` et `bankAccountChangedAt`, **et rien d'autre**.
+
+L'étape 1 mérite d'être soulignée : *un champ absent du contrat n'est pas un
+champ refusé*. Un client bavard ou un objet `loose` déposerait l'IBAN dans les
+journaux sans que personne le remarque.
+
+### Ce qui attend derrière la porte sudo
+
+Le serveur répond `SUDO_REQUIRED` au premier appel : un code à six chiffres
+part par e-mail et il faut pouvoir **rejouer** le geste ensuite.
+
+La réponse évidente — garder la saisie pour la renvoyer — est la mauvaise :
+elle laisse un IBAN dans l'état de l'application pendant les minutes que dure
+la lecture d'un e-mail. Ce qui est gardé est le **jeton** (`jetonEnAttente`),
+à usage unique, qui ne contient aucune coordonnée, et le formulaire s'efface
+immédiatement. Le jeton est **vidé avant** d'être rejoué : un `btok_` envoyé
+deux fois est un refus du prestataire.
+
+### Ce qui n'a pas été fait, et pourquoi
+
+- **Le champ « BIC »** des maquettes : la tokenisation ne l'envoie pas (le pays
+  se déduit de l'IBAN). Un champ qui collecte une donnée que personne ne lit
+  est le défaut D100, aggravé par la nature bancaire de la donnée.
+- **L'import PDF** : aucune bibliothèque d'extraction dans le paquet, et
+  envoyer le document au serveur défait toute la propriété de sécurité du lot.
+  Détaillé au backlog, R77.10, avec les quatre conditions d'activation.
+
+### Vérifications jouées
+
+mobile **4 869 / 207** · user-ui **2 146 / 129** · auth-service **1 063 / 90** ·
+typecheck **12/12** · `nx build user-ui` ✓ · `check-i18n-messages` miroir
+parfait · `generate:openapi` régénéré (les cinq fichiers : le registre Zod est
+commun aux cinq services).
+
+⚠️ **Non vu à l'écran.** Le simulateur démarre et Expo Go répond *« Project is
+incompatible with this version of Expo Go »* : macOS 13.7 plafonne Xcode à 15.2
+et iOS à 17.2, là où SDK 58 demande plus récent. La recette ne peut se jouer
+que sur un vrai appareil à jour.

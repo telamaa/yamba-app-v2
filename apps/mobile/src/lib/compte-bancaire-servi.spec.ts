@@ -6,7 +6,9 @@ import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 import {
   ETATS_DU_COMPTE,
+  ICONE_DU_COMPTE,
   lireLeCompteBancaire,
+  TON_DU_COMPTE,
   type CompteBancaireLu,
 } from '@/lib/compte-bancaire-servi';
 
@@ -218,5 +220,67 @@ describe('⑤ le serveur sert le compte sur la page qui porte son nom', () => {
     );
     expect(contrat).toContain('BLOCAGES.includes(brut)');
     expect(contrat).not.toContain('as Parameters<typeof libelleDeLaBanque>');
+  });
+
+  /**
+   * ══ R77.8 — LE TON ET L'ICÔNE DE CHACUN DES SEPT ÉTATS ══════════════════
+   *
+   * **Ces deux tables remplacent un `=== 'bankArrived'` écrit dans l'écran**,
+   * qu'une garde du dépôt a refusé à juste titre (A83 : *le front traduit une
+   * clé, il ne recompose rien*). Une règle n'est pas un défaut d'écran pour
+   * autant — elle a juste besoin d'un domicile (D110), et le voici.
+   */
+  describe('⛔ le ton et l’icône de l’état bancaire', () => {
+    it('couvrent les SEPT états, ni plus ni moins', () => {
+      // *On compare deux LISTES, jamais deux totaux* (D164) : un huitième état
+      // ajouté au contrat doit rougir ici, pas s'afficher sans couleur.
+      expect(Object.keys(TON_DU_COMPTE).sort()).toEqual([...ETATS_DU_COMPTE].sort());
+      expect(Object.keys(ICONE_DU_COMPTE).sort()).toEqual([...ETATS_DU_COMPTE].sort());
+    });
+
+    /**
+     * ⛔ **« Je ne sais pas » n'est pas « c'est grave ».** `bankUnknown` veut
+     * dire « aucun virement connu » — l'état normal d'un compte tout neuf.
+     * *Peindre en rouge ce qu'on ne sait pas, c'est inventer une mauvaise
+     * nouvelle*, et ce dépôt paie cette confusion depuis Prisma.
+     */
+    it('un état qui n’alarme pas ne porte pas une couleur qui alarme', () => {
+      expect(TON_DU_COMPTE.bankUnknown).toBe('neutre');
+      expect(TON_DU_COMPTE.bankArrived).toBe('fait');
+      expect(TON_DU_COMPTE.bankVerification).toBe('encours');
+      // Les deux vrais refus, et eux seuls, portent le ton d'alerte.
+      const alertes = ETATS_DU_COMPTE.filter((e) => TON_DU_COMPTE[e] === 'alerte');
+      expect([...alertes].sort()).toEqual(['bankRejected', 'bankRestricted']);
+    });
+
+    /**
+     * *Une couleur seule n'est pas une information* — critère AA de la
+     * spécification, et la règle du dépôt depuis D109. Chaque état porte donc
+     * une icône, et deux tons différents ne partagent jamais la même.
+     */
+    it('chaque état porte une icône, et l’icône suit le ton', () => {
+      for (const etat of ETATS_DU_COMPTE) {
+        expect(typeof ICONE_DU_COMPTE[etat]).toBe('string');
+        expect(ICONE_DU_COMPTE[etat].length).toBeGreaterThan(0);
+      }
+      // Deux états de même ton se lisent pareil ; deux tons différents, non.
+      expect(ICONE_DU_COMPTE.bankArrived).not.toBe(ICONE_DU_COMPTE.bankRejected);
+      expect(ICONE_DU_COMPTE.bankVerification).not.toBe(ICONE_DU_COMPTE.bankArrived);
+    });
+
+    /**
+     * **La carte les CONSOMME, et c'est ce qui les rend utiles.** *Une source
+     * de vérité que l'on n'importe pas est un commentaire* (D110) — la fiche
+     * précédente ne prouverait rien si l'écran recopiait ses propres couleurs.
+     */
+    it('et la carte bancaire les lit, au lieu de les recopier', () => {
+      const carte = sansCommentaires(
+        lire(RACINE, 'apps/mobile/src/components/versements/carte-du-compte-bancaire.tsx'),
+      );
+      expect(carte).toContain('TON_DU_COMPTE[etat]');
+      expect(carte).toContain('ICONE_DU_COMPTE[etat]');
+      // Aucun nom d'état en dur dans le composant : c'est ce qui avait rougi.
+      for (const etat of ETATS_DU_COMPTE) expect(carte).not.toContain(`'${etat}'`);
+    });
   });
 });

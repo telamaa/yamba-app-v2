@@ -636,7 +636,10 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
         <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-intertitre font-semibold">{t("compteBancaire.titre")}</h3>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-corps text-slate-700 dark:text-slate-300">
+            {/* R77.8 — le numéro masqué est la VALEUR de la carte : il
+                s'écrit en gras et en chiffres tabulaires, comme sur le
+                téléphone. Le titre de la carte le nomme déjà. */}
+            <p className="text-corps font-semibold tabular-nums text-slate-900 dark:text-white">
               {bank.last4 !== null
                 ? t("compteBancaire.masque", { last4: bank.last4 })
                 : t("compteBancaire.aucun")}
@@ -737,20 +740,14 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
               {t("compteBancaire.ouvrirChezStripe")}
             </button>
 
-            <BlocRepliable titre={t("compteBancaire.pourquoiStripe")}>
-              <p className="max-w-prose text-corps leading-relaxed text-slate-500 dark:text-slate-400">
-                {t("compteBancaire.pourquoiStripeTexte")}
-              </p>
-            </BlocRepliable>
-
-            {/* Un changement de RIB suspend les virements : la phrase n'apparaît
-                QUE quand elle a lieu d'être. *Un avertissement permanent
-                n'avertit plus.* */}
-            {bank.accountChangedAt !== null && (
-              <p className="text-corps text-slate-500 dark:text-slate-400">
-                {t("compteBancaire.apresChangement")}
-              </p>
-            )}
+            {/* ⛔ **R77.8 — UN ACCORDÉON DANS UNE CARTE DANS UNE SECTION.**
+                « Pourquoi chez Stripe ? » se repliait ICI, sous le bouton
+                « Modifier », et l'avertissement de changement juste dessous.
+                Les deux sont descendus dans « Informations et sécurité », où
+                la spécification range les réponses longues — **et le téléphone
+                a fait le même geste dans le même lot** : *deux fronts qui
+                rangent différemment la même phrase divergeront sur la
+                suivante.* */}
           </div>
         </div>
       )}
@@ -766,6 +763,12 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           </p>
           <p className="max-w-prose text-corps leading-relaxed text-slate-500 dark:text-slate-400">
             {t("aQuoiCaSert")}
+          </p>
+          <p className="max-w-prose text-corps leading-relaxed text-slate-500 dark:text-slate-400">
+            {t("compteBancaire.pourquoiStripeTexte")}
+          </p>
+          <p className="max-w-prose text-corps leading-relaxed text-slate-500 dark:text-slate-400">
+            {t("compteBancaire.apresChangement")}
           </p>
         </BlocRepliable>
       </div>
