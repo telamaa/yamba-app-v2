@@ -24369,3 +24369,39 @@ l'endroit, mais jamais un reste de calcul.
 | 2 | Basculer l'interface en anglais sur un écran de litige | « December 15 at **14:35** », jamais « 02:35 PM » |
 | 3 | Ouvrir le tableau de bord Voyageur en anglais | l'heure des rendez-vous est en 24 h, comme le reste du site |
 | 4 | Un message de fil, interface en anglais | « 18:09 », jamais « 06:09 PM » |
+
+## R72 ⑧ → R77.13 — Ce que le membre lit (19/12/2026)
+
+### RG-R72-10 — Aucun texte du site ne vit hors du dictionnaire
+
+Toute phrase montrée à un membre vient de `messages/{fr,en}/`. Le contrôle requis compare les deux
+langues ; une phrase écrite dans un composant lui échappe, et c'est ainsi qu'un « Carrier » anglais a
+survécu à la règle qui impose « Traveler ».
+
+➖ **Exception, et elle est nommée** : les trois vitrines de démonstration (`/dashboard/*/preview`),
+écartées en production par `notFound()`. *Leurs phrases n'ont rien à faire dans un dictionnaire
+livré.*
+
+### RG-R72-11 — Un nombre dans une phrase s'annonce comme un nombre
+
+Un poids, un rayon, une durée, une quantité s'écrivent `{x, number}` dans le dictionnaire — jamais
+`{x}` nu, qui laisse écrire « 1.5 » à un lecteur français.
+
+### RG-R72-12 — Un pluriel est un pluriel ICU
+
+« 1 champ à compléter » / « 2 champs à compléter » se décide dans le dictionnaire, par
+`{count, plural, …}`. Un « s » ajouté par une condition ne vaut que pour le français.
+
+### RG-R77-26 — Deux rubriques indépendantes sont séparées par le même écart, partout
+
+24 points sur tous les écrans poussés. *Un filet dit « ceci continue » ; un vide dit « ceci est autre
+chose »* — et l'écart ne change pas d'un écran à l'autre.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Parcourir l'assistant de création, le tunnel de réservation et le tableau de bord **en anglais** | aucune phrase française, aucun « Carrier » — et **aucun changement** par rapport à avant : c'est un lot de neutralité |
+| 2 | Déclencher un refus de validation citant un poids, en anglais | « 2.5 », jamais « 2,5 » |
+| 3 | Déclencher un refus avec **un seul** champ manquant | « 1 field to complete », au singulier |
+| 4 | Ouvrir « Membres bloqués » et « Suppression de compte » | l'écart entre blocs est le **même** que sur « Mes versements » et « Réglages » |

@@ -60755,3 +60755,100 @@ six autres balayages du site.
 
 Batteries : user-ui **2 168 / 130** (+22) · mobile **4 930 / 209** · typecheck **12/12** · build du
 site ✓.
+
+### R72 ⑧ / R77.13 / R73.3 — Finir les tâches, et ce que les comptages ont trouvé (19/12/2026)
+
+#### La migration de texte du site est finie : 165 → 32
+
+Treize fichiers migrés, extraction **mécanique** par l'analyseur TypeScript (D367). Les validateurs
+prennent désormais un **traducteur** et non un booléen — *un booléen de langue ne répond qu'à « est-ce
+du français ? », jamais à « laquelle »*.
+
+⚠️ **Les clés de `booking.config.ts` sont nommées par leur SENS**, et c'était nécessaire : **trois
+refus s'appelaient `product`** et trois autres `weightKg`. *Une clé qui porte le nom du champ ne
+distingue pas trois refus différents du même champ.*
+
+#### Quatre défauts que la zone gardée a révélés
+
+Le contexte requis `i18n messages (parse + miroir FR/EN)` ne compare que les dictionnaires **entre
+eux** : tout ce qui vit dehors lui échappe. Faire entrer 133 phrases a donc fait apparaître :
+
+| défaut | depuis quand |
+|---|---|
+| **« Carrier »** en anglais, là où A144 impose **« Traveler »** | depuis que la règle existe |
+| le **libellé des familles** recopié une **quatrième** fois | D102 avait pourtant prouvé l'accord des deux fronts mot pour mot |
+| un **pluriel recollé à la main** (`count > 1 ? "s" : ""`) | devenu un pluriel ICU |
+| une **seconde copie de la même phrase dans le même dictionnaire** | mon extraction allait l'écrire ; R72 ③ avait déjà migré la clé racine |
+
+> *Avant d'ajouter une clé, on cherche la phrase.*
+
+#### Les 32 qui restent sont une exception, pas une dette
+
+Ils vivent dans trois vitrines (`FinancesPreview` 28, `MessagesPreview` 2, `NotificationsPreview` 2)
+dont les pages portent, depuis le chapitre 5.32 :
+
+```tsx
+if (process.env.NODE_ENV === "production") notFound();
+```
+
+Elles ne sont liées dans aucune navigation et affichent des données **inventées** (« Visa ···4242 »,
+« Léa K. », « 103,75 € »).
+
+> ⛔ **Migrer ces phrases serait une faute, pas un progrès** : elle ferait entrer des données de
+> démonstration dans les dictionnaires **livrés**, contre l'instruction explicite du propriétaire.
+
+*Compter des ternaires qui ne partent jamais en production gonfle une dette qui n'existe pas.* Et la
+fiche **vérifie** la garde plutôt que de la croire : pour chacune des trois, elle relit la page et
+exige `notFound()` — *une exception qui repose sur un souvenir n'est pas une exception.*
+
+⚠️ **Le cliquet lui-même sur-évaluait la dette de 133.** Il reste vert quand un fichier migre — *une
+fiche ne punit pas le progrès* — mais son total venait de son **état enregistré**, pas de la mesure.
+*Un chiffre de gouvernance porte sa date, ou il ment* (D225) : ici il portait sa date **et** mentait,
+parce que la date était celle de l'enregistrement.
+
+#### R77.13 — la dette n'était pas ce qu'elle disait
+
+Elle annonçait « les neuf écrans poussés n'ont aucun rythme ». Mesure sur les **douze** écrans qui
+étalent `ContenuDePagePoussee` :
+
+| ce que porte le conteneur | écrans |
+|---|---|
+| aucun `gap` | **neuf** |
+| `Spacing.three` (**16**) | deux |
+| `ESPACE_ENTRE_BLOCS` (**24**) | un |
+
+**Le vrai défaut n'était pas l'absence d'écart, c'était deux valeurs pour la même intention.** Les
+deux à 16 passent à 24, la valeur que D149 chiffre et que R77.34 avait déjà appliquée.
+
+⛔ **Et la fiche n'ajoute rien aux neuf autres, délibérément.** Leur poser un `gap` global changerait
+neuf écrans d'un coup, et *un changement d'interface ne se raisonne pas, il se REGARDE* (D98) — ce
+Mac ne peut pas ouvrir l'application. Elle les **nomme** à la place, un par un, avec sa raison : la
+dette passe d'anonyme à listée, et un dixième rougirait.
+
+#### Et la CI a rattrapé ce que j'avais introduit
+
+`Tests unitaires (mobile)` est passé au rouge sur `nombres-dans-la-langue.spec.ts` : mon extraction
+avait écrit `{kg}` **nu** dans un dictionnaire, et un argument ICU simple laisse `toString()` écrire
+« 1.5 » en français. Sept gabarits passent en `{x, number}`, et quatre noms auto-générés illisibles
+(`{draft_travelReference}`, `{trip_remainingKg}`…) sont renommés.
+
+> *Une garde écrite pour un lot passé attrape le lot suivant* — c'est exactement ce à quoi elle sert,
+> et c'est la CI qui l'a dit, pas moi.
+
+#### R73.3 — mesuré, et la décision appartient au propriétaire
+
+| service | ce qu'il journalise |
+|---|---|
+| deal, notification, message | `pino` + `pinoHttp`, `correlationId` en propriété |
+| api-gateway | **`morgan("dev")`**, jeton `:url` réécrit pour **caviarder** les URL |
+| auth-service, trip-service | ⛔ **rien** |
+
+⛔ **Deux majeures de pino cohabitent sans être dédupliquées** : racine `^10.3.1` / `^11.0.0` contre
+trois manifestes en `^9.5.0` / `^10.3.0`, installés à 9.14.0 et 10.5.0. La surface utilisée est
+minuscule, donc la montée est à faible risque — mais *jamais un changement de dépendance dans une PR
+de fonctionnalité* : c'est une `chore/deps`.
+
+⬜ **Et `pinoHttp` sur les trois autres est une décision**, avec son coût écrit : la passerelle
+**pose** le `x-correlation-id` sans l'écrire dans sa ligne, `auth` et `trip` n'écrivent rien — *un
+identifiant de corrélation absent de la ligne de celui qui l'a créé ne corrèle rien.* ⚠️ Et remplacer
+morgan, c'est **refaire son caviardage**, ou écrire en clair ce qu'il masquait.

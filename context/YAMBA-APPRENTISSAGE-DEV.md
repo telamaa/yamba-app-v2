@@ -59544,3 +59544,148 @@ question n'est pas « comment » mais « où est-ce déjà résolu ? »*
 - Ce qui reste de R72 ⑦ est nommé : les formateurs de **prix**, de **poids** et de **durée**. Deux
   d'entre eux (`formatNumber` ×8, `formatAmount` ×4) n'ont **qu'un seul corps** — ce sont de
   vraies copies, sans divergence à arbitrer, donc un lot plus simple que celui-ci.
+
+## Chapitre — Migrer 133 phrases sans en inventer une seule (R72 ⑧, D377 34A→34D)
+
+### Le principe : la machine extrait, l'humain nomme
+
+Recopier 133 couples de chaînes à la main garantit une erreur quelque part, et **le harnais ne rend
+aucun composant** : un `from` ↔ `to` interverti serait invisible. D'où un extracteur qui demande à
+l'analyseur TypeScript, jamais à une expression régulière :
+
+```js
+function visiter(n) {
+  if (ts.isConditionalExpression(n) && n.condition.getText(src) === 'isFr') {
+    const fr = texte(n.whenTrue), en = texte(n.whenFalse);
+    if (fr && en) {
+      out.push({ fr: fr.v, en: en.v, params: fr.params,
+                 debut: n.getStart(src), fin: n.getEnd() });
+      return;                      // on ne descend pas dans un ternaire déjà pris
+    }
+  }
+  ts.forEachChild(n, visiter);
+}
+```
+
+`texte()` reconnaît trois formes — littéral, littéral de gabarit sans substitution, et **gabarit avec
+substitutions**, qu'il convertit en paramètres ICU :
+
+```js
+if (ts.isTemplateExpression(n)) {
+  let s = n.head.text; const params = [];
+  for (const sp of n.templateSpans) {
+    const e = sp.expression.getText(src);
+    const nom = e.replace(/[^A-Za-z0-9]/g, '_').replace(/^_+|_+$/g, '');
+    params.push({ nom, expr: e });
+    s += '{' + nom + '}' + sp.literal.text;
+  }
+  return { t: 'g', v: s, params };
+}
+```
+
+Le remplacement se fait **du dernier au premier**, pour que les offsets restent valides :
+
+```python
+for x in sorted(paires, key=lambda y: -y["debut"]):
+    appel = f't("{chemin}"' + (f", {{ {args} }})" if args else ")")
+    s = s[: x["debut"]] + appel + s[x["fin"] :]
+```
+
+### Ce que la machine ne doit PAS faire : nommer
+
+Les clés sont **données**, jamais dérivées du texte. *Une clé fabriquée à partir de la phrase change
+quand la phrase change*, et c'est précisément ce qu'une clé doit éviter.
+
+Et le nommage n'est pas décoratif. Dans `booking.config.ts`, l'extraction a rendu **dix-neuf** paires
+dont **trois** s'appelaient `product` et **trois** `weightKg` :
+
+```
+    product    'Bagage en soute non proposé sur ce trajet'
+    product    'Bagage cabine non proposé sur ce trajet'
+    weightKg   'Poids requis'
+  G weightKg   '{MAX_PARCEL_KG} kg maximum par colis'
+```
+
+> *Une clé qui porte le nom du champ ne distingue pas trois refus différents du même champ.*
+
+D'où `checkedBagNotOffered`, `cabinBagNotOffered`, `weightRequired`, `weightMax`…
+
+### Le garde-fou qu'il faut écrire dans l'outil
+
+Quand un texte existe déjà sous une clé, le migrer dessus est souvent juste — mais **on ne le croit
+pas, on le vérifie** :
+
+```python
+if x["nom"] in bloc:
+    assert reutiliser and bloc[x["nom"]] == x[langue], (
+        f"{langue} : {espace}.{x['nom']} existe déjà avec un AUTRE texte\n"
+        f"  existant : {bloc[x['nom']]!r}\n  nouveau  : {x[langue]!r}"
+    )
+    continue
+```
+
+R72 ③ avait eu une **collision de noms** sans cet arrêt (« bags » écrasant « Bagages entiers —
+forfait »). L'assertion coûte trois lignes.
+
+### Le vrai rendement du lot : ce que la zone gardée révèle
+
+Le contexte requis `i18n messages (parse + miroir FR/EN)` compare les deux dictionnaires **entre
+eux**. Il ne voit donc **rien** de ce qui vit dans un composant. Faire entrer 133 phrases a fait
+apparaître quatre défauts d'un coup :
+
+1. **« Carrier »** en anglais, alors qu'A144 impose **« Traveler »** partout — le contrôle le refuse,
+   et il n'avait jamais eu l'occasion de le dire ;
+2. le **libellé des familles** recopié une **quatrième** fois, alors que `search.families.<KEY>` le
+   porte dans les deux langues ;
+3. un **pluriel recollé à la main** : `count > 1 ? "s" : ""`, devenu
+   `{count, plural, one {# champ à compléter} other {# champs à compléter}}` ;
+4. une **seconde copie de la même phrase dans le même dictionnaire**, que mon extraction allait
+   écrire.
+
+> *Faire entrer du texte dans la zone gardée ne « range » pas : cela fait parler les contrôles.*
+
+### Le piège payé ici : la CI attrape ce que la batterie laisse passer
+
+Les huit batteries étaient vertes ; `Tests unitaires (mobile)` est passé au rouge sur une fiche
+**écrite pour un lot précédent** :
+
+```
+● le gabarit : un poids s'annonce comme un nombre
+  › aucun dictionnaire des deux fronts ne garde un {kg} nu
+```
+
+Mon extracteur avait produit `{kg}`. Le piège est dans ICU et il est contre-intuitif :
+
+```js
+new IntlMessageFormat('pour {kg} kg', 'fr').format({ kg: 2.3 })   // « pour 2.3 kg »
+new IntlMessageFormat('pour {kg, number} kg', 'fr').format({ kg: 2.3 })  // « pour 2,3 kg »
+```
+
+Un argument **simple** passe par `toString()` ; seul `{kg, number}` passe par `Intl.NumberFormat`.
+
+> *Une garde écrite pour un lot passé attrape le lot suivant* — c'est exactement ce à quoi elle sert,
+> et c'est la CI qui l'a dit, pas moi.
+
+### Et une leçon sur les outils d'extraction
+
+Trois fois dans ce lot, l'outil a eu tort avant d'avoir raison :
+
+- `process.argv[1]` est le **script**, pas son argument : l'extracteur a rendu « 0 paire » en silence
+  et le dictionnaire a reçu `"validation": {}`. *Un outil qui échoue en silence rend un résultat qui
+  RESSEMBLE à un constat* (D362) ;
+- le script Python **réécrivait** le fichier JavaScript à chaque exécution, donc ma correction au
+  `sed` disparaissait — corrigé dans la source, pas dans la copie ;
+- un offset décalé d'un caractère a produit `it("flash.configureNow")` au lieu de
+  `t("flash.configureNow"),`, **dans un seul fichier**. Le typecheck l'a dit immédiatement — et c'est
+  la raison pour laquelle on migre avec un compilateur allumé.
+
+### Pour aller plus loin
+
+- L'exception finale vaut autant que la migration : les **32 ternaires restants** vivent dans trois
+  vitrines que `notFound()` écarte en production. Les migrer ferait entrer des données de
+  démonstration dans les dictionnaires livrés. *Compter des ternaires qui ne partent jamais en
+  production gonfle une dette qui n'existe pas* — et la fiche **relit la page** pour vérifier la
+  garde, au lieu de la croire.
+- Le cliquet sur-évaluait la dette de **133**, parce que son total venait de son **état enregistré**
+  et non de la mesure. *Un chiffre de gouvernance porte sa date, ou il ment* (D225) — et celui-ci
+  portait sa date **et** mentait, la date étant celle de l'enregistrement.
