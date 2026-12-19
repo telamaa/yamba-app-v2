@@ -60852,3 +60852,79 @@ de fonctionnalité* : c'est une `chore/deps`.
 **pose** le `x-correlation-id` sans l'écrire dans sa ligne, `auth` et `trip` n'écrivent rien — *un
 identifiant de corrélation absent de la ligne de celui qui l'a créé ne corrèle rien.* ⚠️ Et remplacer
 morgan, c'est **refaire son caviardage**, ou écrire en clair ce qu'il masquait.
+
+### R43.4 ④ — La page du journal côté site, et un module que personne n'importait (19/12/2026, D377 36A→36C)
+
+#### Le constat : un module entier, décidé, éprouvé, jamais rendu
+
+`apps/user-ui/src/lib/parcours-du-colis.ts` existait depuis R43.4. Il est **pur, zéro import**,
+dupliqué **octet pour octet** avec le téléphone (D93), gardé par une fiche de parité… et le seul
+fichier qui le citait était `recensement.spec.ts`.
+
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110). Les deux précédents étaient
+> une constante (`max-w-7xl`) et une fonction (`avecOpacite`) ; celui-ci est un **module entier**.
+
+La fiche garde donc deux choses que la parité d'octets ne garde pas : **qu'on l'importe**, et **ce
+qu'on lui donne à lire**.
+
+#### Le défaut trouvé en le branchant
+
+```ts
+// booking-view.mapper.ts — « Jalons communs aux deux vues »
+const toMilestones = (b: BookingRecord) => ({
+  requestedAt: toIsoRequired(b.requestedAt),
+  acceptedAt: toIso(b.acceptedAt),      // ← servi depuis toujours
+  …
+});
+```
+
+Le type du site ne déclarait pas `acceptedAt` : il **tombait à `JSON.parse`**, et l'acte « La réponse
+du Voyageur » n'aurait jamais eu de date.
+
+> *Un contrat se vérifie dans les DEUX sens : ce que chaque client peut **émettre** (D101) et ce
+> qu'il peut **lire** (D102).* Troisième fois dans ce dépôt.
+
+#### Et la donnée qu'on ne réclame PAS
+
+```ts
+// booking-view.mapper.ts
+// A83 — le sort de l'argent de l'Expéditeur (Finances) ; jamais servi au Voyageur (A13).
+capturedAt: toIso(booking.capturedAt ?? null),
+```
+
+Le journal du Voyageur passe donc `debiteLe: null`, et le module s'en sort tout seul :
+
+```ts
+PAIEMENT: instants.PAIEMENT !== null || remis,
+```
+
+*La capture a lieu à l'acceptation* (D39), donc la ligne se lit « fait, par Yamba », **sans date**.
+
+> *On ne réclame pas une donnée qu'un cloisonnement de rôle refuse ; on vit avec la règle qui s'en
+> passe.* Une fiche interdit désormais à ce composant de nommer `capturedAt`.
+
+#### Trois gardes du dépôt ont rougi sur mon propre code
+
+| garde | ce que j'avais écrit | la règle |
+|---|---|---|
+| `couleurs-nommees.spec.ts` ⑤ | `text-mango` | **le mangue est un aplat, pas une encre** (R39.2 / D307) — son encre a deux noms, `mango-on-tint` et `mango-on-dark` |
+| le balayage AA | `text-slate-400` sur blanc | sous le seuil AA |
+| `routes-qui-sont-des-pages.spec.ts` | une quatrième route | la fiche épinglait `["deliver","pickup","rate"]` |
+
+Les deux premières sont des fautes de ma part, corrigées. **La troisième est réparée dans sa
+nature** : la liste nue rougissait sur un voisin **légitime** — *une garde ancrée sur une liste
+épingle un instant, pas une propriété.* Chaque route porte désormais **la raison** pour laquelle elle
+n'est pas un état :
+
+```ts
+const POURQUOI_UNE_ROUTE: Record<string, string> = {
+  …
+  suivi: "le journal du colis de bout en bout : il MONTRE et n'offre rien (D219), donc aucun statut ne le choisit…",
+};
+expect(dossiers.sort()).toEqual(Object.keys(POURQUOI_UNE_ROUTE).sort());
+```
+
+Un cinquième dossier devra écrire la sienne.
+
+Batteries : user-ui **2 197 / 132** (+11) · typecheck **12/12** · build du site ✓ · i18n **38**
+espaces de noms, miroir parfait.

@@ -6,7 +6,36 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (107) — TOUTES LES TÂCHES SONT FAITES, SAUF DEUX QUI T'APPARTIENNENT.**
+**Dernière mise à jour : 19/12/2026 (108) — R43.4 ④ LIVRÉ : LE DERNIER MORCEAU DE CODE EST ÉCRIT.**
+
+✅ **La page du journal du colis existe côté site** (`/carrier/deals/[dealId]/suivi`) — et le module
+l'attendait depuis R43.4 : `lib/parcours-du-colis.ts` était dupliqué **octet pour octet** avec le
+téléphone, gardé par une fiche de parité, et **personne ne l'importait**.
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — ici ce n'était pas une
+> constante, c'était un **module entier**, décidé, éprouvé, et jamais rendu.
+
+⛔ **Et `acceptedAt` était servi depuis toujours, déclaré nulle part** : *un contrat se vérifie dans
+les deux sens* (D101, D102), **troisième fois**.
+⚠️ **`capturedAt` n'est PAS réclamé, délibérément** : jamais servi au Voyageur (A13), le module
+déduit le paiement de la remise. *On ne réclame pas une donnée qu'un cloisonnement de rôle refuse.*
+⛔ **Trois gardes du dépôt ont rougi sur mon code** : `text-mango` en encre, `slate-400` sous AA, et
+la liste des routes du deal — cette dernière **réparée dans sa nature** (chaque route porte sa
+raison).
+
+⬜ **CE QUI RESTE EST, EN ENTIER, À TOI** :
+· **la recette** — 78 points livrés et jamais vus, chacun avec son chemin et son attendu ;
+· **R73.3** — la journalisation : une `chore/deps` pour les deux majeures de pino, et `pinoHttp` sur
+  la passerelle / `auth` / `trip`, qui attend ton arbitrage ;
+· **R41.10, R41.11, R41.12, R43.1, R41.6, R51.1, R55.1, R57.1, R73.4, R49.1** — des **arbitrages**,
+  pas du code ;
+· **R77.11** — hors SEPA, parqué par décision.
+
+Batteries : mobile **4 936 / 210** · user-ui **2 197 / 132** · auth-service **1 085 / 91** ·
+typecheck **12/12** · build du site ✓. CI de #820 : **21/21**.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (107) — TOUTES LES TÂCHES SONT FAITES, SAUF DEUX QUI T'APPARTIENNENT.**
 
 ✅ **R72 ⑦ est fini** (les heures, puis les quantités) · ✅ **R72 ⑧ / R72.4 : la migration de texte
 du site est finie** — 165 ternaires → **32**, et les 32 restants sont une **exception nommée** (trois

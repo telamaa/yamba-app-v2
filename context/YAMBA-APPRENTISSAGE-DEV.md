@@ -59689,3 +59689,114 @@ Trois fois dans ce lot, l'outil a eu tort avant d'avoir raison :
 - Le cliquet sur-évaluait la dette de **133**, parce que son total venait de son **état enregistré**
   et non de la mesure. *Un chiffre de gouvernance porte sa date, ou il ment* (D225) — et celui-ci
   portait sa date **et** mentait, la date étant celle de l'enregistrement.
+
+## Chapitre — Brancher un module que personne n'importait (R43.4 ④, D377 36A→36C)
+
+### Le point de départ est inhabituel : le code existait déjà
+
+D'ordinaire un lot écrit une règle puis l'affiche. Ici la règle était **écrite, éprouvée et
+dupliquée** depuis des jours :
+
+```sh
+$ grep -rln "parcours-du-colis" apps/user-ui/src
+apps/user-ui/src/lib/parcours-du-colis.ts
+apps/user-ui/src/lib/recensement.spec.ts
+```
+
+Deux fichiers : **lui-même**, et le recensement qui vérifie qu'il n'est pas oublié. Autrement dit,
+la seule chose qui le connaissait était la fiche chargée de constater son existence.
+
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110). Le dépôt avait déjà payé ce
+> défaut sur une constante (`max-w-7xl`, 51 copies) et sur une fonction (`avecOpacite`, zéro usage).
+> Ici c'est un **module entier**.
+
+Et la fiche de parité ne le voyait pas : elle compare les **octets** des deux copies. *L'égalité de
+deux fichiers garde leur égalité, jamais le comportement* — ni le fait qu'ils servent à quelqu'un.
+
+### La question à poser avant d'écrire une ligne : que puis-je lui DONNER ?
+
+Le module demande neuf champs (`JalonsServis`). Le téléphone les lui donne depuis sa propre couche
+d'API. Côté site, il a fallu vérifier chacun — et deux cas ont surgi, opposés.
+
+**Cas ① — une donnée servie que le client ne déclarait pas.**
+
+```ts
+// deal-service/src/services/booking-view.mapper.ts — « Jalons communs aux deux vues »
+acceptedAt: toIso(b.acceptedAt),
+```
+
+Le type du site ne la portait pas : elle **tombait à `JSON.parse`**. Correction en deux lignes (le
+type, l'adaptateur) — mais le point n'est pas la correction, c'est la **classe** :
+
+> *Un contrat se vérifie dans les DEUX sens : ce que chaque client peut **émettre** (D101) et ce
+> qu'il peut **lire** (D102).* Troisième occurrence dans ce dépôt, et la première trouvée en
+> branchant plutôt qu'en comparant.
+
+**Cas ② — une donnée que le serveur refuse DÉLIBÉRÉMENT.**
+
+```ts
+// A83 — le sort de l'argent de l'Expéditeur (Finances) ; jamais servi au Voyageur (A13).
+capturedAt: toIso(booking.capturedAt ?? null),
+```
+
+La tentation est d'ouvrir le cloisonnement « juste pour une date ». Mais le module avait **déjà prévu
+le cas** :
+
+```ts
+PAIEMENT: instants.PAIEMENT !== null || remis,
+```
+
+*La capture a lieu à l'acceptation* (D39), donc le paiement se **déduit** de la remise, et la ligne
+s'affiche « fait, par Yamba » **sans date**.
+
+> *On ne réclame pas une donnée qu'un cloisonnement de rôle refuse ; on vit avec la règle qui s'en
+> passe.* Et une fiche interdit désormais au composant de **nommer** `capturedAt` — parce que la
+> prochaine personne, elle, n'aura pas lu A13.
+
+### Le typecheck comme traducteur entre deux fronts
+
+```
+error TS2339: Property 'confirmedAt' does not exist on type 'DealTrackingEvent'
+```
+
+Le téléphone nomme l'instant d'un cran `confirmedAt`, le site `at`. **Deux noms pour la même donnée**
+— et c'est le compilateur qui l'a dit, pas une relecture. On lit le nom de **ce** front, on ne
+recopie pas l'autre.
+
+### Trois gardes du dépôt ont rougi sur mon propre code
+
+| garde | mon code | la règle |
+|---|---|---|
+| `couleurs-nommees.spec.ts` ⑤ | `text-mango` | **le mangue est un aplat, pas une encre** (R39.2 / D307) |
+| le balayage AA | `text-slate-400` sur blanc | sous le seuil |
+| `routes-qui-sont-des-pages.spec.ts` | une quatrième route | la fiche épinglait trois noms |
+
+Les deux premières sont des fautes, corrigées. **La troisième n'en était pas une** : la route `suivi`
+est légitime, et la fiche rougissait parce qu'elle épinglait une **liste** au lieu d'une
+**propriété**.
+
+```ts
+const POURQUOI_UNE_ROUTE: Record<string, string> = {
+  deliver: "un formulaire d'action (code de livraison, photos)…",
+  pickup:  "un formulaire d'action (checklist, photos, notes)…",
+  rate:    "un parcours de notation en plusieurs écrans…",
+  suivi:   "le journal du colis : il MONTRE et n'offre rien (D219), donc aucun statut ne le choisit…",
+};
+expect(dossiers.sort()).toEqual(Object.keys(POURQUOI_UNE_ROUTE).sort());
+for (const raison of Object.values(POURQUOI_UNE_ROUTE)) expect(raison.length).toBeGreaterThan(40);
+```
+
+Même nombre d'assertions, mais la fiche demande maintenant **pourquoi** plutôt que **lesquels** — et
+un cinquième dossier devra écrire sa raison.
+
+> *Une garde ancrée sur une liste épingle un instant, pas une propriété.* Quand une fiche a tort, on
+> change sa **nature**, pas son chiffre.
+
+### Pour aller plus loin
+
+- Le lien part des **deux vues de suivi** et d'**aucune vue de remise** : *on ne met pas une porte
+  dans un couloir qu'on demande de terminer* (D242). La fiche vérifie les deux sens — présence **et**
+  absence.
+- Le dictionnaire du site est comparé **clé par clé** à celui du téléphone, et la seule clé en moins
+  (`retour`, le bouton natif) porte sa raison. *Deux fronts qui disent la même chose avec deux
+  phrases finissent par dire deux choses.*

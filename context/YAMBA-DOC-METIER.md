@@ -24405,3 +24405,23 @@ chose »* — et l'écart ne change pas d'un écran à l'autre.
 | 2 | Déclencher un refus de validation citant un poids, en anglais | « 2.5 », jamais « 2,5 » |
 | 3 | Déclencher un refus avec **un seul** champ manquant | « 1 field to complete », au singulier |
 | 4 | Ouvrir « Membres bloqués » et « Suppression de compte » | l'écart entre blocs est le **même** que sur « Mes versements » et « Réglages » |
+
+### RG-R43-05 — Le journal du colis se lit des deux côtés, avec les mêmes mots
+
+Le Voyageur ouvre « Le suivi du colis » depuis la page de son Deal, sur le site comme sur le
+téléphone : les huit actes, chacun avec **son acteur** décliné selon l'état — « qui doit le faire ou
+qui l'a fait ». Les deux fronts servent **les mêmes phrases**.
+
+⚠️ **Le paiement s'affiche « fait, par Yamba » sans date, et c'est correct** : l'instant de la capture
+est une donnée de l'Expéditeur, jamais servie au Voyageur. *Ce qu'on ne sait pas, on ne l'affiche
+pas — et on ne le devine pas non plus.*
+
+⚠️ **Le journal MONTRE, il n'offre rien** : poser un cran de voyage reste sur la page du Deal.
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir un Deal en cours de voyage → « Le suivi du colis », site **et** téléphone | les mêmes huit actes, les mêmes phrases, le même ordre |
+| 2 | Sur un Deal **refusé, expiré ou annulé** | « Ce colis n'a pas voyagé » — **aucune frise** |
+| 3 | Sur un Deal **en litige** | le bandeau « le parcours est suspendu », et **plus aucun acte « en cours »** |
+| 4 | Regarder la ligne « Le paiement » | « fait · par Yamba », **sans date** — ce n'est pas un défaut |
+| 5 | Chercher le lien sur l'écran de **remise** | il n'y est **pas**, et c'est voulu |
