@@ -58652,3 +58652,125 @@ correspondre*, et celui-ci était faux **par omission**.
   `role="gridcell"` demanderait de gérer la navigation au clavier soi-même.
 - `tabular-nums` est une fonctionnalité **OpenType** : elle ne change rien sur une police qui ne la
   porte pas — à vérifier sur la police du projet avant de compter dessus.
+
+## Chapitre — Comparer deux API par ce qu'elles DÉTIENNENT, pas par leur nom (R77.3, D373)
+
+### L'erreur que ce chapitre corrige, et elle est la mienne
+
+La veille, j'avais écrit qu'un formulaire IBAN natif était sûr *« parce que le dépôt fait déjà
+pareil pour les cartes »* :
+
+```tsx
+import { CardForm } from '@stripe/stripe-react-native';   // existant, pour les cartes
+Stripe.createToken({ type: 'BankAccount', accountNumber }) // proposé, pour l'IBAN
+```
+
+Les deux « envoient la donnée directement à Stripe ». Les deux sont dans le même SDK. **Et
+pourtant ils n'ont pas du tout les mêmes propriétés de sécurité.**
+
+| | `CardForm` | `createToken({type:'BankAccount'})` |
+|---|---|---|
+| Le champ de saisie | **vue native de Stripe** | un `TextInput` **à nous** |
+| Où vit la donnée | dans le processus natif de Stripe | dans **l'état React de notre bundle** |
+| Ce que notre JS voit | rien | **le numéro en clair** |
+
+> **Comparer deux API par leur nom, c'est comparer deux coffres par la couleur de leur porte.** La
+> question utile est : *qui détient le secret, et à quel moment ?*
+
+### ① La vérification qui tranche : lister ce que la bibliothèque publie
+
+Pas de documentation à citer, pas de souvenir à mobiliser — un `ls` :
+
+```sh
+ls node_modules/@stripe/stripe-react-native/lib/typescript/src/components/
+# CardField  CardForm  AuBECSDebitForm  AddressSheet  CustomerSheet  …
+```
+
+`AuBECSDebitForm` existe (prélèvement australien), **pas d'équivalent IBAN**. Le fait est là, en
+trois secondes, et il décide seul : *s'il n'y a pas de vue native, il n'y a pas de patron à
+reprendre.*
+
+### ② Quand le travail consiste à PLACER, pas à construire
+
+Côté web, tout existait : l'endpoint d'`AccountSession` avec un **usage fermé**, le composant
+Connect, la fenêtre sudo. Le lot n'a ajouté qu'un bouton et la reprise du geste :
+
+```tsx
+const [gesteApresSudo, setGesteApresSudo] = useState<"tableauDeBord" | "rib">("tableauDeBord");
+…
+onVerifiedAction={gesteApresSudo === "rib" ? ouvrirLeRib : ouvrirLeTableauDeBord}
+```
+
+⚠️ Ce détail n'est pas cosmétique : la porte ne servait **qu'un** geste, et en brancher un second
+sans mémoriser l'intention enverrait le membre ailleurs qu'où il a demandé. *Une porte qui oublie
+ce qu'on lui demandait ouvre au hasard.*
+
+### ③ Transformer une promesse en propriété
+
+L'écran promet « Yamba ne voit jamais ton IBAN ». Tant que c'est une phrase, c'est une intention.
+
+```ts
+const CHAMPS_BANCAIRES = ["iban", "bic", "accountNumber", "routingNumber", "swift"];
+const MOTIFS = CHAMPS_BANCAIRES.flatMap((champ) => [
+  new RegExp(`(name|id|htmlFor|placeholder)\\s*=\\s*["'\`]${champ}["'\`]`, "i"),
+  new RegExp(`\\b${champ}\\s*:\\s*(string|z\\.string)`, "i"),
+]);
+```
+
+Deux décisions dans ces quatre lignes :
+
+- **on vise le NOM D'UN CHAMP, pas le mot.** `IBAN` doit rester dans les textes — c'est ainsi
+  qu'on explique au membre ce que Yamba ne voit pas. Une garde qui interdirait le mot
+  interdirait la phrase qui rassure ;
+- **on dépouille les commentaires**, sans quoi ce fichier-ci — qui nomme les champs interdits pour
+  les interdire — se dénoncerait lui-même. Quatrième occurrence du motif en deux jours.
+
+**Et le moment compte** : la garde est posée *le jour où le parcours entre dans la page*, parce que
+c'est ce jour-là que naît la pente — *« puisque c'est déjà dans la page, autant dessiner le champ
+nous-mêmes »*.
+
+### ④ Une garde qui trouve autre chose que ce qu'elle cherchait
+
+Elle vérifiait aussi que la promesse **existe** dans les deux langues. Elle a rougi — non pas sur
+une collecte, mais sur mon propre texte :
+
+```
+Reçu : « Yamba holds the Shipper's payment … and Yamba never sees your bank details. »
+Mon nouveau texte : « Yamba never sees your IBAN: … »
+```
+
+Deux mots pour une même chose, à trois lignes d'écart, **dans la langue où « IBAN » est le moins
+naturel**. La fiche vise désormais la promesse avec le mot attendu **par langue** :
+
+```ts
+const PROMESSE: Record<string, RegExp> = { fr: /IBAN/, en: /bank details/i };
+```
+
+*On vise un usage, jamais une orthographe* — et ici l'orthographe diffère légitimement d'une langue
+à l'autre, ce qui est précisément pourquoi la viser directement était une erreur.
+
+### ⑤ Savoir ne pas toucher
+
+L'écran « Finances » monte le même composant depuis des mois. La tentation du lot était de l'en
+retirer « pour n'avoir qu'une porte ». Trois raisons de s'abstenir :
+
+1. le défaut que le dépôt avait nommé portait sur **deux portes affichées ensemble**, pas sur deux
+   écrans différents ;
+2. la consigne du lot disait de ne pas modifier ce qui est hors refonte ;
+3. l'écran marche et il est testé.
+
+La question est **nommée au backlog** plutôt que tranchée en passant. *Un écran qui marche ne se
+remanie pas parce qu'on passe à côté.*
+
+### Pour aller plus loin
+
+- `AccountSession` de Stripe : le `client_secret` est une **autorisation par composant**. Exposer
+  un paramètre « liste de composants » au client reviendrait à signer ce qu'on vous demande — d'où
+  l'usage fermé (`rib`, `activation`) côté serveur.
+- `fetchClientSecret` est **rappelée** à l'expiration : la condition d'accès (ici, la fenêtre sudo)
+  se rejoue avec elle. *Un secret qui se renouvelle renouvelle aussi sa condition* — à annoncer au
+  membre, sinon le second code surprend.
+- Pour les cartes, le vocabulaire à connaître est **« champ hébergé »** (*hosted field*) : un
+  élément rendu par le prestataire dans son propre contexte. L'absence d'un champ hébergé pour un
+  type de donnée est, à elle seule, la réponse à « peut-on le collecter soi-même sans changer de
+  périmètre ? ».

@@ -24112,3 +24112,45 @@ Dans les deux cas, **Yamba ne voit jamais l'IBAN**.
 | 5 | Site, thème sombre | Aucun texte sous le seuil de contraste AA |
 
 🔵 **Aucun de ces cinq tests n'a été joué à l'écran.**
+
+## R77.3 — Changer son compte bancaire : ce que Yamba fait, et ce qu'elle ne fera pas
+
+### RG-R77-12 — Sur le site, la modification se fait dans la page
+
+« Modifier » ouvre le parcours du prestataire **à l'intérieur de Yamba**, après un code à six
+chiffres envoyé par e-mail. Le membre ne quitte pas le produit.
+
+⚠️ **Le cadre et la saisie appartiennent au prestataire.** *« Dans la page » décrit où le membre
+reste, pas qui détient la donnée.*
+
+### RG-R77-13 — Sur le téléphone, le navigateur système, et c'est définitif
+
+Le prestataire interdit sa page dans une vue intégrée à une application, et n'offre **aucun champ
+de saisie bancaire natif** (il en offre pour les cartes, pas pour les IBAN).
+
+Dessiner ce champ nous-mêmes ferait passer les coordonnées bancaires **par l'application Yamba**.
+Ce n'est pas un obstacle technique : c'est **un changement de ce que Yamba est**. La réponse est
+non.
+
+### RG-R77-14 — Yamba ne collecte aucune coordonnée bancaire, et c'est vérifié automatiquement
+
+Aucun champ nommé `IBAN`, `BIC` ou « numéro de compte » ne peut exister dans le code du site : un
+contrôle le refuse à chaque intégration.
+
+> *Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+> une bonne raison.*
+
+Le **mot** « IBAN », lui, reste dans les textes : c'est ainsi qu'on explique au membre ce que Yamba
+ne voit pas.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Site, « Mes versements », « Modifier » | Un code est demandé, puis le parcours s'affiche **dans la page** |
+| 2 | Site, sans clé du prestataire configurée | Le bouton n'apparaît pas ; le lien vers le tableau de bord reste |
+| 3 | Site, le composant échoue à charger | Repli silencieux sur le tableau de bord, sans message d'alarme |
+| 4 | Téléphone, « Modifier chez Stripe » | Code demandé, puis navigateur système |
+| 5 | Les deux fronts | La phrase « Yamba ne voit jamais… » est présente et exacte |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran** — et c'est le lot qui le mériterait le plus.

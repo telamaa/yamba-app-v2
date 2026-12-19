@@ -59927,3 +59927,113 @@ un choix de séquencement.
 nouvelle, zéro ligne de serveur**.
 
 🔵 **Rien n'a été vu à l'écran, sur aucun des trois fronts.**
+
+## R77.3 — « Dans la page » dit où le membre reste, pas qui détient la donnée (D373, 19/12/2026)
+
+L'arbitrage du RIB, demandé explicitement : *« vérifie la faisabilité technique du nouveau
+parcours […] en cas de blocage, propose une solution sécurisée et expose les modifications
+d'architecture nécessaires avant toute activation réelle. »*
+
+### ⛔ D'abord, une correction de ce que j'ai écrit hier
+
+En D371 3B, j'ai écrit que `createToken({ type: 'BankAccount' })` offrait *« exactement le
+patron »* de `CardForm`, et que *« le précédent de sécurité est déjà dans le dépôt »*.
+
+**C'est faux.** Vérification des composants que le SDK publie réellement :
+
+```
+CardField.d.ts   CardForm.d.ts   AuBECSDebitForm.d.ts   AddressSheet.d.ts   …
+→ AUCUNE vue de saisie IBAN / SEPA
+```
+
+Or `CardForm` est une **vue native appartenant à Stripe** : le numéro de carte n'entre **jamais**
+dans le JavaScript de Yamba. `createToken`, lui, prend une **chaîne** :
+
+```ts
+export type CreateBankAccountTokenParams = {
+  type: 'BankAccount';
+  accountNumber: string;   // ← viendrait d'un TextInput dessiné par NOUS
+  country: string;
+  currency: string;
+};
+```
+
+> **Les deux ne se ressemblent que de loin : le précédent ne transfère pas, parce que ce n'est pas
+> le même objet qui détient la donnée.** J'avais comparé deux API par leur **nom** au lieu de
+> comparer **qui tient le secret**.
+
+### Le verdict, asymétrique par nature
+
+| | décision | pourquoi |
+|---|---|---|
+| **Site** | ✅ **fait** | Le composant Connect intégré est branché sur « Mes versements », derrière la fenêtre sudo. Yamba ne dessine aucun champ. |
+| **Téléphone** | ⛔ **refusé** | Sans vue native de Stripe pour l'IBAN, le champ serait le nôtre et la donnée traverserait notre processus. |
+
+**Ce n'est pas une impossibilité technique, c'est un changement de ce que Yamba EST.** La demande
+voulait les modifications d'architecture nécessaires *avant toute activation réelle* : les voici,
+et la réponse est non.
+
+### Ce que le site a demandé comme travail : placer, pas construire
+
+```tsx
+const demanderLeSecretDuRib = useCallback(async (): Promise<string> => {
+  const res = await apiClient.post("/carrier/account-session", { usage: USAGE_DU_RIB }, { requireAuth: true });
+  return res.data.clientSecret;
+}, []);
+```
+
+Tout existait depuis R62 lot 2. Le lot ajoute : le bouton, la reprise du geste après le code, et
+le repli sur le tableau de bord hébergé si le composant ne peut pas se monter.
+
+⚠️ **Un détail qui coûte sinon** : la porte sudo ne servait qu'un geste. Il y en a deux désormais.
+
+```tsx
+const [gesteApresSudo, setGesteApresSudo] = useState<"tableauDeBord" | "rib">("tableauDeBord");
+…
+onVerifiedAction={gesteApresSudo === "rib" ? ouvrirLeRib : ouvrirLeTableauDeBord}
+```
+
+*Une porte qui oublie ce qu'on lui demandait ouvre au hasard.*
+
+### La promesse devient une propriété vérifiée
+
+Une fiche interdit désormais, **dans tout le site**, un champ de saisie nommé `iban`, `bic`,
+`accountNumber`, `routingNumber` ou `swift`.
+
+**Pourquoi maintenant** : brancher le parcours *dans la page* crée précisément la pente — *« puisque
+c'est déjà dans la page, autant dessiner le champ nous-mêmes »*.
+
+> *Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+> une bonne raison.*
+
+Elle vise le **nom d'un champ**, jamais le mot : `IBAN` doit rester dans les textes, c'est ainsi
+qu'on explique au membre ce que Yamba ne voit pas.
+
+```ts
+expect(attrape('<input name="iban" />')).toBe(true);
+expect(attrape('const texte = "Yamba ne voit jamais ton IBAN.";')).toBe(false);
+```
+
+### ⛔ Et elle a trouvé une divergence de vocabulaire que j'avais introduite
+
+Le texte historique anglais dit *« Yamba never sees your **bank details** »* ; le mien disait
+*« never sees your **IBAN** »* — deux mots pour une même chose, à trois lignes d'écart, **dans la
+langue où « IBAN » est le moins naturel**.
+
+Aligné sur l'existant, et la fiche vise désormais **la promesse** avec le mot attendu **par
+langue** : *on vise un usage, jamais une orthographe*, et ici l'orthographe diffère légitimement
+d'une langue à l'autre.
+
+### Et « Finances » n'a pas été touché, délibérément
+
+Il monte le même composant depuis R62. Deux accès au même geste sur **deux écrans différents**
+n'est pas le défaut que D341 nommait (*deux portes affichées ensemble obligent à choisir sans
+savoir sur quoi*) : c'est de la redondance d'accès, et la consigne du lot était explicite — *ne
+pas modifier les fonctionnalités sans rapport avec cette refonte*. La question de placement est
+**nommée au backlog** (R77.6). *Un écran qui marche ne se remanie pas parce qu'on passe à côté.*
+
+**Batterie** : user-ui **2 143 / 129** (+5) · mobile **4 833 / 204** · typecheck **12/12** · build
+du site ✓ · `i18n messages` miroir parfait · **zéro dépendance nouvelle, zéro ligne de serveur**.
+
+🔵 **Non vu à l'écran — et c'est le lot qui le mériterait le plus** : *un parcours bancaire se
+regarde avant d'être cru.*

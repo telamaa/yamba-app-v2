@@ -26,7 +26,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Check, ExternalLink, Loader2, Wallet } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Loader2, Pencil, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import apiClient from "@/lib/api-client";
 import SectionHeader from "@/components/dashboard/SectionHeader";
@@ -59,6 +59,19 @@ import BlocRepliable from "@/components/dashboard/versements/BlocRepliable";
 import CarteDeSynthese from "@/components/dashboard/versements/CarteDeSynthese";
 import GrilleDuCalendrier from "@/components/dashboard/versements/GrilleDuCalendrier";
 import LigneDeVirement from "@/components/dashboard/versements/LigneDeVirement";
+// R77.3 — le parcours RIB **en page**. Le composant existe depuis R62 lot 2 ; il
+// vivait sur l'écran « Finances ». Il rejoint « Mes versements », l'écran dont
+// c'est le sujet — *deux portes vers le même geste obligent le Voyageur à
+// choisir sans savoir sur quoi* (D341, mot pour mot).
+import dynamic from "next/dynamic";
+import { USAGE_DU_RIB } from "@/lib/stripe/virements-integres";
+import { peutMonterUnComposantConnect } from "@/lib/stripe/connect-integre";
+
+/** `ssr: false` : le script de Stripe n'a rien à faire dans le rendu serveur. */
+const VirementsIntegres = dynamic(
+  () => import("@/components/dashboard/sections/VirementsIntegres"),
+  { ssr: false }
+);
 
 /** Ce que `GET /carrier/onboarding/stripe/status` sert depuis le lot 1a. */
 type EtatServi = {
@@ -129,6 +142,16 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [porteSudo, setPorteSudo] = useState(false);
+  /**
+   * ⛔ **CE QUE LA PORTE SUDO DOIT REPRENDRE APRÈS LE CODE.**
+   *
+   * Elle n'en servait qu'un : le tableau de bord hébergé. Il y en a deux
+   * désormais, et les confondre enverrait le membre ailleurs qu'où il a
+   * demandé — *une porte qui oublie ce qu'on lui demandait ouvre au hasard.*
+   */
+  const [gesteApresSudo, setGesteApresSudo] = useState<"tableauDeBord" | "rib">("tableauDeBord");
+  const [montrerLeRib, setMontrerLeRib] = useState(false);
+  const [echecDuRib, setEchecDuRib] = useState(false);
   /** R77.4 — le mois affiché par le calendrier, en UTC. Le membre en est maître. */
   const [moisAffiche, setMoisAffiche] = useState<string>(() => moisCourant());
   const [jourChoisi, setJourChoisi] = useState<string | null>(null);
@@ -190,6 +213,52 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
    * n'est pas une erreur à afficher : le front AGIT (`SudoGate`), il ne traduit
    * pas le code.
    */
+  /**
+   * **R77.3 — OUVRIR LE RIB DANS LA PAGE.**
+   *
+   * Le secret est demandé ICI, pas dans le composant tiers : *la porte se joue
+   * du côté qui la connaît.* Un 403 `SUDO_REQUIRED` ouvre la fenêtre de code ;
+   * tout autre échec retombe sur le tableau de bord hébergé, qui reste
+   * disponible — *un échec silencieux est une boîte vide*, mais un échec qui
+   * ferme la seule issue est pire.
+   *
+   * ⚠️ `fetchClientSecret` sera **rappelée** par Stripe à l'expiration de la
+   * session : l'appel repassera par cette route, qui redemandera sudo si la
+   * fenêtre s'est refermée. *Un secret qui se renouvelle renouvelle aussi sa
+   * condition* — c'est voulu, et c'est écrit dans `virements-integres.ts`.
+   */
+  const demanderLeSecretDuRib = useCallback(async (): Promise<string> => {
+    const res = await apiClient.post<{ success: boolean; clientSecret: string }>(
+      "/carrier/account-session",
+      { usage: USAGE_DU_RIB },
+      { requireAuth: true },
+    );
+    return res.data.clientSecret;
+  }, []);
+
+  const ouvrirLeRib = useCallback(async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await demanderLeSecretDuRib(); // la porte se joue ICI
+      setPorteSudo(false);
+      setEchecDuRib(false);
+      setMontrerLeRib(true);
+    } catch (e) {
+      if (isSudoRequired(e)) {
+        setGesteApresSudo("rib");
+        setPorteSudo(true);
+      } else {
+        // On ne crie pas : le tableau de bord hébergé reste offert juste en
+        // dessous, et c'est le même geste par un autre chemin.
+        setEchecDuRib(true);
+      }
+    } finally {
+      setOccupe(false);
+    }
+  }, [demanderLeSecretDuRib, occupe]);
+
   const ouvrirLeTableauDeBord = useCallback(async () => {
     if (occupe) return;
     setOccupe(true);
@@ -207,7 +276,10 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
       }
       setMessage(t("ouverture.echec"));
     } catch (e) {
-      if (isSudoRequired(e)) setPorteSudo(true);
+      if (isSudoRequired(e)) {
+        setGesteApresSudo("tableauDeBord");
+        setPorteSudo(true);
+      }
       else setMessage(t("ouverture.echec"));
     } finally {
       setOccupe(false);
@@ -303,7 +375,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
         <div className="mb-5">
           <SudoGate
             copy={copy.sudo}
-            onVerifiedAction={ouvrirLeTableauDeBord}
+            onVerifiedAction={gesteApresSudo === "rib" ? ouvrirLeRib : ouvrirLeTableauDeBord}
             onCancelAction={() => setPorteSudo(false)}
           />
         </div>
@@ -588,6 +660,51 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
             * le même code à six chiffres.
             */}
           <div className="mt-3 flex flex-col gap-3">
+            {/**
+              * ⛔ **R77.3 — « MODIFIER » OUVRE LE PARCOURS DANS LA PAGE.**
+              *
+              * C'est ce que les maquettes demandaient, et c'était **déjà
+              * faisable** : `POST /carrier/account-session` avec l'usage `rib`
+              * sous fenêtre sudo, `external_account_collection` actif, et le
+              * composant écrit depuis R62 lot 2. Il vivait sur l'écran
+              * « Finances » ; il rejoint celui dont c'est le sujet.
+              *
+              * ⚠️ **Ce que Yamba ne fait toujours PAS, et c'est le fond de
+              * l'affaire** : elle ne dessine aucun champ IBAN et n'en reçoit
+              * aucun. Le cadre appartient à Stripe, la saisie aussi. *« Dans la
+              * page » décrit où le membre reste, pas qui détient la donnée.*
+              */}
+            {!montrerLeRib && peutMonterUnComposantConnect(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDuRib && (
+              <button
+                type="button"
+                onClick={() => void ouvrirLeRib()}
+                disabled={occupe}
+                aria-busy={occupe}
+                className="inline-flex min-h-[44px] w-fit items-center justify-center gap-1.5 rounded-xl bg-mango px-4 text-corps font-semibold text-slate-900 transition-colors hover:bg-mango-hover disabled:opacity-60"
+              >
+                <Pencil size={13} aria-hidden="true" />
+                {t("compteBancaire.modifier")}
+              </button>
+            )}
+
+            {montrerLeRib && (
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+                <VirementsIntegres
+                  fetchClientSecretAction={demanderLeSecretDuRib}
+                  onLoadErrorAction={() => {
+                    // *Un échec silencieux est une boîte vide* : on retombe sur
+                    // le tableau de bord hébergé, qui reste offert juste dessous.
+                    setMontrerLeRib(false);
+                    setEchecDuRib(true);
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Le repli hébergé. Il n'est pas une seconde porte vers le même
+                geste : il est **la même porte par un autre chemin**, offerte
+                quand l'intégré ne peut pas se monter (clé absente, script
+                bloqué, échec de chargement). */}
             <button
               type="button"
               onClick={() => void ouvrirLeTableauDeBord()}

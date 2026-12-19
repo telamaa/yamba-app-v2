@@ -6675,13 +6675,29 @@ l'ordre proposé ci-dessous.
     ni document réellement transmis ». La spécification aussi : *« Si aucune voie compatible
     n'existe, faire arbitrer le produit et la sécurité au lieu de créer une fausse
     implémentation. »*
-- **R77.3** ⬜ **VOIE NATIVE POSSIBLE, à arbitrer avant toute activation** : `@stripe/stripe-react-native`
-  (déjà installé, déjà utilisé par `CardForm` pour les numéros de carte) expose
-  `createToken({ type: 'BankAccount' })`. Yamba dessinerait le formulaire, **le SDK enverrait
-  l'IBAN directement à Stripe**, et le serveur ne recevrait qu'un **jeton**. C'est exactement le
-  patron déjà en place pour les cartes. Il faut : ① un endpoint serveur qui attache le jeton
-  (`accounts.createExternalAccount`), sous sudo ; ② une **build de développement** (le SDK est
-  un module natif, hors Expo Go) ; ③ un arbitrage sécurité/conformité écrit.
+- **R77.3** ✅ **ARBITRÉ ET LIVRÉ** (D373), et le verdict est **asymétrique par nature**.
+  · **SUR LE SITE : FAIT.** « Modifier » ouvre le composant Connect intégré **dans la page**,
+    derrière la fenêtre sudo. C'était **déjà possible** (écrit depuis R62 lot 2) : le travail a
+    consisté à le **placer** sur l'écran dont c'est le sujet, pas à le construire.
+  · ⛔ **SUR LE TÉLÉPHONE : REFUSÉ, et ma propre analyse d'hier était fausse.** J'avais écrit
+    (D371 3B) que `createToken({type:'BankAccount'})` offrait « exactement le patron » de
+    `CardForm`. **Vérification des composants du SDK** : il publie `CardField`, `CardForm`,
+    `AuBECSDebitForm` — **aucune vue de saisie IBAN**. Or `CardForm` est une **vue NATIVE de
+    Stripe** (le numéro n'entre jamais dans notre JavaScript) ; `createToken` prend une
+    **chaîne**, qui viendrait d'un champ dessiné par Yamba et vivrait dans son état React.
+    *Le précédent ne transfère pas, parce que ce n'est pas le même objet qui détient la donnée.*
+    **Ce n'est pas une impossibilité technique, c'est un changement de ce que Yamba EST.**
+  · ✅ **Et la promesse devient une propriété vérifiée** : une fiche interdit désormais, dans tout
+    le site, un champ nommé `iban`, `bic`, `accountNumber`, `routingNumber`, `swift`. *Une
+    promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+    une bonne raison.* ⛔ Elle a trouvé au passage une **divergence de vocabulaire que j'avais
+    introduite** : « never sees your IBAN » là où le texte voisin dit « never sees your bank
+    details ».
+- **R77.6** ⬜ **QUESTION DE PLACEMENT, nommée plutôt que tranchée** : l'écran « Finances » monte
+  le **même** composant depuis R62. Deux accès au même geste sur deux écrans différents n'est pas
+  le défaut que D341 nommait (deux portes affichées ENSEMBLE), et la consigne du lot était de ne
+  pas toucher aux fonctionnalités hors refonte. À arbitrer : garder les deux, ou n'en garder
+  qu'un.
 - **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
   `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
   calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées
@@ -6711,7 +6727,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 ouvertes** | ✅ mobile **4 833 / 204** (+43) · user-ui **2 138 / 128** · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.3** (arbitrage du RIB : natif sur mobile, composant intégré sur le site) et **R77.5** (écart de maquette sur l'étape bancaire). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
+| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 · #816 ouvertes** | ✅ mobile **4 833 / 204** (+43) · user-ui **2 143 / 129** (+5) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.5** (écart de maquette sur l'étape bancaire) et **R77.6** (placement du geste RIB entre « Finances » et « Mes versements »). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

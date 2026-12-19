@@ -132,7 +132,7 @@
     "modifier": "Change",
     "ouvrirChezStripe": "Change with Stripe",
     "pourquoiStripe": "Why with Stripe?",
-    "pourquoiStripeTexte": "Yamba never sees your IBAN: our payment provider holds and verifies it. Changing your account therefore happens with them, securely — and your new account appears here once registered.",
+    "pourquoiStripeTexte": "Yamba never sees your bank details: our payment provider holds and verifies them. Changing your account therefore happens with them, securely — and your new account appears here once registered.",
     "apresChangement": "Changing accounts pauses payouts while the new one is verified."
   },
   "infos": {
