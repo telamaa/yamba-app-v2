@@ -6862,6 +6862,35 @@ l'ordre proposé ci-dessous.
   ⬜ **Reste à vérifier à l'écran** : avec la clé présente, `@stripe/stripe-react-native` doit
   encore être **chargeable**. Expo Go ne contient pas ce module natif : si le repli persiste, il
   faudra un build **dev-client / EAS** pour voir le formulaire. Le message de développement le dira.
+- **R77.15** 🔵 **QUATRIÈME RECETTE (19/12, 09:48) — CINQ DEMANDES, UN SEUL SUJET : LE RANG DES
+  INFORMATIONS.** Les marges sont bonnes, le chevron est un chevron, le repli est rentré dans sa
+  carte. Restaient cinq choses, toutes dites en une phrase :
+  ✅ ① *« épure-la encore : à recevoir à gauche et le montant à droite »* — l'étiquette et sa
+  valeur sont **une seule information** ; les empiler en faisait trois rangs pour un seul nombre,
+  en haut du premier écran.
+  ✅ ② *« le texte "Ce que Yamba te doit…" dans une info-bulle »* — il répond à une question qu'on
+  se pose **une fois**, et il la répondait à chaque visite. **Il n'est pas supprimé, il est
+  rangé** : c'est lui qui empêche de confondre ce total avec le solde du compte. *Une information
+  rare n'est pas inutile : elle est mal placée.*
+  ✅ ③ *« les statuts en plus petit, car trop grand actuellement »* — *un qualificatif ne se lit
+  pas à la taille de ce qu'il qualifie.* Texte `micro` (11/16) et glyphe `dansLeTexte` (12) : **le
+  glyphe faisait le plus gros de l'épaisseur**, un 16 px occupant une ligne de 16 px en entier.
+  ✅ ④ *« accordéon : changer de fond pour les éléments enfants »* — la séparation tenait sur un
+  filet d'un pixel. *Une frontière qui tient sur un cheveu n'est pas lue.* Trois surfaces du thème
+  disent trois niveaux, et une carte imbriquée redevient `backgroundElement`, donc se détache
+  encore.
+  ✅ ⑤ *« les éléments en dessous de livraison : baisser la police »* — « Date non communiquée »
+  est la **précision** de « Livraison effectuée », pas sa voisine. *Une hiérarchie portée par la
+  seule couleur n'est pas une hiérarchie* : le gris ne suffisait pas.
+  ⛔ **Et une garde a rougi, à juste titre.** D105 avait ramené **neuf** tailles de glyphe à trois,
+  et `icones.spec.ts` tient le compte. Le quatrième barreau est **conservé mais nommé par son
+  RÔLE** (`dansLeTexte`, et non « très petite ») : les trois premiers mesurent un glyphe
+  **autonome**, celui-ci un glyphe **posé sur une ligne de texte**. La liste reste **close et
+  ordonnée** — elle rougira au prochain ajout, et c'est le but. *Une garde qu'on assouplit en la
+  rendant vague ne garde plus rien.*
+  ✅ **Les deux fronts font les cinq gestes dans le même lot**, et une fiche lit le jumeau web avec
+  `readFileSync` (jamais un `import` : D93).
+  ⬜ **Non vu après ce tour** — la recette suivante dira.
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

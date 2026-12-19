@@ -30,8 +30,15 @@ export function PastilleDEtat({ ton, libelle, sombre }: { ton: TonDeLaLigne; lib
   const habillage = habillageDuTon(ton, sombre);
   return (
     <View style={[styles.pastille, { backgroundColor: habillage.fond }]}>
-      <Icone nom={ICONE[ton]} taille="petite" couleur={habillage.encre} />
-      <ThemedText type="small" style={{ color: habillage.encre }}>{libelle}</ThemedText>
+      {/**
+        * ⛔ **R77.15 — « les statuts en plus petit, car trop grand actuellement ».**
+        * La pastille pesait autant que le montant qu'elle qualifie : 13 px de
+        * texte et 16 px de glyphe. *Un qualificatif ne se lit pas à la taille
+        * de ce qu'il qualifie.* Elle passe en `micro` + `minuscule`, et c'est
+        * la hauteur du GLYPHE qui faisait le plus gros de l'épaisseur.
+        */}
+      <Icone nom={ICONE[ton]} taille="dansLeTexte" couleur={habillage.encre} />
+      <ThemedText type="micro" style={{ color: habillage.encre }}>{libelle}</ThemedText>
     </View>
   );
 }
@@ -39,6 +46,6 @@ export function PastilleDEtat({ ton, libelle, sombre }: { ton: TonDeLaLigne; lib
 const styles = StyleSheet.create({
   pastille: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.half,
-    borderRadius: 8, paddingHorizontal: Spacing.two, paddingVertical: 2,
+    borderRadius: 7, paddingHorizontal: Spacing.one + 2, paddingVertical: 2,
   },
 });

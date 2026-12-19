@@ -152,4 +152,120 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     // Deux causes, deux messages : elles n'ont pas le même remède.
     expect(code.match(/console\.warn\(/g) ?? []).toHaveLength(2);
   });
+
+  /**
+   * ══ R77.15 — LE QUATRIÈME TOUR DE RECETTE ════════════════════════════════
+   * Cinq demandes, toutes tenant en une phrase, toutes portant sur la même
+   * chose : **le rang des informations**. Un total qui s'étale sur trois rangs,
+   * une explication permanente, un qualificatif à la taille de ce qu'il
+   * qualifie, un contenu déplié qui a le fond de son en-tête, une précision à
+   * la taille de ce qu'elle précise.
+   *
+   * > *Une hiérarchie n'est pas une question de goût : c'est ce qui dit au
+   * > lecteur dans quel ordre lire.*
+   */
+  describe('⛔ R77.15 — le rang des informations', () => {
+    const lignes = () => lire('components/versements/ligne-de-virement.tsx');
+    const pastille = () => lire('components/versements/pastille-detat.tsx');
+
+    /**
+     * ⛔ **« épure-la encore : à recevoir à gauche, le montant à droite ».**
+     * L'étiquette et sa valeur sont **une seule information** ; les empiler en
+     * faisait trois rangs, pour un seul nombre, en haut du premier écran.
+     */
+    it('le total tient sur UNE rangée : l’étiquette à gauche, le montant à droite', () => {
+      const code = synthese();
+      expect(code).toContain('styles.rangeeDuTotal');
+      expect(code).toMatch(/rangeeDuTotal:\s*\{[^}]*flexDirection: 'row'/);
+      expect(code).toMatch(/rangeeDuTotal:\s*\{[^}]*justifyContent: 'space-between'/);
+    });
+
+    /**
+     * ⛔ **« le texte "Ce que Yamba te doit…" dans une info-bulle ».** Il
+     * répond à une question qu'on se pose **une fois**, et il la répondait à
+     * chaque visite. *Une information rare n'est pas une information inutile :
+     * elle est mal placée.*
+     *
+     * La garde vise le FAIT — l'explication est derrière un état — et non la
+     * forme de la bulle, qui se regarde.
+     */
+    it('⛔ l’explication est derrière un geste, et le geste porte un nom accessible', () => {
+      const code = synthese();
+      expect(code).toContain('aideOuverte');
+      expect(code).toContain('accessibilityLabel={mots.aide}');
+      expect(code).toContain('accessibilityState={{ expanded: aideOuverte }}');
+      // Et elle n'est pas rendue tant que personne ne l'a demandée.
+      expect(code).toMatch(/aideOuverte \? \(/);
+    });
+
+    /**
+     * ⛔ **« les statuts en plus petit, car trop grand actuellement ».** *Un
+     * qualificatif ne se lit pas à la taille de ce qu'il qualifie* — la
+     * pastille pesait autant que le montant qu'elle commente.
+     *
+     * ⚠️ Et c'est le GLYPHE qui faisait le plus gros de l'épaisseur : un
+     * `petite` (16 px) dans une ligne de 16 px l'occupe entière.
+     */
+    it('une pastille d’état se lit d’un cran sous le texte qu’elle accompagne', () => {
+      const code = pastille();
+      expect(code).toContain('type="micro"');
+      expect(code).toContain('taille="dansLeTexte"');
+      expect(code).not.toContain('type="small"');
+    });
+
+    /**
+     * ⛔ **« accordéon : changer de fond de couleur pour les éléments enfants
+     * afin de différencier visuellement ».** La séparation tenait sur un filet
+     * d'un pixel — *une frontière qui tient sur un cheveu n'est pas lue.*
+     *
+     * Trois surfaces du thème disent trois niveaux : la page, la carte
+     * (`backgroundElement`), le contenu déplié (`backgroundSelected`) — et une
+     * carte imbriquée redevient `backgroundElement`, donc se détache encore.
+     */
+    it('⛔ le contenu déplié a sa propre surface, pas un filet', () => {
+      const code = gabarit();
+      expect(code).toMatch(/corps,\s*\{\s*display:[^}]*backgroundColor: theme\.backgroundSelected/);
+      expect(code).not.toMatch(/corps:\s*\{[^}]*borderTopWidth/);
+    });
+
+    /**
+     * ⛔ **« les éléments en dessous de livraison […] baisser la police car
+     * actuellement même taille que les éléments parents ».** « Date non
+     * communiquée » est la **précision** de « Livraison effectuée », pas sa
+     * voisine — et *une hiérarchie portée par la seule couleur n'est pas une
+     * hiérarchie* : le gris ne suffisait pas.
+     */
+    it('dans la frise, la précision se lit sous l’étape qu’elle précise', () => {
+      const code = lignes();
+      const i = code.indexOf('mots.etape(etape.cle)');
+      expect(i).toBeGreaterThan(0);
+      // L'étape reste `small`, sa date passe en `micro` : deux rangs, deux tailles.
+      expect(code.slice(i - 60, i)).toContain('type="small"');
+      expect(code.slice(i, i + 400)).toContain('type="micro"');
+      // Destination et phrase d'arrivée sont des précisions elles aussi.
+      expect(code).not.toContain('type="small" themeColor="textSecondary">{mots.destination}');
+    });
+
+    /**
+     * **ET LE SITE FAIT LES MÊMES GESTES, DANS LE MÊME LOT.** *Deux fronts qui
+     * rangent différemment la même phrase divergeront sur la suivante* — c'est
+     * la raison d'être des cinq fiches de parité de ce dépôt.
+     *
+     * ⛔ Lu avec `readFileSync`, **jamais par un `import`** : un import à
+     * travers une frontière de projet est une dépendance de BUILD (D93), et
+     * ferait construire le site avant de jouer les fiches du téléphone.
+     */
+    it('⛔ le jumeau web épure pareil — lu, jamais importé (D93)', () => {
+      const site = sansCommentaires(
+        readFileSync(
+          resolve(SRC, '../../user-ui/src/components/dashboard/versements/CarteDeSynthese.tsx'),
+          'utf8',
+        ),
+      );
+      expect(site).toContain('aideOuverte');
+      expect(site).toContain('aria-label={mots.aide}');
+      expect(site).toContain('justify-between');
+      expect(site).toContain('laSyntheseEstVide(synthese)');
+    });
+  });
 });

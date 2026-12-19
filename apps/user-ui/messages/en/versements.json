@@ -68,7 +68,8 @@
     "enCours": "In progress",
     "aVenir": "Scheduled",
     "recusCeMois": "Received this month",
-    "explication": "What Yamba owes you: payouts in progress and scheduled ones."
+    "explication": "What Yamba owes you: payouts in progress and scheduled ones.",
+    "aide": "What does “to receive” cover?"
   },
   "suivi": {
     "titre": "Payout tracking",

@@ -60346,3 +60346,30 @@ défaut attribué au mauvais propriétaire est un lot de travail inventé.*
 
 Batteries après ce tour : mobile **4 876 / 208** · user-ui **2 146 / 129** · typecheck **12/12** ·
 build du site ✓ · i18n miroir parfait.
+
+### R77.15 — Le rang des informations (quatrième recette, 19/12/2026)
+
+Cinq demandes en une phrase chacune, et **un seul sujet** : ce qui dit au lecteur dans quel ordre
+lire.
+
+| demande | ce qui était faux | correction |
+|---|---|---|
+| « à recevoir à gauche, le montant à droite » | une étiquette et sa valeur sont **une seule information** ; empilées, elles en faisaient trois | une rangée `space-between` |
+| « le texte dans une info-bulle » | il répondait à chaque visite à une question qu'on se pose une fois | un ⓘ (`accessibilityLabel`, `expanded`) et une bulle sur l'aplat |
+| « les statuts en plus petit » | la pastille pesait autant que le montant qu'elle commente | texte `micro` (11/16) + glyphe `dansLeTexte` (12) |
+| « changer le fond des éléments enfants » | la séparation tenait sur un filet d'un pixel | le corps déplié prend `backgroundSelected` ; le filet disparaît |
+| « baisser la police sous livraison » | la précision avait la taille de ce qu'elle précise | la date passe en `micro`, l'étape reste en `small` |
+
+#### Deux crans ajoutés au système, et pourquoi ils ne sont pas une dérive
+
+`ThemedText` gagne **`micro`** (11/16 = 1,45, au-dessus du plancher d'interligne de 1,35), et
+`TAILLES_DICONE` gagne **`dansLeTexte: 12`**.
+
+⛔ **Ce second ajout a fait rougir `icones.spec.ts`**, qui garde la leçon de D105 : neuf tailles de
+glyphe ramenées à trois, *une charte ne se défait pas par malveillance, elle se défait par une
+prop de trop*. Le barreau est conservé **et nommé par son rôle** : les trois premiers mesurent un
+glyphe **autonome** (bouton, rangée, vignette), celui-ci un glyphe **posé sur une ligne de texte**,
+qui doit tenir dans son interligne. Un cinquième appelé « très petite » serait, lui, le retour du
+défaut. La fiche reste **close et ordonnée** : elle rougira au prochain ajout, et c'est le but.
+
+Batteries : mobile **4 882 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build du site ✓.

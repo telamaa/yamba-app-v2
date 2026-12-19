@@ -115,8 +115,26 @@ export function CarteDeSection({
       {/* ⛔ **Le contenu reste MONTÉ quand il est replié** (D173) : on le masque,
           on ne le démonte pas. Le calendrier porte un mois choisi et un jour
           sélectionné — les démonter perdrait la navigation à chaque repli. */}
+      {/**
+        * ⛔ **R77.15 — LE CONTENU DÉPLIÉ AVAIT LE FOND DE SON EN-TÊTE.**
+        * *« accordéon : changer de fond de couleur pour les éléments enfants
+        * afin de différencier visuellement. »* Vu sur la capture : l'historique
+        * ouvert se fondait dans sa propre carte, et un simple filet d'un pixel
+        * devait porter toute la séparation. *Une frontière qui tient sur un
+        * cheveu n'est pas lue.*
+        *
+        * Le corps prend donc la TROISIÈME surface du thème
+        * (`backgroundSelected`), et la hiérarchie fonctionne dans les deux
+        * sens : les cartes imbriquées — une ligne de virement est elle-même
+        * une carte — reprennent `backgroundElement` et se détachent à nouveau
+        * sur ce fond. *Trois surfaces suffisent à dire trois niveaux.*
+        */}
       {children !== undefined ? (
-        <View style={[styles.corps, { display: deplie ? 'flex' : 'none', borderTopColor: theme.backgroundSelected }]}>
+        <View
+          style={[
+            styles.corps,
+            { display: deplie ? 'flex' : 'none', backgroundColor: theme.backgroundSelected },
+          ]}>
           {children}
         </View>
       ) : null}
@@ -132,5 +150,6 @@ const styles = StyleSheet.create({
   mots: { flex: 1, gap: 1 },
   droite: { alignItems: 'flex-end', gap: Spacing.half },
   valeur: { fontVariant: ['tabular-nums'] },
-  corps: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.two },
+  // Plus de filet : *c'est le changement de surface qui sépare*, pas un cheveu.
+  corps: { padding: Spacing.three, gap: Spacing.two },
 });

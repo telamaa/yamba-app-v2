@@ -599,6 +599,7 @@ function Contenu() {
                 enCours: t('synthese.enCours'),
                 aVenir: t('synthese.aVenir'),
                 explication: t('synthese.explication'),
+                aide: t('synthese.aide'),
               }}
             />
           ) : null}

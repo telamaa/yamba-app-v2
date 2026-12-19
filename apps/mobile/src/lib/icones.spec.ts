@@ -176,7 +176,27 @@ describe('la dette de migration', () => {
     expect(restants.length).toBeLessThanOrEqual(PLAFOND_AU_01_12_2026);
   });
 
-  it('le barème de tailles a trois valeurs nommées, là où D105 en avait compté neuf', () => {
-    expect(Object.keys(TAILLES_DICONE)).toEqual(['petite', 'moyenne', 'grande']);
+  /**
+   * ⛔ **CETTE FICHE A ROUGI LE 19/12/2026, ET ELLE AVAIT RAISON DE ROUGIR.**
+   *
+   * Elle disait « trois valeurs nommées, là où D105 en avait compté neuf », et
+   * R77.15 en a ajouté une quatrième pour rétrécir une pastille d'état. *Une
+   * charte ne se défait pas par malveillance, elle se défait par une prop de
+   * trop* — c'est exactement ce que cette fiche garde.
+   *
+   * **Le barreau est conservé, et la raison est écrite** : les trois premiers
+   * mesurent un glyphe AUTONOME (bouton, rangée, vignette) ; `dansLeTexte`
+   * mesure un glyphe POSÉ SUR UNE LIGNE DE TEXTE, qui doit tenir dans son
+   * interligne. C'est un RÔLE, pas un cran de plus — et un cinquième barreau
+   * nommé « très petite » serait, lui, le retour du défaut de D105.
+   *
+   * ⚠️ **La liste reste CLOSE et ORDONNÉE** : la fiche rougira encore au
+   * prochain ajout, et c'est le but. *Une garde qu'on assouplit en la rendant
+   * vague ne garde plus rien.*
+   */
+  it('le barème a quatre valeurs nommées — trois tailles, et un RÔLE', () => {
+    expect(Object.keys(TAILLES_DICONE)).toEqual(['dansLeTexte', 'petite', 'moyenne', 'grande']);
+    // Le barreau de rôle tient dans l'interligne du texte `micro` (11/16).
+    expect(TAILLES_DICONE.dansLeTexte).toBeLessThan(16);
   });
 });

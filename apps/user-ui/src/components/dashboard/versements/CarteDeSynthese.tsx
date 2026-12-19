@@ -12,6 +12,9 @@
  * est épinglé par une fiche côté mobile. *Deux fronts qui recalculent le même
  * total finissent par ne pas afficher le même.*
  */
+import { useState } from "react";
+import { Info } from "lucide-react";
+
 import { formatMoneyFromCents } from "@/lib/pricing-example";
 import { laSyntheseEstVide, type Synthese } from "@/lib/versements/synthese-des-versements";
 
@@ -23,25 +26,43 @@ export default function CarteDeSynthese({
   synthese: Synthese;
   /** Étiquette BCP 47 — elle vient d'`intlTagFor`, jamais reconstruite (D369). */
   etiquette: string;
-  mots: { aRecevoir: string; enCours: string; aVenir: string; recusCeMois: string; explication: string };
+  mots: { aRecevoir: string; enCours: string; aVenir: string; recusCeMois: string; explication: string; aide: string };
 }) {
   const argent = (cents: number) => formatMoneyFromCents(cents, etiquette, synthese.devise);
+  const [aideOuverte, setAideOuverte] = useState(false);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="rounded-2xl bg-teal-800 p-4 text-white dark:bg-teal-900">
-        <p className="text-sm opacity-90">{mots.aRecevoir}</p>
-        {/* `tabular-nums` : des chiffres de largeur fixe ne dansent pas quand
-            la valeur change. */}
-        <p className="text-4xl font-bold tabular-nums">{argent(synthese.aRecevoirCents)}</p>
-        <p className="mt-1 text-sm opacity-75">
-          {/* ⛔ R77.12 — il y avait DEUX phrases pour dire zéro : « 0,00 € »
-              puis « Rien à recevoir pour l'instant. ». Le montant le dit déjà ;
-              ce que le membre ignore, c'est ce que « à recevoir » recouvre.
-              *On garde la phrase qui apprend quelque chose* — et le téléphone
-              fait le même geste dans le même lot. */}
-          {mots.explication}
-        </p>
+        {/* ⛔ **R77.15 — L'ÉTIQUETTE À GAUCHE, LE MONTANT À DROITE**, et
+            l'explication derrière un ⓘ. Elle répond à une question qu'on se
+            pose UNE fois, et elle la répondait à chaque visite, sous le chiffre
+            venu pour être lu. *Une information rare n'est pas inutile : elle
+            est mal placée.* Le téléphone fait le même geste dans le même lot —
+            *deux fronts qui rangent différemment la même phrase divergeront sur
+            la suivante.* */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <p className="truncate text-sm opacity-90">{mots.aRecevoir}</p>
+            <button
+              type="button"
+              onClick={() => setAideOuverte((v) => !v)}
+              aria-expanded={aideOuverte}
+              aria-label={mots.aide}
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full opacity-80 transition-opacity hover:opacity-100"
+            >
+              <Info size={14} aria-hidden="true" />
+            </button>
+          </div>
+          {/* `tabular-nums` : des chiffres de largeur fixe ne dansent pas quand
+              la valeur change. */}
+          <p className="shrink-0 text-4xl font-bold tabular-nums">{argent(synthese.aRecevoirCents)}</p>
+        </div>
+        {aideOuverte && (
+          <p className="mt-2 max-w-prose rounded-xl bg-white/10 px-3 py-2 text-xs opacity-90">
+            {mots.explication}
+          </p>
+        )}
       </div>
 
       {/* ⛔ **ET LA DÉCOMPOSITION D'UN VIDE EST UN VIDE EN DEUX MORCEAUX.**

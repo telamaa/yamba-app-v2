@@ -101,7 +101,17 @@ export function LigneDeVirement({
               </View>
               <View style={styles.texteDeLEtape}>
                 <ThemedText type="small">{mots.etape(etape.cle)}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
+                {/**
+                  * ⛔ **R77.15 — l'étape et sa date avaient la MÊME taille.**
+                  * *« Les éléments en dessous de livraison […] baisser la
+                  * police car actuellement même taille que les éléments
+                  * parents. »* Deux textes de même taille se lisent comme deux
+                  * informations de même rang — or « Date non communiquée » est
+                  * la précision de « Livraison effectuée », pas sa voisine.
+                  * Le gris ne suffisait pas : *une hiérarchie portée par la
+                  * seule couleur n'est pas une hiérarchie.*
+                  */}
+                <ThemedText type="micro" themeColor="textSecondary">
                   {mots.quand(etape.dateIso, etape.estUnePrevision)}
                 </ThemedText>
               </View>
@@ -112,14 +122,14 @@ export function LigneDeVirement({
 
       {mots.destination !== null ? (
         <View style={[styles.pied, { borderTopColor: theme.backgroundSelected }]}>
-          <ThemedText type="small" themeColor="textSecondary">{mots.destination}</ThemedText>
+          <ThemedText type="micro" themeColor="textSecondary">{mots.destination}</ThemedText>
         </View>
       ) : null}
 
       {/* ⛔ R77.5 — la suite de « Virement envoyé ». *Refuser d'inventer un fait
           n'autorise pas à laisser la question sans réponse.* */}
       {ligne.state === 'SENT' && mots.arriveeEnBanque !== null ? (
-        <ThemedText type="small" themeColor="textSecondary">{mots.arriveeEnBanque}</ThemedText>
+        <ThemedText type="micro" themeColor="textSecondary">{mots.arriveeEnBanque}</ThemedText>
       ) : null}
     </CarteDeSection>
   );

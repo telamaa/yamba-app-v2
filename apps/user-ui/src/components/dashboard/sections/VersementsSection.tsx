@@ -451,6 +451,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
               aVenir: t("synthese.aVenir"),
               recusCeMois: t("synthese.recusCeMois"),
               explication: t("synthese.explication"),
+              aide: t("synthese.aide"),
             }}
           />
         </div>
