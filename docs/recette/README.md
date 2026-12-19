@@ -1,10 +1,10 @@
 # Cahiers de recette
 
-**Six** cahiers de bout en bout. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
+**Sept** cahiers de bout en bout. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
 
 Les quatre premiers datent de **septembre 2026** et ont été écrits avant l'ouverture du chantier mobile ; le cinquième, de **décembre 2026**, est le premier à couvrir une fonctionnalité sur les **trois** surfaces à la fois.
 
-Le sixième, du **09/12/2026**, est le premier à être écrit **pendant** une recette plutôt qu'avant : sept de ses scénarios étaient déjà joués à sa rédaction, et l'un d'eux avait trouvé une anomalie. *Un cahier écrit après le premier regard sait où regarder.*
+Le septième, du **16/12/2026**, couvre les e-mails. Le sixième, du **09/12/2026**, est le premier à être écrit **pendant** une recette plutôt qu'avant : sept de ses scénarios étaient déjà joués à sa rédaction, et l'un d'eux avait trouvé une anomalie. *Un cahier écrit après le premier regard sait où regarder.*
 
 | # | Cahier | Public | Scénarios | Fichier |
 |---|---|---|---|---|
@@ -15,6 +15,17 @@ Le sixième, du **09/12/2026**, est le premier à être écrit **pendant** une r
 | 5 | **Accusés de lecture** — deux comptes, deux appareils | testeur produit | 40 | `RECETTE-05-ACCUSES-DE-LECTURE.md` |
 | 6 | **Adresses tapées à la main** — les deux fronts | testeur produit | 43 | `RECETTE-06-ADRESSES-A-LA-MAIN.md` |
 | 7 | **Les e-mails** — boîte de test, trois clients, deux langues | testeur produit | 47 | `RECETTE-07-EMAILS.md` |
+
+> ⛔ **DEUX TROUS, MESURÉS LE 19/12/2026 AVANT D'OUVRIR UNE RECETTE GLOBALE.**
+>
+> **① La première phrase disait « Six » au-dessus d'un tableau qui en liste sept.** *Deux chiffres
+> contradictoires dans un même paragraphe coûtent plus qu'un chiffre absent : ils font douter des
+> deux* (D225). Corrigé.
+>
+> **② Aucun cahier ne couvre l'application mobile.** Les quatre premiers datent de **septembre
+> 2026**, soit **avant l'ouverture du chantier mobile** ; les trois suivants couvrent une
+> fonctionnalité chacun. Le téléphone est la surface qui a le plus bougé depuis — **4 930 fiches,
+> de R41 à R78** — et il n'a **pas de cahier**. C'est le cahier **n° 8**, à écrire.
 
 ## Ordre conseillé
 

@@ -6,7 +6,46 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 19/12/2026 (104) — R72 ⑦ : VINGT-SIX FORMATEURS D'INSTANT, ONZE CORPS, DEUX DÉFAUTS VISIBLES.**
+**Dernière mise à jour : 19/12/2026 (105) — LA LISTE DE RECETTE EST RECONSTITUÉE : 61 POINTS 🔵, 61 CITÉS.**
+
+⛔ **L'outil qui sert à retrouver ce qu'on perd s'était perdu.** Mesuré avant d'ouvrir une recette
+globale : **61 points 🔵** au backlog, **38 cités** dans « 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à
+l'écran ». **Vingt-trois absents** — tout R41.4 → R78.8, soit **trois mois de travail**, dont la
+refonte entière de « Mes versements » et le parcours du RIB. La section datait du 10/12 et n'était
+plus nourrie depuis R40.
+> *Un outil qui sert à retrouver ce qu'on perd se perd comme le reste* — et **en silence** : rien ne
+> rougit quand une liste cesse d'être écrite.
+
+✅ **Les 23 rangs sont écrits**, et l'écart est refermé : **61 / 61**. Chaque rang dit le **chemin
+exact**, **les données qu'il faut avoir créées**, et *ce qui doit se produire* — **y compris ce qui
+est correct et qu'on prendrait pour un défaut** (le calendrier masqué volontairement, le ruban
+horizontal gardé sur la remise, le badge absent sur un trajet déjà réservé). *C'est cette part qui
+distingue une liste de recette d'une liste de fonctionnalités.*
+
+⚠️ **Et 🔵 recouvrait DEUX états.** Douze points livrés n'ont **aucun écran** — dépendances, fiches,
+outils, un audit. Ils sortent du tableau pour la section **⬛ LIVRÉ ET RIEN À REGARDER**, avec ce qui
+les prouve à leur place. *Une liste de recette qui contient des lignes qu'on ne peut pas regarder
+apprend à sauter des lignes.*
+
+⛔ **DEUX TROUS DANS LES CAHIERS.** Le `README.md` disait **« Six »** au-dessus d'un tableau de
+**sept** (corrigé). Surtout : **aucun cahier ne couvre l'application mobile** — les quatre premiers
+datent de septembre 2026, *avant l'ouverture du chantier mobile*, et le téléphone est la surface qui
+a le plus bougé depuis (**4 930 fiches, R41 → R78**). C'est le **cahier n° 8**, à écrire.
+
+⬜ **TROIS CONTRAINTES MATÉRIELLES, écrites pour ne pas les découvrir en route** :
+· le mobile **ne s'ouvre pas sur ce Mac** (macOS 13.7 → Xcode 15.2 / iOS 17.2 contre SDK 58) → tout
+  se joue sur l'iPhone de l'utilisateur, Expo Go ;
+· le **RIB exige un build dev-client / EAS** — Expo Go ne contient pas
+  `@stripe/stripe-react-native`, et sans lui l'écran affiche son repli : **R77.9 et tout R78 sont
+  non jouables** en l'état ;
+· les **e-mails** se jouent sur **Mailpit `localhost:8026`**, et `SMTP_HOST` pointe aujourd'hui sur
+  une vraie boîte — à vérifier **avant** d'essayer.
+
+**Prochain pas proposé** : le **cahier n° 8 (mobile)**, qui se nourrit directement des 23 rangs neufs.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (104) — R72 ⑦ : VINGT-SIX FORMATEURS D'INSTANT, ONZE CORPS, DEUX DÉFAUTS VISIBLES.**
 
 ⛔ **Le comptage a changé la nature de la dette.** Le point annonçait « 98 formateurs recopiés, à
 factoriser ». En comparant les **corps** et non les noms : vingt-six déclarations, **cinq noms**,
