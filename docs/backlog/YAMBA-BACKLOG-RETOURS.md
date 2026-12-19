@@ -6693,6 +6693,20 @@ l'ordre proposé ci-dessous.
   serait *un contrôle qui affirme ce que le produit ne fait pas* (D100) — la faute même pour
   laquelle R77.10 avait refusé de le dessiner.
   ⬜ **Non vu à l'écran** — et c'est le premier parcours de ce lot qui demande un vrai fichier.
+- **R78.3** 🔵 **Deux retraits sur la carte « Modifier le RIB ».**
+  ✅ **La phrase « Ton IBAN part directement chez Stripe… » quitte le formulaire.** Elle y était
+  sous les champs, et je l'avais défendue ainsi : *« c'est à l'instant où l'on confie son IBAN
+  qu'on veut savoir où il va »*. C'était quatre lignes de rassurance au-dessus du bouton, sur un
+  écran dont la recette reproche le trop-plein depuis treize tours.
+  ⚠️ **Elle n'est pas supprimée du produit** : « Informations et sécurité » la porte
+  (`compteBancaire.pourquoiStripeTexte`), et une garde l'y exige **dans les deux langues**
+  (`le-rib-reste-chez-stripe.spec.ts`). *Une promesse qu'on déplace reste une promesse ; une
+  promesse qu'on efface devient un silence.* La clé `rib.jamaisStocke` est retirée des quatre
+  dictionnaires — *une chaîne morte n'est pas inerte* (D190).
+  ✅ **Le titre « Modifier le RIB » descend d'un cran** : `smallBold`, comme tout en-tête de carte
+  de cet écran. Il était en `subtitle` (20 pt), donc **plus gros que « Mon compte bancaire »**
+  juste au-dessus de lui. *Deux titres de même rang se lisent à la même taille.*
+  ⬜ **Non vu après ce tour.**
 - **R78.2** ⬜ **Reste du parcours de la maquette** : la confirmation à six chiffres existe
   (fenêtre sudo, R77.9) mais n'a **jamais été jouée de bout en bout** par un membre ; et la
   maquette 08 l'habille d'un titre propre (« Confirmer la modification ») que l'écran n'a pas.

@@ -178,7 +178,6 @@
     "iban": "IBAN",
     "ibanPlaceholder": "FR•• •••• •••• ••••",
     "continuer": "Continue",
-    "jamaisStocke": "Your IBAN goes straight to Stripe: Yamba does not receive it, store it or log it.",
     "ibanInvalide": "This IBAN does not look valid. Check the digits.",
     "titulaireManquant": "Enter the account holder's name.",
     "indisponible": "Entry is not available on this device. Use your Stripe dashboard instead.",

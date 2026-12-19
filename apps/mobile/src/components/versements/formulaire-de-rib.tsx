@@ -69,7 +69,6 @@ export type MotsDuRib = {
   iban: string;
   ibanPlaceholder: string;
   continuer: string;
-  jamaisStocke: string;
   ibanInvalide: string;
   titulaireManquant: string;
 };
@@ -200,7 +199,11 @@ export function FormulaireDeRib({
     <View style={[styles.formulaire, { backgroundColor: theme.backgroundElement }]}>
       {/* L'en-tête des maquettes : le titre du geste, et sa sortie. */}
       <View style={styles.entete}>
-        <ThemedText type="subtitle" style={styles.titre}>{mots.titre}</ThemedText>
+        {/* R78.3 — `smallBold`, comme tout en-tête de carte de cet écran :
+            *deux titres de même rang se lisent à la même taille.* Il était en
+            `subtitle` (20 pt), c'est-à-dire plus gros que « Mon compte
+            bancaire » juste au-dessus de lui. */}
+        <ThemedText type="smallBold" style={styles.titre}>{mots.titre}</ThemedText>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={mots.fermer}
@@ -306,10 +309,17 @@ export function FormulaireDeRib({
 
       {onglet === 'manuel' || fichier !== null ? (
         <>
-          {/* ⛔ **La promesse est écrite SOUS les champs**, pas dans un
-              accordéon : c'est à l'instant où l'on confie son IBAN qu'on veut
-              savoir où il va. */}
-          <ThemedText type="micro" themeColor="textSecondary">{mots.jamaisStocke}</ThemedText>
+          {/* ⛔ **LA PROMESSE A QUITTÉ CE FORMULAIRE** (R78.3). Elle y était
+              écrite sous les champs — *« c'est à l'instant où l'on confie son
+              IBAN qu'on veut savoir où il va »*, disais-je. La recette a
+              tranché : quatre lignes de rassurance au-dessus du bouton, sur un
+              écran dont elle reproche le trop-plein depuis treize tours.
+
+              ⚠️ **Elle n'est pas supprimée du produit** : « Informations et
+              sécurité » la porte (`compteBancaire.pourquoiStripeTexte`), et une
+              garde du dépôt l'y exige dans les deux langues
+              (`le-rib-reste-chez-stripe`). *Une promesse qu'on déplace reste
+              une promesse ; une promesse qu'on efface devient un silence.* */}
           <BoutonPrincipal libelle={mots.continuer} onPressAction={() => void envoyer()} enCours={occupe} />
         </>
       ) : null}

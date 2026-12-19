@@ -1072,7 +1072,6 @@ function Contenu() {
                 iban: t('rib.iban'),
                 ibanPlaceholder: t('rib.ibanPlaceholder'),
                 continuer: t('rib.continuer'),
-                jamaisStocke: t('rib.jamaisStocke'),
                 ibanInvalide: t('rib.ibanInvalide'),
                 titulaireManquant: t('rib.titulaireManquant'),
               }}
