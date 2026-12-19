@@ -49,6 +49,7 @@ const DE_LA_REFONTE = [
   'lib/versements/mois-du-calendrier.ts',
   'lib/versements/iban.ts',
   'components/versements/carte-du-compte-bancaire.tsx',
+  'components/versements/confirmation-du-rib.tsx',
   'components/versements/trait-pointille.tsx',
   'components/versements/carte-de-synthese.tsx',
   'components/versements/carte-de-section.tsx',

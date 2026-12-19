@@ -100,14 +100,24 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
    * La relation, la voici : **les six cases suivent immédiatement le
    * formulaire**, et rien d'autre ne s'intercale.
    */
-  it('⛔ les six cases suivent IMMÉDIATEMENT le formulaire de RIB', () => {
+  it('⛔ la confirmation REMPLACE le formulaire, dans sa propre carte', () => {
+    /**
+     * ⚠️ **R78.2 a changé la nature de la réponse, pas sa place.** La fiche
+     * exigeait que les six cases SUIVENT le formulaire ; elles le
+     * **remplacent** désormais — même carte, maquette 08. *Ce qu'il faut
+     * épingler n'est pas l'ordre de deux blocs, c'est qu'ils ne s'affichent
+     * jamais ensemble.*
+     */
     const code = ecran();
     const formulaire = code.indexOf('<FormulaireDeRib');
-    const cases = code.indexOf('codeAttendu ? (');
+    const confirmation = code.indexOf('<ConfirmationDuRib');
     expect(formulaire).toBeGreaterThan(0);
-    expect(cases).toBeGreaterThan(formulaire);
-    // Entre les deux, rien qu'une fermeture : aucune section ne s'intercale.
-    const entreLesDeux = code.slice(code.indexOf('/>', formulaire), cases);
+    expect(confirmation).toBeGreaterThan(formulaire);
+    // Les deux conditions s'excluent : le jeton en attente décide.
+    expect(code).toContain('ribOuvert && jetonEnAttente === null && laSaisieDuRibEstPossible()');
+    expect(code).toContain('codeAttendu && jetonEnAttente !== null ? (');
+    // Et rien ne s'intercale entre eux.
+    const entreLesDeux = code.slice(code.indexOf('/>', formulaire), confirmation);
     expect(entreLesDeux).not.toContain('<CarteDeSection');
   });
 

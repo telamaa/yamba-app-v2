@@ -93,6 +93,7 @@ import {
 } from '@/lib/etat-de-versement';
 import { CarteDeSynthese } from '@/components/versements/carte-de-synthese';
 import { CarteDeSection } from '@/components/versements/carte-de-section';
+import { ConfirmationDuRib } from '@/components/versements/confirmation-du-rib';
 import { CarteDuCompteBancaire } from '@/components/versements/carte-du-compte-bancaire';
 import { FormulaireDeRib, type SaisieDuRib } from '@/components/versements/formulaire-de-rib';
 import { laSaisieDuRibEstPossible, tokeniserLeRib } from '@/lib/rib-tokenise';
@@ -993,44 +994,6 @@ function Contenu() {
             />
           ) : null}
 
-          {/* ══ INFORMATIONS ET SÉCURITÉ ═════════════════════════════════
-              *Aucun paragraphe juridique permanent* : il répond à une question
-              qu'on se pose une fois, pas à chaque visite. */}
-          <CarteDeSection
-            icone="bouclier"
-            titre={t('infos.titre')}
-            sousTitre={t('infos.resume')}>
-            <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('aQuoiCaSert')}</ThemedText>
-            {/* ⛔ **R77.8 — CES DEUX TEXTES VIVAIENT DANS LA CARTE BANCAIRE**,
-                dont l'un dans un accordéon imbriqué. La spécification range les
-                réponses longues ici et demande qu'« aucun paragraphe juridique
-                permanent » ne reste à l'écran. *On ne supprime pas une phrase
-                vraie : on la range là où elle est attendue.* */}
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('compteBancaire.pourquoiStripeTexte')}
-            </ThemedText>
-            {/**
-              * ⛔ **R78.5 — LA PROMESSE DU DOCUMENT, DITE EN TOUTES LETTRES.**
-              *
-              * R78.4 a retiré « il reste sur ton téléphone » de la zone
-              * d'import, où elle expliquait un bouton qui se suffisait. J'avais
-              * répondu que `pourquoiStripeTexte` la couvrait — *« ton IBAN ne
-              * passe jamais par les serveurs de Yamba »*, et le contenu d'un
-              * relevé, c'est l'IBAN.
-              *
-              * **C'était une déduction, pas une phrase.** Un membre qui confie
-              * un fichier se demande ce que devient le FICHIER, pas ce que
-              * devient la donnée qu'il contient. *Une promesse qui se déduit
-              * n'a pas été faite.*
-              */}
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('compteBancaire.leDocumentReste')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('compteBancaire.apresChangement')}
-            </ThemedText>
-          </CarteDeSection>
 
           {/**
             * ⛔ **R77.9 — « MODIFIER » OUVRE LE FORMULAIRE DANS YAMBA.**
@@ -1053,7 +1016,7 @@ function Contenu() {
             * les maquettes 05 à 08 : la carte du compte reste lisible pendant
             * qu'on la modifie — *on ne remplace pas ce qu'on compare.*
             */}
-          {ribOuvert && laSaisieDuRibEstPossible() ? (
+          {ribOuvert && jetonEnAttente === null && laSaisieDuRibEstPossible() ? (
             <FormulaireDeRib
               occupe={occupe}
               onEnregistreAction={enregistrerLeRib}
@@ -1095,6 +1058,45 @@ function Contenu() {
           ) : null}
 
           {/**
+            * ⛔ **R78.2 — LA CONFIRMATION REMPLACE LE FORMULAIRE, DANS SA
+            * CARTE** (maquette 08). Elle s'affichait jusqu'ici dans un bloc
+            * générique plus bas : *une confirmation qu'il faut aller chercher
+            * se lit comme un écran qui ne répond pas* — D200 l'avait déjà dit,
+            * et R77.17 l'avait repayé.
+            *
+            * ⚠️ **Elle n'apparaît que pour le geste du RIB** (`jetonEnAttente`).
+            * La même fenêtre sudo sert aussi l'ouverture du tableau de bord ;
+            * ce geste-là garde le bloc générique, qui vit près de son bouton.
+            * *Une porte s'ouvre à côté de ce qu'elle protège.*
+            */}
+          {codeAttendu && jetonEnAttente !== null ? (
+            <ConfirmationDuRib
+              code={code}
+              occupe={occupe}
+              sombre={sombre}
+              onCodeAction={setCode}
+              onValiderAction={() => void confirmerLeCode()}
+              onRenvoyerAction={() => void redemanderUnCode()}
+              onRevenirAction={() => {
+                // ⛔ Le jeton est abandonné : à usage unique et de courte vie,
+                // le garder « au cas où » ne rendrait service à personne.
+                setJetonEnAttente(null);
+                setCodeAttendu(false);
+                setCode('');
+                setRefus(null);
+              }}
+              mots={{
+                titre: t('rib.confirmerTitre'),
+                revenir: t('rib.revenirAuFormulaire'),
+                aide: ta('sudo.aide'),
+                nomDesCases: ta('otp.enterCode'),
+                valider: ta('otp.verify'),
+                renvoyer: proposerUnNouveauCode(refus) ? ta('sudo.renvoyer') : null,
+              }}
+            />
+          ) : null}
+
+          {/**
             * ⛔ **LA CONFIRMATION SE LIT LÀ OÙ LE GESTE A ÉTÉ FAIT.**
             *
             * Ce bloc vivait **tout en bas de l'écran**, sous le calendrier, le
@@ -1124,7 +1126,7 @@ function Contenu() {
             * d'auth les prennent déjà (D97). Seuls le titre et la raison sont
             * propres à cet écran : c'est ce qu'il a de particulier à dire.
             */}
-          {codeAttendu ? (
+          {codeAttendu && jetonEnAttente === null ? (
             <View style={styles.bloc}>
               <ThemedText type="subtitle">{ta('sudo.titre')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
@@ -1165,6 +1167,57 @@ function Contenu() {
             </View>
           ) : null}
 
+
+          {/**
+            * ⛔ **R78.6 — « INFORMATIONS ET SÉCURITÉ » EST TOUJOURS DERNIER.**
+            *
+            * Il l'était par accident : R77.23 a retiré le conteneur dont il
+            * était le dernier enfant, et le formulaire de RIB — ajouté après —
+            * s'est retrouvé **sous** lui. Ouvrir « Modifier » poussait donc la
+            * saisie derrière un pavé d'explications.
+            *
+            * > *Une rubrique de fin de page est une rubrique de fin de page,
+            * > quel que soit ce qui s'ouvre au-dessus.* Sa place ne dépend pas
+            * > de l'état de l'écran : c'est ce qui la rend trouvable.
+            */}
+          {/* ══ INFORMATIONS ET SÉCURITÉ ═════════════════════════════════
+              *Aucun paragraphe juridique permanent* : il répond à une question
+              qu'on se pose une fois, pas à chaque visite. */}
+          <CarteDeSection
+            icone="bouclier"
+            titre={t('infos.titre')}
+            sousTitre={t('infos.resume')}>
+            <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('aQuoiCaSert')}</ThemedText>
+            {/* ⛔ **R77.8 — CES DEUX TEXTES VIVAIENT DANS LA CARTE BANCAIRE**,
+                dont l'un dans un accordéon imbriqué. La spécification range les
+                réponses longues ici et demande qu'« aucun paragraphe juridique
+                permanent » ne reste à l'écran. *On ne supprime pas une phrase
+                vraie : on la range là où elle est attendue.* */}
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.pourquoiStripeTexte')}
+            </ThemedText>
+            {/**
+              * ⛔ **R78.5 — LA PROMESSE DU DOCUMENT, DITE EN TOUTES LETTRES.**
+              *
+              * R78.4 a retiré « il reste sur ton téléphone » de la zone
+              * d'import, où elle expliquait un bouton qui se suffisait. J'avais
+              * répondu que `pourquoiStripeTexte` la couvrait — *« ton IBAN ne
+              * passe jamais par les serveurs de Yamba »*, et le contenu d'un
+              * relevé, c'est l'IBAN.
+              *
+              * **C'était une déduction, pas une phrase.** Un membre qui confie
+              * un fichier se demande ce que devient le FICHIER, pas ce que
+              * devient la donnée qu'il contient. *Une promesse qui se déduit
+              * n'a pas été faite.*
+              */}
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.leDocumentReste')}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.apresChangement')}
+            </ThemedText>
+          </CarteDeSection>
 
           {message !== null ? (
             <ThemedText type="small" style={styles.message} accessibilityRole="alert">

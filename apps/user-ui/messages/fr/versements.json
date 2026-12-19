@@ -162,6 +162,8 @@
   "securise": "Paiements sécurisés par Stripe",
   "rib": {
     "titre": "Modifier le RIB",
+    "confirmerTitre": "Confirmer la modification",
+    "revenirAuFormulaire": "Revenir au formulaire",
     "ongletManuel": "Saisie manuelle",
     "ongletPdf": "Importer un PDF",
     "choisirPdf": "Choisir un fichier PDF",

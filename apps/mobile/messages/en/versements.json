@@ -162,6 +162,8 @@
   "securise": "Payments secured by Stripe",
   "rib": {
     "titre": "Change bank account",
+    "confirmerTitre": "Confirm the change",
+    "revenirAuFormulaire": "Back to the form",
     "ongletManuel": "Enter manually",
     "ongletPdf": "Import a PDF",
     "choisirPdf": "Choose a PDF file",

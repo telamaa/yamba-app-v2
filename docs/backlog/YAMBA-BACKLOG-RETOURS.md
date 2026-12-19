@@ -6725,10 +6725,33 @@ l'ordre proposé ci-dessous.
   document reste sur ton téléphone : Yamba ne le reçoit pas, ne le conserve pas et ne le
   journalise pas. »* — une phrase sur un écran, là où les réponses longues se rangent, plutôt que
   quatre lignes au-dessus d'un bouton.
-- **R78.2** ⬜ **Reste du parcours de la maquette** : la confirmation à six chiffres existe
-  (fenêtre sudo, R77.9) mais n'a **jamais été jouée de bout en bout** par un membre ; et la
-  maquette 08 l'habille d'un titre propre (« Confirmer la modification ») que l'écran n'a pas.
-
+- **R78.2** 🔵 **LA CONFIRMATION À SIX CHIFFRES REMPLACE LE FORMULAIRE, DANS SA CARTE**
+  (maquette 08).
+  ⛔ Elle vivait dans un bloc générique plus bas dans l'écran. *Une confirmation qu'il faut aller
+  chercher se lit comme un écran qui ne répond pas* — D200 l'avait déjà dit (« je saisis le code
+  mais rien ne se passe »), et R77.17 l'avait repayé en déplaçant le geste sans sa réponse.
+  ✅ `confirmation-du-rib.tsx` : titre **« Confirmer la modification »** — *ce qu'on confirme*, là
+  où « Confirme que c'est bien toi » ne dit que *qui on vérifie* —, un chevron de retour, un
+  encart au bouclier, les six cases, un bouton mangue, et « Renvoyer un code » quand il sert.
+  ✅ **Les mots empruntent, ils ne se recopient pas** : l'explication, « Renvoyer un code » et les
+  refus viennent d'`auth.sudo` / `auth.otp`, où les cinq parcours d'authentification les prennent
+  depuis D97. Le composant **ne traduit rien** : il reçoit ses mots.
+  ⛔ **Et l'encart n'a PAS le second titre de la maquette** (« Vérification de sécurité ») : deux
+  titres à trois centimètres l'un de l'autre, c'est la répétition que cette refonte combat depuis
+  treize tours. Le **bouclier** le dit sans prendre une ligne.
+  ⛔ **Revenir ANNULE** : le jeton en attente est abandonné — à usage unique et de courte vie,
+  le garder « au cas où » ne rendrait service à personne. *Une sortie qui laisse un geste à moitié
+  fait est pire qu'une sortie absente.*
+  ℹ️ **Le bloc générique reste pour l'autre geste** (ouvrir le tableau de bord) : *une porte
+  s'ouvre à côté de ce qu'elle protège.*
+  ⬜ **Jamais joué de bout en bout** : il faut un vrai code e-mail.
+- **R78.6** 🔵 **« Informations et sécurité » est toujours dernier, même pendant la modification.**
+  ⛔ Il l'était **par accident** : R77.23 a retiré le conteneur dont il était le dernier enfant, et
+  le formulaire de RIB — écrit après — s'est retrouvé **sous** lui. Ouvrir « Modifier » poussait
+  la saisie derrière un pavé d'explications.
+  > *Une rubrique de fin de page est une rubrique de fin de page, quel que soit ce qui s'ouvre
+  > au-dessus.* Sa place ne dépend pas de l'état de l'écran : c'est ce qui la rend trouvable.
+  ✅ Une fiche l'exige après **tout ce qui peut s'ouvrir**, et avant le pied de page.
 ## R77 — Refonte de « Mes versements » sur le téléphone (19/12/2026, demandé)
 
 > « implémentes la refonte complète de la page Compte de versement […] en t'appuyant sur les

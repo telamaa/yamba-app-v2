@@ -768,4 +768,30 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(config).not.toContain('tealProfond');
     });
   });
+
+  /**
+   * ══ R78.6 — « INFORMATIONS ET SÉCURITÉ » EST TOUJOURS DERNIER ════════════
+   *
+   * *« le bloc "information et sécurité" doit toujours être en dernier, même
+   * lors de la modification du rib. »*
+   *
+   * ⛔ Il l'était **par accident** : R77.23 a retiré le conteneur dont il
+   * était le dernier enfant, et le formulaire de RIB — écrit après — s'est
+   * retrouvé **sous** lui. Ouvrir « Modifier » poussait donc la saisie
+   * derrière un pavé d'explications.
+   *
+   * > *Une rubrique de fin de page est une rubrique de fin de page, quel que
+   * > soit ce qui s'ouvre au-dessus.* Sa place ne dépend pas de l'état de
+   * > l'écran : c'est ce qui la rend trouvable.
+   */
+  it('⛔ « Informations et sécurité » vient APRÈS tout ce qui peut s’ouvrir', () => {
+    const code = ecran();
+    const infos = code.indexOf("t('infos.titre')");
+    expect(infos).toBeGreaterThan(0);
+    for (const ouvrable of ['<FormulaireDeRib', '<ConfirmationDuRib', 'codeAttendu && jetonEnAttente === null']) {
+      expect(code.indexOf(ouvrable)).toBeLessThan(infos);
+    }
+    // Et il reste avant le pied de page : il est dernier, pas hors de l'écran.
+    expect(code.indexOf('styles.securise')).toBeGreaterThan(infos);
+  });
 });
