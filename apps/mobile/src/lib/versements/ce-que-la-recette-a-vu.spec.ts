@@ -598,4 +598,76 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(trait).toContain('accessibilityElementsHidden');
     });
   });
+
+  /**
+   * ══ R77.34 — LA CHARTE, EN CLAIR COMME EN SOMBRE ═════════════════════════
+   *
+   * *« respecte maintenant la charte graphique en light et dark en comparaison
+   * avec la page Trajet. »* Mesuré dans le dépôt plutôt que supposé : « Mes
+   * trajets » et « Mes envois » passent par `BlocDeReglages`, qui porte
+   * `RAYON_DE_BLOC` (12) et `ESPACE_ENTRE_BLOCS` (24).
+   *
+   * J'avais écrit **16** ici, **14** là, et **8** d'écart : trois rayons et un
+   * rythme pour une seule application. *Un littéral qui vit dans un composant
+   * ne protège que ce composant* (D149, D110).
+   */
+  describe('⛔ R77.34 — les mesures viennent de la charte, pas du fichier', () => {
+    const DE_LECRAN = [
+      'components/versements/carte-de-section.tsx',
+      'components/versements/carte-du-compte-bancaire.tsx',
+      'components/versements/carte-de-synthese.tsx',
+      'components/versements/formulaire-de-rib.tsx',
+    ];
+
+    it('aucun bloc ne redéclare son rayon : il importe le jeton', () => {
+      for (const chemin of DE_LECRAN) {
+        const code = lire(chemin);
+        expect(code).toContain("from '@/lib/gabarit-de-reglages'");
+        // Le rayon d'un BLOC vient du jeton. Les petits objets (vignette,
+        // bulle, puce) gardent le leur : ce ne sont pas des blocs.
+        expect(code).not.toMatch(/borderRadius: 1[46],/);
+      }
+      // Et l'écart entre blocs est celui de la charte, pas un nombre du jour.
+      expect(ecran()).toContain('gap: ESPACE_ENTRE_BLOCS');
+    });
+
+    /**
+     * ⛔ **C'EST AINSI QUE LE THÈME CLAIR SE CASSE** : une couleur écrite en
+     * dur est juste dans le thème où on l'a choisie, et fausse dans l'autre.
+     * Le dépôt a déjà un recensement pour les `#RRGGBB` ; celui-ci est plus
+     * strict et ne vaut que pour cet écran — **toute** couleur doit venir du
+     * thème, d'un ton, ou de la marque.
+     */
+    it('⛔ aucune couleur de cet écran n’est écrite en dur', () => {
+      const AUTORISES = /^(theme\.|Brand\.|habillage|peinture|teinte|tonDeLEtat|habillageDu|couleur|palette)/;
+      const fautifs: string[] = [];
+      for (const chemin of [...DE_LECRAN, 'components/versements/ligne-de-virement.tsx',
+                            'components/versements/pastille-detat.tsx', 'app/versements.tsx']) {
+        const code = lire(chemin);
+        for (const m of code.matchAll(/(?:backgroundColor|borderColor|borderTopColor|borderLeftColor|color):\s*('[^']*'|"[^"]*"|[^,}\n]+)/g)) {
+          const valeur = m[1].trim();
+          if (valeur.startsWith("'") || valeur.startsWith('"')) {
+            // Seule exception : le voile blanc sur l'aplat teal, justifié sur
+            // place (R77.19) — une OPACITÉ sur un fond connu, pas une teinte.
+            if (/^'rgba\(255, ?255, ?255/.test(valeur)) continue;
+            if (valeur === "'transparent'") continue;
+            fautifs.push(`${chemin} → ${valeur}`);
+          } else if (!AUTORISES.test(valeur)) {
+            fautifs.push(`${chemin} → ${valeur}`);
+          }
+        }
+      }
+      expect(fautifs).toEqual([]);
+    });
+
+    /**
+     * **ET LE BALAYAGE LIT BIEN QUELQUE CHOSE** — *un balayage qui ne balaie
+     * rien est vert pour la pire des raisons.*
+     */
+    it('le balayage des couleurs a bien trouvé des couleurs', () => {
+      const total = [...DE_LECRAN, 'app/versements.tsx']
+        .flatMap((c) => [...lire(c).matchAll(/backgroundColor:/g)]).length;
+      expect(total).toBeGreaterThanOrEqual(6);
+    });
+  });
 });

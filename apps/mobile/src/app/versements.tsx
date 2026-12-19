@@ -67,6 +67,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
+import { ESPACE_ENTRE_BLOCS, RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { libelleDuCorridor } from '@/lib/ville-et-pays';
@@ -1211,10 +1212,6 @@ export default function EcranDesVersements() {
 }
 
 const styles = StyleSheet.create({
-  /** R77.8 — un titre de section, hors carte, avec son compte à droite. */
-  titreDeSection: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: Spacing.three },
-  /** R77.12 — entre le titre de la page (30) et celui d'une carte (13). */
-  nomDeSection: { fontFamily: Font.bold },
   /**
    * ⛔ **R77.20 — elle touchait le bord gauche.** Dans le conteneur, toutes les
    * rangées sont rentrées de `Spacing.three` ; cette phrase, non — elle se
@@ -1225,10 +1222,6 @@ const styles = StyleSheet.create({
   repli: { gap: Spacing.half, paddingTop: Spacing.one },
   lienDuRepli: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   securise: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, paddingTop: Spacing.three },
-  /** R77.7 — trois lignes libres, là où `RangeeDeReglage` n'en tolère qu'une. */
-  compte: { gap: Spacing.half, paddingVertical: Spacing.two },
-  /** R77.7 — le rythme des virements, DANS l'accordéon du calendrier. */
-  rythme: { borderRadius: 12, padding: Spacing.two, gap: Spacing.half },
   /** R77.25 — l'étiquette d'un mois : petite, grise, seule à gauche. */
   enTeteDuMois: { paddingTop: Spacing.two, textTransform: 'capitalize' },
   ecran: { flex: 1 },
@@ -1248,18 +1241,21 @@ const styles = StyleSheet.create({
    * dépasse de loin ce lot. *Ne pas modifier ce qui n'a rien à voir avec la
    * refonte* — la consigne est écrite dans la demande. Dette nommée (R77.13).
    */
-  contenu: { ...ContenuDePagePoussee, gap: Spacing.two },
-  // D201 — la gouttière était posée DEUX fois : 24 par le conteneur, 24 ici.
-  // Le retour partait donc 48 px du bord quand le titre en était à 24.
-  intro: { marginTop: Spacing.one, marginBottom: Spacing.three },
+  /**
+   * ⛔ **R77.34 — L'ÉCART ENTRE BLOCS EST CELUI DE LA CHARTE.**
+   * `ESPACE_ENTRE_BLOCS` (24) est ce que `BlocDeReglages` pose entre deux
+   * groupes, et ce que « Mes trajets » met entre ses sections. J'avais 8 :
+   * *« franc : c'est lui qui dit "autre sujet" »* — à 8, tout se lisait comme
+   * un seul sujet, et c'est ce que la recette a appelé « collé ».
+   */
+  contenu: { ...ContenuDePagePoussee, gap: ESPACE_ENTRE_BLOCS },
   attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   carte: {
-    borderRadius: Spacing.three,
+    borderRadius: RAYON_DE_BLOC,
     padding: Spacing.three,
     gap: Spacing.two,
   },
   carteTexte: { marginTop: 0 },
-  calendrier: { marginTop: Spacing.two },
   message: { marginTop: Spacing.three },
   bloc: { marginTop: Spacing.four, gap: Spacing.two },
   /** R77.25 — dans l'historique, les lignes se suivent : le filet sépare. */
@@ -1275,5 +1271,4 @@ const styles = StyleSheet.create({
   // D178 lot 2b — la valeur était en dur ici ; elle est devenue
   // `Brand.encreSurMangue` quand un deuxième écran en a eu besoin.
   lien: { marginTop: Spacing.three, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  note: { marginTop: Spacing.five },
 });

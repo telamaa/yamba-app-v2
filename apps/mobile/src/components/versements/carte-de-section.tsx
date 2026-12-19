@@ -31,6 +31,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { TraitPointille } from './trait-pointille';
 import { Spacing } from '@/constants/theme';
+import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
 import { devraitAnimer } from '@/lib/moment-de-reussite';
@@ -236,18 +237,31 @@ export function CarteDeSection({
 }
 
 const styles = StyleSheet.create({
-  carte: { borderRadius: 16, overflow: 'hidden' },
+  /**
+   * ⛔ **R77.34 — LA CHARTE EST DANS `gabarit-de-reglages.ts`, PAS ICI.**
+   *
+   * *« respecte la charte graphique en light et dark en comparaison avec la
+   * page Trajet. »* Mesuré : les blocs groupés du dépôt (`BlocDeReglages`, que
+   * « Mes trajets » et « Mes envois » emploient) portent `RAYON_DE_BLOC` — 12,
+   * *« le même que les cartes de trajet, pour une seule langue de formes »*.
+   * J'avais écrit 16, puis 14 ailleurs : **trois rayons pour une seule app.**
+   *
+   * > *Un littéral qui vit dans un composant ne protège que ce composant*
+   * > (D149, D110). On importe le jeton, on ne recopie pas le nombre.
+   */
+  carte: { borderRadius: RAYON_DE_BLOC, overflow: 'hidden' },
   cible: { minHeight: 44 },
-  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
+  // La gouttière du bloc groupé : 12, comme `BlocDeReglages`.
+  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 12, paddingVertical: 12 },
   vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   mots: { flex: 1, gap: 1 },
   titreEtAide: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   /** La bulle : un encart dans la carte, sous l'en-tête qui l'a ouverte. */
-  bulle: { marginHorizontal: Spacing.three, marginBottom: Spacing.three, borderRadius: 10, padding: Spacing.two, gap: Spacing.half },
+  bulle: { marginHorizontal: 12, marginBottom: 12, borderRadius: 10, padding: Spacing.two, gap: Spacing.half },
   droite: { alignItems: 'flex-end', gap: Spacing.half },
   valeur: { fontVariant: ['tabular-nums'] },
-  corps: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.two },
+  corps: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 12, gap: Spacing.two },
   corpsSansFilet: { borderTopWidth: 0 },
   /** Le pointillé prend la gouttière de la carte, comme le ferait un filet. */
-  pointille: { paddingHorizontal: Spacing.three },
+  pointille: { paddingHorizontal: 12 },
 });

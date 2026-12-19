@@ -41,6 +41,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { Spacing } from '@/constants/theme';
+import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import { ICONE_DU_COMPTE, TON_DU_COMPTE, type EtatDuCompte } from '@/lib/compte-bancaire-servi';
 import { habillageDuTon } from '@/lib/ton-du-statut';
@@ -151,8 +152,8 @@ export function CarteDuCompteBancaire({
 }
 
 const styles = StyleSheet.create({
-  carte: { borderRadius: 16, overflow: 'hidden' },
-  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
+  carte: { borderRadius: RAYON_DE_BLOC, overflow: 'hidden' },
+  entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: 12, paddingVertical: 12 },
   vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   mots: { flex: 1, gap: 1 },
   numero: { fontVariant: ['tabular-nums'], letterSpacing: 1 },
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   modifier: { flexDirection: 'row', alignItems: 'center', gap: Spacing.half, minHeight: 44, paddingLeft: Spacing.one },
   pied: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: 12,
     paddingVertical: Spacing.two,
     gap: Spacing.half,
   },

@@ -47,6 +47,7 @@ import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { Spacing } from '@/constants/theme';
+import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { useTheme } from '@/hooks/use-theme';
 import {
   normaliserLIban, paysDeLIban, refusDeLIban, titulaireEstPlausible,
@@ -171,7 +172,7 @@ export function FormulaireDeRib({
 }
 
 const styles = StyleSheet.create({
-  formulaire: { borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
+  formulaire: { borderRadius: RAYON_DE_BLOC, paddingHorizontal: 12, paddingVertical: 12, gap: Spacing.two },
   entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   titre: { flex: 1 },
   croix: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },

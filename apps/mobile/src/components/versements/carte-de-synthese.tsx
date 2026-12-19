@@ -31,6 +31,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
 import { Brand, Spacing } from '@/constants/theme';
+import { RAYON_DE_BLOC } from '@/lib/gabarit-de-reglages';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { laSyntheseEstVide, type Synthese } from '@/lib/versements/synthese-des-versements';
 
@@ -119,7 +120,7 @@ export function CarteDeSynthese({ synthese, etiquette, mots }: Proprietes) {
 }
 
 const styles = StyleSheet.create({
-  barre: { borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  barre: { borderRadius: RAYON_DE_BLOC, paddingHorizontal: 12, paddingVertical: Spacing.two },
   rangee: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   etiquette: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 1 },
   declencheur: { minHeight: 24, justifyContent: 'center' },
