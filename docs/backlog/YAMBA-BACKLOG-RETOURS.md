@@ -7098,6 +7098,23 @@ l'ordre proposé ci-dessous.
   fiche de texte ne sait pas faire honnêtement. **Exception nommée, avec sa raison**, et une
   seconde fiche la fait rougir le jour où son objet disparaît.
   ⬜ **Non vu après ce tour.**
+- **R77.31** 🔵 **« il manque des pointillés » — ILS ÉTAIENT DÉCLARÉS, PAS DESSINÉS.**
+  ⛔ `borderStyle: 'dashed'` n'est honoré par React Native **que si TOUS les côtés portent une
+  bordure** (et le rayon nul). Sur un seul côté — `borderLeftWidth` pour le trait de la frise,
+  `borderTopWidth` pour l'ouverture d'un corps — il rend un **trait plein**. Et il compile, et il
+  passe le typecheck, **et il passait ma fiche**, qui épinglait la déclaration.
+  > *Une propriété acceptée n'est pas une propriété appliquée.* Le typecheck garde la FORME d'un
+  > style, jamais son effet — et une fiche qui épingle la déclaration partage son illusion.
+  ✅ `trait-pointille.tsx` **dessine** les tirets et les coupe (`overflow: 'hidden'`) : *un
+  pointillé qui doit mesurer sa longueur avant de s'afficher clignote au premier rendu*, et la
+  coupe fait le travail gratuitement. Décoratif pour les lecteurs d'écran.
+  ✅ **La fiche vise désormais le composant qui dessine**, et interdit la valeur CSS qui ne
+  dessinait rien.
+  ⛔ **Et l'exception D258 posée la veille est tombée d'elle-même**, le jour suivant : plus aucun
+  fichier ne porte `borderStyle: 'dashed'`, donc sa raison a disparu — et **c'est la fiche de
+  contrôle que j'avais écrite avec elle qui l'a dit**, pas moi. *Une exception bien écrite coûte
+  deux fiches et se retire toute seule.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

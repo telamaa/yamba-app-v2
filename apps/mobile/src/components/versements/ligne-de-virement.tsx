@@ -57,6 +57,7 @@ import type { LigneDeVersement } from '@/lib/versements/lignes-de-versement';
 import { etapesDuVirement, tonDeLaLigne } from '@/lib/versements/etapes-du-virement';
 import { CarteDeSection } from './carte-de-section';
 import { PastilleDEtat } from './pastille-detat';
+import { TraitPointille } from './trait-pointille';
 
 type Mots = {
   /** `etatsDuVirement.<STATE>` — déjà traduit par l'appelant. */
@@ -179,8 +180,12 @@ export function LigneDeVirement({
                 </View>
                 {position < etapes.length - 1 ? (
                   // Le trait des maquettes est POINTILLÉ : *il relie sans
-                  // affirmer que le chemin est parcouru.*
-                  <View style={[styles.trait, { borderLeftColor: theme.backgroundSelected }]} />
+                  // affirmer que le chemin est parcouru.* ⛔ Et il est DESSINÉ :
+                  // `borderStyle: 'dashed'` sur un seul côté rend un trait
+                  // plein sous React Native (R77.31).
+                  <View style={styles.trait}>
+                    <TraitPointille sens="vertical" couleur={theme.backgroundSelected} />
+                  </View>
                 ) : null}
               </View>
               <View style={styles.texteDeLEtape}>
@@ -233,7 +238,7 @@ const styles = StyleSheet.create({
   colonneDePuce: { alignItems: 'center', width: 20 },
   /** R77.30 — un cercle PLEIN, sans contour : la maquette n'en a pas. */
   puce: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  trait: { borderLeftWidth: 1, borderStyle: 'dashed', flex: 1, minHeight: 14 },
+  trait: { flex: 1, minHeight: 14, alignItems: 'center' },
   texteDeLEtape: { flex: 1, gap: 1, paddingBottom: Spacing.two },
   pied: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
 });

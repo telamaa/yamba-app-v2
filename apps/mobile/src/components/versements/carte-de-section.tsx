@@ -29,6 +29,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
+import { TraitPointille } from './trait-pointille';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
@@ -209,16 +210,25 @@ export function CarteDeSection({
         * sans changer de couleur, comme sur les maquettes.
         */}
       {children !== undefined ? (
-        <View
-          style={[
-            styles.corps,
-            {
-              display: deplie ? 'flex' : 'none',
-              borderTopColor: theme.backgroundSelected,
-              borderStyle: pointille ? 'dashed' : 'solid',
-            },
-          ]}>
-          {children}
+        <View style={{ display: deplie ? 'flex' : 'none' }}>
+          {/* ⛔ **R77.31 — LE POINTILLÉ EST DESSINÉ, PAS DÉCLARÉ.**
+              `borderStyle: 'dashed'` n'est honoré par React Native que si
+              TOUS les côtés portent une bordure : sur un seul côté, il rend un
+              trait plein. *Une propriété acceptée n'est pas une propriété
+              appliquée* — le typecheck garde la forme d'un style, pas son
+              effet. */}
+          {pointille ? (
+            <View style={styles.pointille}>
+              <TraitPointille sens="horizontal" couleur={theme.backgroundSelected} />
+            </View>
+          ) : null}
+          <View
+            style={[
+              styles.corps,
+              pointille ? styles.corpsSansFilet : { borderTopColor: theme.backgroundSelected },
+            ]}>
+            {children}
+          </View>
         </View>
       ) : null}
     </View>
@@ -237,4 +247,7 @@ const styles = StyleSheet.create({
   droite: { alignItems: 'flex-end', gap: Spacing.half },
   valeur: { fontVariant: ['tabular-nums'] },
   corps: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.two },
+  corpsSansFilet: { borderTopWidth: 0 },
+  /** Le pointillé prend la gouttière de la carte, comme le ferait un filet. */
+  pointille: { paddingHorizontal: Spacing.three },
 });

@@ -538,12 +538,34 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(code).toContain('habillageDuTon(tonDeLEtape, sombre)');
     });
 
-    /** Le trait qui relie les puces, et celui qui ouvre le corps : pointillés. */
-    it('le trait de la frise est POINTILLÉ, comme la maquette', () => {
-      expect(lignes()).toMatch(/trait:\s*\{[^}]*borderStyle: 'dashed'/);
-      // Et la carte d'un virement ouvre son corps sur un pointillé, elle aussi.
+    /**
+     * ⛔ **R77.31 — LES POINTILLÉS ÉTAIENT DÉCLARÉS, PAS DESSINÉS.**
+     *
+     * *« il manque des pointillés »* : `borderStyle: 'dashed'` n'est honoré par
+     * React Native que si **tous** les côtés portent une bordure. Sur un seul
+     * côté, il rend un **trait plein** — et il compile, et il passe le
+     * typecheck, et il passait cette fiche.
+     *
+     * > *Une propriété acceptée n'est pas une propriété appliquée.* Le
+     * > typecheck garde la FORME d'un style, jamais son effet — et une fiche
+     * > qui épingle la déclaration garde la même illusion que lui.
+     *
+     * La fiche vise donc le COMPOSANT qui dessine les tirets, pas la valeur
+     * CSS qui prétendait le faire.
+     */
+    it('⛔ les pointillés sont DESSINÉS, pas déclarés', () => {
+      // Plus aucune déclaration qui ne dessine rien, nulle part.
+      expect(lignes()).not.toContain("borderStyle: 'dashed'");
+      expect(gabarit()).not.toContain("borderStyle: 'dashed'");
+      // Le trait de la frise, et l'ouverture du corps d'un virement.
+      expect(lignes()).toContain('<TraitPointille sens="vertical"');
       expect(lignes()).toMatch(/<CarteDeSection\n[\s\S]{0,40}pointille\n/);
-      expect(gabarit()).toContain("borderStyle: pointille ? 'dashed' : 'solid'");
+      expect(gabarit()).toContain('<TraitPointille sens="horizontal"');
+      // Et le composant coupe ses tirets au lieu de mesurer sa longueur :
+      // *un pointillé qui se mesure avant de s'afficher clignote.*
+      const trait = lire('components/versements/trait-pointille.tsx');
+      expect(trait).toContain("overflow: 'hidden'");
+      expect(trait).toContain('accessibilityElementsHidden');
     });
   });
 });

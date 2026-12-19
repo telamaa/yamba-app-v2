@@ -63,45 +63,29 @@ describe('② une seule forme d’invite, sur les cinq écrans', () => {
     );
 
   /**
-   * ⛔ **CETTE GARDE VISE UN POINTILLÉ, ET CE QU'ELLE PROTÈGE EST UNE INVITE.**
+   * ⛔ **CETTE GARDE A EU RAISON DEUX FOIS DE SUITE, ET POUR DEUX RAISONS
+   * OPPOSÉES — C'EST LA PARTIE INTÉRESSANTE.**
    *
-   * D258 interdit qu'un écran **redessine la tuile d'ajout de photo** dans son
-   * coin — un cadre pointillé qui dit « ajoute ici ». Le détecteur, lui, cherche
-   * la chaîne `borderStyle: 'dashed'`, c'est-à-dire **une orthographe**.
+   * ① R77.30 lui a fait voir un pointillé qui n'invite à rien : le trait qui
+   * relie les étapes d'un virement. Son détecteur cherche **l'orthographe**
+   * `borderStyle: 'dashed'`, là où D258 protège une **invite** — un cadre
+   * pointillé autour d'une cible. J'ai donc nommé une exception, avec sa
+   * raison, et une seconde fiche pour la faire rougir si son objet disparaît.
    *
-   * R77.30 a fait rougir la fiche avec un pointillé qui n'invite à rien : le
-   * **trait vertical** qui relie les étapes d'un virement, mesuré sur la
-   * maquette. *On vise un usage, jamais une orthographe* — mais élargir le
-   * détecteur à « un cadre pointillé AUTOUR d'une zone tactile » demanderait de
-   * lire la structure du JSX, ce qu'une fiche de texte ne sait pas faire
-   * honnêtement.
+   * ② **Et son objet a disparu le lendemain.** R77.31 a découvert que
+   * `borderStyle: 'dashed'` **ne dessine rien** sur un seul côté sous React
+   * Native : les pointillés sont désormais DESSINÉS, et plus un seul fichier
+   * ne porte cette valeur. L'exception est tombée — *une exception qui
+   * survit à son objet est un mensonge qui dure*, et c'est la fiche de
+   * contrôle qui l'a dit, pas moi.
    *
-   * **Alors on nomme, avec la raison** : c'est la forme que ce dépôt donne à
-   * une exception, et elle rougira le jour où le fichier disparaît.
+   * > **Une exception bien écrite coûte deux fiches et se retire toute seule.**
    */
-  const POINTILLES_LEGITIMES: ReadonlyArray<{ fichier: string; raison: string }> = [
-    {
-      fichier: 'src/components/versements/ligne-de-virement.tsx',
-      raison:
-        "Le TRAIT VERTICAL qui relie les étapes d'un virement, pointillé sur la maquette de la refonte (R77.30, mesuré au recadrage). Il ne borde aucune zone, n'invite à aucun geste et n'est pas tactile : c'est un lien entre deux puces. La tuile d'ajout de photo, elle, est un CADRE autour d'une cible — rien de commun que la valeur CSS.",
-    },
-  ];
-
   it('plus aucune bordure pointillée dessinée hors de la tuile', () => {
-    const nommes = new Set(POINTILLES_LEGITIMES.map((e) => e.fichier));
     const fautifs = [...ecrans('src/app'), ...ecrans('src/components')]
-      .filter((f) => f !== TUILE && !nommes.has(f))
+      .filter((f) => f !== TUILE)
       .filter((f) => sansCommentaires(lire(f)).includes("borderStyle: 'dashed'"));
     expect(fautifs).toEqual([]);
-  });
-
-  it('⛔ et aucune exception ne survit à son objet, ni ne se tait sur sa raison', () => {
-    // *Une exception sans raison est une omission déguisée* ; une exception qui
-    // nomme un fichier disparu est un mensonge qui dure.
-    for (const { fichier, raison } of POINTILLES_LEGITIMES) {
-      expect(raison.length).toBeGreaterThan(80);
-      expect(sansCommentaires(lire(fichier))).toContain("borderStyle: 'dashed'");
-    }
   });
 
   it('le balayage lit bien tout l’arbre', () => {
