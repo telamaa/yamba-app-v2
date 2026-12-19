@@ -7152,6 +7152,30 @@ l'ordre proposé ci-dessous.
   `aRecevoirCents`, qui est une règle (`upcoming + pending`) vivant dans un module pur. *Un
   en-tête répond de ce qu'il contient, pas d'une règle qu'il n'applique pas.*
   ⬜ **Non vu après ce tour.**
+- **R77.34** 🔵 **« respecte la charte graphique en light et dark, en comparaison avec la page
+  Trajet » — MESURÉ DANS LE DÉPÔT, PAS SUPPOSÉ.**
+  ✅ « Mes trajets » et « Mes envois » passent par **`BlocDeReglages`** (D149), qui porte
+  `RAYON_DE_BLOC` (**12**, *« le même que les cartes de trajet, pour une seule langue de
+  formes »*) et `ESPACE_ENTRE_BLOCS` (**24**, *« franc : c'est lui qui dit "autre sujet" »*).
+  ⛔ **Mon écran portait 16 ici, 14 là, et 8 d'écart** : trois rayons et un rythme pour une seule
+  application. *Un littéral qui vit dans un composant ne protège que ce composant* (D149, D110) —
+  les jetons sont **importés**, pas recopiés. La gouttière interne passe de 16 à **12**.
+  ℹ️ **Et l'écart de 8 était bien ce que la recette avait appelé « collé »** quatre tours plus
+  tôt : la charte donnait le nombre ET sa raison, et je ne l'avais pas lue.
+  ✅ **Une fiche garde la lecture, pas le nombre** : aucun bloc ne redéclare son rayon, et l'écart
+  vient du jeton. Les petits objets (vignette, bulle, puce) gardent le leur — *ce ne sont pas des
+  blocs.*
+  ✅ **Et une seconde garde tient le thème CLAIR** : sur cet écran, **toute** couleur vient du
+  thème, d'un ton ou de la marque — *une couleur écrite en dur est juste dans le thème où on l'a
+  choisie, et fausse dans l'autre.* Seule exception, justifiée sur place : le voile blanc à 12 %
+  sur l'aplat teal (une opacité sur un fond connu, pas une teinte).
+  ⛔ **Le détecteur de cette garde a rougi à son premier essai** : il coupait la valeur à la
+  première virgule, donc `rgba(255,255,255,0.12)` devenait `'rgba(255`. *Un détecteur se
+  contre-essaie sur la forme qu'il doit LAISSER PASSER, pas seulement sur celle qu'il doit
+  attraper.*
+  ✅ **Sept styles morts retirés** au passage (`titreDeSection`, `rythme`, `calendrier`…),
+  vestiges des onze tours. *Un style mort est une intention qu'on relira comme une règle.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est
