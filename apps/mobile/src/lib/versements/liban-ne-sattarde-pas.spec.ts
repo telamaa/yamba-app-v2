@@ -118,7 +118,7 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
    */
   it('le formulaire efface sa saisie dès qu’elle ne sert plus', () => {
     const code = formulaire();
-    expect(code).toMatch(/if \(reussi\) \{ setTitulaire\(''\); setIban\(''\); \}/);
+    expect(code).toMatch(/if \(reussi\) \{ setTitulaire\(''\); setIban\(''\); retirerLeFichier\(\); \}/);
   });
 
   /**
@@ -131,10 +131,25 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
   it('⛔ aucun champ ne collecte une donnée que personne n’envoie', () => {
     const code = formulaire();
     const envoye = lire('lib/rib-tokenise.ts');
+    /**
+     * ⛔ **ET LA GARDE A DÛ APPRENDRE LA DIFFÉRENCE ENTRE COLLECTER ET
+     * MONTRER.** Elle cherchait `mots.bic`, et `mots.bicLu` — la phrase qui
+     * AFFICHE le BIC lu dans un PDF — commence par les mêmes lettres.
+     *
+     * > *Collecter, c'est demander ; montrer, c'est rendre compte.* Un
+     * > `TextInput` réclame une donnée au membre ; une ligne de texte lui dit
+     * > ce qu'on a compris de son document. La première est interdite ici, la
+     * > seconde est le cœur de « informations extraites · à vérifier ».
+     *
+     * Elle vise donc un **champ de saisie**, pas un mot.
+     */
     for (const inutile of ['bic', 'swift', 'routingNumber']) {
-      expect(code.toLowerCase()).not.toContain(`mots.${inutile.toLowerCase()}`);
+      expect(code).not.toMatch(new RegExp(`value=\\{${inutile}`, 'i'));
+      expect(code).not.toMatch(new RegExp(`accessibilityLabel=\\{mots\\.${inutile}\\}`, 'i'));
       expect(envoye.toLowerCase()).not.toContain(inutile.toLowerCase());
     }
+    // Deux champs de saisie, pas trois : le titulaire et l'IBAN.
+    expect((code.match(/<TextInput/g) ?? []).length).toBe(2);
     // Et ce qui EST saisi part bien : les trois champs du jeton.
     for (const envoie of ['accountNumber', 'accountHolderName', 'country']) {
       expect(envoye).toContain(envoie);

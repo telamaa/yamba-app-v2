@@ -81,11 +81,48 @@ describe('② une seule forme d’invite, sur les cinq écrans', () => {
    *
    * > **Une exception bien écrite coûte deux fiches et se retire toute seule.**
    */
+  /**
+   * ⛔ **ET ELLE EST REVENUE UN JOUR PLUS TARD, POUR UN AUTRE OBJET.**
+   *
+   * R78.1 pose une zone d'appel « Choisir un fichier PDF » : un **cadre
+   * pointillé complet** autour d'une cible tactile — exactement la forme que
+   * D258 protège. Cette fois le détecteur a raison sur la FORME **et** sur le
+   * fond : c'est bien une invite.
+   *
+   * > *Ce n'est pas la même invite, et c'est pour cela qu'elle est nommée.*
+   * > `TuileDAjoutDePhoto` est carrée, dimensionnée pour une grille de
+   * > vignettes et liée au choix d'une SOURCE d'image (appareil / galerie).
+   * > Une zone d'import de document est pleine largeur, sans grille et sans
+   * > source à choisir : réutiliser la tuile demanderait de lui enlever tout
+   * > ce qui la définit.
+   *
+   * ⚠️ Et le pointillé fonctionne ICI parce que les **quatre** côtés portent
+   * une bordure (R77.31) : sur un seul côté, React Native rend un trait plein.
+   */
+  const POINTILLES_LEGITIMES: ReadonlyArray<{ fichier: string; raison: string }> = [
+    {
+      fichier: 'src/components/versements/formulaire-de-rib.tsx',
+      raison:
+        "La zone d'appel « Choisir un fichier PDF » (R78.1) : un cadre pointillé pleine largeur autour d'une cible. C'est bien une invite, mais pas CELLE de D258 — la tuile de photo est carrée, vit dans une grille de vignettes et fait choisir une SOURCE d'image ; l'import d'un document n'a ni grille ni source. La réutiliser demanderait de lui retirer tout ce qui la définit.",
+    },
+  ];
+
   it('plus aucune bordure pointillée dessinée hors de la tuile', () => {
+    const nommes = new Set(POINTILLES_LEGITIMES.map((e) => e.fichier));
     const fautifs = [...ecrans('src/app'), ...ecrans('src/components')]
-      .filter((f) => f !== TUILE)
+      .filter((f) => f !== TUILE && !nommes.has(f))
       .filter((f) => sansCommentaires(lire(f)).includes("borderStyle: 'dashed'"));
     expect(fautifs).toEqual([]);
+  });
+
+  it('⛔ et aucune exception ne survit à son objet, ni ne se tait sur sa raison', () => {
+    // *Une exception sans raison est une omission déguisée* ; une exception qui
+    // nomme un fichier disparu est un mensonge qui dure — et c'est elle qui a
+    // retiré la précédente toute seule, vingt-quatre heures après sa pose.
+    for (const { fichier, raison } of POINTILLES_LEGITIMES) {
+      expect(raison.length).toBeGreaterThan(80);
+      expect(sansCommentaires(lire(fichier))).toContain("borderStyle: 'dashed'");
+    }
   });
 
   it('le balayage lit bien tout l’arbre', () => {

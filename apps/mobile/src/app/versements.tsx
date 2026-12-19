@@ -1043,12 +1043,35 @@ function Contenu() {
               onFermerAction={() => setRibOuvert(false)}
               mots={{
                 titre: t('rib.titre'),
+                fermer: t('compteBancaire.annuler'),
+                ongletManuel: t('rib.ongletManuel'),
+                ongletPdf: t('rib.ongletPdf'),
+                choisirPdf: t('rib.choisirPdf'),
+                choisirPdfAide: t('rib.choisirPdfAide'),
+                extraites: t('rib.extraites'),
+                rienLu: t('rib.rienLu'),
+                bicLu: (bic: string) => t('rib.bicLu', { bic }),
+                retirerLeFichier: t('rib.retirerLeFichier'),
+                /**
+                 * ⛔ **UNE CLÉ CALCULÉE, DONC ÉPINGLÉE.** `rib.pdf${cle}` n'est
+                 * visible ni de `tsc` (un gabarit se type toujours), ni du
+                 * contrôle i18n (il compare FR et EN entre eux), ni du harnais
+                 * (aucun rendu) — c'est l'angle mort de D83, et une clé absente
+                 * ferait lire le CHEMIN de la clé au membre. Les quatre sont
+                 * donc écrites en toutes lettres ici.
+                 */
+                refusDuPdf: (cle) =>
+                  ({
+                    type: t('rib.pdfType'),
+                    taille: t('rib.pdfTaille'),
+                    lecture: t('rib.pdfLecture'),
+                    indisponible: t('rib.pdfIndisponible'),
+                  })[cle],
                 titulaire: t('rib.titulaire'),
                 titulairePlaceholder: t('rib.titulairePlaceholder'),
                 iban: t('rib.iban'),
                 ibanPlaceholder: t('rib.ibanPlaceholder'),
                 continuer: t('rib.continuer'),
-                fermer: t('compteBancaire.annuler'),
                 jamaisStocke: t('rib.jamaisStocke'),
                 ibanInvalide: t('rib.ibanInvalide'),
                 titulaireManquant: t('rib.titulaireManquant'),

@@ -254,6 +254,8 @@ const EXCEPTIONS: Record<string, string> = {
     'Deux `Set` bâtis une fois pour toutes à partir de constantes du contrat. Rien ne les mute, et ils ne contiennent que des codes de refus publics.',
   'nom-affiche.ts':
     "Un `Set` de particules (« de », « van », « von »…) bâti une fois pour toutes à partir d'une constante du module. Rien ne le mute, et il ne contient aucune donnée de compte — c'est une table de consultation, pas une mémoire. Ajouté par D172.",
+  'choisir-un-rib-pdf.ts':
+    "Les références aux modules natifs de sélection et de lecture de fichiers, plus un drapeau de sondage. Ce sont des faits sur l'APPAREIL et sur le bundle, pas sur la personne — même raison que `rib-tokenise.ts`. ⛔ Et le module ne garde JAMAIS le document : il le lit en mémoire, le passe à l'extracteur pur, et rien n'en reste. Ajouté par R78.1.",
   'rib-tokenise.ts':
     "La référence au module natif de Stripe plus un drapeau de sondage. Ce sont des faits sur l'APPAREIL et sur le bundle, pas sur la personne — exactement la même raison que `stripe-sheet.ts`, et le module ne garde JAMAIS l'IBAN : il le passe au SDK et rend un jeton. Ajouté par R77.9.",
   'stripe-sheet.ts':

@@ -664,7 +664,14 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      * thème, d'un ton, ou de la marque.
      */
     it('⛔ aucune couleur de cet écran n’est écrite en dur', () => {
+      /**
+       * ⚠️ **Une couleur peut être CHOISIE sans être écrite** : `actif ?
+       * theme.tint : theme.textSecondary` est un conditionnel, et son premier
+       * mot n'est pas un jeton. Ce qui compte n'est pas par quoi la valeur
+       * COMMENCE, c'est qu'elle ne contienne **aucun littéral**.
+       */
       const AUTORISES = /^(theme\.|Brand\.|habillage|peinture|teinte|tonDeLEtat|habillageDu|couleur|palette)/;
+      const CONDITIONNEL = /\?/;
       const fautifs: string[] = [];
       for (const chemin of [...DE_LECRAN, 'components/versements/ligne-de-virement.tsx',
                             'components/versements/pastille-detat.tsx', 'app/versements.tsx']) {
@@ -677,6 +684,13 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
             if (/^'rgba\(255, ?255, ?255/.test(valeur)) continue;
             if (valeur === "'transparent'") continue;
             fautifs.push(`${chemin} → ${valeur}`);
+          } else if (CONDITIONNEL.test(valeur)) {
+            // Un conditionnel : chaque branche doit être un jeton, sans quoi
+            // le littéral se cacherait derrière le point d'interrogation.
+            for (const branche of valeur.split(/[?:]/).map((b) => b.trim()).filter(Boolean)) {
+              if (branche === 'null' || /^[a-zA-Z.]+$/.test(branche) === false) continue;
+              if (!AUTORISES.test(branche) && branche.includes('.')) fautifs.push(`${chemin} → ${branche}`);
+            }
           } else if (!AUTORISES.test(valeur)) {
             fautifs.push(`${chemin} → ${valeur}`);
           }

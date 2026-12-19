@@ -6648,6 +6648,55 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | 🔵 **⑥ ② touche le mobile** | 🔵 **idem** | 🔵 **③ → ⑥ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 · #812 · #813 ouvertes** | ✅ user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176 → 165** | ⬜ **R72 ⑦** (98 formateurs recopiés) et **⑧** (165 ternaires de texte). 🔵 **Rien de ③ à ⑥ n'a été vu à l'écran** — et ⑥ ② **change ce que lit tout anglophone** : une date, une heure, sur les deux fronts |
 
+## R78 — Le changement de RIB : l'import PDF, débloqué (19/12/2026, demandé)
+
+> « on attaque la partie changement RIB : `context/prompt/refonte Versement/Capture d'écran
+> 2026-12-19 à 03.52.51.png` »
+
+- **R78.1** 🔵 **CE QUE R77.10 DÉCLARAIT BLOQUÉ NE L'EST PLUS — ET LA RAISON DU BLOCAGE ÉTAIT
+  JUSTE.**
+  ⛔ Le refus disait : *extraire un IBAN demande d'ouvrir le document, et l'envoyer au serveur de
+  Yamba défait toute l'architecture de R77.9.* Les deux voies examinées étaient fermées. **La
+  troisième existe** : tout se passe **sur l'appareil**.
+  ```
+    le PDF ──▶ extraction-du-rib ──IBAN──▶ SDK Stripe ──▶ api.stripe.com
+    (jamais envoyé)                                             │
+                                          serveur Yamba ◀────jeton
+  ```
+  ✅ **Le document ne quitte pas le téléphone**, n'est pas écrit sur le disque de l'app, n'est pas
+  journalisé, et son contenu meurt avec l'écran. *Ce qu'on ne transporte pas ne fuit pas.*
+  ✅ **L'extracteur est PUR** (`lib/versements/extraction-du-rib.ts`) : l'appelant lit les octets,
+  lui les lit. C'est ce découpage qui le rend éprouvable par le harnais d'A223 — **14 fiches**,
+  sur de **VRAIS octets de PDF** construits dans la fiche (`zlibSync`). *Un jeu d'essai qui
+  invente sa forme teste sa propre forme.*
+  ✅ **Rien n'est deviné.** Un RIB scanné est une image : l'extracteur rend `null` partout, et
+  l'écran le DIT. *Un extracteur qui invente une valeur quand il n'en trouve pas est pire qu'un
+  extracteur absent.* L'IBAN trouvé est **validé par la clé mod-97** avant d'être proposé — un
+  numéro de client n'est pas un IBAN.
+  ✅ **Deux dépendances, déclarées** : `expo-document-picker@58.0.5` (module du SDK, donc présent
+  dans Expo Go) et `fflate@^0.8.2` (inflate, pur JS). ⚠️ `fflate` était déjà dans l'arbre **en
+  0.4.9, amené par `posthog-js`** — une dépendance du SITE : *bâtir sur ce qui peut disparaître
+  au prochain `npm audit fix` n'est pas bâtir.* La copie du mobile est donc nichée, **et c'est
+  voulu**, pas une dérive de version. `npm ci --dry-run` exit 0.
+  ⛔ **Une fiche a trouvé un vrai défaut dans l'extracteur** : sur « Titulaire du compte : A », le
+  libellé long matchait, rendait un nom trop court — et la boucle **continuait** vers le libellé
+  court « titulaire », qui re-matchait **la même occurrence** et rendait « du compte : A ». *Une
+  liste ordonnée du plus précis au plus général ne protège de rien si l'échec du précis fait
+  retomber sur le général au même endroit.* Le plus précis répond, et sa réponse peut être « rien ».
+  ✅ **L'écran suit la maquette 07** : sélecteur à deux onglets, zone d'appel pointillée, puce du
+  fichier avec sa croix, « Informations extraites · à vérifier », champs **modifiables**.
+  ⛔ **Le BIC est AFFICHÉ, jamais SAISI.** La tokenisation ne l'envoie pas (R77.9) : un champ
+  serait le défaut D100. Montré en lecture seule, il aide à reconnaître le bon relevé — *montrer
+  ce qu'on a compris n'est pas demander une donnée.* Et la garde a dû apprendre la différence :
+  elle cherchait `mots.bic`, et `mots.bicLu` commence par les mêmes lettres.
+  ⛔ **Et l'onglet n'apparaît que si la sélection de fichiers existe** sur l'appareil : sinon ce
+  serait *un contrôle qui affirme ce que le produit ne fait pas* (D100) — la faute même pour
+  laquelle R77.10 avait refusé de le dessiner.
+  ⬜ **Non vu à l'écran** — et c'est le premier parcours de ce lot qui demande un vrai fichier.
+- **R78.2** ⬜ **Reste du parcours de la maquette** : la confirmation à six chiffres existe
+  (fenêtre sudo, R77.9) mais n'a **jamais été jouée de bout en bout** par un membre ; et la
+  maquette 08 l'habille d'un titre propre (« Confirmer la modification ») que l'écran n'a pas.
+
 ## R77 — Refonte de « Mes versements » sur le téléphone (19/12/2026, demandé)
 
 > « implémentes la refonte complète de la page Compte de versement […] en t'appuyant sur les

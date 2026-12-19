@@ -35,6 +35,17 @@ const DE_LA_REFONTE = [
   'lib/versements/synthese-des-versements.ts',
   'lib/versements/lignes-de-versement.ts',
   'lib/versements/etapes-du-virement.ts',
+  /**
+   * R78.1 — la lecture d'un RIB en PDF. Elle entre ici parce que **cette liste
+   * garde la parité iOS/Android** : aucun de ces fichiers ne doit gagner un
+   * jumeau `.ios` / `.android` sans qu'on le sache.
+   *
+   * ℹ️ Elle n'a **pas** de jumeau sur le SITE, et c'est une autre question :
+   * le site édite le RIB par le composant Connect intégré (R77.3) et n'ouvre
+   * aucun PDF. *On ne duplique pas une règle vers un front qui n'a pas le
+   * problème.*
+   */
+  'lib/versements/extraction-du-rib.ts',
   'lib/versements/mois-du-calendrier.ts',
   'lib/versements/iban.ts',
   'components/versements/carte-du-compte-bancaire.tsx',
