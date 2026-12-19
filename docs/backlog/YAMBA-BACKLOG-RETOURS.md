@@ -10058,7 +10058,7 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | **#736 FUSIONNÉE** (`374c0b7b`) | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ⚠️ **dette nommée** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** — un dictionnaire parallèle entier, lot à part |
+| ➖ | ➖ | 🔵 | ➖ | **#736 FUSIONNÉE** (`374c0b7b`) | **19** (`noms-accessibles.spec.ts`, **quatre** contre-essais) · user-ui **1 660 → 1 679 / 103** | ➖ **rien de livrable** · ➖ **DETTE SOLDÉE PAR R72 ③, VÉRIFIÉE LE 19/12** : `create-trip.copy.ts` existe encore et porte **zéro** ternaire — les 120 sont passés au dictionnaire. *Une dette nommée dans un autre point ne se ferme pas toute seule quand ce point se livre* ⚠️ **dette d'origine** : `create-trip.copy.ts` et ses **120 ternaires `isFr ?`** |
 
 > ### ✅ HUIT DES ONZE SONT VUS À L'ÉCRAN (15/12/2026, Chrome, les deux langues)
 >
@@ -10405,7 +10405,7 @@ batterie verte).
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) · **② : #769 FUSIONNÉE** (`21b57d5a`) | **19** → **42** (`tuile-dajout.spec.ts`, **huit** contre-essais joués) · user-ui **1 834 → 1 860 / 114** | ✅ **② LIVRÉ** (une seule tuile) · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet |
+| ➖ | ➖ | 🔵 | ➖ | **#733 FUSIONNÉE** (`1262d11e`) · **② : #769 FUSIONNÉE** (`21b57d5a`) | **19** → **42** (`tuile-dajout.spec.ts`, **huit** contre-essais joués) · user-ui **1 834 → 1 860 / 114** | ✅ **② LIVRÉ** (une seule tuile) · dette nommée : `aria-label="Remove"` en anglais en dur sur les deux zones de dépôt de billet — ➖ **VÉRIFIÉ LE 19/12 : CETTE DETTE EST FAUSSE.** `grep` sur tout le site : la seule occurrence restante est **dans une fiche**, comme jeu d'essai. Le seul `aria-label` anglais du produit est `"Yamba"`, qui est un **nom de marque**. *Une dette qu'on ne vérifie pas se recompte indéfiniment* |
 
 > ### ✅ ② LIVRÉ (17/12/2026) — UNE SEULE TUILE, ET TROIS CHOSES TROUVÉES EN CHEMIN
 >
