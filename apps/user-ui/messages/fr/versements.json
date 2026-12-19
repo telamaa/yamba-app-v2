@@ -134,6 +134,7 @@
     "modifier": "Modifier",
     "ouvrirChezStripe": "Modifier chez Stripe",
     "pourquoiStripeTexte": "Ton IBAN ne passe jamais par les serveurs de Yamba : il part directement chez notre prestataire de paiement, qui le détient et le vérifie. Yamba n'en conserve que les quatre derniers chiffres, pour que tu reconnaisses ton compte.",
+    "leDocumentReste": "Si tu importes ton relevé en PDF, le document reste sur ton téléphone : Yamba ne le reçoit pas, ne le conserve pas et ne le journalise pas.",
     "apresChangement": "Un changement de compte suspend les virements le temps de la vérification.",
     "indisponible": "L'écran de ton compte bancaire n'a pas pu s'ouvrir ici. Passe par ton tableau de bord Stripe.",
     "enregistre": "Compte bancaire enregistré",

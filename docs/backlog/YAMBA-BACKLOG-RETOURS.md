@@ -6714,6 +6714,17 @@ l'ordre proposé ci-dessous.
   ℹ️ **La promesse de confidentialité n'est pas perdue** : « Informations et sécurité » porte
   *« ton IBAN ne passe jamais par les serveurs de Yamba »*, et le contenu d'un relevé, c'est
   l'IBAN. Clé `rib.choisirPdfAide` retirée des quatre dictionnaires (D190).
+- **R78.5** 🔵 **La promesse du DOCUMENT, dite en toutes lettres.**
+  ⛔ R78.4 avait retiré « il reste sur ton téléphone » de la zone d'import, et j'avais répondu que
+  `pourquoiStripeTexte` la couvrait — *« ton IBAN ne passe jamais par les serveurs de Yamba »*, et
+  le contenu d'un relevé, c'est l'IBAN.
+  **C'était une déduction, pas une phrase.** Un membre qui confie un fichier se demande ce que
+  devient le FICHIER, pas ce que devient la donnée qu'il contient.
+  > *Une promesse qui se déduit n'a pas été faite.*
+  ✅ « Informations et sécurité » porte désormais : *« Si tu importes ton relevé en PDF, le
+  document reste sur ton téléphone : Yamba ne le reçoit pas, ne le conserve pas et ne le
+  journalise pas. »* — une phrase sur un écran, là où les réponses longues se rangent, plutôt que
+  quatre lignes au-dessus d'un bouton.
 - **R78.2** ⬜ **Reste du parcours de la maquette** : la confirmation à six chiffres existe
   (fenêtre sudo, R77.9) mais n'a **jamais été jouée de bout en bout** par un membre ; et la
   maquette 08 l'habille d'un titre propre (« Confirmer la modification ») que l'écran n'a pas.

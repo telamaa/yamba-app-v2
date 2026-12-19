@@ -1010,6 +1010,23 @@ function Contenu() {
             <ThemedText type="small" themeColor="textSecondary">
               {t('compteBancaire.pourquoiStripeTexte')}
             </ThemedText>
+            {/**
+              * ⛔ **R78.5 — LA PROMESSE DU DOCUMENT, DITE EN TOUTES LETTRES.**
+              *
+              * R78.4 a retiré « il reste sur ton téléphone » de la zone
+              * d'import, où elle expliquait un bouton qui se suffisait. J'avais
+              * répondu que `pourquoiStripeTexte` la couvrait — *« ton IBAN ne
+              * passe jamais par les serveurs de Yamba »*, et le contenu d'un
+              * relevé, c'est l'IBAN.
+              *
+              * **C'était une déduction, pas une phrase.** Un membre qui confie
+              * un fichier se demande ce que devient le FICHIER, pas ce que
+              * devient la donnée qu'il contient. *Une promesse qui se déduit
+              * n'a pas été faite.*
+              */}
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('compteBancaire.leDocumentReste')}
+            </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {t('compteBancaire.apresChangement')}
             </ThemedText>

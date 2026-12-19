@@ -134,6 +134,7 @@
     "modifier": "Change",
     "ouvrirChezStripe": "Change with Stripe",
     "pourquoiStripeTexte": "Your bank details never pass through Yamba's servers: they go straight to our payment provider, which holds and verifies them. Yamba only keeps the last four digits, so that you can recognise your account.",
+    "leDocumentReste": "If you import your statement as a PDF, the document stays on your phone: Yamba never receives it, never keeps it and never logs it.",
     "apresChangement": "Changing accounts pauses payouts while the new one is verified.",
     "indisponible": "Your bank account screen could not open here. Use your Stripe dashboard instead.",
     "enregistre": "Bank account on file",
