@@ -62,6 +62,25 @@ describe('② une seule forme d’invite, sur les cinq écrans', () => {
           : [],
     );
 
+  /**
+   * ⛔ **CETTE GARDE A EU RAISON DEUX FOIS DE SUITE, ET POUR DEUX RAISONS
+   * OPPOSÉES — C'EST LA PARTIE INTÉRESSANTE.**
+   *
+   * ① R77.30 lui a fait voir un pointillé qui n'invite à rien : le trait qui
+   * relie les étapes d'un virement. Son détecteur cherche **l'orthographe**
+   * `borderStyle: 'dashed'`, là où D258 protège une **invite** — un cadre
+   * pointillé autour d'une cible. J'ai donc nommé une exception, avec sa
+   * raison, et une seconde fiche pour la faire rougir si son objet disparaît.
+   *
+   * ② **Et son objet a disparu le lendemain.** R77.31 a découvert que
+   * `borderStyle: 'dashed'` **ne dessine rien** sur un seul côté sous React
+   * Native : les pointillés sont désormais DESSINÉS, et plus un seul fichier
+   * ne porte cette valeur. L'exception est tombée — *une exception qui
+   * survit à son objet est un mensonge qui dure*, et c'est la fiche de
+   * contrôle qui l'a dit, pas moi.
+   *
+   * > **Une exception bien écrite coûte deux fiches et se retire toute seule.**
+   */
   it('plus aucune bordure pointillée dessinée hors de la tuile', () => {
     const fautifs = [...ecrans('src/app'), ...ecrans('src/components')]
       .filter((f) => f !== TUILE)

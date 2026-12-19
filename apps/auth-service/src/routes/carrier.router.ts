@@ -6,6 +6,7 @@ import {
   completeCarrierOnboarding,
   createStripeDashboardLink,
   createCarrierAccountSession,
+  replaceCarrierBankAccount,
 } from "../controller/carrier.controller";
 import isAuthenticated from "@packages/middleware/isAuthenticated";
 
@@ -28,5 +29,11 @@ router.post("/carrier/stripe/dashboard-link", isAuthenticated, createStripeDashb
 // validé côté serveur ; `rib` exige en plus la fenêtre sudo, parce qu'il autorise le CHANGEMENT
 // du compte bancaire. Le client n'envoie jamais une liste de composants.
 router.post("/carrier/account-session", isAuthenticated, createCarrierAccountSession);
+/**
+ * R77.9 — le RIB se change DANS Yamba. La route ne reçoit qu'un JETON créé par
+ * le SDK de Stripe sur l'appareil ; un corps portant un IBAN est REFUSÉ.
+ * La fenêtre sudo est exigée dans le contrôleur (D65 1A).
+ */
+router.post("/carrier/bank-account", isAuthenticated, replaceCarrierBankAccount);
 
 export default router;

@@ -254,6 +254,8 @@ const EXCEPTIONS: Record<string, string> = {
     'Deux `Set` bâtis une fois pour toutes à partir de constantes du contrat. Rien ne les mute, et ils ne contiennent que des codes de refus publics.',
   'nom-affiche.ts':
     "Un `Set` de particules (« de », « van », « von »…) bâti une fois pour toutes à partir d'une constante du module. Rien ne le mute, et il ne contient aucune donnée de compte — c'est une table de consultation, pas une mémoire. Ajouté par D172.",
+  'rib-tokenise.ts':
+    "La référence au module natif de Stripe plus un drapeau de sondage. Ce sont des faits sur l'APPAREIL et sur le bundle, pas sur la personne — exactement la même raison que `stripe-sheet.ts`, et le module ne garde JAMAIS l'IBAN : il le passe au SDK et rend un jeton. Ajouté par R77.9.",
   'stripe-sheet.ts':
     "La référence au module natif plus deux drapeaux de chargement (`probed`, `initialised`). Ce sont des faits sur l'APPAREIL et sur le bundle, pas sur la personne ; les remettre à zéro referait sonder le module natif sans aucun gain.",
   'fenetre-sudo.ts':

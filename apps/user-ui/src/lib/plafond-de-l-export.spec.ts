@@ -203,46 +203,67 @@ describe("le module ne connaît ni le plafond ni un framework", () => {
 });
 
 describe("les textes : « demain » est parti, et rien ne le remplace par une invention", () => {
-  const COPY = () => nu(lire("app/[locale]/dashboard/dashboard.copy.ts"));
+  /**
+   * ⛔ **R72 ④ — LA SOURCE A CHANGÉ, ET C'EST UN GAIN.**
+   *
+   * Ces quatre fiches découpaient `dashboard.copy.ts` à la tranche et comptaient
+   * **deux** occurrences de chaque gabarit — une par branche du ternaire. Les 141
+   * ternaires sont devenus 141 messages : il y a désormais **un** gabarit par
+   * LANGUE, dans deux fichiers que le contexte requis `i18n messages` confronte.
+   *
+   * *Compter les branches d'un ternaire était un détour ; lire les deux
+   * dictionnaires dit la même chose et survit au prochain déplacement.*
+   */
+  const dico = (langue: "fr" | "en") =>
+    JSON.parse(readFileSync(resolve(SRC, "..", `messages/${langue}/dashboard.json`), "utf8")) as
+      Record<string, Record<string, string>>;
 
-  /** La tranche prouve ses bornes (D98 : `slice` sans offset rend "" et passe tout). */
-  function blocDuPlafond(): string {
-    const source = COPY();
-    const debut = source.indexOf("exportRateLimited:");
-    expect(debut).toBeGreaterThanOrEqual(0);
-    const fin = source.indexOf("cancel:", debut);
-    expect(fin).toBeGreaterThan(debut);
-    return source.slice(debut, fin);
-  }
+  it("les deux phrases du plafond existent, dans les deux langues", () => {
+    // Une fiche qui lit doit prouver qu'elle a lu : une clé renommée rendrait
+    // `undefined`, et tous les `not.toMatch` ci-dessous passeraient.
+    for (const langue of ["fr", "en"] as const) {
+      const p = dico(langue).privacy;
+      expect(typeof p.exportRateLimited).toBe("string");
+      expect(typeof p.exportRateLimitedIn).toBe("string");
+    }
+  });
 
   it("aucune des deux langues ne dit plus « demain »", () => {
-    const bloc = blocDuPlafond();
-    expect(bloc).not.toMatch(/demain/i);
-    expect(bloc).not.toMatch(/tomorrow/i);
+    for (const langue of ["fr", "en"] as const) {
+      const p = dico(langue).privacy;
+      expect(`${p.exportRateLimited} ${p.exportRateLimitedIn}`).not.toMatch(/demain|tomorrow/i);
+    }
   });
 
   it("la phrase avec délai porte le gabarit {delai}, dans les deux langues", () => {
-    const bloc = blocDuPlafond();
-    const occurrences = bloc.split("{delai}").length - 1;
-    expect(occurrences).toBe(2);
-    expect(bloc).toContain("exportRateLimitedIn:");
+    const sans: string[] = [];
+    for (const langue of ["fr", "en"] as const) {
+      if (!dico(langue).privacy.exportRateLimitedIn.includes("{delai}")) sans.push(langue);
+    }
+    expect(sans).toEqual([]);
   });
 
-  it("la phrase SANS délai existe toujours, pour quand le serveur n'a rien servi", () => {
-    expect(blocDuPlafond()).toMatch(/exportRateLimited:/);
+  it("la phrase SANS délai ne porte AUCUN gabarit — c'est sa raison d'être", () => {
+    // Elle sert quand le serveur n'a rien servi : un gabarit non résolu y
+    // afficherait sa propre syntaxe au membre.
+    for (const langue of ["fr", "en"] as const) {
+      expect(dico(langue).privacy.exportRateLimited).not.toMatch(/\{\w+/);
+    }
   });
 
-  it("la confirmation du changement d'adresse porte {email} ET {n}, dans les deux langues", () => {
-    const source = COPY();
-    const debut = source.indexOf("emailDoneRevoked:");
-    expect(debut).toBeGreaterThanOrEqual(0);
-    const fin = source.indexOf("\n", debut);
-    const ligne = source.slice(debut, fin);
-    expect(ligne.split("{email}").length - 1).toBe(2);
-    expect(ligne.split("{n}").length - 1).toBe(2);
+  it("la confirmation du changement d'adresse porte {email} ET le nombre, dans les deux langues", () => {
+    const fautes: string[] = [];
+    for (const langue of ["fr", "en"] as const) {
+      const m = dico(langue).securityPage.emailDoneRevoked;
+      if (!m.includes("{email}")) fautes.push(`${langue} : {email} absent`);
+      // ⛔ D108/D367 6A — le nombre de sessions est un nombre BRUT : il
+      // s'ANNONCE, sinon ICU ne le met pas en forme et « 1 234 » s'écrit
+      // « 1234 » dans les deux langues.
+      if (!m.includes("{n, number}")) fautes.push(`${langue} : {n, number} absent`);
+    }
+    expect(fautes).toEqual([]);
   });
 });
-
 describe("les écrans lisent le serveur au lieu de deviner", () => {
   it("« Mes données » n'a plus de lecteur de refus local, et importe le partagé", () => {
     const source = nu(lire("components/dashboard/sections/PrivacySection.tsx"));

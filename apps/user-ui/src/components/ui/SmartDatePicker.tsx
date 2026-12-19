@@ -18,6 +18,7 @@ import { enUS, fr } from "date-fns/locale";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 import { etiquettesDuCalendrier } from "@/lib/a11y/etiquettes-du-calendrier"; // R50.2
 
 /**
@@ -150,7 +151,7 @@ export default function SmartDatePicker({
   const t = useTranslations("common");
   const format = useFormatter();
   const locale = useLocale();
-  const localeTag = locale === "fr" ? "fr-FR" : "en-US";
+  const localeTag = intlTagFor(locale);
   const dfnsLocale = locale === "fr" ? fr : enUS;
   /**
    * R50.2 — `react-day-picker` écrit « Today, » et « , selected » EN DUR, et

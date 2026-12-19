@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 import UserProfileClient from "./UserProfileClient";
+import type { Locale } from "@/i18n/routing";
 
 type Params = {
-  locale: string;
+  locale: Locale;
   slug: string;
 };
 

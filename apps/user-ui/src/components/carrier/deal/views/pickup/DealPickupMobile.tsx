@@ -18,6 +18,7 @@ import PickupNotes from "./PickupNotes";
 import PickupPhotosGrid from "./PickupPhotosGrid";
 import PickupRefuseDialog from "./PickupRefuseDialog";
 import PickupWarningBanner from "./PickupWarningBanner";
+import { intlTagFor } from "@/lib/number-format";
 
 export default function DealPickupMobile(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
@@ -101,7 +102,7 @@ export default function DealPickupMobile(props: DealPickupViewProps) {
 }
 
 function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 2,
   }).format(kg);

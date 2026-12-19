@@ -107,7 +107,7 @@ export default function BookingInTransitMobile({
 
 
 function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: value % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 2,
   }).format(value);

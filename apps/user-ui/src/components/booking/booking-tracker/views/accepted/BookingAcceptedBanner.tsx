@@ -15,6 +15,7 @@
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   booking: Booking;
@@ -77,7 +78,7 @@ export default function BookingAcceptedBanner({
 }
 
 function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
@@ -86,7 +87,7 @@ function formatAmount(amount: number, locale: string): string {
 function formatShortDate(iso: string, locale: string): string {
   const date = new Date(iso);
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;

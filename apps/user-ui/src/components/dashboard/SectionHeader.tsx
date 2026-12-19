@@ -32,7 +32,17 @@ import type { SectionKey } from "@/app/[locale]/dashboard/dashboard.config";
  */
 type Props = {
   section: SectionKey;
-  subtitle: string;
+  /**
+   * ⚠️ **FACULTATIF depuis R77.4.** Il l'est devenu parce qu'un écran a eu
+   * raison de s'en passer : « Mes versements » porte une carte qui dit déjà
+   * « À recevoir — ce que Yamba te doit », et le sous-titre répétait la même
+   * chose quatre lignes plus haut. *Deux lignes qui disent la même chose n'en
+   * disent pas plus : elles repoussent le contenu vers le bas.*
+   *
+   * Il reste du CONTENU, donc il reste libre — et les autres sections le
+   * passent toujours.
+   */
+  subtitle?: string;
 };
 
 export default function SectionHeader({ section, subtitle }: Props) {
@@ -43,7 +53,9 @@ export default function SectionHeader({ section, subtitle }: Props) {
       <h1 className="text-xl font-medium text-slate-900 dark:text-white">
         {t(`sections.${section}`)}
       </h1>
-      <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{subtitle}</p>
+      {subtitle !== undefined && (
+        <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{subtitle}</p>
+      )}
     </div>
   );
 }

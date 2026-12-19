@@ -69,14 +69,14 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
 
   const doPassword = () => sensitive(async () => {
     const r = await changePassword(pwd);
-    setMsg({ tone: "ok", text: r.revokedSessions > 0 ? s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions)) : s.passwordDone });
+    setMsg({ tone: "ok", text: r.revokedSessions > 0 ? s.passwordDoneRevoked(r.revokedSessions) : s.passwordDone });
     setFlow("idle");
     loadSessions();
   });
   const doEmailRequest = () => sensitive(async () => {
     const r = await requestEmailChange(newEmail);
     setPending(r.pendingEmail);
-    setMsg({ tone: "ok", text: s.emailCodeSent.replace("{email}", r.pendingEmail) });
+    setMsg({ tone: "ok", text: s.emailCodeSent(r.pendingEmail) });
   });
   async function doEmailConfirm() {
     setBusy(true);
@@ -91,10 +91,8 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
         tone: "ok",
         text:
           r.revokedSessions > 0
-            ? s.emailDoneRevoked
-                .replace("{email}", r.email)
-                .replace("{n}", String(r.revokedSessions))
-            : s.emailDone.replace("{email}", r.email),
+            ? s.emailDoneRevoked(r.email, r.revokedSessions)
+            : s.emailDone(r.email),
       });
       setFlow("idle");
       qc.invalidateQueries({ queryKey: ["user"] });
@@ -121,7 +119,7 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
   }
   async function doRevokeOthers() {
     const n = await revokeOtherSessions().catch(() => 0);
-    setMsg({ tone: "ok", text: s.sessionsRevoked.replace("{n}", String(n)) });
+    setMsg({ tone: "ok", text: s.sessionsRevoked(n) });
     loadSessions();
   }
   async function doRevokeAll() {

@@ -1,4 +1,5 @@
 import { bagLabelKey } from "@/lib/bag-products";
+import { useTranslations } from "next-intl";
 import { FileText, ShieldCheck } from "lucide-react";
 import type { CreateTripCopy, Draft, Step, TripDocumentDraft } from "../create-trip.types";
 import { getCategoryOptions } from "../create-trip.copy";
@@ -8,6 +9,7 @@ import { intlTagFor } from "@/lib/number-format";
 import { FormField, FormInput, ReviewCard, SectionLabel } from "@/components/trips/create/TripFormUi";
 import DocumentUpload from "../DocumentUpload";
 import TripPublicPreview, { summarizeLocations } from "../TripPublicPreview";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 
 function formatDate(d?: Date): string {
@@ -62,7 +64,14 @@ export default function StepReview({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   onGoTo: (step: Step) => void;
 }) {
-  const tag = intlTagFor(isFr ? "fr" : "en");
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
+  const tag = intlTagFor(langue);
   /** D228 — le brouillon écrit « plane », le contrat « PLANE ». Une traduction. */
   const modeDuTrajet =
     draft.transportMode === "plane"
@@ -72,7 +81,9 @@ export default function StepReview({
         : draft.transportMode === "car"
           ? "CAR"
           : null;
-  const categoryOptions = getCategoryOptions(isFr);
+  // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
+  const tCreate = useTranslations("createTrip");
+  const categoryOptions = getCategoryOptions(tCreate);
 
   const refPlaceholder =
     draft.transportMode === "plane"

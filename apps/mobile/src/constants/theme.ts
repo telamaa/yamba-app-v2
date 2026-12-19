@@ -19,6 +19,26 @@ export const Brand = {
   mangoDark: '#CC7A00',
   teal: '#0F766E',
   /**
+   * ⛔ **R77.20 — LE TEAL DE LA CARTE DOMINANTE N'EST PAS CELUI DE LA MARQUE.**
+   *
+   * Vu à l'écran le 19/12 : la barre « À recevoir » sortait en teal vif, là où
+   * les maquettes posent un aplat **profond**. Ce n'est pas une nuance de
+   * goût — la spécification §5 chiffre la valeur attendue : *« carte
+   * financière dominante : dégradé teal profond (#0D3935 → #0B5149 →
+   * #11655B) »*.
+   *
+   * `teal` (#0F766E) reste la couleur d'ACCENT : liens, éléments actifs, texte
+   * teal sur fond clair. Un accent et un aplat n'ont pas le même travail —
+   * *une couleur lisible en petit sur du blanc n'est pas une couleur sur
+   * laquelle écrire en blanc.*
+   *
+   * ⚠️ **C'est un APLAT, pas le dégradé.** `expo-linear-gradient` n'est pas
+   * dans le paquet, et *on n'ajoute pas une dépendance pour une nuance* : on
+   * prend la valeur médiane des trois, et on écrit que le dégradé manque
+   * (R77.21).
+   */
+  tealProfond: '#0B5149',
+  /**
    * D178 lot 2b — **l'encre sur un fond MANGUE**, et elle ne suit pas le thème.
    *
    * La mangue est une surface claire en thème clair comme en sombre : un libellé
@@ -31,6 +51,18 @@ export const Brand = {
    * remarque sur une capture six mois plus tard.*
    */
   encreSurMangue: '#1A1A1A',
+  /**
+   * R77 — **l'encre sur un fond TEAL**, et c'est la même raison, un cran plus
+   * loin : la carte de synthèse de « Mes versements » est un aplat teal profond
+   * dans les DEUX thèmes. Un libellé qui prendrait `theme.text` deviendrait noir
+   * sur teal en thème clair.
+   *
+   * Le jeton naît avant la deuxième copie, cette fois : le commentaire
+   * d'`encreSurMangue` dit qu'il a été créé parce que la valeur était déjà
+   * écrite en dur et qu'une seconde copie arrivait. *On ne refait pas le même
+   * trajet en sachant où il mène.*
+   */
+  encreSurTeal: '#FFFFFF',
 } as const;
 
 export const Colors = {

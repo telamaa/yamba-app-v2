@@ -58893,3 +58893,1610 @@ est invisible pour les huit autres contrôles.*
 
 ⛔ **Reste nommé** : les **397 lignes de types réécrits à la main** contre **57 chemins OpenAPI** —
 *la moitié de la dette qui n'est pas une garde mais une génération.*
+
+
+---
+
+## R72 ② — Entre interdire et laisser faire, il y a enregistrer (D366, 18/12/2026)
+
+### R68 avait raison de refuser l'interdiction — et cela laissait la dette libre de grandir
+
+Son entrée disait : *« aucune garde n'interdit le retour d'`isFr`. Elle rougirait sur 35 fichiers et
+demanderait 35 exceptions. »* C'est **juste**. Mais entre la garde impossible et l'absence de garde,
+il existe une **troisième forme**.
+
+| | comportement |
+|---|---|
+| un fichier **nouveau** gagne un `isFr` | ⛔ **rouge, et il est NOMMÉ** |
+| un fichier connu en gagne **davantage** | ⛔ **rouge, avec l'écart exact** (`18 → 19`) |
+| un fichier **migré** disparaît de la liste | ✅ **vert** — *une fiche ne punit pas le progrès* |
+
+Et c'est une **LISTE, pas un total** : *on compare deux LISTES, jamais deux totaux* (D164). Un plafond
+global autoriserait d'ajouter dix ternaires ici en en retirant dix là-bas.
+
+**Les deux moitiés ont été éprouvées par contre-essai** — un fichier neuf injecté, puis un ternaire de
+trop dans un fichier connu : les deux ont rougi en nommant la cause, puis les fichiers ont été
+restaurés à l'identique. *Une garde qui n'a rien attrapé est verte pour la pire des raisons.*
+
+### Ce que cette dette coûte, et il se mesure
+
+Le contexte **REQUIS** `i18n messages (parse + miroir FR/EN)` compare les dictionnaires
+`messages/{fr,en}` **entre eux**. Un `isFr ? "…" : "…"` n'est dans aucun dictionnaire :
+
+> ⛔ **464 couples de chaînes vivent hors du seul contrôle qui confronte le français à l'anglais** —
+> 464 occasions de faire diverger les deux langues sans que rien ne le dise.
+
+Mesuré ce jour : **31 fichiers, 612 occurrences, 464 ternaires**. Les deux plus gros porteurs sont
+**nommés dans la fiche** (`create-trip.copy.ts` **147**, `dashboard.copy.ts` **141**) — *une dette
+anonyme ne se solde pas.*
+
+⚠️ **Et le chiffre de R68 était périmé** (« 36 fichiers, 781 occurrences, 479 ternaires »). L'écart
+s'explique **entièrement** par les deux lots livrés depuis : R68 lui-même et **R72 ①**
+(`booking.copy.ts` supprimé — du code mort). *Un chiffre de gouvernance porte sa date, ou il ment*
+(D225) — et celui-ci portait la sienne, ce qui a rendu l'écart **lisible au lieu de silencieux**.
+
+### ⛔ Et la migration elle-même n'est pas faite, délibérément
+
+**Deux hypothèses testées avant de choisir**, et la mesure a répondu non aux deux :
+
+| hypothèse | réponse |
+|---|---|
+| du **code mort**, comme `booking.copy.ts` ? | ⛔ **non** — **9** et **23** consommateurs |
+| le remplaçant existe **déjà**, comme `booking.json` ? | ⛔ **non** — `dashboard.json` n'a que **26 clés** contre 141 ternaires, et le recouvrement de phrases est de **UNE** (« Créer un trajet ») |
+
+> *Mon hypothèse des « deux vérités » sur le tableau de bord était donc largement fausse, et c'est la
+> mesure qui l'a dit — pas une relecture.*
+
+La migration demande de réécrire **neuf composants** d'un assistant qui crée des trajets, selon le
+patron de R68 (`useTranslations` au point d'emploi, **sans objet intermédiaire**). C'est un lot à part
+entière — **et le cliquet garantit qu'il n'aura pas à courir après une dette qui grandit.**
+
+**Batterie** : `user-ui` **2 102 → 2 108 / 125 suites** · typecheck **12/12**.
+
+
+---
+
+## R72 ③ — 147 ternaires deviennent 168 messages, et la migration est PROUVÉE fidèle (D367, 18/12/2026)
+
+### L'extraction est mécanique, et ce n'est pas du confort
+
+Pas une ligne recopiée à la main : `ts.createSourceFile` repère chaque `isFr ? "…" : "…"` et le
+remplace par un `t("clé")` portant **le nom de la propriété**. Correspondance **1 pour 1**, donc
+**une interversion de clés est impossible par construction**.
+
+> C'était la vraie peur du lot : **le harnais ne rend aucun composant**, donc un `from` ↔ `to`
+> interverti serait **invisible** — ni `tsc`, ni le miroir FR/EN, ni une fiche ne le verraient.
+
+### ⛔ Et la vérification a trouvé que j'avais paraphrasé une phrase anglaise
+
+Une fiche **temporaire** a reconstruit l'objet depuis les dictionnaires et l'a comparé, **propriété par
+propriété, dans les deux langues**, à l'original. Un seul écart :
+
+| | |
+|---|---|
+| original | *« That may be on purpose — an airport is often in another town. »* |
+| ⛔ le mien | *« It may be intended — … »* |
+
+**J'avais réécrit un texte destiné aux membres pendant une migration.** La phrase exacte est restaurée,
+la fiche temporaire retirée après usage.
+
+> ***Une migration qu'on ne compare pas à ce qu'elle remplace est une réécriture qui s'ignore.***
+
+### Et l'extraction avait deux trous, tous deux attrapés par la comparaison
+
+| # | |
+|---|---|
+| ① | une **seconde fonction exportée** (`getCategoryOptions`, **12 libellés**) retournait un TABLEAU d'objets — mon visiteur ne voyait que le premier objet retourné |
+| ② | ⛔ une **COLLISION DE NOMS** : l'original portait `bags: "Bagages entiers — forfait"`, et j'avais nommé `bags` la carte des huit libellés de bagage — **la carte a écrasé la chaîne**. Renommée `bagLabels` |
+
+### ⚠️ Faire entrer des phrases dans la zone gardée a révélé deux défauts préexistants
+
+Trois gardes du site ont rougi, **les trois à raison** :
+
+| garde | ce qu'elle a trouvé |
+|---|---|
+| `un-seul-mot-pour-la-remise` (R44.1) | ⛔ **« Au pickup »** dans du français. R44.1 avait corrigé **seize** occurrences — *celle-ci avait survécu parce qu'elle vivait hors des dictionnaires* |
+| `delais-en-prose` | ⛔ **« versé à J+4 »** — un délai de versement **écrit en dur**, alors que c'est un réglage de plateforme |
+| `noms-accessibles` | le littéral qu'elle cherchait **dans le fichier source** n'y est plus |
+
+Pour le délai : *un texte qui ne peut pas suivre le réglage ne cite pas le réglage.* Le nombre est
+**retiré** plutôt que documenté comme dette — l'assistant n'a pas accès au réglage (il vient d'une prop
+du deal), et **une phrase fausse vaut moins qu'une phrase incomplète** (D100).
+
+⛔ **Les deux corrections sont déclarées comme des CORRECTIONS**, pas glissées dans la migration : la
+comparaison, elle, a porté sur l'original.
+
+Et la troisième garde **a changé de source en y gagnant** : elle confronte désormais **deux
+dictionnaires** — *ce que le lecteur reçoit, et non ce qu'un fichier contient.*
+
+### ⛔ Le piège le plus dangereux n'était pas dans la migration
+
+`i18n/request.ts` fait :
+
+```ts
+const [common, home, …, tripDetail, createTrip, …] = await Promise.all([
+  import(`../../messages/${locale}/common.json`),
+  …
+]);
+```
+
+**Le lien entre un nom et son fichier n'est que le RANG.** Insérer un import sans insérer le nom au
+même rang **servirait silencieusement le mauvais dictionnaire à tous les domaines suivants** — et
+**rien** ne le dirait : ni `tsc` (tous les modules ont la même forme), ni le miroir FR/EN (les fichiers
+seraient intacts), ni le harnais (aucun rendu).
+
+> *Un couplage par position sur trente-cinq entrées est une bombe à retardement silencieuse.*
+
+Une garde confronte désormais **les 35 rangs**, et exige que chaque nom figure aux **trois** endroits
+(destructuration, import, retour).
+
+### Le cliquet de D366 a fait son travail dans les deux sens
+
+Il descend de **464 à 317** ternaires, et **l'arithmétique se referme à l'unité** : 464 − 147 = 317.
+*C'est elle qui prouve que la migration a retiré ce qu'elle annonçait **et n'a rien ajouté ailleurs**.*
+
+⚠️ Au premier compte elle ne fermait pas — **319** — parce que mon propre recâblage avait ajouté deux
+`isFr ? "fr" : "en"` pour reconstruire une locale, alors qu'`intlTagFor` prend **une locale** et que
+`lang` était déjà là. *Le dépôt avait déjà la bonne entrée.*
+
+**Batterie** : `user-ui` **2 108 → 2 117 / 126 suites** · typecheck **12/12** · i18n **36 namespaces,
+miroir parfait** · builds des fronts **2/2** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : l'assistant de création de trajet n'a pas été ouvert. Les 168 messages sont
+prouvés identiques à l'original, ce qui n'est pas la même chose que d'avoir regardé l'écran.
+
+### ⛔ Et la CI a trouvé deux choses que toute cette vérification avait manquées
+
+`Tests unitaires (mobile)` est rouge sur #809. **Le lot ne touche pas une ligne du téléphone.**
+
+L'explication est la raison d'être de deux fiches : **elles balaient les dictionnaires des DEUX
+fronts**, lus par `readFileSync` et jamais par un `import` — une arête vers `user-ui` ferait
+construire le site avant les tests du mobile (D93, 53,6 s mesurées).
+
+```
+FAILURE  Tests unitaires (mobile)
+  ● le gabarit : un poids s’annonce comme un nombre
+      › aucun dictionnaire des deux fronts ne garde un {kg} nu
+    + "/apps/user-ui/messages/en/createTrip.json",
+    + "/apps/user-ui/messages/fr/createTrip.json",
+  ● le dictionnaire ANGLAIS ne contient pas de français
+      › user-ui — aucune valeur ne porte de marqueur français
+    + "user-ui/createTrip.json › locationDetailsPlaceholder = « Details (e.g. T2E departures hall, café… »",
+```
+
+#### ① Le remède de D108 était appliqué au mauvais endroit
+
+Le fichier portait **déjà** un commentaire de dix lignes expliquant D108, et appelait
+`formatParcelKg(kg, langue)` avant de poser le résultat dans un gabarit `{kg}` **nu**.
+
+À l'écran, c'était juste. En structure, c'était faux — et la clé suivante serait repartie nue.
+
+> **La règle de D108 n'est pas « mettre le poids en forme », c'est « le gabarit ANNONCE un
+> nombre ».** `{kg}` est un *argument simple* ICU : il n'est **jamais** mis en forme, dans aucune
+> langue. `{kg, number}` délègue à `Intl.NumberFormat`, donc à la locale.
+
+```jsonc
+// apps/user-ui/messages/fr/createTrip.json — les dix gabarits numériques
+"availableKg":      "{kg, number} kg dispo",
+"bagConsumes":      "consomme {kg, number} kg de ta capacité",
+"docLimitReached":  "{n, number} documents maximum par trajet — …",
+"familiesAllAccepted": "Tu acceptes les {count, number} familles autorisées.",
+"flexRadius":       "Rayon {km, number} km",
+```
+
+Conséquence en chaîne, et elle est bonne : `formatParcelKg` n'a plus rien à faire ici, donc le
+**second paramètre `langue` de `buildCreateTripCopy` disparaît** — il n'existait que pour lui.
+*Un paramètre qui ne décide rien laisse croire qu'il décide* (même famille que le `weightKg ?? 2`
+de D99 3C). Huit appels mis à jour, dont deux écrans et quatre fiches.
+
+#### ⚠️ L'erreur symétrique serait pire, et silencieuse
+
+Annoncer `{value, number}` sur un montant qui arrive **déjà mis en forme** (« 24,85 € », placé par
+`Intl` en amont) rendrait `NaN`. Les deux fautes sont donc nommées dans **une seule table**, qui dit
+pour chaque paramètre **ce qu'il transporte** :
+
+```ts
+// apps/user-ui/src/lib/i18n/createtrip-dit-tout.spec.ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],   ["total", false]],   // un nombre, un montant
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],                   // déjà mis en forme
+  flexRadius:       [["km", true]],
+  …
+};
+```
+
+**Les deux sens sont contre-testés** (mutation du dictionnaire, fiche rejouée, dictionnaire
+restauré) : un nombre brut rendu nu rougit en nommant la clé, une chaîne annoncée `number` aussi.
+
+#### ⛔ Trouvé en corrigeant : un pourcentage hors dictionnaire
+
+```ts
+surchargeShort: (pct: number) => `+${pct} %`,   // avant
+surchargeShort: (pct: number) => t("surchargeShort", { pct }),  // après
+```
+
+Celui-ci ne passait **pas du tout** par un dictionnaire — et **l'espace avant « % » est une
+convention française** : l'anglais écrit « +15% ». Un gabarit par langue le dit maintenant
+(`"+{pct, number} %"` / `"+{pct, number}%"`).
+
+#### ② « café » dans le dictionnaire anglais
+
+La phrase est **identique mot pour mot** au ternaire qu'elle remplace :
+`"Details (e.g. T2E departures hall, café at the station…)"`. Le détecteur ne la voit que parce
+qu'elle **a changé de fichier**, pas parce qu'elle a changé de langue.
+
+« café » est un emprunt lexicalisé en anglais, accent compris. Donc **exception nommée avec sa
+raison** — la seconde du dépôt, même famille que « Joséphine » — et **pas** un détecteur émoussé :
+l'émousser (ignorer les accents) raterait « Réessaie plus tard ».
+
+#### Le piège de méthode, écrit dans la fiche elle-même
+
+> `readFileSync` est **invisible au graphe Nx**. Les fichiers du site ne sont pas des *entrées* du
+> projet mobile : casser une clé de `apps/user-ui/messages/` **ne réinvalide pas le cache**.
+> `nx test` rejoue un vert enregistré pendant que `npx jest` du même instant compte deux échecs.
+
+Toute correction touchant l'autre front se rejoue donc avec `--skip-nx-cache`, ou par `npx jest`
+lancé depuis `apps/mobile`. *Un contre-test qui ne rougit pas n'a pas prouvé que la règle tient — il
+a prouvé que rien n'a tourné.*
+
+**Batterie après correction** : mobile **4 790 / 202** · user-ui **2 119 / 126** · typecheck
+**12/12** · `i18n messages` miroir parfait (36 domaines, 72 fichiers) · **zéro dépendance nouvelle**.
+
+> **La leçon du lot, en une phrase : une migration qui fait ENTRER des phrases dans la zone gardée
+> se fait juger par les gardes du front d'en face.** Trois gardes du site avaient déjà rougi, toutes
+> à raison ; deux gardes du téléphone l'ont fait ensuite, toutes à raison aussi. *Une règle écrite
+> dans un balayage protège l'autre front — y compris contre celui qui l'a écrite.*
+
+## R72 ④ — 141 ternaires rejoignent 26 clés qui existaient déjà (D368, 18/12/2026)
+
+`dashboard.copy.ts` portait **141 ternaires `isFr`**, passés en **prop** à vingt écrans du
+tableau de bord. C'était le plus gros porteur de la dette après `create-trip.copy.ts` (R72 ③),
+et sa particularité change tout le lot : **son dictionnaire existait déjà**.
+
+```
+dashboard.copy.ts   141 ternaires → 0
+dashboard.json       26 messages  → 167
+cliquet (R72 ②)     317          → 176      (317 − 141 = 176)
+```
+
+**L'arithmétique se referme trois fois, et c'est elle qui prouve la migration** : elle a retiré
+ce qu'elle annonçait **et n'a rien ajouté ailleurs**.
+
+### L'extraction est mécanique, et le visiteur dit ce qu'il n'a PAS vu
+
+Pas une ligne recopiée. `ts.createSourceFile` parcourt l'objet rendu, construit le **chemin** de
+chaque propriété (`privacy.blockers.ACTIVE_DEAL`) et remplace chaque `isFr ? "A" : "B"` par un
+`t("<chemin>")`. Une interversion de clés est **impossible par construction**.
+
+Le détail qui compte : le visiteur accumule aussi **ce qui n'est pas un ternaire**, et il en a
+trouvé **zéro**.
+
+```
+ternaires isFr extraits : 141
+CE QUI N'EST PAS UN TERNAIRE isFr (0) :
+```
+
+*Un extracteur qui ne liste que ce qu'il a pris ne dit pas ce qu'il a laissé.* C'est ce compteur
+qui avait trouvé la seconde fonction exportée oubliée de R72 ③.
+
+### La fidélité est prouvée, pas affirmée
+
+Un vérificateur relit **l'original depuis git**, reparse les deux fichiers, et confronte :
+
+```
+chemins avant : 141 · après : 141
+clés paramétrées : 6
+✅ AUCUN ÉCART — la migration est fidèle, chemin par chemin, dans les deux langues
+```
+
+Il vérifie quatre choses : aucun chemin **perdu**, aucun chemin **inventé**, chaque chemin visant
+une clé qui **existe** dans les deux dictionnaires, et chaque texte **identique**. Les deux seuls
+écarts voulus sont **déclarés dans le vérificateur lui-même** — jamais tolérés en silence :
+
+```js
+// ① `{n, number}` là où l'original avait `{n}` — D108 : un nombre s'annonce ;
+// ② « email » → « e-mail » en FRANÇAIS, la règle du dépôt que ces phrases
+//    violaient depuis toujours en vivant hors dictionnaire.
+const normalise = (s) => s
+  .replace(/\{(\w+), number\}/g, "{$1}")
+  .replace(/e-mail/g, "email");
+```
+
+### Les six clés paramétrées cessent d'être substituées à la main
+
+Six messages portaient `{n}`, `{email}`, `{delai}` — substitués par les **consommateurs** :
+
+```tsx
+s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions))   // avant
+s.passwordDoneRevoked(r.revokedSessions)                           // après
+```
+
+Avec next-intl, laisser un gabarit non résolu ne « ne fait rien » : ICU attend une valeur. Les six
+deviennent donc des fonctions, et le nombre de sessions est annoncé **`{n, number}`** — la leçon de
+D367 6A payée la même journée.
+
+### ⛔ Faire entrer ces phrases dans la zone gardée a révélé neuf « email » en français
+
+Le dépôt impose « e-mail » et une garde le vérifie — **sur les dictionnaires**. Ces neuf-là vivaient
+dans un ternaire, donc hors de sa portée :
+
+```
+dashboard.json:securityPage.email      → Adresse email
+dashboard.json:privacy.codeLabel       → Code reçu par email
+dashboard.json:securityPage.passwordExplain → … un email de confirmation t'est envoyé.
+  (+ 6 autres)
+```
+
+**Troisième lot d'affilée où une règle du dépôt se découvre violée par ce qui vivait hors
+dictionnaire** (« Au pickup » et « J+4 » en R72 ③). *Une règle ne s'applique qu'à ce qu'elle peut
+voir* — et la migration est ce qui la rend voyante. Corrigé en français seul : l'anglais écrit
+« email », et c'est juste.
+
+### ⚠️ Et cette correction a cassé une CLÉ
+
+Le remplacement a été fait **sur le texte du JSON**. Il a touché une clé :
+
+```
+- [en/dashboard.json] clé manquante : securityPage.e-mail
+- [en/dashboard.json] clé orpheline : securityPage.email (absente de fr)
+```
+
+Le contrôle **requis** `i18n messages (parse + miroir FR/EN)` l'a dit en une ligne. **Une clé n'est
+pas du texte** : refait sur l'arbre analysé, **valeurs seulement**, en préservant l'**ordre** des
+clés — une clé déplacée en fin de fichier rendrait le diff illisible et masquerait la vraie
+modification.
+
+### Deux gardes changent de source, et leurs propres commentaires disaient pourquoi
+
+`profil-pays-et-ville.spec.ts` portait écrit :
+
+> *« Les textes du tableau de bord ne vivent pas dans les dictionnaires JSON mais dans
+> `dashboard.copy.ts` »*
+
+Vrai la veille, faux désormais. Elle lisait la **syntaxe** d'un fichier — et son en-tête raconte
+**deux faux départs** payés pour cela, *« un repère choisi par sa FORME, deux fois de suite »*.
+`plafond-de-l-export.spec.ts`, lui, comptait **deux** occurrences de chaque gabarit (une par branche
+du ternaire). Les deux confrontent maintenant les deux dictionnaires :
+
+```ts
+const dico = (langue: "fr" | "en") =>
+  JSON.parse(readFileSync(resolve(SRC, "..", `messages/${langue}/dashboard.json`), "utf8"));
+```
+
+*On vérifie ce que le lecteur REÇOIT, pas ce qu'un fichier contient.*
+
+### ⛔ Et mon outil d'édition a emporté 480 lignes
+
+Le premier jet a fait `s.slice(0, debut) + nouveau` sur un `describe` **qui n'était pas le dernier
+du fichier** : 683 lignes → 63. *Un `slice` sans borne de fin ne coupe pas, il tronque* — le défaut
+de D98, commis dans l'outil au lieu de la fiche. Restauré depuis git, refait avec une borne
+**vérifiée avant d'écrire**, et la trace du contrôle imprimée :
+
+```js
+const apres = s.indexOf('describe("', debut + 10);
+if (apres < 0) { console.error("⛔ describe suivant introuvable — refus d'écrire"); process.exit(1); }
+…
+console.log(`  lignes ${avantLignes} → ${apresLignes}`);   // → lignes 684 → 705
+```
+
+*Un outil d'édition qui ne dit pas combien il a retiré est un outil qui efface.*
+
+### ✅ La fiche née de la mesure a trouvé une clé morte
+
+Le comptage des doublons a nommé **neuf phrases écrites deux fois**, *les mêmes neuf dans les deux
+langues* — ce qui est précisément ce qui prouve qu'elles sont réelles. La fiche posée pour les
+recenser (`une-phrase-un-domicile.spec.ts`) compare le dictionnaire **entier**, donc aussi les 26
+clés préexistantes entre elles, et en a trouvé **trois de plus** :
+
+```
+« Suivi »            → groups.activity, sections.activity
+« Créer un trajet »  → sections.create, createTrip
+« Devenir Voyageur » → sections.yamber, sections.becomeYamber
+```
+
+La dernière est **lue par personne**. `sections.*` se lit par clé **calculée**
+(`` t(`sections.${section}`) ``), et « becomeYamber » n'est **ni une `SectionKey`, ni un `labelKey`**
+d'aucune des **trois** navigations (barre latérale, en-tête, barre mobile). **D190 avait supprimé
+146 clés mortes ; celle-ci avait survécu au nettoyage.** Retirée des deux dictionnaires.
+
+> ⚠️ **Et la mesure a corrigé ma conclusion en chemin.** Mon premier verdict déclarait
+> `sections.activity` morte elle aussi. **Faux** : la barre du mobile la produit. *Une clé lue par
+> une clé calculée ne se déclare morte qu'après avoir énuméré TOUS ses producteurs* — il y en avait
+> trois là où j'en avais lu deux.
+
+### La fiche nomme, elle ne déduplique pas — et la raison est mesurée
+
+Aligner de force signifierait réécrire les chemins lus par vingt écrans pour un gain cosmétique,
+alors que la mesure dit que le motif **dépasse largement ce domaine** : « Annuler » est écrit dans
+**quatorze** dictionnaires du site, `common.json` compris. *Un balayage qui réclame une refonte n'est
+pas une garde, c'est une pétition.*
+
+Chaque doublon est donc **déclaré avec sa raison** (patron du recensement d'A224 lot 5). Et la
+quatrième assertion est celle qui vaut le lot :
+
+```ts
+it("⛔ les deux langues portent les MÊMES doublons — sinon l'une des deux a déjà divergé", …)
+```
+
+Si « Annuler » est écrit deux fois en français et une seule en anglais, c'est qu'une des deux clés a
+**déjà été corrigée d'un seul côté** — exactement le défaut de D190, et **le miroir FR/EN de la CI ne
+le voit pas** : il compare les clés, jamais les valeurs. Les trois sens sont contre-testés.
+
+### Ce qui reste n'est plus un lot, c'est un balayage
+
+La fiche du cliquet « les deux plus gros porteurs sont NOMMÉS » **a rougi en réclamant 141**, parce
+qu'elle épinglait un **classement**, c'est-à-dire un instant, que les deux lots du jour avaient vidé.
+Elle exige désormais que le sommet soit **écrit, quel qu'il soit** :
+
+| ternaires | fichier |
+|---|---|
+| **32** | `components/trips/create/create-trip.config.ts` |
+| **28** | `components/dashboard/finances/FinancesPreview.tsx` |
+| **18** | `components/booking/booking.config.ts` |
+
+**176 ternaires chez 20 porteurs.** ⚠️ Et le premier n'est pas un hasard : c'est le **voisin** du
+fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses jumeaux* (D97, A224 lot 4).
+
+**Batterie** : user-ui **2 128 / 127 suites** · mobile **4 790 / 202** (rejoué par `npx jest` — le
+cache Nx ne voit pas `readFileSync`) · typecheck **12/12** · `i18n messages` miroir parfait · build du
+site **87 pages** · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : les vingt écrans du tableau de bord n'ont pas été ouverts.
+
+## R72 ⑤ — Une locale se lit ; un booléen de langue est une projection avec perte (D369, 18/12/2026)
+
+Le lot devait être « la suite de la migration ». **Le classement a dit autre chose.**
+
+### Classer avant de totaliser
+
+Le cliquet suivait **176 ternaires `isFr`**, présentés comme « du texte à migrer ». En les
+classant **par ce que leurs branches contiennent** — et non par fichier — ils se révèlent être
+**trois problèmes distincts** :
+
+```
+TEXTE        : 146   ← la vraie dette R72, à migrer domaine par domaine
+NON LITTÉRAL :  19   ← gabarits interpolés et données bilingues (labelFr/labelEn)
+LOCALE       :  11   ← ne portent AUCUN texte : ils reconstruisent une locale
+```
+
+*Un compte qui additionne trois choses différentes ne mesure rien.*
+
+### ⛔ Ce que faisaient ces onze lignes : un aller-retour avec perte
+
+`intlTagFor` prend **une locale**. Cinq appels partaient de la locale, la réduisaient à un
+booléen, puis **réinventaient la locale** pour la lui rendre :
+
+```
+locale ──▶ isFr (booléen) ──▶ "fr" | "en" ──▶ intlTagFor(…)
+           ^^^^^^^^^^^^^^ l'information est perdue ICI
+                           ^^^^^^^^^^^^^^^ et réinventée LÀ
+```
+
+Et dans `MobileSearchExperience.tsx`, les deux lignes étaient **côte à côte** :
+
+```ts
+const locale = useLocale();
+const isFr = locale === "fr";
+const localeTag = isFr ? "fr-FR" : "en-US";   // ⛔ deux lignes sous la source
+```
+
+*Un booléen de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle ».* Avec une
+troisième langue, chacune de ces lignes sert de l'anglais **sans qu'aucune erreur ne se
+produise** — et le dépôt a écrit « N langues » dans ses décisions de recette.
+
+> ⚠️ **D367 5A avait déjà corrigé deux de ces lignes la veille**, dans le même dossier, en notant
+> « le dépôt avait déjà la bonne entrée ». Il en restait **onze**. *Après avoir corrigé une ligne,
+> on COMPTE ses jumelles* (D97, A224 lot 4) — un comptage vaut mieux qu'un souvenir, et le
+> souvenir disait « deux ».
+
+### ⛔⛔ Et la garde en a trouvé 51 de plus, invisibles au cliquet
+
+La fiche posée pour interdire la reconstruction cherche, **par l'analyseur**, un ternaire dont les
+deux branches sont des étiquettes de locale — **quel que soit le nom de la condition** :
+
+```ts
+if (ts.isConditionalExpression(n)) {
+  const a = litteral(n.whenTrue);
+  const b = litteral(n.whenFalse);
+  if (a !== null && b !== null && a !== b &&
+      EN_FORME_DE_LOCALE.test(a) && EN_FORME_DE_LOCALE.test(b)) { … }
+}
+```
+
+Elle en a trouvé **52**, là où le cliquet en voyait 11. Les autres s'écrivent
+`locale === "fr" ? "fr-FR" : "en-US"` — **51 fois, dans 42 fichiers.**
+
+> **Le cliquet de D366 compte l'orthographe `isFr` ; le défaut a une seconde orthographe, et elle
+> est quatre fois plus répandue.** *Un cliquet qui compte une orthographe ne mesure pas un défaut,
+> il mesure un mot.*
+
+### Et ces 51 lignes sont le corps d'une fonction d'une ligne, recopié
+
+```ts
+// apps/user-ui/src/lib/number-format.ts
+export function intlTagFor(locale: string): string {
+  return locale === 'fr' ? 'fr-FR' : 'en-US';
+}
+```
+
+Quarante et un fichiers avaient **réécrit ce corps au lieu de l'appeler**. *Une source de vérité
+que l'on n'importe pas est un commentaire* (D110 — `max-w-7xl` recopié **51 fois** aussi ; le même
+nombre par coïncidence, la même maladie par construction).
+
+**48 copies remplacées par l'appel, et `tsc` vert du premier coup** — c'est la preuve que la
+substitution était une **égalité** et non un changement de comportement.
+
+### Trois dernières rétrécissaient le type à la main, et l'une l'avouait
+
+```ts
+// PasskeysSection.tsx, avant
+// `formatRelativeDate` ne connaît que les deux langues de Yamba.
+const locale = useLocale() === "en" ? "en" : "fr";
+```
+
+Ce n'est pas une conversion : c'est un **rétrécissement de `string` vers l'union des deux
+langues**, que `UiPreferencesProvider` fait **une seule fois** (`useLocale() as UiLang`) et expose
+en `lang`. *Quinze copies ne divergent pas par négligence : elles divergent MÉCANIQUEMENT, parce
+que chaque auteur tranche à nouveau une question que rien ne lui a tranchée* (D123, transposé du
+formatage de l'argent au typage de la locale).
+
+### ⛔ Le remède structurel a été essayé, mesuré, puis refusé — avec son chiffre
+
+next-intl permet de typer la locale globalement :
+
+```ts
+declare module "use-intl" {
+  interface AppConfig { Locale: (typeof routing.locales)[number] }
+}
+```
+
+`useLocale()` rendrait alors `"fr" | "en"` partout, et la reconstruction deviendrait **impossible
+à écrire** plutôt qu'interdite par une fiche — *ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126).
+
+**Essayé : 21 fichiers supplémentaires rougissent**, parce que les paramètres de route
+(`params.locale`) sont typés `string` et nourrissent ces API. **C'est un lot à part entière,
+nommé plutôt que glissé ici.** La fiche porte la dette **et échouera le jour où l'augmentation
+sera posée**, pour qu'on pense à la retirer de la liste.
+
+### Une divergence nommée, pas tranchée en silence
+
+`MaintenanceBanner` rend **`en-GB`** quand les 51 autres rendent `en-US`, et l'écart est visible :
+
+```
+en-GB → « 18 Dec 2026, 23:45 »
+en-US → « Dec 18, 2026, 11:45 PM »
+```
+
+Le dépôt porte **deux avis** — `intlTagFor` dit `en-US`, et `paliers-du-jour.ts` écrit « les deux
+locales du produit (fr, **en-GB** côté UE) ». **C'est un arbitrage produit au milieu d'un lot
+technique** : la ligne devient une **exception nommée avec sa raison**, et la fiche rougit si elle
+devient inutile. *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un
+remaniement, c'est une décision prise en passant.*
+
+### Le détecteur a rendu un faux positif, corrigé en changeant ce qu'il vise
+
+Son premier jet acceptait **tout digramme** (`/^[a-z]{2}…/`) et a accusé `ordered ? "ol" : "ul"`
+— deux balises HTML. *Un faux positif coûte autant qu'un trou, parce qu'on finit par le
+désactiver* (D110). Il vise désormais **les langues que ce produit sert** :
+
+```ts
+const LANGUES_DU_PRODUIT = ["fr", "en"] as const;
+const EN_FORME_DE_LOCALE = new RegExp(`^(${LANGUES_DU_PRODUIT.join("|")})([-_][A-Za-z]{2,4})?$`);
+```
+
+*Un détecteur appartient à son application, pas à la norme.*
+
+### Et la nouvelle garde ne double pas l'ancienne — c'est vérifié et écrit
+
+`argent-dans-la-langue.spec.ts` (D123) garde la **mise en forme de l'argent**, et mentionne même
+la divergence `en-US`/`en-GB` dans son histoire — mais elle ne garde **pas** la reconstruction de
+l'étiquette, qui sert aussi les dates, les nombres et les durées. *Une garde plus faible qui
+double une garde existante ne protège rien, elle rassure* (D352).
+
+**Batterie** : cliquet **176 → 165** (176 − 11 = 165), porteurs **20 → 19** · user-ui
+**2 135 / 128 suites** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir
+parfait · **zéro dépendance nouvelle**.
+
+⛔ **Non vu en recette** : aucun des 42 écrans touchés n'a été ouvert. La substitution est prouvée
+par le typage, ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.
+
+## R72 ⑥ — Un invariant absent du type doit être redémontré à chaque usage (D370, 19/12/2026)
+
+Les deux lots que R72 ⑤ avait **nommés et chiffrés** avant de les refuser.
+
+### ① La locale est typée — et le prix annoncé était le bon
+
+R72 ⑤ avait essayé l'augmentation, mesuré **21 fichiers rouges**, et refusé de la glisser dans un
+lot qui retirait onze lignes. Posée ici : **21 fichiers, exactement.**
+
+```ts
+// apps/user-ui/src/i18n/next-intl.d.ts
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+  }
+}
+```
+
+`use-intl` dérive son type de cette interface :
+
+```ts
+export type Locale = AppConfig extends { Locale: infer L } ? L : string;
+```
+
+`useLocale()` rend donc **`"fr" | "en"`** au lieu de `string`.
+
+### ⛔ Et mon premier commentaire affirmait un défaut qui n'existe pas
+
+Il écrivait que `/de/dashboard` servait un `locale = "de"` replié en silence sur l'anglais.
+**Mesuré sur le site qui tournait :**
+
+```
+$ curl -I http://localhost:3000/de/dashboard
+307  Location: http://localhost:3000/fr/de/dashboard
+```
+
+Le middleware traite un préfixe inconnu comme un **chemin**, et `request.ts` revalide de son côté.
+*Une cause plausible n'est pas une cause* (D107) — la phrase a été remplacée par la mesure, dans
+le fichier lui-même.
+
+### Ce que cela corrige alors, et c'est réel
+
+> **L'invariant EXISTAIT, garanti à l'exécution, et le type ne le savait pas.**
+
+`useLocale()` et `params.locale` rendaient `string` : **chaque appelant devait redémontrer
+localement ce que le middleware garantissait déjà** — par un `as`, par un repli, ou par les
+**59 reconstructions** que D369 a retirées.
+
+*Un invariant absent du type doit être redémontré à chaque usage, et chaque démonstration locale
+est une occasion de diverger.* C'est la racine commune de **D110** (`max-w-7xl` ×51), **D123**
+(quinze `formatEur`) et **D369** : le type ne portait pas la garantie, donc le code la réinventait.
+
+### La frontière est un garde de type — et le dépôt l'avait déjà
+
+```ts
+// avant — une validation réelle dont le résultat est jeté au typage
+let locale = await requestLocale;
+if (!locale || !routing.locales.includes(locale as any)) locale = routing.defaultLocale;
+
+// après — la même validation, qui RÉTRÉCIT
+const demandee = await requestLocale;
+const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
+```
+
+*Un `as any` ne contourne pas un type, il efface une preuve.* `hasLocale` est le garde de type de
+next-intl — et `app/[locale]/layout.tsx`, **à un fichier de là**, s'en servait déjà.
+
+> **Et la règle s'applique partout, pas seulement là où elle se plaint.** `tsc` nommait
+> 21 fichiers ; le dépôt portait **33 paramètres de route** typés `locale: string`. Les 33 sont
+> typés. *Une règle appliquée seulement là où elle se plaint n'est pas une règle.*
+
+### ⛔ Le cliquet de D366 se trompait dans les deux sens
+
+Découvert en le faisant rougir sur **ma propre déclaration de types** : il comptait le **texte
+brut**.
+
+**① Il comptait ses propres commentaires.** Un fichier qui *explique* la dette
+(« R72 ⑤ a retiré 59 reconstructions (`isFr ? "fr" : "en"`…) ») y **entrait**. *Un registre qui
+compte ses propres commentaires se gonfle de sa documentation — et décourage d'expliquer ce qu'il
+garde.*
+
+**② Et surtout, il ratait un ternaire RÉEL.** Le compte de `booking.config.ts` est **monté** de 18
+à 19 au dépouillement :
+
+```ts
+errors.photos = isFr
+  // ANO-WEB-33 (recette 5.12) — le mot « assurance » ne s'affiche nulle part…
+  ? "Au moins 1 photo requise avec la Garantie Yamba 500 €"
+  : "…"
+```
+
+Un commentaire posé **entre `isFr` et son `?`** le rendait invisible à `/isFr\s*\?/`.
+
+> *Un compteur qui se trompe vers le bas est pire que celui qui se trompe vers le haut : il
+> rassure.*
+
+Dépouillé (`sansCommentaires`, R64) : **31 → 24 fichiers**, total **inchangé à 165**, porteurs
+**19 → 18**. Sixième occurrence du motif « viser un mot et attraper son explication » — **et la
+fiche de ce lot l'a commise elle-même dix minutes plus tôt**, en cherchant `as any` dans un
+commentaire expliquant `as any`.
+
+### ② ⚖️ L'arbitrage : l'anglais du produit est britannique
+
+**`en-US` n'avait jamais été décidé** — c'était la valeur d'un ternaire recopié, devenue la norme
+par répétition (51 copies). Mis en question, il ne tient pas :
+
+| | ce que lit l'utilisateur anglophone |
+|---|---|
+| `en-US` | Dec 18, 2026, **11:45 PM** |
+| `en-GB` | **18 Dec 2026, 23:45** |
+
+- Yamba est **française**, sur des corridors **Europe ↔ Afrique** : ses lecteurs anglophones sont
+  européens, britanniques et africains.
+- Pour un produit **logistique**, « 23:45 » se lit sans décodage, et l'heure d'une remise est une
+  **donnée d'exploitation**.
+- Le jour-d'abord **suit le français** : les deux langues du produit restent alignées.
+- Le dépôt **portait déjà cet avis** : *« les deux locales du produit (fr, **en-GB** côté UE) »*
+  (`paliers-du-jour.ts`).
+
+**Et ce qui rend l'arbitrage possible est le lot précédent** : il tient en **une ligne par front**,
+alors qu'avant D369 il aurait fallu toucher 51 endroits côté site. ⚠️ **Le jumeau a été compté, pas
+supposé** : le mobile porte le **même** `intlTagFor`, sous un en-tête disant qu'il fut écrit parce
+que l'expression traînait « à la main en six endroits » — et il en gardait **cinq**. Elles appellent
+le module désormais. **Zéro copie sur les deux fronts.**
+
+> *Une décision qu'on ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+
+### Et la fiche épingle le rendu, pas l'étiquette
+
+```ts
+const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+}).format(quand);
+expect(rendu).toContain("23:45");                                  // horloge 24 h
+expect(rendu).not.toMatch(/AM|PM/);
+expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec"));    // le jour d'abord
+```
+
+*Une étiquette n'est pas un rendu* : vérifier `intlTagFor("en") === "en-GB"` garderait un code, pas
+une décision.
+
+### La dette suivante est nommée et chiffrée
+
+Des **131** déclarations `locale: string` du site, **33** étaient des paramètres de route et sont
+typées. Les **98** autres sont des `formatPrice`, `formatDateShort`, `formatShortDate`…
+**recopiés fichier par fichier** — **la maladie de D123 dans la famille des dates et heures**.
+Elle se soldera comme D123, par un module partagé. *Un lot qui type la locale n'est pas le lot qui
+mutualise les formateurs.*
+
+**Batterie** : user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** ·
+`i18n messages` miroir parfait · **zéro dépendance nouvelle**.
+
+🔵 **À regarder en recette, et c'est le seul lot de la série qui change ce que les gens lisent** :
+n'importe quel écran portant une date ou une heure, interface en anglais, sur les deux fronts.
+
+## R77 — « Mes versements » refondu sur le téléphone, et le verdict sur le RIB (D371, 19/12/2026)
+
+Refonte demandée maquettes à l'appui (`context/prompt/Yamba_Designs_UX_UI`), pour remplacer
+l'écran « Compte de versement » du téléphone.
+
+### La première question n'était pas « comment dessiner »
+
+Elle était **« la donnée existe-t-elle ? »**. La refonte demande quatre montants, un suivi par
+virement, un historique par mois et un calendrier. Mesuré avant d'écrire une ligne :
+
+| la maquette demande | le serveur sert déjà |
+|---|---|
+| À recevoir | `upcomingCents + pendingCents` |
+| En cours | `pendingCents` (Σ PENDING + BLOCKED + FROZEN) |
+| À venir | `upcomingCents` (Σ UPCOMING) |
+| Reçus ce mois | `sentThisMonthCents` (`null` si période filtrée — D328) |
+| Suivi / historique / calendrier | `items[]` : état, montant, date, contrepartie |
+| RIB | `bank.last4`, `bank.state`, `bank.lastPayoutAt`, `bank.accountChangedAt` |
+
+**L'écran a donc été refondu sans UNE ligne de serveur.** *Un écran qu'on refond sans mesurer sa
+donnée se refond deux fois.*
+
+### Le seul chiffre à risque est celui qu'on lit en premier
+
+```
+upcomingCents = Σ UPCOMING
+pendingCents  = Σ PENDING + BLOCKED + FROZEN
+blockedCents  = Σ BLOCKED                      ← SOUS-ENSEMBLE de pending
+```
+
+« À recevoir » a donc **deux** termes. Ajouter `blocked` compterait une partie de l'argent deux
+fois — et c'est le nombre en gros caractères. Une fiche l'épingle :
+
+```ts
+expect(s.aRecevoirCents).toBe(18500); // 6000 + 12500, pas 22500
+```
+
+### ⛔ La maquette pose, par virement, un fait que le modèle refuse d'y attacher
+
+Elle dessine quatre étapes dont **« Arrivée sur ton compte »**. Le contrat argumente l'inverse, et
+il a raison :
+
+> **Stripe AGRÈGE** : un seul virement bancaire couvre plusieurs transferts. *« Le transfert
+> appartient à la réservation. Le virement bancaire appartient au Voyageur. »* (R41.13 ③)
+
+L'écrire par ligne, c'est **écrire N fois le même fait** — et deux copies d'un fait divergent.
+L'écran rend donc **trois** étapes et dit l'étape bancaire **une fois**, dans la carte bancaire.
+L'écart est **nommé au backlog** (R77.5) : le corriger demanderait de changer le modèle, pas
+l'écran, et le modèle a de meilleures raisons que la maquette.
+
+Même discipline sur les dates : la maquette écrit « Prochaine arrivée estimée », le serveur sert
+`payoutDueAt` — l'écran dit **« prochaine mise à disposition »**.
+
+### ⚖️ Le verdict sur le RIB — mesuré dans trois sources
+
+**① Sur le SITE : faisable, et déjà bâti.** `@stripe/connect-js` et `@stripe/react-connect-js`
+sont installés, `POST /carrier/account-session` existe avec l'usage `rib` **sous fenêtre sudo**,
+`external_account_collection` est actif, et `VirementsIntegres.tsx` rend déjà un composant
+intégré (R62/D341).
+
+**② ⛔ Sur le TÉLÉPHONE : impossible sans faire de Yamba un collecteur d'IBAN.** Trois faits de la
+documentation Stripe, vérifiés le 04/12/2026 et **déjà consignés en tête de `versements.tsx`** :
+
+- la page hébergée de Stripe est **interdite en WebView** ;
+- les composants intégrés Connect **n'ont aucune liaison React Native** ;
+- et ils affichent eux-mêmes « une vue web authentifiée » qu'on « ne peut pas éliminer ».
+
+**③ ⛔ L'import PDF avec extraction est refusé.** Il exige que quelqu'un **lise** l'IBAN hors du
+SDK de Stripe. Et **les maquettes le disent dans leur propre texte** : *« Utiliser des données
+fictives »*, *« Simulation : n'utilise pas de données bancaires réelles »*, *« Aucun code ni
+document réellement transmis »*. La spécification conclut pareil : *« Si aucune voie compatible
+n'existe, faire arbitrer le produit et la sécurité au lieu de créer une fausse implémentation. »*
+
+### Et une voie native existe, nommée et non activée
+
+`@stripe/stripe-react-native` est **déjà installé et déjà utilisé** par `card.tsx` :
+
+```tsx
+import { CardForm } from '@stripe/stripe-react-native';
+```
+
+Yamba dessine le formulaire, **le SDK détient la donnée**, le serveur ne voit jamais le numéro.
+`createToken({ type: 'BankAccount' })` offre exactement ce patron pour l'IBAN — *le précédent de
+sécurité est déjà dans le dépôt, pour une donnée plus sensible encore.*
+
+Il manque : un endpoint sous sudo qui attache le jeton (`accounts.createExternalAccount`), une
+**build de développement** (le SDK est un module natif, hors Expo Go), et un **arbitrage écrit**.
+→ **R77.3, avant toute activation réelle.**
+
+### Quatre gardes du dépôt ont jugé cette refonte, les quatre à raison
+
+| garde | ce qu'elle a refusé |
+|---|---|
+| **recensement des concepts** (D212) | « Mes versements » posé sur le **mobile seul** — le concept vit à **trois** endroits |
+| **parité des dictionnaires** | les deux `versements.json` se comparent **octet pour octet** |
+| **recensement des textes** (D125) | **neuf clés** qu'aucun écran ne lisait |
+| **`un-seul-retour`** (D105) | `chevron-back` pour une navigation de mois |
+
+La première est la plus instructive : **la raison du vieux titre était écrite dans la fiche
+elle-même** — *« L'écran ne porte que l'ÉTAT DU COMPTE […] quand le sous-titre corrige le titre,
+c'est le titre qui a tort »*. R77 change exactement cela. *Un recensement n'empêche pas de changer
+d'avis : il empêche de changer d'avis à moitié.*
+
+La quatrième a fait écrire la carte bancaire tout de suite plutôt que « plus tard » : neuf clés
+mortes, c'est le défaut de D190.
+
+### ⛔ Et la garde du chevron s'est fait prendre par son propre commentaire
+
+Troisième fois en deux jours. Le fichier qui **explique** pourquoi il n'utilise pas `chevron-back`
+contient forcément la chaîne `chevron-back`, et la garde lisait le texte **brut**. Dépouillée, avec
+un contre-essai qui prouve qu'elle voit encore les vrais usages :
+
+```ts
+expect(sansCommentaires('// chevron-back\nconst x = "chevron-back";')).toContain('chevron-back');
+expect(sansCommentaires('// on n’utilise pas chevron-back ici\nconst x = 1;')).not.toContain('chevron-back');
+```
+
+*Un détecteur qui compte ses commentaires punit celui qui documente.*
+
+### Deux jetons, et un seul vocabulaire
+
+`Brand.encreSurTeal` naît **avant** sa deuxième copie — le commentaire d'`encreSurMangue` raconte
+qu'il fut créé parce que la valeur traînait déjà en dur. *On ne refait pas le même trajet en
+sachant où il mène.*
+
+Et mon premier jet des tons inventait `succes | attente | action | echec` : cinq mots pour les cinq
+que `ton-du-statut.ts` nomme déjà. *Un second vocabulaire pour un même concept oblige à traduire à
+chaque frontière.*
+
+### Ce qui est livré
+
+- **4 modules purs** — `synthese-des-versements`, `lignes-de-versement`, `etapes-du-virement`,
+  `mois-du-calendrier` — tous `src/lib`, zéro import, **31 fiches**.
+- **3 composants** — carte de synthèse, ligne de virement avec progression, grille de calendrier.
+- **99 messages** par langue, miroités sur les deux fronts.
+- L'écran, qui **garde sa mécanique éprouvée** (fenêtre sudo, `WebBrowser`, relecture sur les
+  trois issues) : *on ne réécrit pas ce qui marche pour refaire ce qui se voit.*
+
+**Batterie** : mobile **4 821 / 203** (+31) · user-ui **2 138 / 128** · typecheck **12/12** ·
+`i18n messages` miroir parfait · **zéro dépendance nouvelle, zéro ligne de serveur**.
+
+⛔ **Non vu en recette** : l'écran n'a pas été ouvert. Et le jumeau web (`VersementsSection.tsx`)
+n'est pas refondu — ses messages sont là, son écran suivra (R77.4).
+
+## R77.4 — Le jumeau web, et la preuve pour Android (D372, 19/12/2026)
+
+### « C'est React Native, donc c'est pareil » n'est pas une réponse dans ce dépôt
+
+La question Android avait une réponse facile et fausse. Expo rend un seul code — **sauf que ce
+dépôt a de vraies variantes par plateforme** :
+
+```
+components/ui/icone.android.tsx          components/ui/icone.ios.tsx
+components/ui/selecteur-de-periode.android.tsx
+components/reglages/interrupteur-de-reglage.android.tsx
+components/ui/logo-apple.ios.tsx
+```
+
+*Une généralité vraie du cadre est fausse du projet dès qu'il a commencé à s'en écarter.* La seule
+réponse honnête est un **balayage**, et il est désormais une fiche
+(`lib/versements/les-deux-plateformes.spec.ts`) qui couvre les **huit** fichiers de la refonte
+**et les quatre composants partagés qu'ils appellent** — *une divergence peut venir d'un composant
+qu'on appelle, pas seulement de celui qu'on écrit.*
+
+### Et le balayage a trouvé un branchement, un seul, qui est sain
+
+```ts
+// themed-text.tsx, sur le seul style `code`
+fontWeight: Platform.select({ android: 700 }) ?? 500,
+// « la mono d'Android est trop maigre d'un cran »
+```
+
+Une correction **typographique voulue** — exactement ce qui doit différer (D143). ⛔ **Et la fiche
+ne se contente pas de l'excuser : elle prouve que la refonte n'atteint pas ce style.**
+
+```ts
+it('⛔ et ce branchement est HORS DE PORTÉE de la refonte', () => { … });
+```
+
+*Une exception qu'on nomme sans vérifier sa portée est une permission, pas une analyse.*
+
+> ⚠️ Ce que la fiche **ne prouve pas** est écrit aussi : que l'écran soit **beau** sur les deux.
+> *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98).
+
+### Le jumeau web réutilise la règle, pas le code d'écran
+
+Les quatre modules purs sont **dupliqués octet pour octet**, et une fiche compare les copies —
+même patron que `etat-de-versement.ts`, `pricing-example.ts`, `search-facets.ts`,
+`parcel-weight.ts` :
+
+```ts
+it.each([…])('⛔ versements/%s.ts est le MÊME fichier des deux côtés', (module) => {
+  expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(lire(MOBILE, `src/lib/versements/${module}.ts`));
+});
+```
+
+Le **comportement** n'est éprouvé qu'une fois (31 fiches côté mobile) ; la copie du site est
+couverte **par transitivité** (D99). C'est écrit dans la raison de son exception au recensement :
+*doubler les fiches les ferait diverger — deux jeux d'assertions sur un même fichier finissent par
+ne plus dire la même chose.*
+
+### L'accordéon du site n'est pas un composant : c'est `<details>`
+
+Le commentaire de l'accordéon du téléphone le disait déjà, en justifiant d'avoir dû le redessiner
+là-bas : *« Le web a `<details>/<summary>`, natif et accessible pour rien. iOS et Android n'ont
+aucun équivalent. »*
+
+Même raisonnement pour la grille du calendrier, rendue en `<table>` avec ses en-têtes de colonnes :
+un lecteur d'écran y annonce « colonne lundi » tout seul. *On n'imite pas une sémantique que le
+langage fournit.*
+
+### ⛔ Le site ne déclarait pas `bank` — D362 rejoué sur un autre contrat
+
+`GET /me/wallet` sert l'étape bancaire depuis R41.13 ③. `wallet.types.ts` — miroir **écrit et
+maintenu à la main** — ne la déclarait pas :
+
+```
+error TS2339: Property 'bank' does not exist on type 'CarrierWallet'.
+```
+
+**Le site ne pouvait donc pas la voir.** C'est exactement le défaut de `skipped` (D362) : *un type
+faux est un type qui a cessé de correspondre*, et celui-ci était faux **par omission**. Trouvé par
+`tsc` en une ligne, parce que le code a essayé de la lire.
+
+### Et il n'avait pas non plus `banque.json`
+
+Copié octet pour octet depuis le téléphone (les mots sont partagés avec le Bilan — *deux copies des
+mêmes phrases divergent*, D110), puis déclaré aux **trois rangs** de `request.ts` :
+
+```ts
+    banque, // R77.4 — destructuration
+    import(`../../messages/${locale}/banque.json`), // R77.4 — import, MÊME rang
+      banque: banque.default, // R77.4 — retour, MÊME rang
+```
+
+⚠️ C'est le **piège positionnel de D367 4A** : trente-cinq imports liés à leurs noms **par le seul
+rang**. La garde posée ce jour-là l'a vérifié.
+
+### Quatre gardes du site ont jugé ce lot, les quatre à raison
+
+| garde | ce qu'elle a refusé | la correction |
+|---|---|---|
+| **recensement des modules purs** | 4 fichiers ni couverts ni nommés | exception écrite, avec sa raison |
+| **noms accessibles littéraux** | `aria-label="•"` | le point devient `aria-hidden` |
+| **contraste AA** | `text-slate-400` sur fond clair | remonté à `slate-500` |
+| **`SectionHeader`** | un `subtitle` obligatoire | rendu facultatif, avec sa raison |
+
+La deuxième est instructive : *un nom accessible littéral est un mot qui échappe aux
+dictionnaires* — et « • » n'est de toute façon pas une information. Le résumé de l'accordéon dit
+déjà combien de virements attendent.
+
+La troisième aussi : les jours hors mois portent un **chiffre réel**, parfois même un virement du
+mois voisin. *Un jour hors mois s'efface, il ne disparaît pas.*
+
+### Et le site peut faire ce que le téléphone ne peut pas
+
+`@stripe/connect-js`, `POST /carrier/account-session` usage `rib` **sous fenêtre sudo** et
+`VirementsIntegres.tsx` existent déjà (R62/D341) : la modification du RIB **en page, sans
+redirection**, est faisable côté web.
+
+Elle n'est **pas branchée ici** — *on ne branche pas un parcours bancaire au milieu d'un lot
+d'interface* — et reste **R77.3**, après arbitrage. L'asymétrie entre les deux fronts est donc
+**écrite** plutôt que subie : sur le téléphone c'est une impossibilité du prestataire, sur le site
+un choix de séquencement.
+
+**Batterie** : mobile **4 833 / 204** (+43 depuis R77) · user-ui **2 138 / 128** · typecheck
+**12/12** · build du site ✓ · `i18n messages` **37 domaines**, miroir parfait · **zéro dépendance
+nouvelle, zéro ligne de serveur**.
+
+🔵 **Rien n'a été vu à l'écran, sur aucun des trois fronts.**
+
+## R77.3 — « Dans la page » dit où le membre reste, pas qui détient la donnée (D373, 19/12/2026)
+
+L'arbitrage du RIB, demandé explicitement : *« vérifie la faisabilité technique du nouveau
+parcours […] en cas de blocage, propose une solution sécurisée et expose les modifications
+d'architecture nécessaires avant toute activation réelle. »*
+
+### ⛔ D'abord, une correction de ce que j'ai écrit hier
+
+En D371 3B, j'ai écrit que `createToken({ type: 'BankAccount' })` offrait *« exactement le
+patron »* de `CardForm`, et que *« le précédent de sécurité est déjà dans le dépôt »*.
+
+**C'est faux.** Vérification des composants que le SDK publie réellement :
+
+```
+CardField.d.ts   CardForm.d.ts   AuBECSDebitForm.d.ts   AddressSheet.d.ts   …
+→ AUCUNE vue de saisie IBAN / SEPA
+```
+
+Or `CardForm` est une **vue native appartenant à Stripe** : le numéro de carte n'entre **jamais**
+dans le JavaScript de Yamba. `createToken`, lui, prend une **chaîne** :
+
+```ts
+export type CreateBankAccountTokenParams = {
+  type: 'BankAccount';
+  accountNumber: string;   // ← viendrait d'un TextInput dessiné par NOUS
+  country: string;
+  currency: string;
+};
+```
+
+> **Les deux ne se ressemblent que de loin : le précédent ne transfère pas, parce que ce n'est pas
+> le même objet qui détient la donnée.** J'avais comparé deux API par leur **nom** au lieu de
+> comparer **qui tient le secret**.
+
+### Le verdict, asymétrique par nature
+
+| | décision | pourquoi |
+|---|---|---|
+| **Site** | ✅ **fait** | Le composant Connect intégré est branché sur « Mes versements », derrière la fenêtre sudo. Yamba ne dessine aucun champ. |
+| **Téléphone** | ⛔ **refusé** | Sans vue native de Stripe pour l'IBAN, le champ serait le nôtre et la donnée traverserait notre processus. |
+
+**Ce n'est pas une impossibilité technique, c'est un changement de ce que Yamba EST.** La demande
+voulait les modifications d'architecture nécessaires *avant toute activation réelle* : les voici,
+et la réponse est non.
+
+### Ce que le site a demandé comme travail : placer, pas construire
+
+```tsx
+const demanderLeSecretDuRib = useCallback(async (): Promise<string> => {
+  const res = await apiClient.post("/carrier/account-session", { usage: USAGE_DU_RIB }, { requireAuth: true });
+  return res.data.clientSecret;
+}, []);
+```
+
+Tout existait depuis R62 lot 2. Le lot ajoute : le bouton, la reprise du geste après le code, et
+le repli sur le tableau de bord hébergé si le composant ne peut pas se monter.
+
+⚠️ **Un détail qui coûte sinon** : la porte sudo ne servait qu'un geste. Il y en a deux désormais.
+
+```tsx
+const [gesteApresSudo, setGesteApresSudo] = useState<"tableauDeBord" | "rib">("tableauDeBord");
+…
+onVerifiedAction={gesteApresSudo === "rib" ? ouvrirLeRib : ouvrirLeTableauDeBord}
+```
+
+*Une porte qui oublie ce qu'on lui demandait ouvre au hasard.*
+
+### La promesse devient une propriété vérifiée
+
+Une fiche interdit désormais, **dans tout le site**, un champ de saisie nommé `iban`, `bic`,
+`accountNumber`, `routingNumber` ou `swift`.
+
+**Pourquoi maintenant** : brancher le parcours *dans la page* crée précisément la pente — *« puisque
+c'est déjà dans la page, autant dessiner le champ nous-mêmes »*.
+
+> *Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+> une bonne raison.*
+
+Elle vise le **nom d'un champ**, jamais le mot : `IBAN` doit rester dans les textes, c'est ainsi
+qu'on explique au membre ce que Yamba ne voit pas.
+
+```ts
+expect(attrape('<input name="iban" />')).toBe(true);
+expect(attrape('const texte = "Yamba ne voit jamais ton IBAN.";')).toBe(false);
+```
+
+### ⛔ Et elle a trouvé une divergence de vocabulaire que j'avais introduite
+
+Le texte historique anglais dit *« Yamba never sees your **bank details** »* ; le mien disait
+*« never sees your **IBAN** »* — deux mots pour une même chose, à trois lignes d'écart, **dans la
+langue où « IBAN » est le moins naturel**.
+
+Aligné sur l'existant, et la fiche vise désormais **la promesse** avec le mot attendu **par
+langue** : *on vise un usage, jamais une orthographe*, et ici l'orthographe diffère légitimement
+d'une langue à l'autre.
+
+### Et « Finances » n'a pas été touché, délibérément
+
+Il monte le même composant depuis R62. Deux accès au même geste sur **deux écrans différents**
+n'est pas le défaut que D341 nommait (*deux portes affichées ensemble obligent à choisir sans
+savoir sur quoi*) : c'est de la redondance d'accès, et la consigne du lot était explicite — *ne
+pas modifier les fonctionnalités sans rapport avec cette refonte*. La question de placement est
+**nommée au backlog** (R77.6). *Un écran qui marche ne se remanie pas parce qu'on passe à côté.*
+
+**Batterie** : user-ui **2 143 / 129** (+5) · mobile **4 833 / 204** · typecheck **12/12** · build
+du site ✓ · `i18n messages` miroir parfait · **zéro dépendance nouvelle, zéro ligne de serveur**.
+
+🔵 **Non vu à l'écran — et c'est le lot qui le mériterait le plus** : *un parcours bancaire se
+regarde avant d'être cru.*
+
+## R77.5 — Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse (D374, 19/12/2026)
+
+### L'écart était réel, et le modèle avait raison
+
+La maquette posait « Arrivée sur ton compte » **par virement**. Le contrat refuse : **Stripe
+agrège** — *le transfert appartient à la réservation, le virement bancaire appartient au Voyageur*
+(R41.13 ③).
+
+R77 avait donc rendu **trois** étapes et nommé l'écart. **Mais s'arrêter là laissait le lecteur
+sans la suite** : après « Virement envoyé », plus rien ne disait où regarder.
+
+> *Un modèle juste peut produire un écran muet.*
+
+### ⛔ Et la réponse existait déjà — servie, parsée, affichée nulle part
+
+```ts
+// apps/mobile/src/lib/compte-bancaire-servi.ts — depuis R43.1
+dernierVirementLe: texteOuNull(brut.lastPayoutAt),
+```
+
+Mesuré : **le téléphone ne l'affichait nulle part**, et le site ne le montrait que sur l'écran
+« Finances ». *Un fait servi, parsé, et jamais rendu est un fait que personne n'a* — **troisième
+occurrence de cette famille en deux jours**, après `skipped` (D362) et `bank` (D372 3A).
+
+**L'étape que la maquette réclamait par virement était disponible depuis des mois, au bon niveau.**
+
+### ⛔ Et la cause de l'absence était une troisième copie — créée la veille
+
+```
+finances.json#bank : 11 clés
+banque.json        :  9 clés
+clés communes      :  9  ·  textes DIFFÉRENTS : aucun
+en trop            : lastPayoutAt, changedAt
+```
+
+`finances.json#bank` (site) portait **neuf clés identiques mot pour mot** à `banque.json`
+(téléphone) ; R77.4 en a ajouté une **troisième** côté site **sans le voir**.
+
+Et la divergence avait déjà commencé : les deux clés en plus d'un seul côté — **c'est précisément
+pourquoi le téléphone ne pouvait pas afficher la date.** *Deux copies des mêmes phrases divergent*
+(D110), et la preuve était **dans le fichier**.
+
+Les trois sont fondues en une, `finances.json#bank` a disparu, et une fiche compare les deux
+`banque.json` **octet pour octet**.
+
+### Et le titre d'une fiche disait déjà la règle qu'elle ne tenait pas
+
+`compte-bancaire-servi.spec.ts` ouvre sur *« ④ les mots de la banque n'ont qu'un domicile »* — et
+épinglait une liste de **neuf** clés pendant qu'un second domicile en portait **onze**.
+
+> *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+> posée.*
+
+Elle épingle les onze désormais, et exige que les deux dates portent leur gabarit `{date}`.
+
+### La décision, et ce qu'elle produit à l'écran
+
+**Trois étapes par virement : inchangé.** Le modèle reste. Deux ajouts :
+
+① sur un virement `SENT`, une phrase dit **où** l'arrivée se suit **et pourquoi** elle n'est pas là :
+
+> « Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit
+> dans “Mon compte bancaire”, pas ligne par ligne. »
+
+② la carte bancaire affiche enfin la **date d'arrivée**, et celle du **changement de compte**.
+
+> *On ne déplace pas un fait pour satisfaire une maquette : on montre le fait là où il est vrai, et
+> on dit au lecteur où le chercher.*
+
+### L'arbitrage est épinglé dans les deux sens
+
+```ts
+it('⛔ aucun des deux écrans n’ajoute une étape d’arrivée PAR VIREMENT', …);
+it('⛔ …et les deux disent OÙ l’arrivée se suit', …);
+```
+
+La seconde vérifie même que la phrase dit la **raison** (`regroupe` / `groups`), pas seulement
+l'endroit. *Une garde qui interdit sans exiger de remplaçant se fait contourner par le premier qui
+a raison de vouloir mieux.*
+
+**Batterie** : mobile **4 838 / 204** (+5) · user-ui **2 143 / 129** · typecheck **12/12** · build
+du site ✓ · `i18n messages` **37 domaines**, miroir parfait · **zéro dépendance nouvelle, zéro
+ligne de serveur**.
+
+🔵 **Non vu à l'écran.**
+
+## R77.7 — Une refonte qui superpose n'est pas une refonte (D376, 19/12/2026)
+
+**Première recette de l'écran refondu, 03:20. Elle l'a refusé.**
+
+> *« ça ne correspond pas aux interfaces attendues (trop de texte… et c'est pas du tout
+> l'attendu) »*
+
+Il a raison, et les quatre défauts sont **une seule faute** : j'ai **ajouté** les sections neuves
+**sans retirer** l'ancien écran.
+
+### Ce que la capture montrait
+
+| # | défaut | correction |
+|---|---|---|
+| ① | le paragraphe juridique affiché **deux fois** | déplacé dans l'accordéon… et **jamais retiré du pied** |
+| ② | deux pavés de 4 lignes repoussaient **« À recevoir »** sous la ligne de flottaison | pavé d'état **conditionné**, rythme **dans** l'accordéon du calendrier |
+| ③ | « Voir mon compte et mes virements » doublait « Modifier chez Stripe » | un seul point d'entrée |
+| ④ | la rangée bancaire **pire qu'avant** : « I.. » | carte à lignes libres |
+
+Le ② est le plus grave : **le premier critère d'acceptation de la refonte, violé par l'écran qui
+la livrait.** *Le Voyageur comprend où est son argent sans ouvrir un accordéon* — il ne doit pas
+non plus avoir à faire défiler.
+
+### ⛔ Et le ④ est le plus instructif : j'avais échangé les fentes au lieu de changer de composant
+
+R76.3 avait **nommé** le défaut le 18/12 : « Aucun… », une phrase de 44 caractères dans une fente
+d'étiquette. Le 19, l'écran affichait « **I..** ».
+
+La cause n'était pas le *contenu* des fentes :
+
+```tsx
+// rangee-de-reglage.tsx — « Libellé à gauche, UNE chose à droite »
+<ThemedText style={styles.libelle} numberOfLines={1}>{libelle}</ThemedText>
+<ThemedText … numberOfLines={1} style={styles.valeur}>{valeur}</ThemedText>
+```
+
+`numberOfLines={1}` **des deux côtés**, par conception. Les phrases de `banque.json` font 40 à 90
+caractères : **elles y sont tronquées quoi qu'on y mette.**
+
+> *Changer de côté ne répare pas une fente trop courte.*
+
+Et j'avais lu ce défaut, je l'avais écrit au backlog, **et je l'ai refait en croyant le corriger**.
+
+### Et 4 838 fiches étaient vertes pendant ce temps
+
+Aucune ne pouvait voir un paragraphe rendu deux fois ni un mur de texte : *le harnais ne rend
+aucun composant* (A223, frontière assumée).
+
+> **C'est la démonstration la plus nette du 🔵 de ce dépôt** — *un écran non vu n'est pas livré,
+> c'est une hypothèse déployée* (D107).
+
+Les 31 fiches de règles et les 26 tests d'acceptation écrits n'y changeaient rien : ils décrivaient
+ce que l'écran **devait faire**, pas ce qu'il **montrait**.
+
+### D'où une garde qui attrape ce qu'un texte peut dire — et seulement cela
+
+```ts
+it('⛔ le paragraphe juridique est rendu UNE SEULE fois', () => {
+  expect(appels('aQuoiCaSert')).toBe(1);
+});
+it('⛔ le tableau de bord hébergé n’a qu’UN point d’entrée', …);
+it('⛔ le pavé d’état est CONDITIONNÉ', …);
+it('⛔ le rythme vit DANS l’accordéon du calendrier', …);
+it('⛔ la carte bancaire n’utilise PLUS une rangée à une seule ligne', …);
+```
+
+⛔ Elle **ne juge ni la hiérarchie ni la densité** : cela se regarde. *Ce qu'une garde peut
+attraper, elle doit l'attraper* (D126) — et il faut dire franchement ce qu'elle ne peut pas, sinon
+elle rassure. Contre-essai joué : un `aQuoiCaSert` réinjecté la fait rougir.
+
+### La leçon de méthode
+
+J'ai livré **sept lots** (R77 → R77.6) en marquant chacun 🔵 « non vu à l'écran », et le premier
+regard a refusé le premier.
+
+> **Le 🔵 n'est pas une formalité de fin de message : c'est un travail qui reste à faire.** Plus il
+> s'accumule, plus la correction coûte cher — ici quatre défauts d'un coup, dont un que j'avais
+> moi-même nommé la veille.
+
+**Batterie après correction** : mobile **4 844 / 205** (+6) · user-ui **2 145 / 129** · typecheck
+**12/12**.
+
+🟡 **À regarder de nouveau** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
+flottante masque une ligne d'accordéon sur la capture — **non traité**.
+
+## R77.8 / R77.9 — L'écran rebâti aux maquettes, et le RIB qui se change dans Yamba (D377, 19/12/2026)
+
+### Ce qui a été fait, et pourquoi
+
+Deux recettes de suite ont refusé l'écran « Mes versements ». La première
+(R77.7) disait « trop de texte » ; la seconde, huit maquettes à l'appui, disait
+que **la page ne ressemble toujours pas à ce qui était attendu**.
+
+Le diagnostic tient en une phrase : les sections étaient rendues en **lignes
+grises empilées** là où les maquettes posent des **cartes**. Ce n'est pas une
+question de goût. Une carte porte une vignette teintée, un titre, un
+sous-titre, une valeur et une pastille d'état : *d'un coup d'œil on voit
+combien il y a de sections, laquelle attend quelque chose, et de quel montant
+il s'agit*. Un empilement de lignes oblige à lire.
+
+### Les composants neufs
+
+| fichier | rôle |
+|---|---|
+| `components/versements/carte-de-section.tsx` | le **gabarit** : vignette carrée teintée, titre, sous-titre, valeur, pastille, chevron animé. Le contenu reste **monté** quand il est replié (D173) — le calendrier garde son mois et son jour choisi. |
+| `components/versements/pastille-detat.tsx` | icône **et** mot par ton — *une couleur seule n'est pas une information* (critère AA). |
+| `components/versements/carte-du-compte-bancaire.tsx` | la carte bancaire des maquettes : titre, `•••• 2606` en **valeur**, « ✏️ Modifier » **en haut à droite**, un filet, l'état avec son icône. |
+| `components/versements/formulaire-de-rib.tsx` | le formulaire, dans **sa propre carte** sous celle du compte, avec sa croix de sortie. |
+| `lib/versements/iban.ts` | normalisation, longueur par pays, **mod-97 chiffre par chiffre**. |
+| `lib/rib-tokenise.ts` | l'échange IBAN → jeton, par le SDK natif, **sur l'appareil**. |
+
+### La carte bancaire : six lignes devenues trois éléments
+
+Avant, elle était un `CarteDeSection` — donc un accordéon — et contenait
+l'état, la date du dernier virement, celle du changement, l'avertissement qui
+suit un changement, un lien « Modifier », **et un accordéon de plus** intitulé
+« Pourquoi chez Stripe ? ». Six réponses autour du seul chiffre qu'on vient
+chercher.
+
+Les deux textes d'explication descendent dans « Informations et sécurité », où
+la spécification range les réponses longues — **et le site fait le même geste
+dans le même lot** : deux fronts qui rangent différemment la même phrase
+divergeront sur la suivante.
+
+### Le parcours RIB, pas à pas
+
+```
+  ① l'écran          ② le SDK Stripe        ③ api.stripe.com    ④ le serveur Yamba
+     IBAN tapé   ──▶   createToken()    ──▶    renvoie btok_  ──▶  attache le compte
+                        (sur l'appareil)                            écrit last4 + date
+```
+
+`apps/auth-service/src/controller/carrier.controller.ts` →
+`replaceCarrierBankAccount`, dans cet ordre :
+
+1. **refuser** tout corps portant `iban`, `accountNumber`, `account_number`,
+   `bic`, `swift` ou `routingNumber` → `BANK_DETAILS_NOT_ACCEPTED` ;
+2. valider la **forme** du jeton (`^btok_[A-Za-z0-9]+$`) → `BANK_TOKEN_INVALID` ;
+3. vérifier qu'un compte Connect existe → `STRIPE_ACCOUNT_MISSING` ;
+4. `await requireSudo(req)` — la fenêtre de 15 minutes (D65) ;
+5. `stripe.accounts.createExternalAccount(..., { default_for_currency: true })` ;
+6. écrire `bankAccountLast4` et `bankAccountChangedAt`, **et rien d'autre**.
+
+L'étape 1 mérite d'être soulignée : *un champ absent du contrat n'est pas un
+champ refusé*. Un client bavard ou un objet `loose` déposerait l'IBAN dans les
+journaux sans que personne le remarque.
+
+### Ce qui attend derrière la porte sudo
+
+Le serveur répond `SUDO_REQUIRED` au premier appel : un code à six chiffres
+part par e-mail et il faut pouvoir **rejouer** le geste ensuite.
+
+La réponse évidente — garder la saisie pour la renvoyer — est la mauvaise :
+elle laisse un IBAN dans l'état de l'application pendant les minutes que dure
+la lecture d'un e-mail. Ce qui est gardé est le **jeton** (`jetonEnAttente`),
+à usage unique, qui ne contient aucune coordonnée, et le formulaire s'efface
+immédiatement. Le jeton est **vidé avant** d'être rejoué : un `btok_` envoyé
+deux fois est un refus du prestataire.
+
+### Ce qui n'a pas été fait, et pourquoi
+
+- **Le champ « BIC »** des maquettes : la tokenisation ne l'envoie pas (le pays
+  se déduit de l'IBAN). Un champ qui collecte une donnée que personne ne lit
+  est le défaut D100, aggravé par la nature bancaire de la donnée.
+- **L'import PDF** : aucune bibliothèque d'extraction dans le paquet, et
+  envoyer le document au serveur défait toute la propriété de sécurité du lot.
+  Détaillé au backlog, R77.10, avec les quatre conditions d'activation.
+
+### Vérifications jouées
+
+mobile **4 869 / 207** · user-ui **2 146 / 129** · auth-service **1 063 / 90** ·
+typecheck **12/12** · `nx build user-ui` ✓ · `check-i18n-messages` miroir
+parfait · `generate:openapi` régénéré (les cinq fichiers : le registre Zod est
+commun aux cinq services).
+
+⚠️ **Non vu à l'écran.** Le simulateur démarre et Expo Go répond *« Project is
+incompatible with this version of Expo Go »* : macOS 13.7 plafonne Xcode à 15.2
+et iOS à 17.2, là où SDK 58 demande plus récent. La recette ne peut se jouer
+que sur un vrai appareil à jour.
+
+### R77.12 / R77.14 — Ce que la troisième recette a corrigé (même PR, D377 8A/9A)
+
+Premier regard réel sur cet écran en neuf lots (captures d'un iPhone de l'utilisateur, ce Mac ne
+pouvant plus ouvrir l'application).
+
+| défaut vu | correction |
+|---|---|
+| le chevron des cartes repliables était **⇅** (`echanger` = *permuter*) | `chevron-avant`, rotation 0 → 90°, comme `Accordeon` (D173) |
+| « aucun en cours » écrit **deux fois**, l'un sous l'autre | le compte à droite du titre ne s'affiche que s'il compte quelque chose |
+| zéro dit **trois fois** dans la carte dominante | une seule phrase (l'explication) ; la décomposition s'efface via `laSyntheseEstVide` |
+| le repli du prestataire **hors de toute carte** | il devient un enfant de `CarteDuCompteBancaire`, sous son filet |
+| « tout est trop serré » — onze blocs, **zéro `gap`** | `gap: Spacing.two` sur le contenu de CET écran ; `Spacing.three` au-dessus d'un titre de section ; la carte dominante passe de `Spacing.half` (2 px) à `Spacing.one` |
+
+Les deux fronts font les mêmes gestes dans le même lot (le site perd aussi sa phrase « rien à
+recevoir » et sa décomposition d'un vide) : *deux fronts qui rangent différemment la même
+information divergeront sur la suivante.*
+
+#### Le RIB invisible : la cause mesurée
+
+La capture montrait le repli, pas le formulaire. Diagnostic par le **paquet servi**, jamais par
+le code source :
+
+```sh
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp" -o bundle.js
+# puis lire le module d'environnement virtuel en tête de fichier
+```
+
+Il ne contenait que `EXPO_PUBLIC_PROJECT_ROOT` : **la clé publiable Stripe était absente**. Expo
+ne lit les `.env` que du dossier du projet (`apps/mobile`, qui n'en a pas) ; la clé vit dans le
+`.env` de la racine. `npx nx start @yamba-app/mobile` l'injecte, `npm start` depuis `apps/mobile`
+non — vérifié dans les deux sens.
+
+`rib-tokenise.ts` prévient désormais en `__DEV__`, avec **un message par cause** : variable
+absente (changer de commande) ou module natif absent (construire un dev-client). Expo Go ne
+contient pas `@stripe/stripe-react-native`.
+
+**Et la roue dentée flottante n'est pas de nous** : aucun composant du dépôt ne la dessine, c'est
+la bulle du menu développeur d'Expo. R77.7 l'avait inscrite comme un défaut à traiter — *un
+défaut attribué au mauvais propriétaire est un lot de travail inventé.*
+
+Batteries après ce tour : mobile **4 876 / 208** · user-ui **2 146 / 129** · typecheck **12/12** ·
+build du site ✓ · i18n miroir parfait.
+
+### R77.15 — Le rang des informations (quatrième recette, 19/12/2026)
+
+Cinq demandes en une phrase chacune, et **un seul sujet** : ce qui dit au lecteur dans quel ordre
+lire.
+
+| demande | ce qui était faux | correction |
+|---|---|---|
+| « à recevoir à gauche, le montant à droite » | une étiquette et sa valeur sont **une seule information** ; empilées, elles en faisaient trois | une rangée `space-between` |
+| « le texte dans une info-bulle » | il répondait à chaque visite à une question qu'on se pose une fois | un ⓘ (`accessibilityLabel`, `expanded`) et une bulle sur l'aplat |
+| « les statuts en plus petit » | la pastille pesait autant que le montant qu'elle commente | texte `micro` (11/16) + glyphe `dansLeTexte` (12) |
+| « changer le fond des éléments enfants » | la séparation tenait sur un filet d'un pixel | le corps déplié prend `backgroundSelected` ; le filet disparaît |
+| « baisser la police sous livraison » | la précision avait la taille de ce qu'elle précise | la date passe en `micro`, l'étape reste en `small` |
+
+#### Deux crans ajoutés au système, et pourquoi ils ne sont pas une dérive
+
+`ThemedText` gagne **`micro`** (11/16 = 1,45, au-dessus du plancher d'interligne de 1,35), et
+`TAILLES_DICONE` gagne **`dansLeTexte: 12`**.
+
+⛔ **Ce second ajout a fait rougir `icones.spec.ts`**, qui garde la leçon de D105 : neuf tailles de
+glyphe ramenées à trois, *une charte ne se défait pas par malveillance, elle se défait par une
+prop de trop*. Le barreau est conservé **et nommé par son rôle** : les trois premiers mesurent un
+glyphe **autonome** (bouton, rangée, vignette), celui-ci un glyphe **posé sur une ligne de texte**,
+qui doit tenir dans son interligne. Un cinquième appelé « très petite » serait, lui, le retour du
+défaut. La fiche reste **close et ordonnée** : elle rougira au prochain ajout, et c'est le but.
+
+Batteries : mobile **4 882 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build du site ✓.
+
+### R77.16 — Deux rangs, une seule couleur (cinquième recette, 19/12/2026)
+
+**Deux fautes, et les deux étaient à moi.**
+
+#### ① L'imbrication
+
+`LigneDeVirement` rendait **toujours** une `CarteDeSection` : icône carrée, titre, pastille,
+chevron. Au premier rang c'est juste — les maquettes posent « Virement bancaire » comme une
+section. Mais l'historique rendait **les mêmes cartes dedans** : une section dans une section, et
+l'œil lisait un niveau d'arborescence qui n'existe pas.
+
+> *Deux choses de rang différent qui se dessinent pareil sont lues comme de même rang, peu
+> importe où elles sont posées.*
+
+Le composant prend donc un `rang` :
+
+| rang | où | forme |
+|---|---|---|
+| `section` (défaut) | un virement **actif**, au premier rang | carte, frise dépliable |
+| `enfant` | historique, jour du calendrier | **rangée** : date, compte, montant, pastille — sur sa propre surface, sans chevron |
+
+⚠️ **L'enfant ne se déplie pas**, et c'est délibéré : sa frise dirait trois fois « date non
+communiquée » pour un virement déjà arrivé. *On ne déplie pas ce qui n'a rien de plus à dire* — la
+question « où en est mon argent ? » se pose sur les virements actifs, et c'est là que la frise vit.
+
+#### ② J'avais coloré le mauvais objet
+
+La demande du tour précédent disait *« changer de fond de couleur pour les éléments enfants »*.
+J'ai teinté le **corps de l'accordéon** : la carte s'est retrouvée bicolore, en-tête d'un côté,
+contenu de l'autre — l'inverse exact.
+
+> *Un conteneur et son contenu ne sont pas le même objet. Teinter le contenant pour distinguer le
+> contenu les confond tous les deux.*
+
+La carte est d'une seule couleur, de l'en-tête au dernier enfant, séparée par un filet comme sur
+les maquettes ; ce sont les **rangées enfants** qui portent leur surface.
+
+#### ⛔ Et la fiche du tour précédent gardait l'erreur
+
+J'avais écrit une garde exigeant que le corps soit teinté. **Une garde écrite depuis une demande
+mal lue verrouille la mauvaise lecture** : elle ne protège plus, elle donne au défaut l'autorité
+d'une règle, et le prochain qui voudra corriger devra se justifier contre une fiche verte. C'est
+le revers de D126 — *une garde ne vaut que ce que vaut la lecture qui l'a produite*, et une
+demande d'interface se vérifie à l'écran avant d'être épinglée.
+
+#### Le site avait le même défaut
+
+`BlocRepliable` dans `BlocRepliable`, à l'identique. Il gagne le même `rang`, le `sousTitre` que
+seul le téléphone calculait, et la précision d'étape d'un cran plus bas — **oubliée côté site au
+tour précédent**. *Un geste fait sur un seul front est un geste à moitié fait.*
+
+Batteries : mobile **4 884 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.
+
+### R77.17 / R77.18 — Un conteneur, des rangées ; le calendrier reporté (19/12/2026)
+
+**Sixième tour de recette, et le premier qui remet en cause la STRUCTURE** : *« Fais exactement
+[maquette 02] / [maquette 03]. »*
+
+#### Ce qui n'allait pas, et que cinq tours de détail n'avaient pas réglé
+
+La spécification §6 décrit **trois variantes** d'accordéon et précise qu'aucune n'a été
+formellement choisie. J'avais bâti la première — « cartes indépendantes », maquette 01 — **sans
+poser la question**, et les cinq tours suivants ont corrigé des détails à l'intérieur d'une
+structure fausse.
+
+> *Quand cinq corrections de détail ne suffisent pas, ce n'est pas le détail qui est faux.*
+
+#### La nouvelle structure
+
+```
+  ┌─────────────────────────────────────┐
+  │ À recevoir ⓘ              185,00 €  │   ← une BARRE teal, pas une carte
+  └─────────────────────────────────────┘
+  ┌─────────────────────────────────────┐   ← UN conteneur bordé
+  │ [↗] Virement bancaire     125,00 €  │
+  │     Arrivée estimée…    [En cours] ⌄│
+  ├─────────────────────────────────────┤   ← un filet, pas un écart
+  │ [↺] Historique            220,00 €  │
+  │     Dernier reçu · 14 déc.  [Reçu] ⌄│
+  ├─────────────────────────────────────┤
+  │ [🏛] Mon compte bancaire   ✏️ Modifier│
+  ├─────────────────────────────────────┤
+  │ [🛡] Informations et sécurité      ⌄ │
+  └─────────────────────────────────────┘
+  [ le formulaire de RIB, s'il est ouvert ]   ← HORS du conteneur
+  [ les six cases de confirmation ]
+```
+
+| pièce | rôle |
+|---|---|
+| `ConteneurDeRangees` | le bloc bordé ; `Children.toArray` écarte les `null`, donc une section masquée ne laisse pas de filet orphelin |
+| `CarteDeSection rangee` | la section ne peint ni fond ni arrondi : c'est le conteneur qui les porte |
+| `CarteDeSynthese` | **une barre** : étiquette à gauche, montant à droite, détail derrière le ⓘ |
+
+Disparus de l'écran, parce que les maquettes ne les ont pas : la carte « Reçus ce mois » (son
+chiffre vit dans la bulle) et le titre « Suivi des virements » — *un titre au-dessus d'une liste
+d'une ligne nomme un groupe qui n'existe pas.*
+
+#### Le calendrier : masqué, pas supprimé
+
+*« supprime le calendrier »*, puis *« ou masque »*, puis *« on le fera dans une autre version »*.
+C'est un **report** : `LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION` arrête le rendu, la règle UTC, la
+grille, la légende et leurs fiches restent entières. *On ne supprime pas un point, on le marque
+avec sa raison* — effacer trois cents lignes éprouvées pour les réécrire dans deux semaines est un
+travail payé deux fois, la seconde sans les fiches. Masqué **sur les deux fronts** : un calendrier
+retiré d'un côté et laissé de l'autre, c'est le produit qui dit deux choses.
+
+#### Cinq de mes fiches ont rougi, toutes pour la même raison
+
+Elles épinglaient une **position** — « les six cases au-dessus des informations », « le total
+tient dans `rangeeDuTotal` » — là où il fallait épingler une **relation** : « les six cases
+suivent immédiatement le formulaire ».
+
+> *Une garde qui épingle une position rougit dès qu'on déplace un voisin* : elle ne protège pas la
+> propriété, elle fige la mise en page du jour.
+
+#### Un trou trouvé en passant dessous
+
+Le recensement des teintes ne lit que les `#RRGGBB`. La carte de synthèse a perdu ses deux points
+colorés (donc son exception) et gagné un voile `rgba(255,255,255,0.12)` : plus de porteur, plus
+d'exception à justifier, pour une couleur toujours écrite en dur. L'élargissement a été **essayé
+puis retiré** — il fait apparaître **dix fichiers** jamais examinés, et *une exception sans raison
+est une omission déguisée*. Dette nommée (R77.19) ; le voile porte sa justification dans son
+propre fichier.
+
+Batteries : mobile **4 886 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.

@@ -6509,6 +6509,730 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | ➖ | ➖ | 🔵 **R75.1 livré** | ➖ | ⬜ *à ouvrir* | ✅ **47 fiches / 2 suites** là où `admin-ui` en avait **ZÉRO** · typecheck **12/12** (c'était 11) · builds des fronts **2/2** · `user-ui` **2 102 / 124** · **zéro dépendance nouvelle** | 🟡 **R75.2 (Metabase) après R73.4 (sauvegarde)** · ⛔ **la vue « Comparer » et la forme « Barres » n'ont été vues par PERSONNE à l'écran** — d'où 🔵 · ⚠️ `Tests unitaires (admin-ui)` est **joué, pas encore requis** : à cocher dans la protection de branche |
 
+## R72 ② — Le cliquet sur `isFr` : la dette ne grandit plus (18/12/2026, autonomie)
+
+- **R72 ②** 🔵 **LIVRÉ — mais ce n'est PAS la migration, et c'est délibéré** (D366). R68 avait refusé
+  d'interdire `isFr` (« 35 exceptions »), ce qui laissait la dette **libre de grandir**. ⛔ **Entre
+  interdire et laisser faire, il y a ENREGISTRER** : la liste des **31 fichiers** est gravée, un fichier
+  **nouveau** rougit en étant **nommé**, un fichier **migré** reste vert — *une fiche ne punit pas le
+  progrès*. C'est une **LISTE, pas un total** (D164) : la garde nomme l'écart exact (`18 → 19`), et
+  **les deux moitiés ont été éprouvées par contre-essai**.
+  **Ce que la dette coûte, mesuré** : **464 ternaires** vivent **hors du contexte REQUIS** `i18n
+  messages (parse + miroir FR/EN)`, qui ne compare que les dictionnaires entre eux — 464 couples
+  qu'on peut faire diverger sans que rien ne le dise.
+  ⚠️ **Deux hypothèses testées avant de choisir** : ① code mort comme `booking.copy.ts` ? **Non**
+  (9 et 23 consommateurs) ; ② remplaçant déjà présent comme `booking.json` ? **Non** —
+  `dashboard.json` n'a que 26 clés contre 141 ternaires, **recouvrement de phrases : UNE**.
+- **R72 ③** 🔵 **LIVRÉ — 147 ternaires → 168 messages, et la migration est PROUVÉE fidèle** (D367).
+  Extraction **mécanique** (`ts.createSourceFile`), clés portant **le nom de la propriété** — une
+  interversion est impossible par construction, ce qui comptait : *le harnais ne rend aucun composant,
+  donc un `from` ↔ `to` interverti serait invisible.*
+  ⛔ **La vérification a trouvé que j'avais PARAPHRASÉ une phrase anglaise** (`otherCity`), plus une
+  **seconde fonction exportée** oubliée (12 catégories) et une **collision de noms** (`bags` écrasait
+  « Bagages entiers — forfait »). *Les trois par la comparaison, pas par la relecture.*
+  ⚠️ **Et faire entrer ces phrases dans la zone gardée a révélé DEUX défauts préexistants** : « Au
+  **pickup** » en français (R44.1 en avait corrigé seize ; celle-ci survivait hors dictionnaire) et
+  « versé à **J+4** », un délai de versement **écrit en dur**. Les deux corrigés **et déclarés comme des
+  corrections**.
+  ⛔ **Piège trouvé au passage** : `i18n/request.ts` destructure **35 imports PAR POSITION** — un rang
+  décalé servirait le mauvais dictionnaire **en silence**. Garde posée sur les 35 rangs.
+  Cliquet de D366 : **464 → 317**, arithmétique refermée à l'unité.
+  ⛔ **Et la CI a trouvé deux choses que toute cette vérification avait manquées — dans le MOBILE,
+  qui ne porte pas une ligne du lot.** `Tests unitaires (mobile)` rouge sur #809 : **deux fiches de
+  parité du téléphone balaient les dictionnaires des DEUX fronts** (`readFileSync`, D93).
+  ① **D108 refuse un gabarit de poids NU** et mes dix messages numériques en portaient — alors que le
+  fichier contenait déjà le commentaire expliquant D108 et appelait `formatParcelKg`. *Le remède était
+  au mauvais endroit* : la règle n'est pas « mettre le poids en forme », c'est **« le gabarit ANNONCE
+  un nombre »** (`{kg, number}`). Les dix sont annotés, le paramètre `langue` de `buildCreateTripCopy`
+  **disparaît** (il ne décidait plus rien), et une table de la fiche dit désormais, paramètre par
+  paramètre, **ce qu'il transporte** — ⚠️ annoncer `{value, number}` sur un montant **déjà mis en
+  forme** rendrait `NaN` : les **deux sens** sont contre-testés.
+  ⛔ Trouvé en corrigeant : `surchargeShort` ne passait **pas du tout** par un dictionnaire, et
+  **l'espace avant « % » est français** — l'anglais écrit « +15% ».
+  ② **« café » vu dans le dictionnaire anglais** : phrase identique mot pour mot au ternaire remplacé,
+  vue seulement parce qu'elle **a changé de fichier**. Emprunt lexicalisé → **exception NOMMÉE**.
+  **Leçon : une migration qui fait entrer des phrases dans la zone gardée se fait juger par les gardes
+  du front d'en face** — trois du site, puis deux du téléphone. Et `readFileSync` est **invisible au
+  graphe Nx** : toute correction touchant l'autre front se rejoue avec `--skip-nx-cache`.
+- **R72 ④** 🔵 **LIVRÉ — 141 ternaires rejoignent les 26 clés qui existaient déjà** (D368).
+  `dashboard.copy.ts` **141 → 0** · `dashboard.json` **26 → 167** · cliquet **317 → 176**.
+  **L'arithmétique se referme trois fois** (317 − 141 = 176), extraction **mécanique**
+  (`ts.createSourceFile`), clés portant le **chemin** de la propriété, et **zéro propriété
+  non migrée** — *tout ce que l'objet contenait était un ternaire.*
+  ✅ **Fidélité PROUVÉE** : un vérificateur relit l'original depuis git et confronte **141
+  contre 141**, chaque texte identique dans les deux langues. Les deux seuls écarts sont
+  **déclarés dans le vérificateur** (`{n, number}`, « e-mail »).
+  ⛔ **Neuf fois « email » en français**, là où le dépôt impose « e-mail » : elles vivaient hors
+  dictionnaire, donc hors de portée de la garde. *Troisième lot d'affilée où une règle se
+  découvre violée par ce qui vivait hors dictionnaire.*
+  ⚠️ **Et ma correction a cassé une CLÉ** (`securityPage.email` → `e-mail`), attrapée en une
+  ligne par le contrôle requis `i18n messages`. *Une clé n'est pas du texte* — refait sur
+  l'arbre analysé, valeurs seulement, ordre préservé.
+  ⛔ **Une clé MORTE trouvée par la fiche née de la mesure** : `sections.becomeYamber`, lue par
+  personne — ni `SectionKey`, ni `labelKey` d'aucune des **trois** navigations. **D190 avait
+  supprimé 146 clés mortes ; celle-ci avait survécu.** Retirée.
+  ⚠️ **Et la mesure a corrigé ma conclusion** : `sections.activity` déclarée morte à tort — une
+  **troisième** liste de navigation la produit. *On n'enterre une clé calculée qu'après avoir
+  énuméré TOUS ses producteurs.*
+  ✅ Nouvelle fiche `une-phrase-un-domicile.spec.ts` : les **12 doublons** du dictionnaire sont
+  **nommés avec leur raison**, un de plus rougit, un disparu rougit, et **les deux langues
+  doivent porter les mêmes** — ce que le miroir FR/EN de la CI ne voit pas (il compare les
+  clés, jamais les valeurs). Trois sens contre-testés.
+  ⛔ **Mon outil d'édition a emporté 480 lignes** d'une fiche (`slice` sans borne de fin, le
+  défaut de D98 commis dans l'outil) — restauré, refait avec une borne vérifiée AVANT d'écrire.
+- **R72 ⑤** 🔵 **LIVRÉ — et le balayage a trouvé un DÉFAUT là où on attendait une dette** (D369).
+  **Le classement par ce que les BRANCHES contiennent** (et non par fichier) coupe les 176 en
+  trois : **146** portent du texte, **19** sont des gabarits ou des données bilingues, et
+  **11 ne portent aucun texte** — ils **reconstruisent une locale**. *Un compte qui additionne
+  trois choses différentes ne mesure rien.*
+  ⛔ **Un aller-retour avec perte** : `locale → isFr → "fr"|"en" → intlTagFor(…)`. Un booléen
+  de langue ne répond qu'à « est-ce du français ? », jamais à « laquelle » — et le dépôt a
+  écrit « N langues ». ⚠️ D367 5A en avait corrigé **deux** la veille, dans le même dossier ;
+  il en restait **onze**. *On COMPTE ses jumelles, on ne s'en souvient pas.*
+  ⛔⛔ **ET LA GARDE EN A TROUVÉ 51 DE PLUS, INVISIBLES AU CLIQUET** : le même défaut s'écrit
+  aussi `locale === "fr" ? "fr-FR" : "en-US"`, **51 fois dans 42 fichiers**. Le cliquet
+  compte l'orthographe `isFr` ; *un cliquet qui compte une orthographe ne mesure pas un
+  défaut, il mesure un mot.* **Et ces 51 lignes sont le corps de `intlTagFor` recopié** —
+  une fonction d'UNE ligne. Même maladie que D110 (`max-w-7xl`, 51 copies aussi).
+  ✅ **48 copies remplacées par l'appel, `tsc` vert du premier coup** — la preuve que la
+  substitution était une égalité. Trois dernières rétrécissaient le type à la main, dont une
+  qui l'avouait en commentaire : branchées sur le domicile (`UiPreferencesProvider`).
+  ⚠️ **Remède structurel essayé, mesuré, REFUSÉ avec son chiffre** : typer `useLocale()`
+  globalement rendrait le défaut impossible à écrire, mais **21 fichiers de plus rougissent**
+  (les `params.locale` sont `string`). Lot à part, **nommé** — voir R72 ⑥.
+  ⚠️ **Une divergence NOMMÉE, pas tranchée** : `MaintenanceBanner` rend `en-GB` quand 51
+  autres rendent `en-US`, et l'écart est visible. Deux avis coexistent dans le dépôt :
+  c'est un **arbitrage produit**, pas un remaniement. Exception nommée avec sa raison.
+  Cliquet **176 → 165**, porteurs **20 → 19**.
+- **R72 ⑥** 🔵 **LIVRÉ — les deux lots** (D370).
+  **① La locale est TYPÉE.** `useLocale()` rend `"fr" | "en"` et non plus `string`.
+  Prix annoncé par R72 ⑤ : **21 fichiers**. Prix réel : **21 fichiers**, exactement.
+  ⚠️ **Mon premier commentaire affirmait un défaut qui n'existe pas** (`/de/dashboard`
+  servirait `locale = "de"`). **Mesuré sur le site qui tournait : 307 → `/fr/de/dashboard`.**
+  *Une cause plausible n'est pas une cause* — la phrase a été remplacée par la mesure.
+  **Ce que ça corrige vraiment** : l'invariant EXISTAIT, garanti à l'exécution, et le type
+  ne le savait pas — donc chaque appelant le redémontrait localement. *Un invariant absent
+  du type doit être redémontré à chaque usage, et chaque démonstration est une occasion de
+  diverger.* C'est la racine commune de D110, D123 et D369.
+  ✅ La **frontière** (`request.ts`) écrit désormais `hasLocale`, le garde de type que
+  `layout.tsx` utilisait **déjà, à un fichier de là** — à la place d'un `as any` qui
+  validait à l'exécution et jetait la preuve au typage. **33** paramètres de route typés,
+  pas seulement les 21 qui se plaignaient.
+  ⛔ **Et le cliquet de D366 se trompait DANS LES DEUX SENS**, découvert en le faisant rougir
+  sur ma propre déclaration de types : il comptait le texte BRUT, donc ① ses propres
+  commentaires, et ② **ratait un ternaire RÉEL** caché par un commentaire posé entre `isFr`
+  et son `?` (`booking.config.ts:295`) — le compte est MONTÉ de 18 à 19 au dépouillement.
+  *Un compteur qui se trompe vers le bas est pire : il rassure.* Dépouillé : **31 → 24
+  fichiers**, total **inchangé à 165**, porteurs **19 → 18**.
+  **② ⚖️ L'anglais du produit est BRITANNIQUE.** `en-US` n'avait jamais été décidé : c'était
+  la valeur d'un ternaire recopié, devenue la norme par répétition. **« Dec 18, 2026, 11:45
+  PM » devient « 18 Dec 2026, 23:45 »**, partout en anglais, **sur les deux fronts**.
+  Raisons : société française sur corridors Europe ↔ Afrique ; produit **logistique** où
+  « 23:45 » se lit sans décodage ; jour-d'abord **aligné sur le français** ; et le dépôt
+  portait **déjà** cet avis (`paliers-du-jour.ts`).
+  ⚠️ **Le jumeau a été compté** : le mobile porte le même `intlTagFor` et en gardait **cinq**
+  copies à la main — elles appellent le module. **Zéro copie sur les deux fronts.**
+  ⛔ **Ce changement est VISIBLE et tient en UNE ligne par front** — c'est exactement ce que
+  R72 ⑤ a rendu possible. *Une décision qu'on ne peut pas défaire en une ligne n'est pas une
+  décision, c'est un engagement.* 🔵 **À regarder en recette** : n'importe quel écran portant
+  une date ou une heure, interface en anglais.
+- **R72 ⑦** ⬜ **la dette SUIVANTE, chiffrée** : des 131 `locale: string` du site, 33 étaient
+  des paramètres de route (typés) ; les **98** autres sont des `formatPrice`,
+  `formatDateShort`, `formatShortDate`… **recopiés fichier par fichier**. C'est **D123 dans
+  la famille des dates et heures**, et cela se solde par un module partagé.
+- **R72 ⑧** ⬜ **la migration de texte continue** : **165** ternaires chez **18** porteurs,
+  `create-trip.config.ts` **32** en tête, `FinancesPreview.tsx` **28**, `booking.config.ts`
+  **19**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **⑥ ② touche le mobile** | 🔵 **idem** | 🔵 **③ → ⑥ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 · #812 · #813 ouvertes** | ✅ user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176 → 165** | ⬜ **R72 ⑦** (98 formateurs recopiés) et **⑧** (165 ternaires de texte). 🔵 **Rien de ③ à ⑥ n'a été vu à l'écran** — et ⑥ ② **change ce que lit tout anglophone** : une date, une heure, sur les deux fronts |
+
+## R77 — Refonte de « Mes versements » sur le téléphone (19/12/2026, demandé)
+
+> « implémentes la refonte complète de la page Compte de versement […] en t'appuyant sur les
+> maquettes et les spécifications du dossier `Yamba_Designs_UX_UI` » — avec, dans la demande
+> elle-même : « vérifie la faisabilité technique du nouveau parcours […] en cas de blocage,
+> propose une solution sécurisée et expose les modifications d'architecture nécessaires ».
+
+- **R77.1** 🔵 **LIVRÉ — l'écran du téléphone est refondu** (D371). Synthèse financière, suivi
+  des virements avec progression, historique groupé par mois, calendrier navigable, carte
+  bancaire, accordéon d'informations. **Zéro ligne de serveur** : tout vient de `GET /me/wallet`
+  (A83) et du statut Stripe, qui servaient déjà la donnée.
+- **R77.2** ✅ **VERDICT DE FAISABILITÉ DU RIB — mesuré, pas supposé.**
+  · **Maquette 08 (saisie manuelle) sur le SITE : FAISABLE AUJOURD'HUI, et déjà bâtie.**
+    `@stripe/connect-js` + `@stripe/react-connect-js` sont installés, `POST /carrier/account-session`
+    existe avec l'usage `rib` **sous fenêtre sudo**, et `external_account_collection` est actif
+    (R62/D341). `VirementsIntegres.tsx` rend déjà un composant intégré.
+  · ⛔ **Sur le TÉLÉPHONE : IMPOSSIBLE sans faire de Yamba un collecteur d'IBAN.** Trois faits
+    de la documentation Stripe, vérifiés le 04/12/2026 et déjà consignés dans `versements.tsx` :
+    la page hébergée est **interdite en WebView** ; les composants intégrés Connect **n'ont pas
+    de liaison React Native** et affichent eux-mêmes une vue web « qu'on ne peut pas éliminer » ;
+    donc il n'existe **aucun parcours Stripe entièrement natif**.
+  · ⛔ **Maquettes 09–10 (import PDF + extraction) : REFUSÉES.** Elles exigent que quelqu'un LISE
+    l'IBAN hors du SDK de Stripe. **Et les maquettes le disent elles-mêmes** : « Utiliser des
+    données fictives », « Simulation : n'utilise pas de données bancaires réelles », « Aucun code
+    ni document réellement transmis ». La spécification aussi : *« Si aucune voie compatible
+    n'existe, faire arbitrer le produit et la sécurité au lieu de créer une fausse
+    implémentation. »*
+- **R77.3** ✅ **ARBITRÉ ET LIVRÉ** (D373), et le verdict est **asymétrique par nature**.
+  · **SUR LE SITE : FAIT.** « Modifier » ouvre le composant Connect intégré **dans la page**,
+    derrière la fenêtre sudo. C'était **déjà possible** (écrit depuis R62 lot 2) : le travail a
+    consisté à le **placer** sur l'écran dont c'est le sujet, pas à le construire.
+  · ⛔ **SUR LE TÉLÉPHONE : REFUSÉ, et ma propre analyse d'hier était fausse.** J'avais écrit
+    (D371 3B) que `createToken({type:'BankAccount'})` offrait « exactement le patron » de
+    `CardForm`. **Vérification des composants du SDK** : il publie `CardField`, `CardForm`,
+    `AuBECSDebitForm` — **aucune vue de saisie IBAN**. Or `CardForm` est une **vue NATIVE de
+    Stripe** (le numéro n'entre jamais dans notre JavaScript) ; `createToken` prend une
+    **chaîne**, qui viendrait d'un champ dessiné par Yamba et vivrait dans son état React.
+    *Le précédent ne transfère pas, parce que ce n'est pas le même objet qui détient la donnée.*
+    **Ce n'est pas une impossibilité technique, c'est un changement de ce que Yamba EST.**
+  · ✅ **Et la promesse devient une propriété vérifiée** : une fiche interdit désormais, dans tout
+    le site, un champ nommé `iban`, `bic`, `accountNumber`, `routingNumber`, `swift`. *Une
+    promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+    une bonne raison.* ⛔ Elle a trouvé au passage une **divergence de vocabulaire que j'avais
+    introduite** : « never sees your IBAN » là où le texte voisin dit « never sees your bank
+    details ».
+- **R77.6** ✅ **TRANCHÉ ET LIVRÉ** (D375) — *on déplace la porte neuve ; on ne ferme pas
+  l'ancienne avant de l'avoir vue s'ouvrir.*
+  **Un seul domicile : « Mes versements »**, l'écran *nommé* pour le compte de versement. Deux
+  montages du composant voudraient dire **deux sessions Stripe et deux demandes de code** dans une
+  même visite, pour un geste rare et sensible.
+  ⛔ **Mais la fiche de R62 portait un avertissement adressé à ce lot, écrit dix-sept jours plus
+  tôt** : *« On ne retire une sortie que lorsque la nouvelle a été VUE fonctionner. »* Or « Mes
+  versements » **n'a jamais été ouvert**. L'exécution est donc **partielle et assumée** : le
+  composant intégré déménage, **le repli hébergé reste sur les deux écrans**, et « Finances »
+  gagne un renvoi. *Un lot qui applique sa propre logique sans relire les gardes qu'il traverse
+  refait les erreurs qu'elles ont déjà payées.*
+  ⛔ **Et `ribIndisponible` a révélé un trou dans R77.3** : l'écran se contentait de **masquer le
+  bouton** quand le composant ne pouvait pas se monter. *Un échec silencieux est une boîte vide* —
+  la phrase existait depuis R62, dans l'autre dictionnaire.
+  ✅ La fiche **suit le parcours** et garde le déménagement **dans les deux sens** ; deux de ses
+  assertions épinglaient une **mise en page** (l'import sur une ligne) et visent désormais le fait.
+- **R77.7** 🟡 **PREMIÈRE RECETTE JOUÉE (19/12, 03:20) — ET ELLE A REFUSÉ L'ÉCRAN** (D376).
+  Retour de l'utilisateur, capture à l'appui : *« ça ne correspond pas aux interfaces attendues
+  (trop de texte… et c'est pas du tout l'attendu) »*. **Il a raison, et les trois défauts sont la
+  même faute : j'ai AJOUTÉ les sections sans RETIRER l'ancien écran.** Une refonte qui superpose
+  n'est pas une refonte, c'est un empilement.
+  ⛔ ① **Le paragraphe juridique s'affichait DEUX fois** — dans l'accordéon « Informations » *et*
+  en pied. Je l'avais déplacé **sans retirer l'original**.
+  ⛔ ② **Deux pavés de quatre lignes** (l'état « Prêt à recevoir… » et le rythme « Quand Stripe
+  envoie… ») repoussaient le montant **À recevoir** en troisième position, **sous la ligne de
+  flottaison** — le premier critère d'acceptation, violé. Le pavé d'état est désormais
+  **conditionné** (il disparaît quand rien n'est à faire) et le rythme vit **dans l'accordéon du
+  calendrier**.
+  ⛔ ③ **« Voir mon compte et mes virements » doublait « Modifier chez Stripe »**, à deux écrans
+  de distance l'un de l'autre.
+  ⛔ ④ **Et la rangée bancaire était PIRE qu'avant** : `RangeeDeReglage` pose `numberOfLines={1}`
+  **des deux côtés**, et les phrases de `banque.json` font 40 à 90 caractères. R76.3 dénonçait
+  « Aucun… » ; mon premier jet a simplement **échangé les deux fentes**, d'où « I.. ». *Changer de
+  côté ne répare pas une fente trop courte* — c'est désormais une carte à lignes libres.
+  ✅ **Et une garde est née de la capture** (`lecran-ne-se-repete-pas.spec.ts`, 6 fiches,
+  contre-essai joué) : **4 838 fiches étaient vertes pendant que l'écran disait tout en double**,
+  parce que *le harnais ne rend aucun composant*. Elle attrape la seule chose qu'un texte peut
+  dire — **la répétition**. Le reste se regarde.
+  ⬜ **À revoir à l'écran** : la hiérarchie et la densité ne se déduisent pas. Et la roue dentée
+  flottante masque une ligne d'accordéon sur la capture — non traité.
+- **R77.8** 🔵 **DEUXIÈME RECETTE JOUÉE (19/12, 03:54) — REFUSÉE AUSSI ; L'ÉCRAN EST REBÂTI AUX
+  MAQUETTES** (D377).
+  Retour : *« La page actuelle ne correspond pas aux pages de refontes attendues, captures dans
+  le repertoire `context/prompt/refonte Versement` »* — **huit maquettes**, cette fois.
+  ⛔ D376 avait retiré les doublons ; il restait un **empilement de lignes grises** là où les
+  maquettes posent des **cartes**. *Et ce n'est pas de la décoration* : d'un coup d'œil on voit
+  qu'il y a trois sections, laquelle attend quelque chose, et combien — un empilement de lignes
+  demande de LIRE pour trouver la même chose.
+  ✅ `carte-de-section.tsx` (le gabarit : vignette carrée teintée, titre, sous-titre, valeur,
+  pastille, chevron animé, contenu **monté** quand replié), `pastille-detat.tsx` (icône + mot,
+  *jamais une couleur seule*), `carte-de-synthese.tsx` (une carte dominante, le montant en gros,
+  deux colonnes à pastilles), `ligne-de-virement.tsx` (frise verticale à marqueurs ronds),
+  `grille-du-calendrier.tsx` (jours teintés par état + légende).
+  ✅ **Et la carte bancaire cesse d'être un accordéon de six lignes** — dont un accordéon DE PLUS
+  à l'intérieur (« Pourquoi chez Stripe ? »). `carte-du-compte-bancaire.tsx` : titre,
+  `•••• 2606` en **valeur**, « ✏️ Modifier » **en haut à droite**, un filet, l'état avec son
+  icône. *Le geste principal d'une carte ne se mérite pas au bout de quatre paragraphes.* Les
+  deux explications descendent dans « Informations et sécurité » — **et le site fait le même
+  geste dans le même lot**, parce que *deux fronts qui rangent différemment la même phrase
+  divergeront sur la suivante.*
+  ⛔ **La règle de couleur de l'état bancaire a trouvé son domicile parce qu'une garde a rougi** :
+  mon premier jet écrivait `=== 'bankArrived'` dans l'écran (*le front traduit une clé, il ne
+  recompose rien*, A83). `TON_DU_COMPTE` / `ICONE_DU_COMPTE` vivent désormais à côté de la liste
+  des sept états — un huitième état sera une **erreur de compilation**, pas un état sans couleur.
+  `bankUnknown` est **neutre** : *peindre en rouge ce qu'on ne sait pas, c'est inventer une
+  mauvaise nouvelle.*
+  ⬜ **Non vu à l'écran, et pour une raison mesurée** : le simulateur démarre, Expo Go s'ouvre, et
+  il répond *« Project is incompatible with this version of Expo Go »* — macOS 13.7 plafonne
+  Xcode à 15.2 / iOS 17.2, SDK 58 veut plus récent. **La recette ne peut se jouer que sur
+  l'iPhone de l'utilisateur.**
+- **R77.9** 🔵 **LIVRÉ — LE RIB SE MODIFIE DANS YAMBA, SANS REDIRECTION** (D377).
+  > *« pour rappel, l'utilisateur doit pouvoir modifier le rib directement dans Yamba et non une
+  > redirection stripe »* — **troisième réaffirmation**, après deux refus argumentés de ma part
+  > (D371, D373). **L'arbitrage est pris, il est exécuté, et le risque résiduel est écrit.**
+
+  ✅ **Le chemin, et pourquoi c'est le plus sûr disponible** :
+  ```
+    l'écran ──IBAN──▶ SDK Stripe ──▶ api.stripe.com ──jeton──▶ serveur Yamba
+                       (appareil)                     (btok_…)
+  ```
+  `createToken({ type: 'BankAccount' })` échange l'IBAN contre un jeton à usage unique **sur
+  l'appareil**. **L'IBAN n'atteint jamais les serveurs de Yamba, n'y est jamais journalisé, n'y
+  est jamais stocké.**
+  ✅ **Et le serveur REFUSE les coordonnées bancaires, il ne se contente pas de ne pas les lire.**
+  `POST /carrier/bank-account` rejette tout corps portant `iban`, `accountNumber`, `bic`, `swift`
+  ou `routingNumber` (`BANK_DETAILS_NOT_ACCEPTED`) **avant toute autre chose** — *un champ absent
+  du contrat n'est pas un champ refusé.* Puis la forme du jeton, puis `requireSudo` (D65). Yamba
+  n'écrit que `bankAccountLast4` et `bankAccountChangedAt`.
+  ⛔ **Ce qui attend derrière la porte sudo est le JETON, jamais la saisie.** Le serveur répond
+  `SUDO_REQUIRED`, un code part par e-mail, et il faut de quoi rejouer le geste. Garder la saisie
+  laisserait un IBAN dans l'état de l'application pendant la lecture d'un e-mail ; le jeton, lui,
+  ne contient aucune coordonnée — et le formulaire s'efface à l'instant. *Ce qu'on n'a pas besoin
+  de garder, on ne le garde pas.* (`liban-ne-sattarde-pas.spec.ts`, 7 fiches.)
+  ⛔ **Et la confirmation se lit là où le geste a été fait.** Les six cases vivaient **tout en bas
+  de l'écran** : on validait son RIB et la suite attendait trois écrans plus loin. C'est **mot
+  pour mot le signalement de D200 sur ce même bloc**, refait en déplaçant le geste sans déplacer
+  sa réponse.
+  ⛔ **Le champ « BIC » des maquettes n'existe pas, et c'est voulu.** La tokenisation envoie
+  `accountNumber`, `country`, `currency`, `accountHolderName` — rien d'autre ; le pays se
+  **déduit** de l'IBAN. *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un
+  contrôle absent* (D100). Mon premier jet le déclarait dans son type **sans jamais le rendre** :
+  le défaut servi/analysé/rendu-nulle-part, **quatrième fois en trois jours**, dans mon code neuf.
+  ✅ **Validation de forme, côté appareil** : `iban.ts` — normalisation, longueur par pays,
+  **mod-97 calculé chiffre par chiffre** (jamais `Number` ni `BigInt` : un IBAN dépasse la
+  précision d'un flottant), et une fiche qui couvre la **transposition de deux chiffres**, le cas
+  que seule la clé attrape.
+  ⚠️ **Ce qui reste vrai et doit rester écrit** : entre la frappe et la tokenisation, l'IBAN vit
+  dans l'état de l'application. C'est le prix d'un champ dessiné par nous — la raison de mon
+  refus initial, levée par décision de l'utilisateur, et **tracée**.
+  ℹ️ **Le site remplit déjà l'exigence autrement** (R77.3 / D373) : le composant Connect intégré
+  édite le RIB **dans la page**, cadre et saisie appartenant à Stripe. Aucune redirection non plus.
+- **R77.10** ⬜ **BLOQUÉ ET NOMMÉ — l'import PDF d'un RIB.**
+  Le brief l'avait prévu : *« En cas de blocage, propose une solution sécurisée et expose les
+  modifications d'architecture nécessaires avant toute activation réelle. »*
+  ⛔ **Les deux voies sont fermées aujourd'hui.** ① **Extraire sur l'appareil** : aucune
+  bibliothèque d'analyse PDF dans le paquet, et en écrire une (flux `FlateDecode`, polices,
+  opérateurs `Tj`/`TJ`) serait du code non vérifiable sur ce Mac, sur un chemin bancaire.
+  ② **Envoyer le document au serveur de Yamba** : la spécification l'interdit mot pour mot
+  (« ne pas stocker ni journaliser l'IBAN/PDF brut dans le système actuel ») et cela **défait tout
+  R77.9**, dont la propriété centrale est que Yamba ne reçoit aucune coordonnée.
+  ✅ **Aucun onglet « Importer un PDF » n'est donc affiché** : *un contrôle qui affirme ce que le
+  produit ne fait pas* (D100) est la faute dénoncée au même lot pour le BIC.
+  ⬜ **Ce qu'il faudrait, nommé** : (a) une bibliothèque d'extraction de texte PDF compatible
+  Hermes **ou** un module natif, (b) une revue de sécurité disant que l'IBAN extrait suit
+  exactement le même chemin que l'IBAN tapé (tokenisation sur l'appareil, aucun envoi du
+  document), (c) une politique de rétention du fichier choisi (jamais écrit sur disque, effacé à
+  la fermeture de l'écran), (d) des cas de test sur de vrais RIB de plusieurs banques — *une
+  extraction qui se trompe d'IBAN est pire qu'une saisie manuelle.*
+- **R77.12** 🟡 **TROISIÈME RECETTE (19/12, 05:07) — L'ÉCRAN Y RESSEMBLE ENFIN, QUATRE DÉFAUTS
+  RESTENT** (D377 8A/9A). **Premier regard réel en neuf lots** : deux captures d'un iPhone, parce
+  que ce Mac ne peut plus ouvrir l'application.
+  ⛔ ① **Le chevron était deux flèches ⇅.** `echanger` rend `arrow.up.arrow.down` : *permuter*,
+  pas *déplier*. Dans ce dépôt une icône est nommée par ce qu'elle VEUT DIRE (D143) — **j'avais
+  choisi le nom sans regarder le glyphe**, sur les trois cartes repliables. La réponse était trois
+  fichiers plus loin, dans `Accordeon` : `chevron-avant`, tourné de 0 à 90°.
+  ⛔ ② **« Aucun en cours » écrit deux fois**, l'un sous l'autre. C'est D376 commis une ligne plus
+  bas : *je comptais les appels d'UNE clé, pas deux clés qui disent la même chose.*
+  ⛔ ③ **Zéro dit trois fois** dans la carte dominante. *La décomposition d'un vide est un vide en
+  trois morceaux* — elle s'efface, et c'est `laSyntheseEstVide` qui le dit : **la règle pure
+  existait et plus rien ne l'appliquait.**
+  ⛔ ④ **Le repli du prestataire flottait hors de toute carte**, pleine largeur. Il est rentré
+  sous le filet de la carte du compte.
+  ⛔ ⑤ **« tout est trop serré »** : onze blocs, **zéro `gap`**. Posé sur cet écran (voir R77.13).
+  ✅ `ce-que-la-recette-a-vu.spec.ts` (7 fiches) épingle les quatre défauts textuels. ⚠️ Elle ne
+  juge **ni la hiérarchie, ni la densité, ni la justesse d'un glyphe** — cela se regarde, et c'est
+  écrit dans son en-tête plutôt que tu.
+  ⛔ **Et la roue dentée flottante n'est pas à nous.** R77.7 l'avait notée comme un défaut à
+  traiter ; balayage du dépôt : **aucun composant ne la dessine**. C'est la bulle du menu
+  développeur d'Expo, absente en production. *Un défaut attribué au mauvais propriétaire est un
+  lot de travail inventé.*
+- **R77.14** ✅ **LE RIB ÉTAIT INVISIBLE, ET LA CAUSE N'ÉTAIT PAS CELLE QU'ON CROYAIT** (D377 9A).
+  La capture montrait *« La saisie n'est pas possible sur cet appareil. Passe par ton tableau de
+  bord Stripe. »* — **une phrase juste pour le membre, fausse pour le développeur.**
+  ✅ **Mesuré sur le paquet RÉELLEMENT SERVI** (`entry.bundle` récupéré, module d'environnement
+  virtuel lu) : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` **valait `undefined`**. Metro avait été
+  démarré par `cd apps/mobile && npm start` : **Expo ne lit les `.env` que du dossier du projet**,
+  qui n'en a pas, et la clé vit dans le `.env` de la **racine**.
+  ✅ **Contre-mesure jouée** : relancé par `npx nx start @yamba-app/mobile`, le même paquet porte
+  la clé. C'est la commande que `CLAUDE.md` écrit déjà — *une commande documentée n'est pas une
+  commande suivie.*
+  ⚠️ **Et j'ai failli accuser le mauvais coupable** : trois `pk_test_` apparaissaient dans le
+  paquet — ce sont des **commentaires de documentation du SDK Stripe**. *Un `grep` qui compte n'a
+  rien prouvé tant qu'on n'a pas lu le contexte.*
+  ✅ **Remède durable** : en `__DEV__`, le repli nomme **laquelle** des deux conditions manque
+  (clé absente / module natif absent) — elles n'ont pas le même remède. *Un repli qui parle la
+  langue du membre ne dit rien au développeur.*
+  ⬜ **Reste à vérifier à l'écran** : avec la clé présente, `@stripe/stripe-react-native` doit
+  encore être **chargeable**. Expo Go ne contient pas ce module natif : si le repli persiste, il
+  faudra un build **dev-client / EAS** pour voir le formulaire. Le message de développement le dira.
+- **R77.15** 🔵 **QUATRIÈME RECETTE (19/12, 09:48) — CINQ DEMANDES, UN SEUL SUJET : LE RANG DES
+  INFORMATIONS.** Les marges sont bonnes, le chevron est un chevron, le repli est rentré dans sa
+  carte. Restaient cinq choses, toutes dites en une phrase :
+  ✅ ① *« épure-la encore : à recevoir à gauche et le montant à droite »* — l'étiquette et sa
+  valeur sont **une seule information** ; les empiler en faisait trois rangs pour un seul nombre,
+  en haut du premier écran.
+  ✅ ② *« le texte "Ce que Yamba te doit…" dans une info-bulle »* — il répond à une question qu'on
+  se pose **une fois**, et il la répondait à chaque visite. **Il n'est pas supprimé, il est
+  rangé** : c'est lui qui empêche de confondre ce total avec le solde du compte. *Une information
+  rare n'est pas inutile : elle est mal placée.*
+  ✅ ③ *« les statuts en plus petit, car trop grand actuellement »* — *un qualificatif ne se lit
+  pas à la taille de ce qu'il qualifie.* Texte `micro` (11/16) et glyphe `dansLeTexte` (12) : **le
+  glyphe faisait le plus gros de l'épaisseur**, un 16 px occupant une ligne de 16 px en entier.
+  ✅ ④ *« accordéon : changer de fond pour les éléments enfants »* — la séparation tenait sur un
+  filet d'un pixel. *Une frontière qui tient sur un cheveu n'est pas lue.* Trois surfaces du thème
+  disent trois niveaux, et une carte imbriquée redevient `backgroundElement`, donc se détache
+  encore.
+  ✅ ⑤ *« les éléments en dessous de livraison : baisser la police »* — « Date non communiquée »
+  est la **précision** de « Livraison effectuée », pas sa voisine. *Une hiérarchie portée par la
+  seule couleur n'est pas une hiérarchie* : le gris ne suffisait pas.
+  ⛔ **Et une garde a rougi, à juste titre.** D105 avait ramené **neuf** tailles de glyphe à trois,
+  et `icones.spec.ts` tient le compte. Le quatrième barreau est **conservé mais nommé par son
+  RÔLE** (`dansLeTexte`, et non « très petite ») : les trois premiers mesurent un glyphe
+  **autonome**, celui-ci un glyphe **posé sur une ligne de texte**. La liste reste **close et
+  ordonnée** — elle rougira au prochain ajout, et c'est le but. *Une garde qu'on assouplit en la
+  rendant vague ne garde plus rien.*
+  ✅ **Les deux fronts font les cinq gestes dans le même lot**, et une fiche lit le jumeau web avec
+  `readFileSync` (jamais un `import` : D93).
+  ⬜ **Non vu après ce tour** — la recette suivante dira.
+- **R77.16** 🔵 **CINQUIÈME RECETTE — DEUX FAUTES, ET LES DEUX SONT À MOI.**
+  > *« je ne comprends pas ce que tu fais, t'as modifié l'arborescence : Virement bancaire /
+  > Historique des virements, tu les as imbriqués / tout le fond de l'accordéon doit être de la
+  > même couleur, ce que t'as fait ce n'est vraiment pas ce que j'ai demandé »*
+
+  ⛔ ① **L'IMBRICATION.** `LigneDeVirement` rendait **toujours** une `CarteDeSection` — icône
+  carrée, titre, pastille, chevron. Au premier rang c'est juste (les maquettes posent « Virement
+  bancaire » comme une section) ; mais **l'historique rendait les mêmes cartes dedans**, donc une
+  section dans une section. *Deux choses de rang différent qui se dessinent pareil sont lues comme
+  de même rang, peu importe où elles sont posées.* D'où `rang` : `section` au premier rang,
+  `enfant` — une **rangée** — dans un accordéon. Et l'enfant **ne se déplie pas** : sa frise
+  dirait trois fois « date non communiquée » pour un virement déjà arrivé.
+  ⛔ ② **J'AVAIS COLORÉ LE MAUVAIS OBJET.** La demande disait *« changer de fond pour les ÉLÉMENTS
+  ENFANTS »* ; j'ai teinté le **CORPS de l'accordéon**, qui s'est retrouvé bicolore — l'inverse
+  exact. *Un conteneur et son contenu ne sont pas le même objet : teinter le contenant pour
+  distinguer le contenu les confond tous les deux.* La carte est d'une seule couleur, de l'en-tête
+  au dernier enfant, et ce sont les **rangées enfants** qui portent leur surface.
+  ⛔ **Et la fiche écrite au tour précédent GARDAIT mon erreur.** Elle exigeait que le corps soit
+  teinté. **Une garde écrite depuis une demande mal lue verrouille la mauvaise lecture** : elle ne
+  protège plus, elle donne au défaut l'autorité d'une règle, et elle empêche de revenir en
+  arrière. Elle est retournée, avec sa raison écrite.
+  ✅ **Les deux fronts, dans le même lot** : le site avait **exactement** la même imbrication
+  (`BlocRepliable` dans `BlocRepliable`) et gagne le même `rang`. Il reçoit au passage le
+  `sousTitre` que seul le téléphone calculait, et la précision d'une étape y passe aussi d'un cran
+  sous l'étape (R77.15 ⑤, oublié côté site au tour précédent).
+  ⬜ **Non vu après ce tour.**
+- **R77.17** 🔵 **SIXIÈME RECETTE — « FAIS EXACTEMENT LES MAQUETTES 02 ET 03 ».**
+  > *« non ça ne correspond toujours pas. Fais exactement [03.51.37] / [03.51.52] en tant
+  > qu'expert UX/UI, supprime le calendrier »* — puis *« ou masque le calendrier »*, puis
+  > *« on le fera dans une autre version »*.
+
+  ⛔ **J'avais construit la variante « cartes indépendantes » (maquette 01) alors que les deux
+  maquettes citées montrent la variante « liste ».** La spécification §6 en décrit trois et dit
+  qu'aucune n'a été formellement choisie ; j'en avais choisi une sans le demander.
+  ✅ **UN CONTENEUR, DES RANGÉES.** Un bloc bordé, et dedans une rangée par sujet séparée par un
+  filet : virement actif, historique, compte bancaire, informations. *Six cartes font six objets à
+  regarder ; un conteneur fait une liste, et une liste se parcourt.*
+  ✅ **La synthèse devient une BARRE** — étiquette à gauche, montant à droite, rien d'autre.
+  « Reçus ce mois » perd sa carte et « Suivi des virements » son titre : les maquettes n'en ont
+  pas. *Un titre au-dessus d'une liste d'une ligne nomme un groupe qui n'existe pas.*
+  ✅ **Et rien n'est perdu** : « En cours », « À venir » et « Reçus ce mois » vivent derrière le ⓘ,
+  avec l'explication. Le détail ne décompose rien quand il n'y a rien à décomposer
+  (`laSyntheseEstVide`).
+  ✅ **Le formulaire de RIB et sa confirmation restent HORS du conteneur** : ce sont des gestes en
+  cours, pas des rubriques. *Une liste de sujets n'accueille pas un formulaire.*
+  ⬜ **Non vu après ce tour.**
+- **R77.18** 🟡 **LE CALENDRIER EST MASQUÉ, PAS SUPPRIMÉ — et sur les DEUX fronts.**
+  *« on le fera dans une autre version »* : c'est un **report**. Un drapeau nommé
+  (`LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION`) arrête le rendu ; la règle UTC, la grille, la légende
+  et leurs fiches **restent entières**. *On ne supprime pas un point, on le marque avec sa raison*
+  — la règle du backlog, appliquée au code : effacer trois cents lignes éprouvées pour les
+  réécrire dans deux semaines est un travail payé deux fois, la seconde sans les fiches.
+  ⚠️ **Masqué sur le site aussi** : un calendrier retiré du téléphone et laissé sur le site, c'est
+  le produit qui dit deux choses.
+  ⬜ **À rallumer** : une ligne, le jour venu.
+- **R77.19** ⬜ **TROU MESURÉ : le recensement des teintes ne voit que les `#RRGGBB`.**
+  Découvert en passant dessous sans le vouloir : la carte de synthèse a perdu ses deux points
+  colorés (donc son exception) et gagné un voile `rgba(255,255,255,0.12)` — **plus de dièse, donc
+  plus de porteur, donc plus d'exception à justifier**, pour une couleur toujours écrite en dur.
+  *Un détecteur qui ne connaît qu'une notation laisse passer l'autre* — c'est le défaut des
+  guillemets simples d'A224 lot 5, rejoué sur une autre orthographe. **Et un faux négatif est pire
+  qu'un trou : il rassure.**
+  ⚠️ **L'élargissement a été ESSAYÉ puis RETIRÉ, et le chiffre est écrit : `|\brgba?\(` fait
+  apparaître DIX fichiers** jamais examinés (`app/(tabs)/index.tsx`, `app/search/edit.tsx`,
+  `components/search-calendar.tsx`…). Leur écrire une raison est un lot à soi — *une exception
+  sans raison est une omission déguisée*, et en inventer dix d'un coup serait pire que le trou.
+  ✅ En attendant, le voile de la carte de synthèse porte sa justification **dans son propre
+  fichier** : *une justification qu'aucune garde ne réclame se note quand même, ou elle n'existera
+  jamais.*
+- **R77.20** 🔵 **SEPTIÈME RECETTE — QUATRE ÉCARTS AVEC LA MAQUETTE, MESURÉS SUR LA CAPTURE.**
+  ⛔ ① **Le teal n'était pas le bon.** La barre sortait en teal VIF (`Brand.teal`, #0F766E) là où
+  la spécification §5 chiffre la valeur attendue : *« dégradé teal profond (#0D3935 → #0B5149 →
+  #11655B) »*. Un jeton `Brand.tealProfond` (#0B5149) naît pour les aplats — *une couleur lisible
+  en petit sur du blanc n'est pas une couleur sur laquelle écrire en blanc* : l'accent et l'aplat
+  n'ont pas le même travail. ⚠️ **Et les deux fronts avaient divergé sur la seule couleur que la
+  spécification chiffre** : le site était déjà en `teal-800`/`teal-900`, profond. Seul le
+  téléphone était faux.
+  ⛔ ② **Les chevrons pointaient à DROITE.** J'avais repris du voisin `Accordeon` **le glyphe ET
+  sa rotation** (0 → 90°). Les maquettes les posent vers le bas fermé, vers le haut ouvert : 90° →
+  270°. *Reprendre un composant voisin ne dispense pas de regarder ce qu'il fait.* `Accordeon`
+  n'est pas touché : sa rotation est juste sur ses dizaines d'écrans depuis D173.
+  ⛔ ③ **« Aucun virement en cours. » touchait le bord gauche** — toutes les autres rangées sont
+  rentrées de 16 px. *Une rangée sans la gouttière des autres n'est pas une rangée.*
+  ⛔ ④ **Le pied de la carte bancaire se lisait comme une rangée de plus.** Son filet interne avait
+  **exactement** la couleur et l'épaisseur de ceux qui séparent les rubriques : « Aucun virement
+  bancaire pour l'instant » apparaissait comme une rubrique. *Un séparateur qui ressemble à celui
+  du niveau au-dessus promeut ce qu'il sépare.* En rangée, il disparaît.
+  ✅ **Et le RIB est devenu modifiable à l'écran** : « ✏️ Modifier » s'affiche, la clé publiable
+  est bien dans le paquet depuis que Metro est lancé par Nx (R77.14).
+  ⬜ **Non vu après ce tour.**
+- **R77.21** ⬜ **Dette nommée : l'aplat de la carte dominante est PLAT, la maquette est un dégradé.**
+  La spécification §5 décrit `#0D3935 → #0B5149 → #11655B`. `expo-linear-gradient` n'est pas dans
+  le paquet, et *on n'ajoute pas une dépendance pour une nuance* : la valeur médiane est prise en
+  aplat. Le jour où un second écran veut un dégradé, la dépendance se décide pour les deux.
+- **R77.22** 🔵 **HUITIÈME RECETTE — « les blocs sont collés, sépare-les, tu ne le vois pas ? ».**
+  ⛔ **Et c'était visible.** Mon cadre séparait ses rubriques par un **filet** : trois blocs
+  soudés. J'avais lu la maquette 03, où les rubriques repliées se suivent de près, et j'en avais
+  conclu « une liste à filets ». **La maquette 02 montre l'autre moitié de la réponse** : des
+  blocs arrondis, chacun sur sa surface, séparés par un **vide**.
+  > *Un filet dit « ceci continue » ; un vide dit « ceci est autre chose ».* Entre deux rubriques
+  > indépendantes, c'est le vide qui est juste.
+  ✅ Le cadre ne peint plus rien : il porte une **bordure**, une **gouttière** et l'**écart**.
+  Chaque bloc redevient une carte — *ce qui se lit comme un objet doit se dessiner comme un
+  objet.* La prop `rangee` de R77.17 disparaît avec sa raison d'être, ses six points d'appel
+  compris.
+  ✅ Le filet interne de la carte bancaire **revient** : R77.20 l'avait retiré parce qu'il se
+  confondait avec ceux de la liste ; la liste n'existe plus. *Un remède cesse d'être utile quand
+  sa cause disparaît.*
+  ⛔ **Leçon de méthode, la deuxième fois en deux tours** : j'ai conclu d'**une** maquette ce que
+  **deux** décrivaient. *Deux références montrent deux états du même écran — on lit ce qu'elles
+  ont en commun, pas ce que la première laisse croire.*
+  ⬜ **Non vu après ce tour.**
+- **R77.23** 🔵 **« supprime l'encadrement que t'as mis » — J'AVAIS DESSINÉ LE CHÂSSIS DU TÉLÉPHONE.**
+  ⛔ Le rectangle arrondi à bordure fine des maquettes 02 et 03 n'est pas un élément d'interface :
+  c'est le **bord de l'appareil du mockup**. **La preuve était dans l'image** — il englobe aussi
+  l'en-tête « ‹ Mes versements » et le badge « Vérifié », qui n'appartiennent à aucun conteneur de
+  contenu.
+  > **Une maquette montre le produit ET son support. Reproduire le support, c'est livrer le cadre
+  > de la photo avec la photo.**
+  Deux tours ont été passés à réparer ce que ce cadre abîmait (filets soudés, puis gouttières)
+  avant que la recette tranche. `ConteneurDeRangees` est **supprimé**, pas désactivé : *un
+  composant sans appelant est du code mort qui attend qu'on le rappelle par erreur.*
+- **R77.24** 🔵 **« met le bloc virement bancaire avec l'icône ; s'il n'y a pas de virement, le
+  message sera à la place de la date ».**
+  ⛔ Je rendais une **phrase grise** — pas d'icône, pas de titre, posée entre deux cartes.
+  > *Un état vide n'est pas l'absence d'un bloc : c'est le bloc, qui dit qu'il est vide.*
+  La rubrique appartient à l'écran, pas aux données : elle garde son icône et son titre, et la
+  phrase prend la place qu'aurait occupée la date. Ni montant, ni pastille, ni chevron — *on
+  n'offre pas d'ouvrir ce qui ne contient rien*, et un « 0,00 € » affirmerait un virement nul.
+  ✅ Et le titre devient celui de la maquette : **« Virement bancaire »** (`suivi.virement`).
+  ✅ **L'accordéon reste un accordéon** quand il y a un virement : frise, pastille, chevron —
+  épinglé par une fiche, dans les deux sens.
+- **R77.25** 🔵 **« Regarde bien l'intérieur de l'accordéon d'historique, reproduis la même chose ».**
+  ⛔ **J'avais peint les enfants.** Surface `backgroundSelected`, vignette carrée teintée : les
+  lignes redevenaient des objets, et l'accordéon redevenait bicolore — *ce que la recette avait
+  déjà refusé une fois.* La maquette montre l'inverse : des lignes **sur le fond de la carte**,
+  séparées par un **filet**, avec une **icône nue**.
+  > *Un enfant se distingue par son RANG, pas par sa couleur : une icône plus discrète, un filet,
+  > et c'est lu.*
+  ⛔ **Et « 220,00 € au total » au mois n'est pas dans la maquette** : « Décembre 2026 » y est
+  seul, en petit, à gauche. *Une addition que personne n'a demandée s'ajoute à ce qu'il faut
+  lire* — retirée sur les **deux** fronts, clé comprise.
+  ⛔ **Troisième garde de cette série écrite depuis une lecture fausse** (après le fond du corps,
+  R77.16, et la position des six cases, R77.17). *Tant qu'un écran n'a pas été regardé, une garde
+  d'interface fige une hypothèse.*
+  ⬜ **Non vu après ce tour.**
+- **R77.26 → R77.29** 🔵 **NEUVIÈME TOUR — l'accordéon, l'icône, l'info-bulle, et des données pour voir.**
+  ✅ **R77.26 — « ajoute l'accordéon sur Virement bancaire ».** Je l'avais laissé statique au nom
+  de *« on n'offre pas d'ouvrir ce qui ne contient rien »* : la règle est bonne, la lecture était
+  fausse — **le bloc n'était pas vide, il n'était pas rempli.** À « aucun virement en cours », la
+  question suivante est *« alors quand ? »*, et la réponse est servie (`calendrier`).
+  ⛔ **Elle n'était affichée NULLE PART** depuis que le calendrier est masqué (R77.18) : *un fait
+  servi, parsé et jamais rendu est un fait que personne n'a* — quatrième occurrence sur cet écran.
+  ✅ **Et le rythme n'a qu'UN domicile** : il quitte le calendrier. L'y laisser aussi ne se verrait
+  pas aujourd'hui et se verrait au rallumage — *une duplication qu'un drapeau cache n'est pas
+  évitée, elle est différée.*
+  ✅ **R77.27** — l'icône du portefeuille devant « À recevoir », et l'étape « Mise à disposition »
+  prend le libellé de la maquette : **« Fonds disponibles »**.
+  ✅ **R77.29 — « le texte dans virement bancaire, mets-le dans info-bulle ».** Un paragraphe dans
+  le corps d'une carte se lit **à chaque ouverture** ; derrière un ⓘ, **quand on se pose la
+  question** — et c'est le même geste que la barre « À recevoir », donc **une seule chose à
+  apprendre**. `CarteDeSection` porte désormais l'aide : *deux gestes identiques dessinés deux
+  fois divergent au premier changement* (D110).
+  ⛔ **Et j'ai repayé `TS1003`** — un `/** */` entre deux attributs JSX — **pour la deuxième fois
+  dans la même journée.** Le commentaire vit au-dessus de l'élément.
+- **R77.28** ✅ **DES DONNÉES POUR VOIR L'ÉCRAN** (`seed-versements.ts`).
+  *« le compte que j'utilise n'a pas assez de données pour le tester »* — trois réservations, un
+  seul état : ni virement actif, ni frise, ni historique à deux mois. *On ne juge pas un écran sur
+  l'état le plus pauvre de ses données.*
+  ✅ Cinq lignes couvrant **chaque état que l'écran sait rendre** : à venir 60 € · en cours 125 € ·
+  envoyés 220 € et 120 € (deux mois civils) · repris 45 €.
+  ✅ **Il CLONE une réservation réelle** — aucun instantané inventé : *un jeu d'essai qui invente
+  sa forme teste sa propre forme.* **Idempotent** (marque `seed-versements-`), **réversible**
+  (`--retirer`), et il ne touche à **rien d'autre** — contrairement à `seed-deals.ts`, qui remet à
+  zéro. Aucune référence fournisseur n'est écrite : un rapprochement admin ne doit pas croire
+  qu'un transfert a eu lieu.
+  ⛔ **Et le piège n°1 du dépôt s'est présenté en direct** : `payoutIdempotencyKey: null` n'a
+  trouvé **aucune** réservation sur un compte qui en a trois. *Sur Mongo, `champ: null` ne matche
+  pas un champ ABSENT* — il faut `isSet: false`. Septième occurrence recensée.
+- **R77.30** 🔵 **DIXIÈME TOUR — « les icônes de suivi ne sont pas conformes, bordures à tort ».**
+  ✅ **MESURÉ AU RECADRAGE, PAS REGARDÉ.** Quinze lignes de Pillow sur les maquettes 01, 02 et 03
+  ont tranché quatre questions que l'œil laissait ouvertes — *l'œil dit « ça a l'air » ; le
+  compteur dit le pixel* (A224).
+
+  | ce que la maquette porte | mesure |
+  |---|---|
+  | vignette **ambre** du virement actif | `(47,37,7)` sur toute la bande |
+  | vignette **teal** du compte bancaire | `(23,42,41)` |
+  | Historique · Calendrier · Informations | fond de carte `(26,30,29)` → **icône nue** |
+  | puces de la frise | cercles **pleins**, aucun contour, ≈ 20 pt |
+
+  ⛔ ① **La vignette carrée n'est pas pour tout le monde.** Je l'avais donnée à toutes les cartes.
+  *Un virement est une CHOSE qui a un état ; une rubrique est un LIEU* — le carré teinté porte
+  l'état, et le donner à un lieu lui prête un état qu'il n'a pas.
+  ⛔ ② **Les puces avaient un contour**, et la maquette n'en a aucun. Elles passent de 26 à 20 pt.
+  ⛔ ③ **Et le ton n'était pas le bon** : je peignais toutes les puces avec le ton de la LIGNE, en
+  laissant transparente celle qui attend. La maquette fait l'inverse, et c'est plus juste — *une
+  étape finie ne change pas de sens parce que la suivante traîne : elle reste finie.* Le ton suit
+  donc l'ÉTAPE (fait / alerte / ton de la ligne).
+  ⛔ ④ **Le trait de la frise est POINTILLÉ**, ainsi que l'ouverture du corps d'un virement. *Un
+  pointillé dit « la suite du même objet », un trait plein « autre chose ».*
+  ⛔ **Et une garde a rougi sur ce pointillé** : D258 interdit qu'un écran redessine la tuile
+  d'ajout de photo, mais son détecteur cherche **l'orthographe** `borderStyle: 'dashed'`. *On vise
+  un usage, jamais une orthographe* — élargir demanderait de lire la structure du JSX, ce qu'une
+  fiche de texte ne sait pas faire honnêtement. **Exception nommée, avec sa raison**, et une
+  seconde fiche la fait rougir le jour où son objet disparaît.
+  ⬜ **Non vu après ce tour.**
+- **R77.31** 🔵 **« il manque des pointillés » — ILS ÉTAIENT DÉCLARÉS, PAS DESSINÉS.**
+  ⛔ `borderStyle: 'dashed'` n'est honoré par React Native **que si TOUS les côtés portent une
+  bordure** (et le rayon nul). Sur un seul côté — `borderLeftWidth` pour le trait de la frise,
+  `borderTopWidth` pour l'ouverture d'un corps — il rend un **trait plein**. Et il compile, et il
+  passe le typecheck, **et il passait ma fiche**, qui épinglait la déclaration.
+  > *Une propriété acceptée n'est pas une propriété appliquée.* Le typecheck garde la FORME d'un
+  > style, jamais son effet — et une fiche qui épingle la déclaration partage son illusion.
+  ✅ `trait-pointille.tsx` **dessine** les tirets et les coupe (`overflow: 'hidden'`) : *un
+  pointillé qui doit mesurer sa longueur avant de s'afficher clignote au premier rendu*, et la
+  coupe fait le travail gratuitement. Décoratif pour les lecteurs d'écran.
+  ✅ **La fiche vise désormais le composant qui dessine**, et interdit la valeur CSS qui ne
+  dessinait rien.
+  ⛔ **Et l'exception D258 posée la veille est tombée d'elle-même**, le jour suivant : plus aucun
+  fichier ne porte `borderStyle: 'dashed'`, donc sa raison a disparu — et **c'est la fiche de
+  contrôle que j'avais écrite avec elle qui l'a dit**, pas moi. *Une exception bien écrite coûte
+  deux fiches et se retire toute seule.*
+  ⬜ **Non vu après ce tour.**
+- **R77.32** 🔵 **« les pointillés sont pas cohérents » — le trait vertical RÉCLAMAIT sa hauteur.**
+  ⛔ Dessinés, ils s'affichaient enfin (R77.31) — et le trait vertical **demandait la hauteur de
+  ses 64 tirets**, ≈ 380 px : chaque étape de la frise s'étirait sur un écran entier, avec
+  « Livraison effectuée » tout en haut et « Fonds disponibles » tout en bas.
+  > *`overflow: 'hidden'` coupe le DESSIN, il ne retire rien à la MESURE.* **Ce qu'on cache occupe
+  > encore la place qu'on ne lui a pas refusée.**
+  ✅ **Deux contraintes, et il faut les deux** : la frise le pose **hors du flux**
+  (`position: 'absolute'`, sous la puce) et sa colonne **épouse** ce cadre (`height: '100%'`) au
+  lieu de se dimensionner sur son contenu. La hauteur d'une étape redevient celle de son texte.
+  ℹ️ **Le sens horizontal n'avait rien** : sa `height` fixe le contraignait déjà. *Un composant
+  qui se comporte bien dans un sens n'est pas un composant éprouvé.*
+  ⬜ **Non vu après ce tour.**
+- **R77.33** 🔵 **« un bloc Virement bancaire à chaque transaction ? est-ce une bonne façon de
+  faire ? » — NON, ET LA QUESTION ÉTAIT LA BONNE.**
+  ⛔ À dix livraisons, c'étaient **dix cartes au même titre** : le titre ne distinguait rien, la
+  date et le montant faisaient tout le travail. *La maquette ne montrait qu'UN virement actif —
+  j'en avais reproduit la forme sans me demander ce qu'elle devient à dix.*
+  ✅ **Une rubrique « Virements en cours »**, comme l'historique, avec une rangée par virement —
+  dépliable sur sa frise. Le titre est au **pluriel ICU** : « Virement bancaire » au singulier
+  (exactement la maquette), « Virements en cours » au-delà.
+  ✅ **Et chaque rangée se nomme par ce qu'elle EST** : le corridor de la livraison.
+  ⛔ **`corridor` était servi depuis toujours et déclaré par personne** — cinquième occurrence du
+  défaut « servi, parsé, rendu nulle part » sur cet écran, après `skipped`, `bank`, `lastPayoutAt`
+  et le rythme des virements. Ajouté au type, **sur les deux fronts** (fichier dupliqué octet pour
+  octet).
+  ⛔ **Et j'avais inventé une clé `suivi.corridor` avec sa flèche.** La garde `D131 ②` a rougi :
+  *tout écran qui rend un corridor est classé* — surface de texte passant par `libelleDuCorridor`,
+  ou exception nommée. *La question n'est pas « comment la faire » mais « où est-elle déjà
+  faite ».* Clé retirée, écran classé en surface de texte.
+  ℹ️ **Le contrat du portefeuille ne sert QUE les villes**, sans code pays : `libelleDuCorridor`
+  n'écrit alors que les villes — *on ne nomme pas un pays qu'on n'a pas.*
+  ✅ **Le composant n'a plus qu'UNE forme** : la rangée. `rang: 'section' | 'enfant'` disparaît,
+  et avec lui la dernière carte imbriquée.
+  ✅ **Le total de la rubrique est celui de CE QU'ELLE MONTRE**, bloquées comprises — pas
+  `aRecevoirCents`, qui est une règle (`upcoming + pending`) vivant dans un module pur. *Un
+  en-tête répond de ce qu'il contient, pas d'une règle qu'il n'applique pas.*
+  ⬜ **Non vu après ce tour.**
+- **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
+  `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
+  écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est
+  posé **localement**, parce que *ne pas modifier ce qui n'a rien à voir avec la refonte* est une
+  consigne de la demande. Le jour où on le remonte dans le gabarit, c'est un lot à soi, avec une
+  capture par écran.
+- **R77.11** ⬜ **Hors SEPA : `routingNumber`, pas un BIC.** Le jour où Yamba verse hors zone
+  IBAN, Stripe réclamera un numéro de routage — le champ naîtra **avec son destinataire**.
+- **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
+  `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
+  calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées
+  **octet pour octet** avec le téléphone, et une fiche compare les copies (D93).
+  ✅ **ANDROID ÉTAIT DÉJÀ COUVERT PAR R77 — et c'est PROUVÉ, pas affirmé.** Expo rend un seul
+  code, mais *ce dépôt a de vraies variantes par plateforme* (`icone.android.tsx`,
+  `selecteur-de-periode.android.tsx`…) : « c'est React Native donc c'est pareil » n'est pas une
+  réponse ici. Une fiche balaie les **huit fichiers de la refonte et les quatre composants
+  partagés qu'ils appellent** : aucun jumeau `.ios`/`.android`, et **UN SEUL** branchement
+  `Platform.select` dans tout l'ensemble — le gras de la police **mono** sur Android, documenté
+  — dont la fiche prouve en plus qu'il est **hors de portée** de cet écran.
+  ⛔ **Trois défauts trouvés en chemin, tous par les gardes du site** : ① le site **ne déclarait
+  pas `bank`** dans son miroir de `/me/wallet` alors que le serveur le sert depuis R41.13 ③ —
+  c'est D362 (`skipped`) rejoué, *un type faux par omission* ; ② le site n'avait **pas de
+  dictionnaire `banque.json`** (ajouté, et déclaré aux **trois rangs** de `request.ts`, le piège
+  positionnel de D367 4A) ; ③ `text-slate-400` **échoue AA** sur fond clair — les jours hors mois
+  portent un chiffre réel, ils sont remontés à `slate-500` plutôt qu'exemptés.
+  ⚠️ **Et le site PEUT faire ce que le téléphone ne peut pas** : `@stripe/connect-js` +
+  `POST /carrier/account-session` usage `rib` sous sudo + `VirementsIntegres.tsx` existent.
+  Brancher « Modifier » sur le composant intégré reste **R77.3**, après arbitrage : *on ne
+  branche pas un parcours bancaire au milieu d'un lot d'interface.*
+- **R77.5** ✅ **TRANCHÉ ET LIVRÉ** (D374) — *refuser d'inventer un fait n'autorise pas à laisser
+  la question sans réponse.*
+  **Le modèle reste** : trois étapes par virement, l'arrivée bancaire dite **une fois**. Stripe
+  agrège, et l'écrire par réservation serait écrire N fois le même fait (R41.13 ③).
+  ⛔ **Mais la réponse existait déjà, servie, parsée, et affichée NULLE PART.** `lastPayoutAt` est
+  servi depuis R41.13 ③, **lu** par le mobile depuis R43.1, et affiché seulement sur l'écran
+  « Finances » du site. *Un fait servi, parsé et jamais rendu est un fait que personne n'a* —
+  troisième occurrence en deux jours, après `skipped` (D362) et `bank` (D372).
+  ⛔ **Et la cause était une TROISIÈME copie des mots, que j'avais créée la veille** :
+  `finances.json#bank` portait **neuf clés identiques mot pour mot** à `banque.json`, et avait
+  gagné `lastPayoutAt` + `changedAt` que l'autre n'avait pas — *c'est exactement pourquoi le
+  téléphone ne pouvait pas afficher la date.* Les trois sont fondues en une, `finances#bank` a
+  disparu, et une fiche compare les deux `banque.json` **octet pour octet**.
+  ⛔ **Le titre d'une fiche existante disait déjà la règle qu'elle ne tenait pas** : « les mots de
+  la banque n'ont qu'un domicile » épinglait neuf clés pendant qu'un second domicile en portait
+  onze. *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+  posée.*
+  ✅ **À l'écran** : sur un virement envoyé, une phrase dit **où** l'arrivée se suit et **pourquoi**
+  elle n'est pas là ; la carte bancaire affiche enfin la **date d'arrivée** et celle du changement
+  de compte. L'arbitrage est épinglé **dans les deux sens** — interdire l'étape par virement, et
+  exiger son remplaçant.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **rebâti aux maquettes + RIB éditable, jamais vu** | 🔵 **idem — parité PROUVÉE** | 🔵 **rebâti, RIB déjà éditable en page (R77.3)** | 🟡 **`POST /carrier/bank-account`** (auth-service, sudo, refus explicite des coordonnées) | 🟡 **#814 → #819 ouvertes** | ✅ mobile **4 869 / 207** (+79) · user-ui **2 146 / 129** (+8) · auth-service **1 063 / 90** · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **LA RECETTE, sur l'iPhone de l'utilisateur** — ce Mac ne peut pas ouvrir l'app (Expo Go trop ancien pour SDK 58 sous iOS 17.2). Puis **R77.10** (PDF, bloqué et nommé) et **R77.11** (hors SEPA). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
+
+## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
+
+> « donne moi dans un fichier .md le prompt pour refaire le design de cette page […] avec
+> chatgpt. explique ce quelle fait les différents status … visualiser l'état du users,
+> visualiser le rib, modifier le rib, controle format du rib »
+> — capture `context/captures/18-12/Screenshot 2026-12-18 at 19.03.00.png`
+
+- **R76.1** 🟡 **Livrable : le PROMPT, pas le code.** Un fichier de brief destiné à ChatGPT,
+  décrivant ce que l'écran fait, ses **six états globaux** et ses **sept états bancaires**,
+  et ce que l'utilisateur peut y faire. ⛔ **Aucune modification de l'écran n'est faite** tant
+  que le design n'est pas arbitré.
+- **R76.2** ⬜ ⚠️ **La demande porte une prémisse à corriger, et c'est le point le plus
+  important du brief** : « visualiser le RIB », « modifier le RIB » et « contrôle format du
+  RIB » **ne sont pas, et ne doivent pas être, des gestes de Yamba**. Le texte de l'écran le
+  dit déjà — *« Yamba ne voit jamais ton IBAN »*. Le serveur ne sert que **quatre chiffres**
+  (`last4`), l'IBAN se saisit et se change **chez Stripe**, et le contrôle de format est le
+  sien. Le brief demande donc de dessiner **l'accès** à ce geste, jamais un champ IBAN.
+- **R76.3** ⬜ **Défaut VU SUR LA CAPTURE, à corriger quel que soit le design retenu** : la
+  rangée du compte bancaire affiche « **Aucun…** » — c'est la phrase `bankUnknown` (« Aucun
+  virement bancaire pour l'instant », 44 caractères) rendue dans une fente de libellé prévue
+  pour un ou deux mots, à côté de « Compte se terminant par 2606 ». *Une phrase dans une
+  fente d'étiquette ne se tronque pas, elle disparaît.* Même famille que D83.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | 🟡 **R76.1 livré** (`context/prompt/REDESIGN-COMPTE-DE-VERSEMENT.md`). ⬜ R76.2 et R76.3 attendent l'arbitrage du design |
 ## R73 — Back-office et supervision avec des outils éprouvés, au moindre coût (18/12/2026, chantier demandé)
 
 > **Demande du propriétaire, 18/12/2026** : ajouter à la roadmap un chantier intitulé
