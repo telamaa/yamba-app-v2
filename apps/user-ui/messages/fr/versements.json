@@ -83,7 +83,7 @@
   },
   "etapes": {
     "livree": "Livraison effectuée",
-    "disponibilite": "Mise à disposition",
+    "disponibilite": "Fonds disponibles",
     "envoi": "Virement envoyé",
     "compteIncomplet": "Compte de versement à compléter",
     "litige": "Litige en cours",

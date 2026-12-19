@@ -399,8 +399,30 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       // Ni montant, ni pastille : un « 0,00 € » affirmerait un virement nul.
       expect(bloc).not.toContain('valeur=');
       expect(bloc).not.toContain('pastille=');
-      // Et pas de chevron : *on n'offre pas d'ouvrir ce qui ne contient rien.*
-      expect(bloc).toContain('statique');
+    });
+
+    /**
+     * ⛔ **ET IL S'OUVRE** (R77.26). *« ajoute l'accordéon sur Virement
+     * bancaire. »* Je l'avais laissé statique au nom de *« on n'offre pas
+     * d'ouvrir ce qui ne contient rien »* — la règle est bonne, **mais le bloc
+     * n'était pas vide : il n'était pas rempli.**
+     *
+     * À « aucun virement en cours », la question suivante est *« alors
+     * quand ? »*, et la réponse est servie par le serveur : le **rythme** des
+     * virements et le **battement**.
+     *
+     * ⚠️ **Elle n'était affichée nulle part** depuis que le calendrier est
+     * masqué — *un fait servi, parsé et jamais rendu est un fait que personne
+     * n'a*, quatrième occurrence de ce défaut sur cet écran.
+     */
+    it('⛔ le bloc vide s’OUVRE, et sur le rythme des virements', () => {
+      const code = ecran();
+      const d = code.indexOf('actifs.length === 0 ? (');
+      const bloc = code.slice(d, code.indexOf(') : null}', d));
+      // Des enfants, donc un chevron : il n'est plus statique.
+      expect(bloc).not.toContain('statique');
+      expect(bloc).toContain('calendrier.cle');
+      expect(bloc).toContain("t('calendrier.battement'");
     });
 
     /**

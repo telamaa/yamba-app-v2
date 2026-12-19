@@ -73,6 +73,9 @@ export function CarteDeSynthese({ synthese, etiquette, mots }: Proprietes) {
     <View style={[styles.barre, { backgroundColor: Brand.tealProfond }]}>
       <View style={styles.rangee}>
         <View style={styles.etiquette}>
+          {/* R77.27 — l'icône de la maquette, devant l'étiquette : *un sujet
+              se reconnaît avant d'être lu.* */}
+          <Icone nom="portefeuille" taille="petite" couleur={Brand.encreSurTeal} />
           <ThemedText type="small" style={[styles.surTeal, { color: Brand.encreSurTeal }]}>
             {mots.aRecevoir}
           </ThemedText>

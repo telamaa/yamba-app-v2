@@ -71,14 +71,28 @@ describe('⛔ l’écran ne dit pas deux fois la même chose', () => {
     expect(avant).toBeLessThan(carte);
   });
 
-  it('⛔ le rythme des virements vit DANS l’accordéon du calendrier', () => {
-    // Il occupait un pavé permanent en haut. *Un bloc qui répond à une question
-    // qu'on se pose une fois ne reste pas affiché à chaque visite.*
+  it('⛔ le rythme des virements n’a QU’UN domicile, et c’est le bon', () => {
+    /**
+     * Il occupait un pavé permanent en haut (R77.7), puis l'accordéon du
+     * calendrier. **R77.26 le déménage une dernière fois** : il répond à la
+     * question que pose « aucun virement en cours » — *« alors quand ? »* —
+     * et vit donc dans l'accordéon « Virement bancaire ».
+     *
+     * ⛔ **Ce qui compte n'est pas OÙ il est, c'est qu'il n'y soit qu'UNE
+     * fois.** Le laisser aussi dans le calendrier ne se verrait pas tant que
+     * celui-ci est masqué (R77.18), et se verrait le jour où il revient :
+     * *une duplication qu'un drapeau cache n'est pas évitée, elle est
+     * différée.*
+     */
     const net = code();
-    const accordeon = net.indexOf("calendrierDesVirements.titre");
+    expect((net.match(/t\('calendrier\.battement'/g) ?? []).length).toBe(1);
+    // Et il est dans le bloc « Virement bancaire », pas dans le calendrier.
+    const bloc = net.indexOf("actifs.length === 0 ? (");
+    const calendrier = net.indexOf('calendrierDesVirements.titre');
     const rythme = net.indexOf("t('calendrier.battement'");
-    expect(accordeon).toBeGreaterThan(0);
-    expect(rythme).toBeGreaterThan(accordeon);
+    expect(bloc).toBeGreaterThan(0);
+    expect(rythme).toBeGreaterThan(bloc);
+    expect(rythme).toBeLessThan(calendrier);
   });
 
   it('⛔ la carte bancaire n’utilise PLUS une rangée à une seule ligne', () => {

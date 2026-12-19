@@ -658,12 +658,49 @@ function Contenu() {
             */}
           {synthese !== null && actifs.length === 0 ? (
             <CarteDeSection
-              statique
               icone="portefeuille"
               teinte={habillageDuTon('neutre', sombre)}
               titre={t('suivi.virement')}
-              sousTitre={t('suivi.vide')}
-            />
+              sousTitre={t('suivi.vide')}>
+              {/**
+                * ⛔ **R77.26 — ET IL S'OUVRE, PARCE QU'IL A QUELQUE CHOSE À DIRE.**
+                *
+                * *« ajoute l'accordéon sur Virement bancaire. »* Je l'avais
+                * laissé statique en invoquant *« on n'offre pas d'ouvrir ce qui
+                * ne contient rien »* — la règle est bonne, **mais le bloc
+                * n'était pas vide : il n'était pas rempli.**
+                *
+                * À « aucun virement en cours », la question qui suit est
+                * *« alors quand ? »*. La réponse existe, servie par le serveur
+                * (`calendrier`) : le **rythme** des virements et le **battement**
+                * avant qu'un montant devienne virable.
+                *
+                * ⚠️ **Et elle n'était affichée NULLE PART** depuis que le
+                * calendrier est masqué (R77.18) — *un fait servi, parsé et
+                * jamais rendu est un fait que personne n'a*, quatrième
+                * occurrence de ce défaut sur cet écran. La masquer avait créé
+                * le trou ; cet accordéon le comble.
+                */}
+              {calendrier !== null ? (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t(calendrier.cle, {
+                      ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                      ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                    })}
+                  </ThemedText>
+                  {calendrier.battement !== null ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('calendrier.battement', { jours: calendrier.battement })}
+                    </ThemedText>
+                  ) : null}
+                </>
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('calendrier.titre')}
+                </ThemedText>
+              )}
+            </CarteDeSection>
           ) : null}
 
           {actifs.map((ligne) => (
@@ -765,25 +802,15 @@ function Contenu() {
                   ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
                   : t('calendrierDesVirements.resumeSansDate')
               }>
-              {/* ⛔ R77.7 — le RYTHME était un pavé permanent en haut d'écran.
-                  Il appartient au calendrier : c'est la question à laquelle il
-                  répond. */}
-              {calendrier !== null ? (
-                <View style={[styles.rythme, { backgroundColor: habillageDuCalendrier.fond }]}>
-                  <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
-                    {t(calendrier.cle, {
-                      ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
-                      ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
-                    })}
-                  </ThemedText>
-                  {calendrier.battement !== null ? (
-                    <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
-                      {t('calendrier.battement', { jours: calendrier.battement })}
-                    </ThemedText>
-                  ) : null}
-                </View>
-              ) : null}
+              {/* ⛔ **R77.26 — LE RYTHME A DÉMÉNAGÉ, ET IL N'A QU'UN DOMICILE.**
+                  Il vivait ici depuis R77.7 ; il répond désormais à la question
+                  posée par « aucun virement en cours » — *« alors quand ? »* —
+                  et vit dans l'accordéon « Virement bancaire ».
 
+                  Le laisser ici AUSSI ne se verrait pas aujourd'hui (le
+                  calendrier est masqué) et se verrait le jour où il revient :
+                  *une duplication qu'un drapeau cache n'est pas évitée, elle
+                  est différée.* */}
               <GrilleDuCalendrier
                 mois={grille}
                 jourChoisi={jourChoisi}
