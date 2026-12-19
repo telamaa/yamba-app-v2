@@ -12,6 +12,7 @@ import {
 } from "../TripFormUi";
 import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
+import { useTranslations } from "next-intl";
 function toDateInputValue(date?: Date) {
   if (!date) return "";
   const y = date.getFullYear();
@@ -141,6 +142,8 @@ export default function StepTrip({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   errors: ValidationErrors;
 }) {
+  // R72 ⑧ — les sept titres de section viennent du dictionnaire.
+  const tCreate = useTranslations("createTrip");
   const swapFromTo = () => {
     setDraft((prev) => ({
       ...prev,
@@ -177,7 +180,7 @@ export default function StepTrip({
       */}
       <div className="grid grid-cols-1">
         <div>
-          <SectionLabel first>{isFr ? "Transport" : "Transport"}</SectionLabel>
+          <SectionLabel first>{tCreate("sections.transport")}</SectionLabel>
           <SegmentedControl
             value={draft.transportMode}
             options={[
@@ -229,7 +232,7 @@ export default function StepTrip({
                       flightLayoverCities: v,
                     }))
                   }
-                  placeholder={isFr ? "Ville d'escale" : "Layover city"}
+                  placeholder={tCreate("sections.layoverCity")}
                   error={errors.flightLayoverCities}
                 />
               </div>
@@ -268,7 +271,7 @@ export default function StepTrip({
                     }))
                   }
                   placeholder={
-                    isFr ? "Ville de correspondance" : "Connection city"
+                    tCreate("sections.connectionCity")
                   }
                   error={errors.trainStopCities}
                 />
@@ -300,7 +303,7 @@ export default function StepTrip({
       )}
 
       {/* Route: From / Swap / To */}
-      <SectionLabel>{isFr ? "Itinéraire" : "Route"}</SectionLabel>
+      <SectionLabel>{tCreate("sections.route")}</SectionLabel>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
         <CityField
           label={copy.from}
@@ -314,7 +317,7 @@ export default function StepTrip({
           onPlaceSelectAction={(details) =>
             setDraft((prev) => ({ ...prev, fromPlace: details }))
           }
-          placeholder={isFr ? "Ville de départ" : "Departure city"}
+          placeholder={tCreate("sections.departureCity")}
           isFr={isFr}
           error={errors.from}
         />
@@ -331,7 +334,7 @@ export default function StepTrip({
           onPlaceSelectAction={(details) =>
             setDraft((prev) => ({ ...prev, toPlace: details }))
           }
-          placeholder={isFr ? "Ville d'arrivée" : "Arrival city"}
+          placeholder={tCreate("sections.arrivalCity")}
           isFr={isFr}
           error={errors.to}
         />
@@ -339,7 +342,7 @@ export default function StepTrip({
 
       {/* Dates & times — stays 2-col always (date/time inputs are short) */}
       <SectionLabel>
-        {isFr ? "Dates & horaires" : "Dates & times"}
+        {tCreate("sections.schedule")}
       </SectionLabel>
       {/* minmax(0,1fr) : sur iOS, input[type=date] a une largeur min-content
           intrinsèque qu'une piste `1fr` ne compresse pas — la colonne de droite

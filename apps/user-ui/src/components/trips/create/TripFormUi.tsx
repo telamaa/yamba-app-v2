@@ -1,5 +1,5 @@
 import type { ValidationErrors } from "./create-trip.config";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatMoneyCompact } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
@@ -21,17 +21,17 @@ export function FieldError({ error }: { error?: string }) {
 
 export function ErrorSummary({
                                errors,
-                               isFr,
                              }: {
   errors: ValidationErrors;
-  isFr: boolean;
 }) {
+  const t = useTranslations("createTrip");
   const count = Object.keys(errors).length;
   if (count === 0) return null;
 
-  const label = isFr
-    ? `${count} champ${count > 1 ? "s" : ""} à compléter`
-    : `${count} field${count > 1 ? "s" : ""} to complete`;
+  // ⚠️ **R72 ⑧ — un PLURIEL ICU, et non un « s » recollé à la main.** Mon
+  // extraction avait produit un second paramètre (`count > 1 ? "s" : ""`) :
+  // *un pluriel écrit à la main est un pluriel français qui ne marche que là.*
+  const label = t("fieldsToComplete", { count });
 
   return (
     <div className="mb-4 rounded-lg px-3 py-2 animate-[fadeSlide_0.2s_ease]" style={{ backgroundColor: MANGO_10 }}>

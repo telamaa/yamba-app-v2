@@ -288,5 +288,18 @@
     "title": "{amount} en attente : finalise ton compte Stripe",
     "text": "Ton compte de paiement n'est pas encore prêt à recevoir des virements. Termine ton onboarding : les versements en attente partent automatiquement ensuite.",
     "cta": "Finaliser mon compte"
+  },
+  "documents": {
+    "close": "Fermer",
+    "added": "Document(s) ajouté(s)",
+    "addError": "Erreur lors de l'ajout",
+    "removed": "Document supprimé",
+    "removeError": "Erreur lors de la suppression",
+    "addTitle": "Ajouter un billet ou justificatif",
+    "maxReached": "{maxDocuments} documents maximum par trajet — supprime un document pour en ajouter un autre.",
+    "preview": "Prévisualiser",
+    "openInNewTab": "Ouvrir dans un nouvel onglet",
+    "none": "Aucun document",
+    "verifiedBoostsTrust": "Un billet vérifié augmente ta fiabilité de 40%."
   }
 }

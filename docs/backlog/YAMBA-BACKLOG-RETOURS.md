@@ -6840,9 +6840,44 @@ l'ordre proposé ci-dessous.
   puis `round2(a + b + c)`), que `formatMoney` **remultiplie par 100** — un aller-retour par les
   flottants sur de l'argent, là où la règle non négociable du dépôt dit *« les montants sont des
   centimes en `Int`, jamais de `Float` »*. **Lot à part, et il touche le tunnel de réservation.**
-- **R72 ⑧** ⬜ **la migration de texte continue** : **165** ternaires chez **18** porteurs,
-  `create-trip.config.ts` **32** en tête, `FinancesPreview.tsx` **28**, `booking.config.ts`
-  **19**.
+- **R72 ⑧ / R72.4** 🔵 **LIVRÉ — 165 → 32, ET LES 32 QUI RESTENT NE PARTIRONT PAS.**
+  Les **18 porteurs** sont **trois**, et les trois sont des **vitrines de démonstration**.
+  ✅ **Ce qui a été migré, domaine par domaine** : `create-trip.config.ts` **32 → 0** ·
+  `booking.config.ts` **19 → 0** · `BecomeYamber` **12 → 0** · `TripDocumentsManager` **11 → 0** ·
+  `CreateTripWizard` **11 → 0** · `CreateTripMobile` **9 → 0** · `StepReview` **8 → 0** ·
+  `StepTrip`, `LocationsCard` **7 → 0** chacun · `Help` **6 → 0** · `MyDeals` **5 → 0** ·
+  `TripPublicPreview` **3 → 0** · `TripFormUi`, `useFlashToast` **1 → 0**.
+  ✅ **Extraction MÉCANIQUE** par l'analyseur TypeScript (D367) et **clés nommées par leur SENS**.
+  ⚠️ Pour `booking.config.ts`, c'était nécessaire : **trois refus s'appelaient `product`** et trois
+  autres `weightKg` — *une clé qui porte le nom du champ ne distingue pas trois refus différents du
+  même champ.*
+  ✅ **Et les validateurs prennent un TRADUCTEUR, pas un booléen** : *un booléen de langue ne répond
+  qu'à « est-ce du français ? », jamais à « laquelle »* (R72 ⑤).
+  ⛔ **QUATRE DÉFAUTS TROUVÉS PARCE QUE LES PHRASES SONT ENTRÉES DANS LA ZONE GARDÉE** — le contexte
+  requis `i18n messages` ne compare que les dictionnaires **entre eux**, donc tout ce qui vit dehors
+  lui échappe :
+  · ⛔ **« Carrier » en anglais**, là où le dépôt impose **« Traveler »** (A144) — *un mot interdit
+    qui survivait hors dictionnaire depuis que la règle existe* ;
+  · ⛔ le **libellé des familles recopié une QUATRIÈME fois** (`isFr ? f.labelFr : f.labelEn`, quatre
+    fichiers), alors que `search.families.<KEY>` le porte déjà et que D102 a prouvé l'accord des deux
+    fronts **mot pour mot** ;
+  · ⛔ un **pluriel écrit à la main** (`count > 1 ? "s" : ""`) — devenu un **pluriel ICU** : *un
+    pluriel recollé à la main est un pluriel français qui ne marche que là* ;
+  · ⛔ et mon extraction allait écrire `validation.duplicatePlaces` alors que la **clé racine
+    existait déjà**, migrée par R72 ③ : une seconde copie de la même phrase **dans le même
+    dictionnaire**. *Avant d'ajouter une clé, on cherche la phrase.*
+  ⚠️ **LES 32 TERNAIRES RESTANTS SONT UNE EXCEPTION NOMMÉE, PAS UNE DETTE.** Ils vivent dans
+  `FinancesPreview` (28), `MessagesPreview` (2) et `NotificationsPreview` (2), dont les pages
+  portent `if (process.env.NODE_ENV === "production") notFound();` depuis le chapitre 5.32, ne sont
+  liées dans aucune navigation, et affichent des données **inventées** (« Visa ···4242 », « Léa K. »).
+  > ⛔ **Migrer ces phrases serait une FAUTE, pas un progrès** : elle ferait entrer des données de
+  > démonstration dans les dictionnaires **livrés**, contre l'instruction explicite du propriétaire.
+  *Compter des ternaires qui ne partent jamais en production gonfle une dette qui n'existe pas.*
+  ✅ **Et la fiche VÉRIFIE la garde** plutôt que de la croire : pour chacune des trois, elle relit la
+  page et exige `notFound()` — *une exception qui repose sur un souvenir n'est pas une exception.*
+  ⬜ **Non vu à l'écran**, et c'est un lot de **neutralité** : ce qu'on y cherche est **l'absence**
+  de changement, dans les deux langues, sur l'assistant de création, le tunnel de réservation, le
+  tableau de bord et la fiche d'un trajet.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
@@ -8203,7 +8238,7 @@ semaine » n'existe pas** — l'intervalle « après le lundi, avant hier » est
 - **R72.1** ➖ **CLOS — VÉRIFIÉ SUR LE DISQUE le 19/12** : `booking.copy.ts` **n'existe plus**, et les deux seuls fichiers qui le nomment encore sont des fiches de gouvernance qui **interdisent son retour**. *Un point qu'on garde ouvert sur un fichier supprimé se recompte comme une tâche.* **LE CODE MORT D'ABORD : `booking.copy.ts` N'A AUCUN CONSOMMATEUR.**
 - **R72.2** ➖ **LIVRÉ PAR R72 ③** (168 messages extraits de `create-trip`, fidélité prouvée texte contre texte). Le plan reste écrit ; son exécution est ailleurs. **`create-trip` : la copie, la configuration et six composants.**
 - **R72.3** ➖ **LIVRÉ PAR R72 ④** (141 ternaires → `dashboard.json`, l'arithmétique se referme trois fois). **`dashboard` : la copie et dix-neuf composants.**
-- **R72.4** ⬜ **Le reste, et les règles pures qui portent leurs libellés.**
+- **R72.4** ➖ **SOLDÉ AVEC R72 ⑧** — le reste est migré, et ce qui subsiste est une exception nommée (les trois vitrines). 
 
 ### ⛔️ LA MESURE A ENCORE DÉPLACÉ LE SUJET — UN QUART DE LA DETTE EST DU CODE MORT
 

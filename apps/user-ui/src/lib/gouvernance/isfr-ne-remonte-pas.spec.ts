@@ -78,31 +78,52 @@ const SRC = resolve(__dirname, "../..");
  * ⛔ **Ce plafond ne se relève JAMAIS.** Chaque lot de migration le fait
  * descendre ; une ligne qui remonte est une régression, et la fiche la nomme.
  */
+/**
+ * ⛔ **R72 ⑧ (19/12/2026) — 165 → 32, ET LES 32 QUI RESTENT NE PARTIRONT PAS.**
+ *
+ * Les seize fichiers ci-dessous sont ceux qui NOMMENT encore `isFr`. Treize le
+ * nomment sans l'utiliser pour du texte (zéro ternaire) : ce sont des booléens
+ * de langue qui servent encore à autre chose, et le cliquet les garde **nommés**
+ * pour que leur nombre ne remonte pas.
+ *
+ * ── ⚠️ LES 32 TERNAIRES RESTANTS SONT UNE EXCEPTION NOMMÉE ─────────────────
+ * Ils vivent dans **trois vitrines de démonstration** — `FinancesPreview` (28),
+ * `MessagesPreview` (2), `NotificationsPreview` (2) — dont les pages portent,
+ * depuis le chapitre 5.32 :
+ *
+ *     if (process.env.NODE_ENV === "production") notFound();
+ *
+ * Elles ne sont liées dans aucune navigation, affichent un bandeau « PREVIEW ·
+ * mock », et leur contenu est **inventé** (« Visa ···4242 », « Léa K. »,
+ * « 103,75 € »).
+ *
+ * > ⛔ **Migrer ces phrases serait une FAUTE, pas un progrès** : elle ferait
+ * > entrer des données de démonstration dans les dictionnaires **livrés**, et
+ * > l'instruction du propriétaire est explicite — *« n'utilise pas les données
+ * > fictives des maquettes en production »*.
+ *
+ * *Compter des ternaires qui ne partent jamais en production gonfle une dette
+ * qui n'existe pas.* Ils restent donc ici, avec leur raison, et c'est tout ce
+ * qu'une exception doit être : **nommée**.
+ */
 const ETAT_ENREGISTRE: Record<string, number> = {
   "app/[locale]/dashboard/[section]/page.tsx": 0,
   "components/booking/BookingMobile.tsx": 0,
   "components/booking/BookingWizard.tsx": 0,
-  "components/booking/booking.config.ts": 19,
   "components/carrier/CarrierOnboardingWizard.tsx": 0,
   "components/dashboard/DashboardSectionRenderer.tsx": 0,
+  // ⚠️ Les trois vitrines : voir l'exception nommée ci-dessus.
   "components/dashboard/finances/FinancesPreview.tsx": 28,
   "components/dashboard/messages/MessagesPreview.tsx": 2,
   "components/dashboard/notifications/NotificationsPreview.tsx": 2,
-  "components/dashboard/sections/BecomeYamber.tsx": 12,
-  "components/dashboard/sections/Help.tsx": 6,
-  "components/dashboard/sections/MyDeals.tsx": 5,
-  "components/trips/create/CreateTripMobile.tsx": 9,
-  "components/trips/create/CreateTripWizard.tsx": 11,
-  "components/trips/create/TripDocumentsManager.tsx": 11,
-  "components/trips/create/TripFormUi.tsx": 1,
-  "components/trips/create/TripPublicPreview.tsx": 3,
-  "components/trips/create/create-trip.config.ts": 32,
-  "components/trips/create/steps/StepConditions.tsx": 1,
-  "components/trips/create/steps/StepReview.tsx": 8,
-  "components/trips/create/steps/StepTrip.tsx": 7,
-  "components/trips/detail/LocationsCard.tsx": 7,
+  "components/trips/create/CreateTripMobile.tsx": 0,
+  "components/trips/create/CreateTripWizard.tsx": 0,
+  "components/trips/create/TripDocumentsManager.tsx": 0,
+  "components/trips/create/TripPublicPreview.tsx": 0,
+  "components/trips/create/steps/StepConditions.tsx": 0,
+  "components/trips/create/steps/StepReview.tsx": 0,
+  "components/trips/create/steps/StepTrip.tsx": 0,
   "components/trips/detail/TripDetails.tsx": 0,
-  "hooks/useFlashToast.ts": 1,
 };
 
 /** Tous les fichiers de source du site, fiches exclues. */
@@ -150,7 +171,9 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
     expect(fichiersDuSite().length).toBeGreaterThanOrEqual(300);
     // Plancher abaissé par R72 ⑥ : le dépouillement des commentaires a fait sortir
     // SEPT fichiers qui ne mentionnaient `isFr` que pour l'expliquer (31 → 24).
-    expect(Object.keys(ETAT_ENREGISTRE).length).toBeGreaterThanOrEqual(20);
+    // Plancher abaissé par R72 ⑧ : seize fichiers nomment encore `isFr`, dont
+    // treize sans aucun ternaire de texte (24 → 16).
+    expect(Object.keys(ETAT_ENREGISTRE).length).toBeGreaterThanOrEqual(14);
   });
 
   it("⛔ aucun fichier NOUVEAU ne porte `isFr`", () => {
@@ -179,10 +202,10 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
   it("la dette est CHIFFRÉE, et le chiffre porte sa date dans l'en-tête", () => {
     // *Un chiffre de gouvernance porte sa date, ou il ment* (D225).
     const total = Object.values(ETAT_ENREGISTRE).reduce((a, b) => a + b, 0);
-    expect(total).toBe(165);
+    expect(total).toBe(32);
     const source = readFileSync(resolve(__dirname, "isfr-ne-remonte-pas.spec.ts"), "utf8");
-    expect(source).toContain("18/12/2026");
-    expect(source).toContain("165 ternaires");
+    expect(source).toContain("19/12/2026");
+    expect(source).toContain("165 → 32");
   });
 
   it("⛔ les deux plus gros porteurs d'hier ont QUITTÉ le registre, et ne peuvent pas y rentrer en silence", () => {
@@ -216,16 +239,36 @@ describe("⛔ `isFr` ne remonte pas — un cliquet, pas une interdiction", () =>
       .filter(([, n]) => n > 0)
       .sort((x, y) => y[1] - x[1]);
 
-    expect(classement.slice(0, 3)).toEqual([
-      ["components/trips/create/create-trip.config.ts", 32],
+    /**
+     * ⛔ **R72 ⑧ — et le classement ne compte plus que TROIS lignes, toutes des
+     * vitrines de démonstration.** Les deux premiers d'hier
+     * (`create-trip.config.ts` 32, `booking.config.ts` 19) sont à **zéro**.
+     *
+     * > *Une dette dont il ne reste que des exceptions nommées n'est plus une
+     * > dette : c'est une frontière.* Le cliquet garde cette frontière, et c'est
+     * > tout ce qu'on lui demande désormais.
+     */
+    expect(classement).toEqual([
       ["components/dashboard/finances/FinancesPreview.tsx", 28],
-      ["components/booking/booking.config.ts", 19],
+      ["components/dashboard/messages/MessagesPreview.tsx", 2],
+      ["components/dashboard/notifications/NotificationsPreview.tsx", 2],
     ]);
 
-    // ⚠️ Et le premier n'est pas un hasard : `create-trip.config.ts` est le VOISIN
-    // du fichier que R72 ③ a migré. *Après avoir corrigé un fichier, on compte ses
-    // jumeaux* — ici il en restait un, dans le même dossier.
-    // R72 ⑤ fait tomber `MobileSearchExperience.tsx` à zéro : 20 porteurs → 19.
-    expect(classement.length).toBe(18);
+    // ⚠️ **Et les trois sont GARDÉES par leur page, pas par leur composant** : la
+    // fiche le vérifie, sinon l'exception reposerait sur un souvenir.
+    for (const [fichier] of classement) {
+      const page = fichier
+        .replace("components/dashboard/", "app/[locale]/dashboard/")
+        .replace(/\/\w+Preview\.tsx$/, "/preview/page.tsx");
+      const source = readFileSync(resolve(SRC, page), "utf8");
+      expect(source).toContain('process.env.NODE_ENV === "production"');
+      expect(source).toContain("notFound()");
+    }
+
+    // ⚠️ **Dix-huit porteurs hier, TROIS aujourd'hui** — et les trois sont des
+    // vitrines. *Après avoir corrigé un fichier, on compte ses jumeaux* (D97) : la
+    // dernière passe en a vidé quinze d'un coup, parce qu'ils partageaient une
+    // cause et non une ressemblance.
+    expect(classement.length).toBe(3);
   });
 });

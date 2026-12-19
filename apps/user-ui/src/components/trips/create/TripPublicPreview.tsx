@@ -62,11 +62,12 @@ export function getLocationFlexibilityShortLabel(
 export function summarizeLocations(
   locations: TripLocationPoint[],
   copy: CreateTripCopy,
-  isFr: boolean
+  /** R72 ⑧ — le séparateur « ou » est un MOT : il vient du dictionnaire. */
+  separateur: string
 ): string {
   const enabled = locations.filter((l) => l.enabled);
   if (enabled.length === 0) return "—";
-  const sep = isFr ? " ou " : " or ";
+  const sep = separateur;
   return enabled
     .map((l) => {
       const main =
@@ -193,7 +194,7 @@ export default function TripPublicPreview({
   const categoryOptions = getCategoryOptions(tCreate);
 
   const displayName =
-    carrierPage?.name || (user as any)?.firstName || (isFr ? "Voyageur" : "Carrier");
+    carrierPage?.name || (user as any)?.firstName || (tCreate("preview.travelerWord"));
   const initials = getInitials(displayName);
 
   const transportLabel = getTransportLabel(draft, copy);
@@ -327,7 +328,7 @@ export default function TripPublicPreview({
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.pickupLocations} :
               </span>{" "}
-              {summarizeLocations(draft.pickupLocations, copy, isFr)}
+              {summarizeLocations(draft.pickupLocations, copy, tCreate("preview.orSeparator"))}
             </span>
           </div>
           <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -336,7 +337,7 @@ export default function TripPublicPreview({
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.deliveryLocations} :
               </span>{" "}
-              {summarizeLocations(draft.deliveryLocations, copy, isFr)}
+              {summarizeLocations(draft.deliveryLocations, copy, tCreate("preview.orSeparator"))}
             </span>
           </div>
         </div>

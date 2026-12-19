@@ -207,5 +207,42 @@
     "pickupLocationRequired": "Indique où l'Expéditeur te remet le colis",
     "deliveryLocationRequired": "Indique où le colis est récupéré à l'arrivée",
     "locationDetailsEmpty": "Précise le lieu"
-  }
+  },
+  "flash": {
+    "draftSavedTitle": "Brouillon sauvegardé",
+    "draftSavedProfileBody": "Ton trajet a été sauvegardé en brouillon. Configure ton profil Voyageur pour le publier.",
+    "draftSavedStripeBody": "Ton trajet a été sauvegardé en brouillon. Configure Stripe pour pouvoir le publier et recevoir des paiements.",
+    "saveError": "Erreur lors de la sauvegarde",
+    "updatedTitle": "Trajet mis à jour avec succès !",
+    "updateError": "Erreur lors de la mise à jour",
+    "publishError": "Erreur lors de la publication",
+    "editTitle": "Modifier le trajet",
+    "editSubtitle": "Modifie les informations de ton trajet",
+    "updateCta": "Mettre à jour",
+    "updating": "Mise à jour...",
+    "publishing": "Publication..."
+  },
+  "preview": {
+    "orSeparator": " ou ",
+    "travelerWord": "Voyageur"
+  },
+  "review": {
+    "editSection": "Modifier une section",
+    "layover": "Escale : {draft_flightLayoverCities}",
+    "connection": "Correspondance : {draft_trainStopCities}",
+    "reference": "Réf. {draft_travelReference}",
+    "yourTicket": "Ton billet",
+    "optional": "facultatif",
+    "ticketUnlocks": "Il débloque le badge « Voyage vérifié »."
+  },
+  "sections": {
+    "transport": "Transport",
+    "layoverCity": "Ville d'escale",
+    "connectionCity": "Ville de correspondance",
+    "route": "Itinéraire",
+    "departureCity": "Ville de départ",
+    "arrivalCity": "Ville d'arrivée",
+    "schedule": "Dates & horaires"
+  },
+  "fieldsToComplete": "{count, plural, one {# champ à compléter} other {# champs à compléter}}"
 }

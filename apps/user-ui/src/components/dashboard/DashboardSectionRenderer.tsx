@@ -37,7 +37,7 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
     // D180 lot 4a — la troisième porte du groupe « Activité », nommée par D169
     // comme un écart web/mobile et laissée à faire.
     case "deals":
-      return <MyDeals copy={copy} isFr={isFr} />;
+      return <MyDeals copy={copy} />;
     case "shipments":
       return <MyShipments copy={copy} />;
     case "create":
@@ -66,7 +66,7 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
     case "settings":
       return <SettingsSection copy={copy} />;
     case "help":
-      return <Help copy={copy} isFr={isFr} />;
+      return <Help copy={copy} />;
     default:
       return <HomeSection copy={copy} />;
   }

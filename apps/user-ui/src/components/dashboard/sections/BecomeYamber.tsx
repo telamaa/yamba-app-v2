@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Globe, CreditCard, AlertCircle, CheckCircle2 } from "lucide-react";
 import useUser from "@/hooks/useUser";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
@@ -37,30 +37,26 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
     : "—";
 
   // Stripe status label
-  const getStripeLabel = (isFr: boolean) => {
-    if (stripeConfigured) return isFr ? "Compte actif" : "Account active";
-    if (stripeAccountExists) return isFr ? "Configuration incomplète" : "Setup incomplete";
-    return isFr ? "Non configuré" : "Not configured";
+  const getStripeLabel = () => {
+    if (stripeConfigured) return t("becomeYamber.statusActive");
+    if (stripeAccountExists) return t("becomeYamber.statusIncomplete");
+    return t("becomeYamber.statusMissing");
   };
 
   // Stripe action label
-  const getStripeAction = (isFr: boolean) => {
-    if (stripeConfigured) return isFr ? "Gérer" : "Manage";
-    return isFr ? "Configurer" : "Configure";
+  const getStripeAction = () => {
+    if (stripeConfigured) return t("becomeYamber.actionManage");
+    return t("becomeYamber.actionConfigure");
   };
 
   // Banner message based on actual status
-  // Chapitre 7 : `const isFr = true` figeait ce bandeau en français, y compris sur l'écran anglais.
-  const isFr = useLocale() === "fr";
   const getBannerConfig = () => {
     if (!hasCarrier || !carrierPage) return null;
 
     if (stripeConfigured) {
       return {
         icon: CheckCircle2,
-        text: isFr
-          ? "Onboarding terminé · Stripe Connect actif"
-          : "Onboarding complete · Stripe Connect active",
+        text: t("becomeYamber.onboardingDone"),
         bg: "bg-emerald-50 dark:bg-emerald-500/10",
         border: "border-emerald-200 dark:border-emerald-800",
         textColor: "text-emerald-700 dark:text-emerald-400",
@@ -70,9 +66,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
 
     return {
       icon: AlertCircle,
-      text: isFr
-        ? "Profil actif · Stripe non configuré — tu ne peux pas encore recevoir de paiements"
-        : "Profile active · Stripe not configured — you cannot receive payments yet",
+      text: t("becomeYamber.profileActiveStripeMissing"),
       bg: "bg-amber-50 dark:bg-amber-500/10",
       border: "border-amber-200 dark:border-amber-800",
       textColor: "text-amber-700 dark:text-amber-400",
@@ -102,7 +96,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
 
           <CardSection>
             <SettingRow
-              label={isFr ? "Nom du profil" : "Profile name"}
+              label={t("becomeYamber.profileNameLabel")}
               description={carrierPage.name ?? "—"}
               actionLabel={copy.edit}
               onAction={() => router.push("/carrier/onboarding?step=profile")}
@@ -114,15 +108,15 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
               onAction={() => router.push("/carrier/onboarding?step=profile")}
             />
             <SettingRow
-              label={isFr ? "Adresse principale" : "Main address"}
+              label={t("becomeYamber.mainAddressLabel")}
               description={addressDisplay}
               actionLabel={copy.edit}
               onAction={() => router.push("/carrier/onboarding?step=profile")}
             />
             <SettingRow
               label="Stripe Connect"
-              description={getStripeLabel(isFr)}
-              actionLabel={getStripeAction(isFr)}
+              description={getStripeLabel()}
+              actionLabel={getStripeAction()}
               onAction={() => {
                 if (stripeConfigured) {
                   // TODO: open Stripe dashboard or manage page
@@ -143,14 +137,10 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
                 <CreditCard size={20} className="mt-0.5 flex-shrink-0 text-amber-700" />
                 <div className="flex-1">
                   <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                    {isFr
-                      ? "Configure Stripe pour recevoir tes paiements"
-                      : "Configure Stripe to receive payments"}
+                    {t("becomeYamber.configureTitle")}
                   </p>
                   <p className="mt-1 text-corps text-amber-600 dark:text-amber-400">
-                    {isFr
-                      ? "Connecte ton compte bancaire via Stripe pour recevoir les paiements des expéditeurs."
-                      : "Connect your bank account via Stripe to receive payments from shippers."}
+                    {t("becomeYamber.configureBody")}
                   </p>
                   <button
                     type="button"
@@ -159,7 +149,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
                     style={{ backgroundColor: MANGO.repos }}
                   >
                     <CreditCard size={14} />
-                    {isFr ? "Configurer Stripe" : "Configure Stripe"}
+                    {t("becomeYamber.configureCta")}
                   </button>
                 </div>
               </div>

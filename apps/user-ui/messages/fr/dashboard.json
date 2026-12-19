@@ -58,7 +58,13 @@
     "error": "Impossible de charger tes demandes, réessaie."
   },
   "help": {
-    "sub": "FAQ, guides et contact"
+    "sub": "FAQ, guides et contact",
+    "writeToUs": "Nous écrire",
+    "mailSubject": "Aide Yamba",
+    "termsTitle": "Conditions générales d'utilisation",
+    "termsSub": "Le texte accepté à l'inscription",
+    "privacyTitle": "Politique de confidentialité",
+    "privacySub": "Ce que Yamba fait de tes données"
   },
   "profilePage": {
     "firstName": "Prénom",
@@ -200,5 +206,26 @@
   "emailNotifSub": "Relance des messages non lus. Les e-mails d'un Deal en cours (demande, paiement, livraison) ne se coupent pas.",
   "emailNotifError": "Réglage non enregistré, réessaie.",
   "pushNotif": "Notifications push",
-  "pushNotifSub": "Indisponible pour l'instant : les alertes arrivent dans la cloche et par e-mail."
+  "pushNotifSub": "Indisponible pour l'instant : les alertes arrivent dans la cloche et par e-mail.",
+  "becomeYamber": {
+    "statusActive": "Compte actif",
+    "statusIncomplete": "Configuration incomplète",
+    "statusMissing": "Non configuré",
+    "actionManage": "Gérer",
+    "actionConfigure": "Configurer",
+    "onboardingDone": "Onboarding terminé · Stripe Connect actif",
+    "profileActiveStripeMissing": "Profil actif · Stripe non configuré — tu ne peux pas encore recevoir de paiements",
+    "profileNameLabel": "Nom du profil",
+    "mainAddressLabel": "Adresse principale",
+    "configureTitle": "Configure Stripe pour recevoir tes paiements",
+    "configureBody": "Connecte ton compte bancaire via Stripe pour recevoir les paiements des expéditeurs.",
+    "configureCta": "Configurer Stripe"
+  },
+  "myDeals": {
+    "tabToAnswer": "À répondre",
+    "tabOngoing": "En cours",
+    "tabPast": "Passées",
+    "badgeSoon": "Bientôt",
+    "badgeToday": "Aujourd'hui"
+  }
 }

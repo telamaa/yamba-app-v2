@@ -68,6 +68,9 @@ function LightboxModal({
   onClose: () => void;
   isFr: boolean;
 }) {
+  // R72 ⑧ — ce sous-composant a son propre traducteur : *un libellé se lit
+  // là où il s'affiche, pas là où il est passé en prop.*
+  const t = useTranslations("myTrips");
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -89,7 +92,7 @@ function LightboxModal({
         type="button"
         onClick={onClose}
         className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20"
-        aria-label={isFr ? "Fermer" : "Close"}
+        aria-label={t("documents.close")}
       >
         <X size={20} />
       </button>
@@ -149,7 +152,7 @@ export default function TripDocumentsManager({
       void qc.invalidateQueries({ queryKey: ["trip", tripId] });
       void qc.invalidateQueries({ queryKey: ["my-trips"] });
       toast.success(
-        isFr ? "Document(s) ajouté(s)" : "Document(s) added",
+        t("documents.added"),
         toastOpts
       );
     },
@@ -159,7 +162,7 @@ export default function TripDocumentsManager({
       const msg = messageDuRefus(
         isFr,
         err,
-        isFr ? "Erreur lors de l'ajout" : "Failed to add document"
+        t("documents.addError")
       );
       toast.error(msg, toastOpts);
     },
@@ -175,13 +178,13 @@ export default function TripDocumentsManager({
       void qc.invalidateQueries({ queryKey: ["trip", tripId] });
       void qc.invalidateQueries({ queryKey: ["my-trips"] });
       toast.success(
-        isFr ? "Document supprimé" : "Document removed",
+        t("documents.removed"),
         toastOpts
       );
     },
     onError: () => {
       toast.error(
-        isFr ? "Erreur lors de la suppression" : "Failed to remove",
+        t("documents.removeError"),
         toastOpts
       );
     },
@@ -284,7 +287,7 @@ export default function TripDocumentsManager({
             <>
               <Upload size={16} className="text-slate-500 dark:text-slate-400" />
               <p className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-                {isFr ? "Ajouter un billet ou justificatif" : "Add a ticket or proof"}
+                {t("documents.addTitle")}
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {t("detail.documentsHint", { max: MAX_SIZE_MB })}
@@ -297,9 +300,7 @@ export default function TripDocumentsManager({
       {/* ANO-WEB-25 (recette 5.8) — la limite atteinte se DIT, la zone de dépôt ne disparaît pas en silence */}
       {canEdit && !canAddMore && (
         <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-badge text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-          {isFr
-            ? `${maxDocuments} documents maximum par trajet — supprime un document pour en ajouter un autre.`
-            : `${maxDocuments} documents maximum per trip — remove one to add another.`}
+          {t("documents.maxReached", { maxDocuments: maxDocuments })}
         </p>
       )}
       {/* Error */}
@@ -328,7 +329,7 @@ export default function TripDocumentsManager({
                   type="button"
                   onClick={() => handlePreview(doc)}
                   className="group relative h-11 w-11 flex-shrink-0 overflow-hidden rounded border border-slate-200 dark:border-slate-700"
-                  title={isFr ? "Prévisualiser" : "Preview"}
+                  title={t("documents.preview")}
                 >
                   {imagePreview ? (
                     <>
@@ -390,7 +391,7 @@ export default function TripDocumentsManager({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                  title={isFr ? "Ouvrir dans un nouvel onglet" : "Open in new tab"}
+                  title={t("documents.openInNewTab")}
                 >
                   <ExternalLink size={12} />
                 </a>
@@ -417,16 +418,14 @@ export default function TripDocumentsManager({
       ) : (
         !canAddMore && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isFr ? "Aucun document" : "No documents"}
+            {t("documents.none")}
           </p>
         )
       )}
 
       {canEdit && (
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          {isFr
-            ? "Un billet vérifié augmente ta fiabilité de 40%."
-            : "A verified ticket increases your trust score by 40%."}
+          {t("documents.verifiedBoostsTrust")}
         </p>
       )}
 

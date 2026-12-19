@@ -265,5 +265,8 @@
       "postalCode": "75012",
       "city": "Paris"
     }
+  },
+  "flash": {
+    "configureNow": "Configure now"
   }
 }

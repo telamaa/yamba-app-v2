@@ -147,5 +147,14 @@
         "CAR": "Cabin space (12 kg)"
       }
     }
+  },
+  "locations": {
+    "exactSpot": "Exact spot",
+    "wholeCity": "Whole city",
+    "withinRadius": "Within {radius} km",
+    "title": "Pickup & delivery",
+    "subtitle": "Where to meet the Traveler for handoff and delivery",
+    "handover": "Pickup",
+    "delivery": "Delivery"
   }
 }

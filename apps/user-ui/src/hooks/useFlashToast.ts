@@ -14,14 +14,14 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getFlashToast } from "@/lib/flash-toast";
-import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
+import { useTranslations } from "next-intl";
 export type FlashType = "success" | "error" | "info" | "onboarding_required";
 
 export function useFlashToast() {
   const router = useRouter();
-  const { lang } = useUiPreferences();
-  const isFr = lang === "fr";
+  // R72 ⑧ — le libellé de l'action vient du dictionnaire.
+  const t = useTranslations("common");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -35,7 +35,7 @@ export function useFlashToast() {
           duration: Infinity,
           closeButton: true,
           action: {
-            label: isFr ? "Configurer maintenant" : "Configure now",
+            label: t("flash.configureNow"),
             onClick: () => router.push("/carrier/onboarding"),
           },
         });
@@ -63,5 +63,5 @@ export function useFlashToast() {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [isFr, router]);
+  }, [t, router]);
 }

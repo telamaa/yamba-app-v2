@@ -109,8 +109,8 @@ export default function StepReview({
   if (draft.handDeliveryOnly) optionsList.push(copy.handOnly);
   // D20 v1 : l'option instantanée n'est plus proposée — jamais affichée
 
-  const pickupSummary = summarizeLocations(draft.pickupLocations, copy, isFr);
-  const deliverySummary = summarizeLocations(draft.deliveryLocations, copy, isFr);
+  const pickupSummary = summarizeLocations(draft.pickupLocations, copy, tCreate("preview.orSeparator"));
+  const deliverySummary = summarizeLocations(draft.deliveryLocations, copy, tCreate("preview.orSeparator"));
 
   return (
     <div>
@@ -129,7 +129,7 @@ export default function StepReview({
 
       {/* Edit-a-section header */}
       <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        {isFr ? "Modifier une section" : "Edit a section"}
+        {tCreate("review.editSection")}
       </div>
 
       {/* Transport */}
@@ -155,17 +155,11 @@ export default function StepReview({
         sub={
           [
             draft.flightLayoverCities &&
-            (isFr
-              ? `Escale : ${draft.flightLayoverCities}`
-              : `Layover: ${draft.flightLayoverCities}`),
+            (tCreate("review.layover", { draft_flightLayoverCities: draft.flightLayoverCities })),
             draft.trainStopCities &&
-            (isFr
-              ? `Correspondance : ${draft.trainStopCities}`
-              : `Connection: ${draft.trainStopCities}`),
+            (tCreate("review.connection", { draft_trainStopCities: draft.trainStopCities })),
             draft.travelReference &&
-            (isFr
-              ? `Réf. ${draft.travelReference}`
-              : `Ref. ${draft.travelReference}`),
+            (tCreate("review.reference", { draft_travelReference: draft.travelReference })),
           ]
             .filter(Boolean)
             .join(" · ") || undefined
@@ -372,9 +366,9 @@ export default function StepReview({
           est déjà engagé : c'est là qu'une pièce justificative se fournit. */}
       <div className="mt-6">
         <SectionLabel first>
-          {isFr ? "Ton billet" : "Your ticket"}{" "}
+          {tCreate("review.yourTicket")}{" "}
           <span className="font-normal text-slate-500 dark:text-slate-400">
-            · {isFr ? "facultatif" : "optional"}
+            · {tCreate("review.optional")}
           </span>
         </SectionLabel>
         <div className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-0">
@@ -396,9 +390,7 @@ export default function StepReview({
           />
         </div>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          {isFr
-            ? "Il débloque le badge « Voyage vérifié »."
-            : "It unlocks the “Verified trip” badge."}
+          {tCreate("review.ticketUnlocks")}
         </p>
       </div>
     </div>

@@ -58,7 +58,13 @@
     "error": "Could not load your requests, try again."
   },
   "help": {
-    "sub": "FAQ, guides and contact"
+    "sub": "FAQ, guides and contact",
+    "writeToUs": "Write to us",
+    "mailSubject": "Yamba help",
+    "termsTitle": "Terms of Service",
+    "termsSub": "The text accepted when signing up",
+    "privacyTitle": "Privacy Policy",
+    "privacySub": "What Yamba does with your data"
   },
   "profilePage": {
     "firstName": "First name",
@@ -200,5 +206,26 @@
   "emailNotifSub": "Unread message reminders. Emails about an ongoing deal (request, payment, delivery) can't be turned off.",
   "emailNotifError": "Setting not saved, try again.",
   "pushNotif": "Push notifications",
-  "pushNotifSub": "Not available yet: alerts arrive in the bell and by email."
+  "pushNotifSub": "Not available yet: alerts arrive in the bell and by email.",
+  "becomeYamber": {
+    "statusActive": "Account active",
+    "statusIncomplete": "Setup incomplete",
+    "statusMissing": "Not configured",
+    "actionManage": "Manage",
+    "actionConfigure": "Configure",
+    "onboardingDone": "Onboarding complete · Stripe Connect active",
+    "profileActiveStripeMissing": "Profile active · Stripe not configured — you cannot receive payments yet",
+    "profileNameLabel": "Profile name",
+    "mainAddressLabel": "Main address",
+    "configureTitle": "Configure Stripe to receive payments",
+    "configureBody": "Connect your bank account via Stripe to receive payments from shippers.",
+    "configureCta": "Configure Stripe"
+  },
+  "myDeals": {
+    "tabToAnswer": "To answer",
+    "tabOngoing": "In progress",
+    "tabPast": "Past",
+    "badgeSoon": "Soon",
+    "badgeToday": "Today"
+  }
 }

@@ -207,5 +207,42 @@
     "pickupLocationRequired": "Say where the Shipper hands you the parcel",
     "deliveryLocationRequired": "Say where the parcel is collected on arrival",
     "locationDetailsEmpty": "Specify the location"
-  }
+  },
+  "flash": {
+    "draftSavedTitle": "Draft saved",
+    "draftSavedProfileBody": "Your trip has been saved as a draft. Set up your Traveler profile to publish it.",
+    "draftSavedStripeBody": "Your trip has been saved as a draft. Configure Stripe to publish it and receive payments.",
+    "saveError": "Failed to save draft",
+    "updatedTitle": "Trip updated successfully!",
+    "updateError": "Failed to update trip",
+    "publishError": "Failed to publish trip",
+    "editTitle": "Edit trip",
+    "editSubtitle": "Update your trip information",
+    "updateCta": "Update",
+    "updating": "Updating...",
+    "publishing": "Publishing..."
+  },
+  "preview": {
+    "orSeparator": " or ",
+    "travelerWord": "Traveler"
+  },
+  "review": {
+    "editSection": "Edit a section",
+    "layover": "Layover: {draft_flightLayoverCities}",
+    "connection": "Connection: {draft_trainStopCities}",
+    "reference": "Ref. {draft_travelReference}",
+    "yourTicket": "Your ticket",
+    "optional": "optional",
+    "ticketUnlocks": "It unlocks the “Verified trip” badge."
+  },
+  "sections": {
+    "transport": "Transport",
+    "layoverCity": "Layover city",
+    "connectionCity": "Connection city",
+    "route": "Route",
+    "departureCity": "Departure city",
+    "arrivalCity": "Arrival city",
+    "schedule": "Dates & times"
+  },
+  "fieldsToComplete": "{count, plural, one {# field to complete} other {# fields to complete}}"
 }

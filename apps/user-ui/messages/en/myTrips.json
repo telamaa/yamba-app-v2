@@ -288,5 +288,18 @@
     "title": "{amount} on hold: finish your Stripe account",
     "text": "Your payment account is not ready to receive transfers yet. Finish your onboarding: pending payouts leave automatically afterwards.",
     "cta": "Finish my account"
+  },
+  "documents": {
+    "close": "Close",
+    "added": "Document(s) added",
+    "addError": "Failed to add document",
+    "removed": "Document removed",
+    "removeError": "Failed to remove",
+    "addTitle": "Add a ticket or proof",
+    "maxReached": "{maxDocuments} documents maximum per trip — remove one to add another.",
+    "preview": "Preview",
+    "openInNewTab": "Open in new tab",
+    "none": "No documents",
+    "verifiedBoostsTrust": "A verified ticket increases your trust score by 40%."
   }
 }
