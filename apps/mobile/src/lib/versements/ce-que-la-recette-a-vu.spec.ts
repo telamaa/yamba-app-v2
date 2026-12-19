@@ -553,6 +553,35 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      * La fiche vise donc le COMPOSANT qui dessine les tirets, pas la valeur
      * CSS qui prétendait le faire.
      */
+    /**
+     * ⛔ **R77.32 — ET UN POINTILLÉ DESSINÉ PEUT ENCORE TOUT CASSER.**
+     *
+     * *« les pointillés sont pas cohérents »* : le trait vertical **réclamait
+     * la hauteur de ses 64 tirets** — ≈ 380 px — et chaque étape de la frise
+     * s'étirait sur un écran entier.
+     *
+     * > *`overflow: 'hidden'` coupe le DESSIN, il ne retire rien à la MESURE.*
+     * > Ce qu'on cache occupe encore la place qu'on ne lui a pas refusée.
+     *
+     * Deux contraintes, et il faut les deux : le trait est posé **hors du
+     * flux** par la frise (`position: 'absolute'`, sous la puce), et sa
+     * colonne **épouse** ce cadre (`height: '100%'`) au lieu de se
+     * dimensionner sur son contenu. La hauteur d'une étape redevient celle de
+     * son texte.
+     */
+    it('⛔ le trait vertical REMPLIT son cadre, il ne réclame aucune hauteur', () => {
+      const trait = lire('components/versements/trait-pointille.tsx');
+      // Il ne décide pas de sa hauteur…
+      expect(trait).not.toMatch(/colonne:\s*\{[^}]*flex: 1/);
+      // …il épouse celle qu'on lui donne, et c'est elle qui coupe.
+      expect(trait).toMatch(/colonne:\s*\{[^}]*height: '100%'/);
+      expect(trait).toMatch(/colonne:\s*\{[^}]*overflow: 'hidden'/);
+      // Et la frise le pose hors du flux : une étape mesure son TEXTE.
+      const lignesLu = lignes();
+      expect(lignesLu).toMatch(/trait:\s*\{[^}]*position: 'absolute'/);
+      expect(lignesLu).toMatch(/colonneDePuce:\s*\{[^}]*alignSelf: 'stretch'/);
+    });
+
     it('⛔ les pointillés sont DESSINÉS, pas déclarés', () => {
       // Plus aucune déclaration qui ne dessine rien, nulle part.
       expect(lignes()).not.toContain("borderStyle: 'dashed'");

@@ -7115,6 +7115,18 @@ l'ordre proposé ci-dessous.
   contrôle que j'avais écrite avec elle qui l'a dit**, pas moi. *Une exception bien écrite coûte
   deux fiches et se retire toute seule.*
   ⬜ **Non vu après ce tour.**
+- **R77.32** 🔵 **« les pointillés sont pas cohérents » — le trait vertical RÉCLAMAIT sa hauteur.**
+  ⛔ Dessinés, ils s'affichaient enfin (R77.31) — et le trait vertical **demandait la hauteur de
+  ses 64 tirets**, ≈ 380 px : chaque étape de la frise s'étirait sur un écran entier, avec
+  « Livraison effectuée » tout en haut et « Fonds disponibles » tout en bas.
+  > *`overflow: 'hidden'` coupe le DESSIN, il ne retire rien à la MESURE.* **Ce qu'on cache occupe
+  > encore la place qu'on ne lui a pas refusée.**
+  ✅ **Deux contraintes, et il faut les deux** : la frise le pose **hors du flux**
+  (`position: 'absolute'`, sous la puce) et sa colonne **épouse** ce cadre (`height: '100%'`) au
+  lieu de se dimensionner sur son contenu. La hauteur d'une étape redevient celle de son texte.
+  ℹ️ **Le sens horizontal n'avait rien** : sa `height` fixe le contraignait déjà. *Un composant
+  qui se comporte bien dans un sens n'est pas un composant éprouvé.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

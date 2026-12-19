@@ -179,11 +179,21 @@ export function LigneDeVirement({
                   <Icone nom={glyphe} taille="dansLeTexte" couleur={peinture.encre} />
                 </View>
                 {position < etapes.length - 1 ? (
-                  // Le trait des maquettes est POINTILLÉ : *il relie sans
-                  // affirmer que le chemin est parcouru.* ⛔ Et il est DESSINÉ :
-                  // `borderStyle: 'dashed'` sur un seul côté rend un trait
-                  // plein sous React Native (R77.31).
-                  <View style={styles.trait}>
+                  /**
+                   * Le trait des maquettes est POINTILLÉ : *il relie sans
+                   * affirmer que le chemin est parcouru.* Et il est DESSINÉ —
+                   * `borderStyle: 'dashed'` sur un seul côté rend un trait
+                   * plein sous React Native (R77.31).
+                   *
+                   * ⛔ **HORS DU FLUX, et c'est tout le sujet de R77.32.**
+                   * Posé dans la colonne, il réclamait la hauteur de ses
+                   * 64 tirets — ≈ 380 px — et étirait chaque étape sur un
+                   * écran entier. *`overflow: hidden` coupe le dessin, pas la
+                   * mesure.* En absolu, il remplit ce qui reste sous la puce
+                   * et ne demande rien : **la hauteur d'une étape est celle de
+                   * son texte.**
+                   */
+                  <View style={styles.trait} pointerEvents="none">
                     <TraitPointille sens="vertical" couleur={theme.backgroundSelected} />
                   </View>
                 ) : null}
@@ -235,10 +245,11 @@ const styles = StyleSheet.create({
   montantDeLEnfant: { fontVariant: ['tabular-nums'] },
   frise: { gap: 0 },
   etape: { flexDirection: 'row', gap: Spacing.two },
-  colonneDePuce: { alignItems: 'center', width: 20 },
+  colonneDePuce: { alignItems: 'center', width: 20, alignSelf: 'stretch' },
   /** R77.30 — un cercle PLEIN, sans contour : la maquette n'en a pas. */
   puce: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  trait: { flex: 1, minHeight: 14, alignItems: 'center' },
+  /** R77.32 — sous la puce, hors du flux : il remplit, il ne réclame pas. */
+  trait: { position: 'absolute', top: 20, bottom: 0, left: 0, right: 0, alignItems: 'center' },
   texteDeLEtape: { flex: 1, gap: 1, paddingBottom: Spacing.two },
   pied: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
 });
