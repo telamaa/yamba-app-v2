@@ -274,16 +274,15 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      * fausse.** Elle exigeait la surface que la maquette interdit. *Tant qu'un
      * écran n'a pas été regardé, une garde d'interface fige une hypothèse.*
      */
-    it('⛔ un enfant d’accordéon est une RANGÉE : même fond, un filet, une icône nue', () => {
+    it('⛔ une ligne de virement est une RANGÉE — c’est sa seule forme', () => {
       const code = lignes();
-      expect(code).toMatch(/rang === 'enfant'/);
-      // Aucune surface propre, aucune vignette : c'est le filet qui sépare.
+      // Plus de `rang` : le composant ne sait plus dessiner de carte.
+      expect(code).not.toContain("rang === 'enfant'");
+      expect(code).not.toContain('CarteDeSection');
       expect(code).not.toContain('vignetteDeLEnfant');
+      // Même fond que sa rubrique, séparée par un filet.
       expect(code).toMatch(/enfant:\s*\{[^}]*borderTopWidth/);
       expect(code).not.toMatch(/styles\.enfant,\s*\{ backgroundColor/);
-      // Une rangée, donc : ni CarteDeSection, ni chevron, dans cette branche.
-      const branche = code.slice(code.indexOf("rang === 'enfant'"), code.indexOf('return (\n    <CarteDeSection'));
-      expect(branche).not.toContain('CarteDeSection');
     });
 
     /**
@@ -296,14 +295,11 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      * La garde vise les trois points d'appel : actifs au premier rang,
      * historique et jour du calendrier en enfants.
      */
-    it('⛔ une ligne DANS un accordéon est déclarée enfant — les trois appels', () => {
+    it('⛔ une rangée se nomme selon la QUESTION posée', () => {
       const code = ecran();
-      // Les virements ACTIFS restent des sections : aucun `rang` sur cet appel.
-      const actifs = code.slice(code.indexOf('{actifs.map((ligne) => ('), code.indexOf('enMediation.length > 0'));
-      expect(actifs).toContain('<LigneDeVirement');
-      expect(actifs).not.toContain('rang=');
-      // L'historique et le calendrier, eux, rendent des enfants.
-      expect(code.match(/rang="enfant"/g) ?? []).toHaveLength(2);
+      expect(code).toContain("motsDUneLigne(ligne, 'actif')");
+      expect((code.match(/motsDUneLigne\(ligne, 'histoire'\)/g) ?? []).length).toBe(2);
+      expect(code).toContain("contexte === 'actif'");
     });
 
     /**
@@ -448,18 +444,26 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
     });
 
     /**
-     * **ET QUAND IL Y A UN VIREMENT, LE BLOC EST UN ACCORDÉON** — maquette 02 :
-     * on l'ouvre et la frise apparaît. *Ce qui a quelque chose de plus à
-     * montrer doit pouvoir le montrer.*
+     * ⛔ **R77.33 — UNE RUBRIQUE, PAS UNE CARTE PAR VIREMENT.**
+     *
+     * *« ça veut dire que j'aurai un bloc Virement bancaire à chaque
+     * transaction ? est-ce une bonne façon de faire ? »* — non : à dix
+     * livraisons, c'étaient dix cartes au même titre, et le titre ne
+     * distinguait rien.
+     *
+     * > *La maquette ne montrait qu'UN virement actif. J'en avais reproduit la
+     * > forme sans me demander ce qu'elle devient à dix.*
      */
-    it('⛔ un virement actif est un accordéon, avec sa frise et sa pastille', () => {
-      const code = lire('components/versements/ligne-de-virement.tsx');
-      const section = code.slice(code.indexOf('<CarteDeSection'));
-      expect(section).toContain('pastille={<PastilleDEtat');
-      expect(section).toContain("titre={montant !== null ? mots.titreSansMontant : mots.etat}");
-      // Des enfants : donc un chevron, donc un accordéon (`statique` absent).
-      expect(section).toContain('styles.frise');
-      expect(section).not.toContain('statique');
+    it('⛔ les virements en cours tiennent dans UNE rubrique, et se déplient', () => {
+      const code = ecran();
+      const d = code.indexOf('actifs.length > 0 ? (');
+      expect(d).toBeGreaterThan(0);
+      const bloc = code.slice(d, code.indexOf('enMediation.length > 0', d));
+      expect(bloc).toContain("titre={t('suivi.virements', { nombre: actifs.length })}");
+      expect(bloc).toContain('depliable');
+      expect((bloc.match(/<CarteDeSection/g) ?? []).length).toBe(1);
+      // Son total est celui de CE QU'ELLE MONTRE, pas une règle recopiée.
+      expect(code).toContain('const totalDesActifs = actifs.reduce(');
     });
 
     it('les rubriques sont des cartes, et l’écart vient du gabarit de page', () => {
@@ -517,12 +521,10 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       const code = gabarit();
       expect(code).toContain('vignette?: boolean;');
       expect(code).toMatch(/vignette = false/);
-      // Le virement actif et le compte bancaire la demandent ; personne d'autre.
-      expect(lignes()).toMatch(/<CarteDeSection\n\s+vignette\n/);
+      // Seul le compte bancaire la porte encore : les virements sont des
+      // rangées, et une rangée n'a pas de vignette (R77.33).
       expect(lire('components/versements/carte-du-compte-bancaire.tsx')).toContain('styles.vignette');
-      const ecranLu = ecran();
-      const rubriques = ecranLu.match(/<CarteDeSection\n(?![\s\S]{0,40}vignette)/g) ?? [];
-      expect(rubriques.length).toBeGreaterThanOrEqual(3);
+      expect(lignes()).not.toContain('vignette');
     });
 
     /**
@@ -588,7 +590,6 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(gabarit()).not.toContain("borderStyle: 'dashed'");
       // Le trait de la frise, et l'ouverture du corps d'un virement.
       expect(lignes()).toContain('<TraitPointille sens="vertical"');
-      expect(lignes()).toMatch(/<CarteDeSection\n[\s\S]{0,40}pointille\n/);
       expect(gabarit()).toContain('<TraitPointille sens="horizontal"');
       // Et le composant coupe ses tirets au lieu de mesurer sa longueur :
       // *un pointillé qui se mesure avant de s'afficher clignote.*

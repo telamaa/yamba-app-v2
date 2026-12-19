@@ -37,6 +37,19 @@ export type LigneDeVersement = {
   /** ISO, ou `null`. Le SENS de cette date dépend de l'état (voir `etapes-du-virement`). */
   date: string | null;
   counterpartFirstName?: string | null;
+  /**
+   * ⛔ **R77.33 — SERVI DEPUIS TOUJOURS, DÉCLARÉ PAR PERSONNE.**
+   *
+   * `toPayoutItem` sert `corridor: { originCity, destinationCity }` à chaque
+   * ligne ; aucun des deux fronts ne le déclarait, donc aucun ne pouvait
+   * l'afficher. *Un fait servi, parsé et jamais rendu est un fait que personne
+   * n'a* — **cinquième occurrence de ce défaut sur cet écran** (après
+   * `skipped`, `bank`, `lastPayoutAt` et le rythme des virements).
+   *
+   * Il nomme ce qu'un virement EST : une livraison d'une ville à une autre.
+   * Sans lui, deux virements en cours s'affichaient sous le même titre.
+   */
+  corridor?: { originCity: string; destinationCity: string } | null;
   kind?: 'DELIVERY' | 'LATE_CANCELLATION';
 };
 

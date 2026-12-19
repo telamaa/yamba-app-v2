@@ -79,7 +79,8 @@
     "mediation": "Under mediation",
     "mediationTexte": "A cancellation retention is under review. The amount is not decided yet.",
     "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line.",
-    "virement": "Bank transfer"
+    "virement": "Bank transfer",
+    "virements": "{nombre, plural, =0 {Bank transfer} one {Bank transfer} other {Transfers in progress}}"
   },
   "etapes": {
     "livree": "Delivery completed",

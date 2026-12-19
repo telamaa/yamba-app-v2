@@ -45,7 +45,8 @@
  * rien de plus à dire.* La question « où en est mon argent ? » se pose sur les
  * virements actifs, et c'est là que la frise vit.
  */
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Icone } from '@/components/ui/icone';
@@ -55,39 +56,62 @@ import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { habillageDuTon } from '@/lib/ton-du-statut';
 import type { LigneDeVersement } from '@/lib/versements/lignes-de-versement';
 import { etapesDuVirement, tonDeLaLigne } from '@/lib/versements/etapes-du-virement';
-import { CarteDeSection } from './carte-de-section';
 import { PastilleDEtat } from './pastille-detat';
 import { TraitPointille } from './trait-pointille';
 
 type Mots = {
   /** `etatsDuVirement.<STATE>` — déjà traduit par l'appelant. */
   etat: string;
-  /** Le sous-titre de la carte : « Arrivée estimée · 21 déc. » ou le corridor. */
-  sousTitre: string | null;
   /** `etapes.<cle>` → libellé, résolu par l'appelant (clé CALCULÉE, D83). */
   etape: (cle: string) => string;
   quand: (dateIso: string | null, estUnePrevision: boolean) => string;
   destination: string | null;
   /** R77.5 — où se suit l'arrivée en banque. `null` = on n'en parle pas. */
   arriveeEnBanque: string | null;
-  /** Le titre de la carte quand le montant est inconnu (HELD). */
-  titreSansMontant: string;
+  /**
+   * ⛔ **R77.33 — CE QUI NOMME LA RANGÉE DÉPEND DE CE QU'ON CHERCHE.**
+   *
+   * Dans les virements en cours, on cherche **quelle livraison** : le titre est
+   * le corridor (« Paris → Lyon »), la date en second. Dans l'historique, on
+   * cherche **quand** : le titre est la date, le compte en second.
+   *
+   * *Une même donnée ne se hiérarchise pas pareil selon la question posée* —
+   * c'est l'appelant qui sait laquelle, pas ce composant.
+   */
+  rangeeTitre: string;
+  rangeeSousTitre: string | null;
 };
 
 export function LigneDeVirement({
-  ligne, etiquette, mots, sombre, rang = 'section',
+  ligne, etiquette, mots, sombre, depliable = false,
 }: {
   ligne: LigneDeVersement;
   etiquette: string;
   mots: Mots;
   sombre: boolean;
-  /** `section` au premier rang de l'écran ; `enfant` DANS un accordéon. */
-  rang?: 'section' | 'enfant';
+  /**
+   * ⛔ **R77.33 — IL N'Y A PLUS DEUX RANGS, IL Y A UNE RANGÉE.**
+   *
+   * Le composant rendait une **carte** par virement actif. La recette a posé
+   * la bonne question : *« ça veut dire que j'aurai un bloc Virement bancaire
+   * à chaque transaction ? est-ce une bonne façon de faire ? »* — et non :
+   * à dix livraisons, c'étaient dix cartes au même titre, le titre ne
+   * distinguant rien.
+   *
+   * > *La maquette ne montrait qu'UN virement actif. J'en avais reproduit la
+   * > forme sans me demander ce qu'elle devient à dix.*
+   *
+   * Tout est désormais une **rangée** dans une rubrique ; `depliable` dit
+   * seulement si elle a quelque chose de plus à montrer — la frise, pour un
+   * virement en cours. L'historique, lui, n'a rien à déplier.
+   */
+  depliable?: boolean;
 }) {
   const theme = useTheme();
   const ton = tonDeLaLigne(ligne.state);
   const habillage = habillageDuTon(ton, sombre);
   const etapes = etapesDuVirement(ligne);
+  const [deplie, setDeplie] = useState(false);
 
   /**
    * ⛔ `amountCents === null` n'affiche PAS « 0 € ». Le contrat le réserve à
@@ -98,151 +122,109 @@ export function LigneDeVirement({
       ? null
       : formatMoneyFromCents(ligne.amountCents, etiquette, ligne.currencyCode);
 
-  /**
-   * ⛔ **UNE RANGÉE, SUR LE MÊME FOND QUE L'ACCORDÉON** (R77.25).
-   *
-   * *« Regarde bien l'intérieur de l'accordéon d'historique de virement,
-   * reproduis la même chose. »* La maquette 03 montre, sous l'en-tête
-   * déplié : des lignes **sur le fond de la carte**, séparées par un **filet**,
-   * avec une **icône nue** — pas de vignette teintée, pas de surface à elles.
-   *
-   * ⛔ J'avais teinté ces lignes (fond `backgroundSelected`, vignette carrée) :
-   * elles redevenaient des objets, et l'accordéon redevenait bicolore — *ce
-   * que la recette avait déjà refusé une fois.*
-   *
-   * > *Un enfant se distingue par son RANG, pas par sa couleur : une icône
-   * > plus discrète, un filet, et c'est lu.*
-   *
-   * Le titre est ce qu'on cherche dans un historique — la **date** ; le
-   * sous-titre, le compte de destination. Aucun chevron : *on n'offre pas
-   * d'ouvrir ce qui n'a rien de plus à dire.*
-   */
-  if (rang === 'enfant') {
-    return (
-      <View style={[styles.enfant, { borderTopColor: theme.backgroundSelected }]}>
-        <Icone nom="portefeuille" taille="petite" couleur={habillage.encre} />
-        <View style={styles.motsDeLEnfant}>
-          <ThemedText type="smallBold">{mots.sousTitre ?? mots.etat}</ThemedText>
+  const entete = (
+    <View style={styles.rangee}>
+      <Icone nom="portefeuille" taille="petite" couleur={habillage.encre} />
+      <View style={styles.mots}>
+        <ThemedText type="smallBold">{mots.rangeeTitre}</ThemedText>
+        {mots.rangeeSousTitre !== null ? (
+          <ThemedText type="micro" themeColor="textSecondary">{mots.rangeeSousTitre}</ThemedText>
+        ) : null}
+      </View>
+      <View style={styles.droite}>
+        {montant !== null ? (
+          <ThemedText type="smallBold" style={styles.montant}>{montant}</ThemedText>
+        ) : null}
+        <PastilleDEtat ton={ton} libelle={mots.etat} sombre={sombre} />
+      </View>
+      {depliable ? (
+        <Icone
+          nom="chevron-avant"
+          taille="dansLeTexte"
+          couleur={theme.textSecondary}
+        />
+      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={[styles.enfant, { borderTopColor: theme.backgroundSelected }]}>
+      {depliable ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: deplie }}
+          onPress={() => setDeplie((v) => !v)}>
+          {entete}
+        </Pressable>
+      ) : (
+        entete
+      )}
+
+      {depliable && deplie ? (
+        <View style={styles.detail}>
+          {/* La frise : une puce par étape, cochée quand c'est fait. */}
+          <View style={styles.frise}>
+            {etapes.map((etape, position) => {
+              /**
+               * Le ton suit l'ÉTAPE, pas la ligne : *une étape finie ne change
+               * pas de sens parce que la suivante traîne* (R77.30).
+               */
+              const tonDeLEtape =
+                etape.etat === 'FAITE' ? 'fait' : etape.etat === 'ARRETEE' ? 'alerte' : ton;
+              const peinture = habillageDuTon(tonDeLEtape, sombre);
+              const glyphe =
+                etape.etat === 'FAITE' ? 'coche' : etape.etat === 'ARRETEE' ? 'fermer' : 'horloge';
+              return (
+                <View key={`${etape.cle}-${position}`} style={styles.etape}>
+                  <View style={styles.colonneDePuce}>
+                    <View style={[styles.puce, { backgroundColor: peinture.fond }]}>
+                      <Icone nom={glyphe} taille="dansLeTexte" couleur={peinture.encre} />
+                    </View>
+                    {position < etapes.length - 1 ? (
+                      /**
+                       * Pointillé, **dessiné** (R77.31) et **hors du flux**
+                       * (R77.32) : *`overflow: hidden` coupe le dessin, pas la
+                       * mesure.*
+                       */
+                      <View style={styles.trait} pointerEvents="none">
+                        <TraitPointille sens="vertical" couleur={theme.backgroundSelected} />
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.texteDeLEtape}>
+                    <ThemedText type="small">{mots.etape(etape.cle)}</ThemedText>
+                    <ThemedText type="micro" themeColor="textSecondary">
+                      {mots.quand(etape.dateIso, etape.estUnePrevision)}
+                    </ThemedText>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
           {mots.destination !== null ? (
             <ThemedText type="micro" themeColor="textSecondary">{mots.destination}</ThemedText>
           ) : null}
-        </View>
-        <View style={styles.droiteDeLEnfant}>
-          {montant !== null ? (
-            <ThemedText type="smallBold" style={styles.montantDeLEnfant}>{montant}</ThemedText>
+
+          {/* ⛔ R77.5 — la suite de « Virement envoyé ». *Refuser d'inventer un
+              fait n'autorise pas à laisser la question sans réponse.* */}
+          {ligne.state === 'SENT' && mots.arriveeEnBanque !== null ? (
+            <ThemedText type="micro" themeColor="textSecondary">{mots.arriveeEnBanque}</ThemedText>
           ) : null}
-          <PastilleDEtat ton={ton} libelle={mots.etat} sombre={sombre} />
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <CarteDeSection
-      vignette
-      pointille
-      icone="portefeuille"
-      teinte={habillage}
-      titre={montant !== null ? mots.titreSansMontant : mots.etat}
-      sousTitre={mots.sousTitre}
-      valeur={montant}
-      pastille={<PastilleDEtat ton={ton} libelle={mots.etat} sombre={sombre} />}>
-      {/* La frise : une pastille par étape, cochée quand c'est fait. */}
-      <View style={styles.frise}>
-        {etapes.map((etape, position) => {
-          /**
-           * ⛔ **R77.30 — LES PUCES AVAIENT UN CONTOUR, ET LA MAQUETTE N'EN A
-           * PAS.** *« les icônes de suivi dans les accordéons ne sont pas
-           * conformes, bordures à tort »* — recadrée au triple, la maquette
-           * montre des **cercles pleins** sans le moindre trait, un peu plus
-           * petits que les miens (≈ 20 pt contre 26).
-           *
-           * ⛔ **Et le ton n'était pas le bon non plus.** Je peignais toutes
-           * les puces avec le ton de la LIGNE, en laissant celle qui attend
-           * transparente. La maquette fait l'inverse, et c'est plus juste :
-           * **ce qui est fait est teal** (le ton « fait », quel que soit l'état
-           * du virement) et **ce qui attend porte le ton de la ligne** — ambre
-           * quand le virement est en cours.
-           *
-           * > *Une étape finie ne change pas de sens parce que la suivante
-           * > traîne : elle reste finie.*
-           */
-          const tonDeLEtape =
-            etape.etat === 'FAITE' ? 'fait' : etape.etat === 'ARRETEE' ? 'alerte' : ton;
-          const peinture = habillageDuTon(tonDeLEtape, sombre);
-          const glyphe =
-            etape.etat === 'FAITE' ? 'coche' : etape.etat === 'ARRETEE' ? 'fermer' : 'horloge';
-          return (
-            <View key={`${etape.cle}-${position}`} style={styles.etape}>
-              <View style={styles.colonneDePuce}>
-                <View style={[styles.puce, { backgroundColor: peinture.fond }]}>
-                  <Icone nom={glyphe} taille="dansLeTexte" couleur={peinture.encre} />
-                </View>
-                {position < etapes.length - 1 ? (
-                  /**
-                   * Le trait des maquettes est POINTILLÉ : *il relie sans
-                   * affirmer que le chemin est parcouru.* Et il est DESSINÉ —
-                   * `borderStyle: 'dashed'` sur un seul côté rend un trait
-                   * plein sous React Native (R77.31).
-                   *
-                   * ⛔ **HORS DU FLUX, et c'est tout le sujet de R77.32.**
-                   * Posé dans la colonne, il réclamait la hauteur de ses
-                   * 64 tirets — ≈ 380 px — et étirait chaque étape sur un
-                   * écran entier. *`overflow: hidden` coupe le dessin, pas la
-                   * mesure.* En absolu, il remplit ce qui reste sous la puce
-                   * et ne demande rien : **la hauteur d'une étape est celle de
-                   * son texte.**
-                   */
-                  <View style={styles.trait} pointerEvents="none">
-                    <TraitPointille sens="vertical" couleur={theme.backgroundSelected} />
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.texteDeLEtape}>
-                <ThemedText type="small">{mots.etape(etape.cle)}</ThemedText>
-                {/**
-                  * ⛔ **R77.15 — l'étape et sa date avaient la MÊME taille.**
-                  * *« Les éléments en dessous de livraison […] baisser la
-                  * police car actuellement même taille que les éléments
-                  * parents. »* Deux textes de même taille se lisent comme deux
-                  * informations de même rang — or « Date non communiquée » est
-                  * la précision de « Livraison effectuée », pas sa voisine.
-                  * Le gris ne suffisait pas : *une hiérarchie portée par la
-                  * seule couleur n'est pas une hiérarchie.*
-                  */}
-                <ThemedText type="micro" themeColor="textSecondary">
-                  {mots.quand(etape.dateIso, etape.estUnePrevision)}
-                </ThemedText>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-
-      {mots.destination !== null ? (
-        <View style={[styles.pied, { borderTopColor: theme.backgroundSelected }]}>
-          <ThemedText type="micro" themeColor="textSecondary">{mots.destination}</ThemedText>
         </View>
       ) : null}
-
-      {/* ⛔ R77.5 — la suite de « Virement envoyé ». *Refuser d'inventer un fait
-          n'autorise pas à laisser la question sans réponse.* */}
-      {ligne.state === 'SENT' && mots.arriveeEnBanque !== null ? (
-        <ThemedText type="micro" themeColor="textSecondary">{mots.arriveeEnBanque}</ThemedText>
-      ) : null}
-    </CarteDeSection>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  /** R77.25 — l'enfant : même fond que l'accordéon, séparé par un filet. */
-  enfant: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.two,
-  },
-  motsDeLEnfant: { flex: 1, gap: 1 },
-  droiteDeLEnfant: { alignItems: 'flex-end', gap: Spacing.half },
-  montantDeLEnfant: { fontVariant: ['tabular-nums'] },
+  /** R77.25 — l'enfant d'une rubrique : même fond, séparé par un filet. */
+  enfant: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.two },
+  rangee: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  mots: { flex: 1, gap: 1 },
+  droite: { alignItems: 'flex-end', gap: Spacing.half },
+  montant: { fontVariant: ['tabular-nums'] },
+  detail: { paddingTop: Spacing.two, gap: Spacing.two },
   frise: { gap: 0 },
   etape: { flexDirection: 'row', gap: Spacing.two },
   colonneDePuce: { alignItems: 'center', width: 20, alignSelf: 'stretch' },
@@ -251,5 +233,4 @@ const styles = StyleSheet.create({
   /** R77.32 — sous la puce, hors du flux : il remplit, il ne réclame pas. */
   trait: { position: 'absolute', top: 20, bottom: 0, left: 0, right: 0, alignItems: 'center' },
   texteDeLEtape: { flex: 1, gap: 1, paddingBottom: Spacing.two },
-  pied: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
 });

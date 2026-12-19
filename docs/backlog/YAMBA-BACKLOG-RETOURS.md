@@ -7127,6 +7127,31 @@ l'ordre proposé ci-dessous.
   ℹ️ **Le sens horizontal n'avait rien** : sa `height` fixe le contraignait déjà. *Un composant
   qui se comporte bien dans un sens n'est pas un composant éprouvé.*
   ⬜ **Non vu après ce tour.**
+- **R77.33** 🔵 **« un bloc Virement bancaire à chaque transaction ? est-ce une bonne façon de
+  faire ? » — NON, ET LA QUESTION ÉTAIT LA BONNE.**
+  ⛔ À dix livraisons, c'étaient **dix cartes au même titre** : le titre ne distinguait rien, la
+  date et le montant faisaient tout le travail. *La maquette ne montrait qu'UN virement actif —
+  j'en avais reproduit la forme sans me demander ce qu'elle devient à dix.*
+  ✅ **Une rubrique « Virements en cours »**, comme l'historique, avec une rangée par virement —
+  dépliable sur sa frise. Le titre est au **pluriel ICU** : « Virement bancaire » au singulier
+  (exactement la maquette), « Virements en cours » au-delà.
+  ✅ **Et chaque rangée se nomme par ce qu'elle EST** : le corridor de la livraison.
+  ⛔ **`corridor` était servi depuis toujours et déclaré par personne** — cinquième occurrence du
+  défaut « servi, parsé, rendu nulle part » sur cet écran, après `skipped`, `bank`, `lastPayoutAt`
+  et le rythme des virements. Ajouté au type, **sur les deux fronts** (fichier dupliqué octet pour
+  octet).
+  ⛔ **Et j'avais inventé une clé `suivi.corridor` avec sa flèche.** La garde `D131 ②` a rougi :
+  *tout écran qui rend un corridor est classé* — surface de texte passant par `libelleDuCorridor`,
+  ou exception nommée. *La question n'est pas « comment la faire » mais « où est-elle déjà
+  faite ».* Clé retirée, écran classé en surface de texte.
+  ℹ️ **Le contrat du portefeuille ne sert QUE les villes**, sans code pays : `libelleDuCorridor`
+  n'écrit alors que les villes — *on ne nomme pas un pays qu'on n'a pas.*
+  ✅ **Le composant n'a plus qu'UNE forme** : la rangée. `rang: 'section' | 'enfant'` disparaît,
+  et avec lui la dernière carte imbriquée.
+  ✅ **Le total de la rubrique est celui de CE QU'ELLE MONTRE**, bloquées comprises — pas
+  `aRecevoirCents`, qui est une règle (`upcoming + pending`) vivant dans un module pur. *Un
+  en-tête répond de ce qu'il contient, pas d'une règle qu'il n'applique pas.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

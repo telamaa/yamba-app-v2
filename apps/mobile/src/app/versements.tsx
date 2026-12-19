@@ -69,6 +69,7 @@ import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { libelleDuCorridor } from '@/lib/ville-et-pays';
 import { ApiError } from '@/lib/api/client';
 import {
   lireLEtatDeVersement,
@@ -515,22 +516,76 @@ function Contenu() {
     <PastilleDEtat ton={apparence.ton} libelle={t(`badge.${cle}`)} sombre={sombre} />
   );
 
-  const motsDUneLigne = (ligne: LigneServie) => ({
-    etat: t(`etatsDuVirement.${ligne.state}`),
-    etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
-    quand: quandDeLEtape,
-    destination: compte?.last4 != null ? t('suivi.destination', { last4: compte.last4 }) : null,
-    arriveeEnBanque: t('suivi.arriveeEnBanque'),
-    titreSansMontant: t('suivi.virement'),
-    sousTitre: (() => {
-      const quand = enDate(ligne.date);
-      if (quand === null) return null;
-      // Le SENS de `date` dépend de l'état (contrat A83) : une date future est
-      // annoncée comme prévue, jamais comme faite.
-      const prevue = ligne.state === 'UPCOMING';
-      return prevue ? t('etapes.prevue', { date: quand }) : t('etapes.le', { date: quand });
-    })(),
-  });
+  /**
+   * ⛔ **R77.33 — CE QUI NOMME UNE RANGÉE DÉPEND DE LA QUESTION POSÉE.**
+   *
+   * Dans « Virements en cours », on cherche **quelle livraison** : le titre est
+   * le corridor, la date en second. Dans l'historique, on cherche **quand** :
+   * le titre est la date, le compte en second.
+   *
+   * *Une même donnée ne se hiérarchise pas pareil selon la question* — et
+   * c'est l'écran qui sait laquelle, pas le composant qui dessine.
+   */
+  /**
+   * ⛔ **LE TOTAL DE CE QUI EST LISTÉ, PAS UN SOUS-TOTAL MÉTIER.**
+   *
+   * `synthese.aRecevoirCents` est une RÈGLE (`upcoming + pending`, jamais
+   * `blocked` qui en est un sous-ensemble) et elle vit dans un module pur,
+   * sous fiche. Celui-ci ne la refait pas : il additionne **les montants des
+   * rangées affichées**, bloquées comprises. *Un en-tête de rubrique répond de
+   * ce qu'il contient, pas d'une règle qu'il n'applique pas* — et les deux
+   * chiffres peuvent légitimement différer, l'un disant « à recevoir »,
+   * l'autre « en cours ».
+   *
+   * Les `null` ne comptent pas pour zéro : ils ne comptent pas (D328).
+   */
+  const totalDesActifs = actifs.reduce((somme, l) => somme + (l.amountCents ?? 0), 0);
+  const devise = bilan?.carrier.currencyCode ?? 'EUR';
+
+  const motsDUneLigne = (ligne: LigneServie, contexte: 'actif' | 'histoire') => {
+    // Le SENS de `date` dépend de l'état (contrat A83) : une date future est
+    // annoncée comme prévue, jamais comme faite.
+    const quand = enDate(ligne.date);
+    const phraseDeDate =
+      quand === null
+        ? null
+        : ligne.state === 'UPCOMING'
+          ? t('etapes.prevue', { date: quand })
+          : t('etapes.le', { date: quand });
+    /**
+     * ⛔ **LE CORRIDOR A DÉJÀ SON FORMATEUR, ET UNE GARDE LE DIT.**
+     *
+     * J'avais ajouté une clé `suivi.corridor` avec sa flèche. `D131 ②` a rougi
+     * : *tout écran qui rend un corridor est classé* — surface de texte (et il
+     * passe alors par `libelleDuCorridor`) ou exception nommée. *La question
+     * n'est pas « comment la faire » mais « où est-elle déjà faite ».*
+     *
+     * ⚠️ **Le contrat du portefeuille ne sert QUE les villes** — pas de code
+     * pays. `libelleDuCorridor` l'accepte et n'écrit alors que les villes :
+     * *on ne nomme pas un pays qu'on n'a pas.*
+     */
+    const corridor =
+      ligne.corridor != null
+        ? libelleDuCorridor(
+            { ville: ligne.corridor.originCity },
+            { ville: ligne.corridor.destinationCity }
+          )
+        : null;
+    const destination =
+      compte?.last4 != null ? t('suivi.destination', { last4: compte.last4 }) : null;
+    return {
+      etat: t(`etatsDuVirement.${ligne.state}`),
+      etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
+      quand: quandDeLEtape,
+      destination,
+      arriveeEnBanque: t('suivi.arriveeEnBanque'),
+      rangeeTitre:
+        contexte === 'actif'
+          ? (corridor ?? phraseDeDate ?? t(`etatsDuVirement.${ligne.state}`))
+          : (phraseDeDate ?? t(`etatsDuVirement.${ligne.state}`)),
+      rangeeSousTitre: contexte === 'actif' ? phraseDeDate : destination,
+    };
+  };
   // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
   const habillageDuCalendrier = habillageDuTon(
     calendrier?.avertissement === true ? 'attention' : 'neutre',
@@ -707,15 +762,40 @@ function Contenu() {
             />
           ) : null}
 
-          {actifs.map((ligne) => (
-            <LigneDeVirement
-              key={ligne.bookingId}
-              ligne={ligne}
-              etiquette={etiquette}
-              sombre={sombre}
-              mots={motsDUneLigne(ligne)}
-            />
-          ))}
+          {/**
+            * ⛔ **R77.33 — UNE RUBRIQUE, PAS UNE CARTE PAR VIREMENT.**
+            *
+            * *« ça veut dire que j'aurai un bloc "Virement bancaire" à chaque
+            * transaction ? est-ce une bonne façon de faire ? »* — non. À dix
+            * livraisons, c'étaient **dix cartes au même titre**, et le titre ne
+            * distinguait rien : la date et le montant faisaient tout le travail.
+            *
+            * > *La maquette ne montrait qu'UN virement actif. J'en avais
+            * > reproduit la forme sans me demander ce qu'elle devient à dix.*
+            *
+            * Une rubrique, donc, comme l'historique — et chaque rangée se nomme
+            * par ce qu'elle EST : la livraison dont elle vient.
+            */}
+          {actifs.length > 0 ? (
+            <CarteDeSection
+              deplieParDefaut
+              icone="portefeuille"
+              teinte={habillageDuTon(tonDeLaLigne(actifs[0].state), sombre)}
+              titre={t('suivi.virements', { nombre: actifs.length })}
+              sousTitre={t('suivi.resume', { nombre: actifs.length })}
+              valeur={formatMoneyFromCents(totalDesActifs, etiquette, devise)}>
+              {actifs.map((ligne) => (
+                <LigneDeVirement
+                  key={ligne.bookingId}
+                  ligne={ligne}
+                  etiquette={etiquette}
+                  sombre={sombre}
+                  depliable
+                  mots={motsDUneLigne(ligne, 'actif')}
+                />
+              ))}
+            </CarteDeSection>
+          ) : null}
 
           {/* ⛔ `HELD` a sa propre place : son montant est `null` par contrat,
               *rien n'est encore décidé*. Le ranger ailleurs promettrait une
@@ -783,8 +863,7 @@ function Contenu() {
                         ligne={ligne}
                         etiquette={etiquette}
                         sombre={sombre}
-                        rang="enfant"
-                        mots={motsDUneLigne(ligne)}
+                        mots={motsDUneLigne(ligne, 'histoire')}
                       />
                     ))}
                   </View>
@@ -848,8 +927,7 @@ function Contenu() {
                     ligne={ligne}
                     etiquette={etiquette}
                     sombre={sombre}
-                    rang="enfant"
-                    mots={motsDUneLigne(ligne)}
+                    mots={motsDUneLigne(ligne, 'histoire')}
                   />
                 ))
               )}
