@@ -60037,3 +60037,89 @@ du site ✓ · `i18n messages` miroir parfait · **zéro dépendance nouvelle, z
 
 🔵 **Non vu à l'écran — et c'est le lot qui le mériterait le plus** : *un parcours bancaire se
 regarde avant d'être cru.*
+
+## R77.5 — Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse (D374, 19/12/2026)
+
+### L'écart était réel, et le modèle avait raison
+
+La maquette posait « Arrivée sur ton compte » **par virement**. Le contrat refuse : **Stripe
+agrège** — *le transfert appartient à la réservation, le virement bancaire appartient au Voyageur*
+(R41.13 ③).
+
+R77 avait donc rendu **trois** étapes et nommé l'écart. **Mais s'arrêter là laissait le lecteur
+sans la suite** : après « Virement envoyé », plus rien ne disait où regarder.
+
+> *Un modèle juste peut produire un écran muet.*
+
+### ⛔ Et la réponse existait déjà — servie, parsée, affichée nulle part
+
+```ts
+// apps/mobile/src/lib/compte-bancaire-servi.ts — depuis R43.1
+dernierVirementLe: texteOuNull(brut.lastPayoutAt),
+```
+
+Mesuré : **le téléphone ne l'affichait nulle part**, et le site ne le montrait que sur l'écran
+« Finances ». *Un fait servi, parsé, et jamais rendu est un fait que personne n'a* — **troisième
+occurrence de cette famille en deux jours**, après `skipped` (D362) et `bank` (D372 3A).
+
+**L'étape que la maquette réclamait par virement était disponible depuis des mois, au bon niveau.**
+
+### ⛔ Et la cause de l'absence était une troisième copie — créée la veille
+
+```
+finances.json#bank : 11 clés
+banque.json        :  9 clés
+clés communes      :  9  ·  textes DIFFÉRENTS : aucun
+en trop            : lastPayoutAt, changedAt
+```
+
+`finances.json#bank` (site) portait **neuf clés identiques mot pour mot** à `banque.json`
+(téléphone) ; R77.4 en a ajouté une **troisième** côté site **sans le voir**.
+
+Et la divergence avait déjà commencé : les deux clés en plus d'un seul côté — **c'est précisément
+pourquoi le téléphone ne pouvait pas afficher la date.** *Deux copies des mêmes phrases divergent*
+(D110), et la preuve était **dans le fichier**.
+
+Les trois sont fondues en une, `finances.json#bank` a disparu, et une fiche compare les deux
+`banque.json` **octet pour octet**.
+
+### Et le titre d'une fiche disait déjà la règle qu'elle ne tenait pas
+
+`compte-bancaire-servi.spec.ts` ouvre sur *« ④ les mots de la banque n'ont qu'un domicile »* — et
+épinglait une liste de **neuf** clés pendant qu'un second domicile en portait **onze**.
+
+> *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+> posée.*
+
+Elle épingle les onze désormais, et exige que les deux dates portent leur gabarit `{date}`.
+
+### La décision, et ce qu'elle produit à l'écran
+
+**Trois étapes par virement : inchangé.** Le modèle reste. Deux ajouts :
+
+① sur un virement `SENT`, une phrase dit **où** l'arrivée se suit **et pourquoi** elle n'est pas là :
+
+> « Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit
+> dans “Mon compte bancaire”, pas ligne par ligne. »
+
+② la carte bancaire affiche enfin la **date d'arrivée**, et celle du **changement de compte**.
+
+> *On ne déplace pas un fait pour satisfaire une maquette : on montre le fait là où il est vrai, et
+> on dit au lecteur où le chercher.*
+
+### L'arbitrage est épinglé dans les deux sens
+
+```ts
+it('⛔ aucun des deux écrans n’ajoute une étape d’arrivée PAR VIREMENT', …);
+it('⛔ …et les deux disent OÙ l’arrivée se suit', …);
+```
+
+La seconde vérifie même que la phrase dit la **raison** (`regroupe` / `groups`), pas seulement
+l'endroit. *Une garde qui interdit sans exiger de remplaçant se fait contourner par le premier qui
+a raison de vouloir mieux.*
+
+**Batterie** : mobile **4 838 / 204** (+5) · user-ui **2 143 / 129** · typecheck **12/12** · build
+du site ✓ · `i18n messages` **37 domaines**, miroir parfait · **zéro dépendance nouvelle, zéro
+ligne de serveur**.
+
+🔵 **Non vu à l'écran.**

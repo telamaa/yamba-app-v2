@@ -38,6 +38,8 @@ export default function LigneDeVirement({
     etape: (cle: string) => string;
     quand: (dateIso: string | null, estUnePrevision: boolean) => string;
     destination: string | null;
+    /** R77.5 — où se suit l'arrivée en banque. `null` = on n'en parle pas. */
+    arriveeEnBanque: string | null;
   };
 }) {
   const ton = tonDeLaLigne(ligne.state);
@@ -81,6 +83,14 @@ export default function LigneDeVirement({
 
       {mots.destination !== null ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">{mots.destination}</p>
+      ) : null}
+
+      {/* ⛔ R77.5 — la suite de « Virement envoyé ». Le modèle refuse d'attacher
+          l'arrivée bancaire à une ligne (Stripe agrège), mais *refuser
+          d'inventer un fait n'autorise pas à laisser la question sans réponse* :
+          une phrase dit OÙ elle se suit, et POURQUOI elle n'est pas ici. */}
+      {ligne.state === "SENT" && mots.arriveeEnBanque !== null ? (
+        <p className="text-sm text-slate-500 dark:text-slate-400">{mots.arriveeEnBanque}</p>
       ) : null}
     </BlocRepliable>
   );

@@ -58774,3 +58774,117 @@ remanie pas parce qu'on passe à côté.*
   élément rendu par le prestataire dans son propre contexte. L'absence d'un champ hébergé pour un
   type de donnée est, à elle seule, la réponse à « peut-on le collecter soi-même sans changer de
   périmètre ? ».
+
+## Chapitre — Quand le modèle a raison contre la maquette, et ce qu'il reste à faire (R77.5, D374)
+
+### Le piège : croire que « refuser » suffit
+
+Une maquette demande une étape que le modèle de données refuse de porter. On vérifie, le modèle a
+raison, on ne l'ajoute pas. **Et on s'arrête là.**
+
+C'est une demi-décision. L'écran affiche « Virement envoyé le 18 décembre » et… plus rien. La
+question du lecteur — *« et sur mon compte ? »* — reste entière, sauf qu'elle n'est même plus
+posée nulle part.
+
+> **Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse.** Un modèle juste
+> peut produire un écran muet.
+
+La décision complète a **trois** parties :
+1. ce qu'on refuse, et pourquoi ;
+2. **ce qu'on met à la place** ;
+3. une garde qui tient les deux.
+
+### ① Avant d'inventer, chercher où la donnée vit déjà
+
+La question « où est l'arrivée en banque ? » avait une réponse dans le dépôt :
+
+```ts
+// compte-bancaire-servi.ts, depuis R43.1
+dernierVirementLe: texteOuNull(brut.lastPayoutAt),
+```
+
+**Servie par le serveur. Parsée par le client. Affichée nulle part.** Troisième fois en deux jours
+qu'un champ existe et ne se voit pas (`skipped`, `bank`, `lastPayoutAt`).
+
+La recherche qui le trouve tient en une ligne :
+
+```sh
+grep -rn "lastPayoutAt" apps/mobile/src apps/user-ui/src --include='*.ts*' | grep -v '\.spec\.'
+```
+
+Lire les occurrences, et séparer celles qui **déclarent**, celles qui **parsent**, et celles qui
+**rendent**. S'il n'y a rien dans la troisième colonne, le champ est mort-né.
+
+### ② La cause d'une absence est souvent une duplication
+
+Pourquoi le mobile n'affichait-il pas la date ? Parce que **le mot n'existait pas dans son
+dictionnaire** — il vivait dans une deuxième copie, côté site :
+
+```
+finances.json#bank : 11 clés
+banque.json        :  9 clés
+communes           :  9  ·  textes différents : aucun
+en trop            : lastPayoutAt, changedAt
+```
+
+Neuf phrases identiques **mot pour mot** dans deux fichiers, et **deux clés en plus d'un seul
+côté**. C'est la signature d'une duplication qui a commencé à diverger : *on ne voit pas une copie
+quand elle est fidèle ; on la voit le jour où elle ne l'est plus.*
+
+Le comptage se fait en quatre lignes, et il tranche :
+
+```python
+communes = set(a) & set(b)
+differentes = [k for k in communes if a[k] != b[k]]   # → []  : vraiment la même chose
+en_trop = sorted(set(a) - set(b))                     # → ce qui manque à l'autre
+```
+
+### ③ Un titre de fiche n'est pas une garde
+
+`compte-bancaire-servi.spec.ts` ouvrait sur :
+
+```ts
+describe('④ les mots de la banque n’ont qu’un domicile', () => {
+```
+
+…et vérifiait une liste de **neuf** clés pendant qu'un second domicile en portait onze. Le titre
+affirmait la propriété ; la fiche en vérifiait une autre.
+
+> *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+> posée.*
+
+Quand on lit un `describe`, la question utile est : **est-ce que les `it` en dessous démontrent
+vraiment cette phrase ?**
+
+### ④ Épingler une décision dans les DEUX sens
+
+Interdire l'étape fautive ne suffit pas : le prochain développeur aura raison de vouloir répondre
+à la question, et il ajoutera quelque chose.
+
+```ts
+it('⛔ aucun des deux écrans n’ajoute une étape d’arrivée PAR VIREMENT', …);
+it('⛔ …et les deux disent OÙ l’arrivée se suit', …);
+```
+
+La seconde va plus loin que la présence d'une clé : elle vérifie que la phrase dit la **raison**.
+
+```ts
+expect(dico.suivi.arriveeEnBanque).toMatch(/regroupe|groups/i);
+```
+
+Sans quoi un « voir plus bas » laconique passerait la garde en vidant la décision de son contenu.
+
+> *Une garde qui interdit sans exiger de remplaçant se fait contourner par le premier qui a raison
+> de vouloir mieux.*
+
+### Pour aller plus loin
+
+- **Dénormalisation** : la tentation de copier un fait agrégé sur chaque ligne a un nom, et elle a
+  une contrepartie connue — N copies à maintenir cohérentes. Le contrat de ce dépôt l'a refusée
+  avec le bon argument (*un virement bancaire couvre plusieurs transferts*).
+- Stripe peut **relier** un transfert à son versement bancaire (`balance_transactions?payout=…`).
+  C'est la porte de sortie si la décision change un jour : un champ serveur, pas une inférence
+  côté écran.
+- La différence entre **inférence** et **fait** : « le virement bancaire du 18 est postérieur à mon
+  transfert du 16, donc il le contient » est plausible et faux une fois sur deux. Une plausibilité
+  affichée comme un fait est un mensonge à retardement.

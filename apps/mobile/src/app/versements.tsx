@@ -392,6 +392,7 @@ function Contenu() {
     etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
     quand: quandDeLEtape,
     destination: compte?.last4 != null ? t('suivi.destination', { last4: compte.last4 }) : null,
+    arriveeEnBanque: t('suivi.arriveeEnBanque'),
   });
   // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
   const habillageDuCalendrier = habillageDuTon(
@@ -624,6 +625,24 @@ function Contenu() {
               />
 
               {/**
+                * ⛔ **R77.5 — L'ARRIVÉE EN BANQUE, ENFIN AFFICHÉE.**
+                *
+                * `lastPayoutAt` est servi depuis R41.13 ③ et **lu** par
+                * `compte-bancaire-servi.ts` depuis R43.1 — il n'était affiché
+                * **nulle part sur le téléphone**, alors que le site le montrait
+                * sur son écran « Finances ». *Un fait servi, parsé, et jamais
+                * rendu est un fait que personne n'a.*
+                *
+                * C'est **l'étape que la maquette réclamait par virement**, posée
+                * là où la donnée la met : au niveau du Voyageur, une fois.
+                */}
+              {compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })}
+                </ThemedText>
+              ) : null}
+
+              {/**
                 * ⛔ **« MODIFIER » OUVRE CHEZ STRIPE, ET CE N'EST PAS UN RENVOI
                 * AU SITE.**
                 *
@@ -663,9 +682,16 @@ function Contenu() {
                   l'attente, donc la phrase n'apparaît QUE quand elle a lieu
                   d'être. *Un avertissement permanent n'avertit plus.* */}
               {compte.compteChangeLe !== null ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('compteBancaire.apresChangement')}
-                </ThemedText>
+                <>
+                  {enDate(compte.compteChangeLe) !== null ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {tb('changedAt', { date: enDate(compte.compteChangeLe) as string })}
+                    </ThemedText>
+                  ) : null}
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('compteBancaire.apresChangement')}
+                  </ThemedText>
+                </>
               ) : null}
             </BlocDeReglages>
           ) : null}

@@ -24154,3 +24154,41 @@ ne voit pas.
 | 5 | Les deux fronts | La phrase « Yamba ne voit jamais… » est présente et exacte |
 
 🔵 **Aucun de ces cinq tests n'a été joué à l'écran** — et c'est le lot qui le mériterait le plus.
+
+## R77.5 — « Mon virement est parti. Est-il arrivé ? »
+
+**Le besoin.** L'écran disait « Virement envoyé le 18 décembre » et s'arrêtait là. Le Voyageur
+restait avec sa question : *et sur mon compte, c'est arrivé ?*
+
+### RG-R77-15 — L'arrivée en banque se dit une fois, au niveau du compte
+
+Le prestataire **regroupe plusieurs virements en un seul versement** vers la banque. Dire
+« arrivé » sur chaque ligne serait répéter N fois le même fait — et le rendre faux dès que deux
+livraisons voyagent dans le même versement.
+
+La date d'arrivée s'affiche donc **dans la carte « Mon compte bancaire »**, une seule fois :
+« Dernier virement le 14 décembre ».
+
+### RG-R77-16 — Et l'écran dit où regarder, plutôt que de laisser la question en l'air
+
+Sous un virement envoyé, une phrase explique **où** l'arrivée se suit **et pourquoi** elle n'est
+pas sur cette ligne.
+
+> *Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse.*
+
+### RG-R77-17 — Un changement de compte affiche sa date
+
+« Compte modifié le 3 décembre », en plus de la phrase qui explique que les virements sont
+suspendus le temps de la vérification. Une attente dont on connaît le point de départ se supporte
+mieux qu'une attente nue.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Déplier un virement « Envoyé » | Trois étapes, puis la phrase qui renvoie au compte bancaire |
+| 2 | Carte « Mon compte bancaire » | La date du dernier virement reçu y figure |
+| 3 | Après un changement de RIB | La date du changement **et** la phrase sur la suspension |
+| 4 | Téléphone **et** site | Les mêmes mots, aux mêmes endroits |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.**

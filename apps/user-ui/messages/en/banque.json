@@ -7,5 +7,7 @@
   "bankRequirements": "Stripe is waiting for a document before resuming payouts",
   "bankRestricted": "Your account is restricted — write to us, the money is not lost",
   "bankUnknown": "No bank payout yet",
-  "last4": "Account ending in {last4}"
+  "last4": "Account ending in {last4}",
+  "lastPayoutAt": "Last payout on {date}",
+  "changedAt": "Account changed on {date}"
 }

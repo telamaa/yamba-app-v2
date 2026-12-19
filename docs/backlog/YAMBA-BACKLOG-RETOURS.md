@@ -6719,15 +6719,31 @@ l'ordre proposé ci-dessous.
   `POST /carrier/account-session` usage `rib` sous sudo + `VirementsIntegres.tsx` existent.
   Brancher « Modifier » sur le composant intégré reste **R77.3**, après arbitrage : *on ne
   branche pas un parcours bancaire au milieu d'un lot d'interface.*
-- **R77.5** ⬜ **ÉCART ASSUMÉ AVEC LA MAQUETTE, à trancher** : les maquettes posent l'étape
-  « Arrivée sur ton compte » **par virement**. Le contrat refuse de l'y attacher — *Stripe AGRÈGE,
-  un virement bancaire couvre plusieurs transferts, et l'écrire par réservation serait écrire N
-  fois le même fait* (R41.13 ③). L'écran rend donc **trois** étapes et dit l'étape bancaire
-  **une fois**. Changer cela demanderait de changer le modèle, pas l'écran.
+- **R77.5** ✅ **TRANCHÉ ET LIVRÉ** (D374) — *refuser d'inventer un fait n'autorise pas à laisser
+  la question sans réponse.*
+  **Le modèle reste** : trois étapes par virement, l'arrivée bancaire dite **une fois**. Stripe
+  agrège, et l'écrire par réservation serait écrire N fois le même fait (R41.13 ③).
+  ⛔ **Mais la réponse existait déjà, servie, parsée, et affichée NULLE PART.** `lastPayoutAt` est
+  servi depuis R41.13 ③, **lu** par le mobile depuis R43.1, et affiché seulement sur l'écran
+  « Finances » du site. *Un fait servi, parsé et jamais rendu est un fait que personne n'a* —
+  troisième occurrence en deux jours, après `skipped` (D362) et `bank` (D372).
+  ⛔ **Et la cause était une TROISIÈME copie des mots, que j'avais créée la veille** :
+  `finances.json#bank` portait **neuf clés identiques mot pour mot** à `banque.json`, et avait
+  gagné `lastPayoutAt` + `changedAt` que l'autre n'avait pas — *c'est exactement pourquoi le
+  téléphone ne pouvait pas afficher la date.* Les trois sont fondues en une, `finances#bank` a
+  disparu, et une fiche compare les deux `banque.json` **octet pour octet**.
+  ⛔ **Le titre d'une fiche existante disait déjà la règle qu'elle ne tenait pas** : « les mots de
+  la banque n'ont qu'un domicile » épinglait neuf clés pendant qu'un second domicile en portait
+  onze. *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+  posée.*
+  ✅ **À l'écran** : sur un virement envoyé, une phrase dit **où** l'arrivée se suit et **pourquoi**
+  elle n'est pas là ; la carte bancaire affiche enfin la **date d'arrivée** et celle du changement
+  de compte. L'arbitrage est épinglé **dans les deux sens** — interdire l'étape par virement, et
+  exiger son remplaçant.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 · #816 ouvertes** | ✅ mobile **4 833 / 204** (+43) · user-ui **2 143 / 129** (+5) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.5** (écart de maquette sur l'étape bancaire) et **R77.6** (placement du geste RIB entre « Finances » et « Mes versements »). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
+| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 · #816 · #817 ouvertes** | ✅ mobile **4 838 / 204** (+48) · user-ui **2 143 / 129** (+5) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.6** (placement du geste RIB entre « Finances » et « Mes versements »). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

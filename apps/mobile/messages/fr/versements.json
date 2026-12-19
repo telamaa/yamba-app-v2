@@ -77,7 +77,8 @@
     "vide": "Aucun virement en cours.",
     "destination": "Destination •••• {last4}",
     "mediation": "En médiation",
-    "mediationTexte": "Une retenue d'annulation est examinée. Le montant n'est pas encore décidé."
+    "mediationTexte": "Une retenue d'annulation est examinée. Le montant n'est pas encore décidé.",
+    "arriveeEnBanque": "Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit dans « Mon compte bancaire », pas ligne par ligne."
   },
   "etapes": {
     "livree": "Livraison effectuée",

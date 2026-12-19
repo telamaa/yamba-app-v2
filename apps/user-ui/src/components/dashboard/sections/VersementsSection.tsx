@@ -365,6 +365,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
     etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
     quand: quandDeLEtape,
     destination: bank?.last4 != null ? t("suivi.destination", { last4: bank.last4 }) : null,
+    arriveeEnBanque: t("suivi.arriveeEnBanque"),
   });
 
   return (
@@ -641,6 +642,18 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
                 : t("compteBancaire.aucun")}
             </p>
             <p className="text-corps text-slate-500 dark:text-slate-400">{tb(bank.state)}</p>
+          </div>
+
+          {/* ⛔ R77.5 — l'arrivée en banque, affichée. C'est l'étape que la
+              maquette réclamait PAR VIREMENT, posée là où la donnée la met :
+              au niveau du Voyageur, une fois. */}
+          <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {bank.lastPayoutAt !== null && enDate(bank.lastPayoutAt) !== null && (
+              <span>{tb("lastPayoutAt", { date: enDate(bank.lastPayoutAt) as string })}</span>
+            )}
+            {bank.accountChangedAt !== null && enDate(bank.accountChangedAt) !== null && (
+              <span>{tb("changedAt", { date: enDate(bank.accountChangedAt) as string })}</span>
+            )}
           </div>
 
           {/**

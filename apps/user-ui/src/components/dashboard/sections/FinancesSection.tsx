@@ -395,9 +395,19 @@ type BankLeg = {
  * l'a.*
  */
 function BankLegCard({ bank }: { bank: BankLeg }) {
-  // Le préfixe `bank.` est écrit DANS l'appel plutôt que dans le namespace :
-  // un balayage de textes sait lire `t(`bank.${x}`)`, jamais `t(x)`.
-  const t = useTranslations("finances");
+  /**
+   * ⛔ **R77.5 — LES MOTS DE LA BANQUE ONT UN SEUL DOMICILE, et ce n'est plus
+   * ici.** `finances.json#bank` portait **neuf clés identiques mot pour mot** à
+   * `banque.json`, que le téléphone lit depuis R43.1. R77.4 en a créé une
+   * TROISIÈME copie côté site sans le voir ; la mesure l'a dit (9 communes,
+   * 0 texte différent) et les trois sont fondues en une.
+   *
+   * *Deux copies des mêmes phrases divergent* (D110) — et celle-ci était déjà
+   * en train de le faire : `finances#bank` avait gagné `lastPayoutAt` et
+   * `changedAt` que `banque.json` n'avait pas, donc **le téléphone ne pouvait
+   * pas afficher la date d'arrivée** alors que le serveur la sert.
+   */
+  const t = useTranslations("banque");
   const locale = useLocale();
   const date = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long" }) : null;
@@ -410,12 +420,12 @@ function BankLegCard({ bank }: { bank: BankLeg }) {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
-      <p className="text-corps font-semibold text-slate-900 dark:text-white">{t("bank.title")}</p>
-      <p className="mt-1 text-corps text-slate-600 dark:text-slate-400">{t(`bank.${bank.state}`)}</p>
+      <p className="text-corps font-semibold text-slate-900 dark:text-white">{t("title")}</p>
+      <p className="mt-1 text-corps text-slate-600 dark:text-slate-400">{t(bank.state)}</p>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
-        {bank.last4 && <span>{t("bank.last4", { last4: bank.last4 })}</span>}
-        {quand && <span>{t("bank.lastPayoutAt", { date: quand })}</span>}
-        {montrerLeChangement && <span>{t("bank.changedAt", { date: change })}</span>}
+        {bank.last4 && <span>{t("last4", { last4: bank.last4 })}</span>}
+        {quand && <span>{t("lastPayoutAt", { date: quand })}</span>}
+        {montrerLeChangement && <span>{t("changedAt", { date: change })}</span>}
       </div>
     </div>
   );

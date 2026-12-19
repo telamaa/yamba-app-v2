@@ -77,7 +77,8 @@
     "vide": "No payout in progress.",
     "destination": "To •••• {last4}",
     "mediation": "Under mediation",
-    "mediationTexte": "A cancellation retention is under review. The amount is not decided yet."
+    "mediationTexte": "A cancellation retention is under review. The amount is not decided yet.",
+    "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line."
   },
   "etapes": {
     "livree": "Delivery completed",

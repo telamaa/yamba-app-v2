@@ -37,6 +37,8 @@ type Mots = {
   /** « Prévue le {date} » / « Le {date} » / « Date non communiquée ». */
   quand: (dateIso: string | null, estUnePrevision: boolean) => string;
   destination: string | null;
+  /** R77.5 — où se suit l'arrivée en banque. `null` = on n'en parle pas. */
+  arriveeEnBanque: string | null;
 };
 
 export function LigneDeVirement({
@@ -91,6 +93,26 @@ export function LigneDeVirement({
         {mots.destination !== null ? (
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             {mots.destination}
+          </ThemedText>
+        ) : null}
+
+        {/**
+          * ⛔ **R77.5 — CE QUI MANQUAIT APRÈS « VIREMENT ENVOYÉ ».**
+          *
+          * La maquette posait une quatrième étape, « Arrivée sur ton compte ».
+          * Le modèle refuse de l'attacher ici — *Stripe AGRÈGE, un virement
+          * bancaire couvre plusieurs transferts* (R41.13 ③) — et il a raison.
+          * Mais s'arrêter à « envoyé » laissait le lecteur **sans la suite** :
+          * *refuser d'inventer un fait n'autorise pas à laisser la question
+          * sans réponse.*
+          *
+          * Une phrase dit donc **où** se suit l'arrivée, et **pourquoi** elle
+          * n'est pas ici. Elle n'apparaît que sur un virement `SENT` : ailleurs
+          * l'argent n'est pas parti, et la question ne se pose pas encore.
+          */}
+        {ligne.state === 'SENT' && mots.arriveeEnBanque !== null ? (
+          <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            {mots.arriveeEnBanque}
           </ThemedText>
         ) : null}
       </View>
