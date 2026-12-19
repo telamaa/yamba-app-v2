@@ -59656,3 +59656,147 @@ mutualise les formateurs.*
 
 🔵 **À regarder en recette, et c'est le seul lot de la série qui change ce que les gens lisent** :
 n'importe quel écran portant une date ou une heure, interface en anglais, sur les deux fronts.
+
+## R77 — « Mes versements » refondu sur le téléphone, et le verdict sur le RIB (D371, 19/12/2026)
+
+Refonte demandée maquettes à l'appui (`context/prompt/Yamba_Designs_UX_UI`), pour remplacer
+l'écran « Compte de versement » du téléphone.
+
+### La première question n'était pas « comment dessiner »
+
+Elle était **« la donnée existe-t-elle ? »**. La refonte demande quatre montants, un suivi par
+virement, un historique par mois et un calendrier. Mesuré avant d'écrire une ligne :
+
+| la maquette demande | le serveur sert déjà |
+|---|---|
+| À recevoir | `upcomingCents + pendingCents` |
+| En cours | `pendingCents` (Σ PENDING + BLOCKED + FROZEN) |
+| À venir | `upcomingCents` (Σ UPCOMING) |
+| Reçus ce mois | `sentThisMonthCents` (`null` si période filtrée — D328) |
+| Suivi / historique / calendrier | `items[]` : état, montant, date, contrepartie |
+| RIB | `bank.last4`, `bank.state`, `bank.lastPayoutAt`, `bank.accountChangedAt` |
+
+**L'écran a donc été refondu sans UNE ligne de serveur.** *Un écran qu'on refond sans mesurer sa
+donnée se refond deux fois.*
+
+### Le seul chiffre à risque est celui qu'on lit en premier
+
+```
+upcomingCents = Σ UPCOMING
+pendingCents  = Σ PENDING + BLOCKED + FROZEN
+blockedCents  = Σ BLOCKED                      ← SOUS-ENSEMBLE de pending
+```
+
+« À recevoir » a donc **deux** termes. Ajouter `blocked` compterait une partie de l'argent deux
+fois — et c'est le nombre en gros caractères. Une fiche l'épingle :
+
+```ts
+expect(s.aRecevoirCents).toBe(18500); // 6000 + 12500, pas 22500
+```
+
+### ⛔ La maquette pose, par virement, un fait que le modèle refuse d'y attacher
+
+Elle dessine quatre étapes dont **« Arrivée sur ton compte »**. Le contrat argumente l'inverse, et
+il a raison :
+
+> **Stripe AGRÈGE** : un seul virement bancaire couvre plusieurs transferts. *« Le transfert
+> appartient à la réservation. Le virement bancaire appartient au Voyageur. »* (R41.13 ③)
+
+L'écrire par ligne, c'est **écrire N fois le même fait** — et deux copies d'un fait divergent.
+L'écran rend donc **trois** étapes et dit l'étape bancaire **une fois**, dans la carte bancaire.
+L'écart est **nommé au backlog** (R77.5) : le corriger demanderait de changer le modèle, pas
+l'écran, et le modèle a de meilleures raisons que la maquette.
+
+Même discipline sur les dates : la maquette écrit « Prochaine arrivée estimée », le serveur sert
+`payoutDueAt` — l'écran dit **« prochaine mise à disposition »**.
+
+### ⚖️ Le verdict sur le RIB — mesuré dans trois sources
+
+**① Sur le SITE : faisable, et déjà bâti.** `@stripe/connect-js` et `@stripe/react-connect-js`
+sont installés, `POST /carrier/account-session` existe avec l'usage `rib` **sous fenêtre sudo**,
+`external_account_collection` est actif, et `VirementsIntegres.tsx` rend déjà un composant
+intégré (R62/D341).
+
+**② ⛔ Sur le TÉLÉPHONE : impossible sans faire de Yamba un collecteur d'IBAN.** Trois faits de la
+documentation Stripe, vérifiés le 04/12/2026 et **déjà consignés en tête de `versements.tsx`** :
+
+- la page hébergée de Stripe est **interdite en WebView** ;
+- les composants intégrés Connect **n'ont aucune liaison React Native** ;
+- et ils affichent eux-mêmes « une vue web authentifiée » qu'on « ne peut pas éliminer ».
+
+**③ ⛔ L'import PDF avec extraction est refusé.** Il exige que quelqu'un **lise** l'IBAN hors du
+SDK de Stripe. Et **les maquettes le disent dans leur propre texte** : *« Utiliser des données
+fictives »*, *« Simulation : n'utilise pas de données bancaires réelles »*, *« Aucun code ni
+document réellement transmis »*. La spécification conclut pareil : *« Si aucune voie compatible
+n'existe, faire arbitrer le produit et la sécurité au lieu de créer une fausse implémentation. »*
+
+### Et une voie native existe, nommée et non activée
+
+`@stripe/stripe-react-native` est **déjà installé et déjà utilisé** par `card.tsx` :
+
+```tsx
+import { CardForm } from '@stripe/stripe-react-native';
+```
+
+Yamba dessine le formulaire, **le SDK détient la donnée**, le serveur ne voit jamais le numéro.
+`createToken({ type: 'BankAccount' })` offre exactement ce patron pour l'IBAN — *le précédent de
+sécurité est déjà dans le dépôt, pour une donnée plus sensible encore.*
+
+Il manque : un endpoint sous sudo qui attache le jeton (`accounts.createExternalAccount`), une
+**build de développement** (le SDK est un module natif, hors Expo Go), et un **arbitrage écrit**.
+→ **R77.3, avant toute activation réelle.**
+
+### Quatre gardes du dépôt ont jugé cette refonte, les quatre à raison
+
+| garde | ce qu'elle a refusé |
+|---|---|
+| **recensement des concepts** (D212) | « Mes versements » posé sur le **mobile seul** — le concept vit à **trois** endroits |
+| **parité des dictionnaires** | les deux `versements.json` se comparent **octet pour octet** |
+| **recensement des textes** (D125) | **neuf clés** qu'aucun écran ne lisait |
+| **`un-seul-retour`** (D105) | `chevron-back` pour une navigation de mois |
+
+La première est la plus instructive : **la raison du vieux titre était écrite dans la fiche
+elle-même** — *« L'écran ne porte que l'ÉTAT DU COMPTE […] quand le sous-titre corrige le titre,
+c'est le titre qui a tort »*. R77 change exactement cela. *Un recensement n'empêche pas de changer
+d'avis : il empêche de changer d'avis à moitié.*
+
+La quatrième a fait écrire la carte bancaire tout de suite plutôt que « plus tard » : neuf clés
+mortes, c'est le défaut de D190.
+
+### ⛔ Et la garde du chevron s'est fait prendre par son propre commentaire
+
+Troisième fois en deux jours. Le fichier qui **explique** pourquoi il n'utilise pas `chevron-back`
+contient forcément la chaîne `chevron-back`, et la garde lisait le texte **brut**. Dépouillée, avec
+un contre-essai qui prouve qu'elle voit encore les vrais usages :
+
+```ts
+expect(sansCommentaires('// chevron-back\nconst x = "chevron-back";')).toContain('chevron-back');
+expect(sansCommentaires('// on n’utilise pas chevron-back ici\nconst x = 1;')).not.toContain('chevron-back');
+```
+
+*Un détecteur qui compte ses commentaires punit celui qui documente.*
+
+### Deux jetons, et un seul vocabulaire
+
+`Brand.encreSurTeal` naît **avant** sa deuxième copie — le commentaire d'`encreSurMangue` raconte
+qu'il fut créé parce que la valeur traînait déjà en dur. *On ne refait pas le même trajet en
+sachant où il mène.*
+
+Et mon premier jet des tons inventait `succes | attente | action | echec` : cinq mots pour les cinq
+que `ton-du-statut.ts` nomme déjà. *Un second vocabulaire pour un même concept oblige à traduire à
+chaque frontière.*
+
+### Ce qui est livré
+
+- **4 modules purs** — `synthese-des-versements`, `lignes-de-versement`, `etapes-du-virement`,
+  `mois-du-calendrier` — tous `src/lib`, zéro import, **31 fiches**.
+- **3 composants** — carte de synthèse, ligne de virement avec progression, grille de calendrier.
+- **99 messages** par langue, miroités sur les deux fronts.
+- L'écran, qui **garde sa mécanique éprouvée** (fenêtre sudo, `WebBrowser`, relecture sur les
+  trois issues) : *on ne réécrit pas ce qui marche pour refaire ce qui se voit.*
+
+**Batterie** : mobile **4 821 / 203** (+31) · user-ui **2 138 / 128** · typecheck **12/12** ·
+`i18n messages` miroir parfait · **zéro dépendance nouvelle, zéro ligne de serveur**.
+
+⛔ **Non vu en recette** : l'écran n'a pas été ouvert. Et le jumeau web (`VersementsSection.tsx`)
+n'est pas refondu — ses messages sont là, son écran suivra (R77.4).

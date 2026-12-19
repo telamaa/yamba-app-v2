@@ -23984,3 +23984,83 @@ tranché — et il peut être défait aussi vite s'il se révèle mauvais à l'u
 
 🔵 **Aucun de ces quatre tests n'a été joué à l'écran** — et c'est le seul lot de la série qui
 **change ce que les gens lisent**. Il mérite un regard avant d'être cru.
+
+## R77 — « Où est mon argent, et que dois-je faire pour le recevoir ? »
+
+**Le besoin.** Le Voyageur arrivait sur un écran qui lui disait l'**état de son compte** et rien
+de son **argent**. Pour savoir ce qu'il allait recevoir, il devait ouvrir un second écran.
+
+### RG-R77-01 — La réponse se lit sans ouvrir quoi que ce soit
+
+Quatre chiffres en haut de l'écran : **À recevoir**, **En cours**, **À venir**, **Reçus ce mois**.
+Le reste — suivi, historique, calendrier, compte bancaire — vit dans des accordéons qui
+**montrent déjà l'essentiel fermés** (montant, statut, date).
+
+*Recette* : ouvrir l'écran, ne toucher à rien. Le montant attendu doit être lisible.
+
+### RG-R77-02 — Un montant n'est jamais compté deux fois
+
+« À recevoir » = **en cours + à venir**. Les virements bloqués par un compte incomplet sont
+**déjà** dans « en cours » : les ajouter gonflerait le total d'une somme déjà comptée.
+
+### RG-R77-03 — « Rien » et « on ne sait pas » ne s'affichent pas pareil
+
+« Reçus ce mois » **disparaît** quand une période est filtrée — la question n'a alors pas de sens.
+Il affiche **0 €** quand rien n'a été reçu. *Un tiret n'est pas une information, c'est un aveu.*
+
+### RG-R77-04 — Une étape n'est « faite » que si une donnée le prouve
+
+La progression d'un virement ne marque terminé que ce que le serveur a établi. Une date **future**
+est annoncée comme **prévue**, jamais comme faite.
+
+⛔ **Et un virement envoyé ne dit jamais « arrivé sur ton compte ».** Le prestataire **regroupe**
+les virements vers la banque : un seul versement bancaire couvre plusieurs livraisons. L'écran dit
+donc l'arrivée en banque **une seule fois**, au niveau du compte, et pas sur chaque ligne.
+
+*Recette* : un virement au statut « Envoyé » doit montrer trois étapes, et aucune ne doit parler
+d'arrivée sur le compte bancaire.
+
+### RG-R77-05 — Un blocage se voit comme un blocage, pas comme une attente
+
+Quand le compte de versement est incomplet, la ligne est **arrêtée** et demande un geste — jamais
+« en cours ». *Un blocage présenté comme une attente ne fait agir personne.*
+
+### RG-R77-06 — Yamba ne voit jamais l'IBAN, et l'écran le dit
+
+Le compte bancaire s'affiche par ses **quatre derniers chiffres**, pour que le Voyageur reconnaisse
+le sien. « Modifier » l'emmène **chez le prestataire de paiement**, derrière un code à six chiffres
+envoyé par e-mail.
+
+⚠️ **Ce n'est pas un choix de confort** : le prestataire interdit sa page de modification dans une
+vue intégrée à une application mobile, et ne propose aucun parcours entièrement natif. Un
+formulaire IBAN dessiné par Yamba ferait de Yamba un **collecteur de coordonnées bancaires** — ce
+que l'architecture évite délibérément.
+
+*Recette* : « Modifier » ouvre le navigateur système après demande d'un code. L'accordéon
+« Pourquoi chez Stripe ? » explique, et ne s'ouvre que si on le demande.
+
+### RG-R77-07 — Un changement de compte suspend les virements, et on le dit
+
+La phrase n'apparaît **que** lorsqu'un changement a eu lieu. *Un avertissement permanent n'avertit
+plus.*
+
+### RG-R77-08 — Aucun paragraphe juridique en permanence
+
+L'explication longue (« pourquoi un prestataire doit vérifier ton identité ») vit dans un
+accordéon « Informations ». Les avertissements qui **exigent une action**, eux, restent dehors.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'écran, ne rien toucher | Les quatre montants sont lisibles |
+| 2 | Compte actif **et** virement refusé | Les deux coexistent sans se contredire |
+| 3 | Déplier un virement « Envoyé » | Trois étapes, aucune « arrivée sur ton compte » |
+| 4 | Déplier l'historique | Groupé par mois, du plus récent au plus ancien, avec le total du mois |
+| 5 | Calendrier, naviguer d'un mois à l'autre | Hauteur stable, semaine du lundi, jours porteurs marqués **et nommés** |
+| 6 | Toucher « Modifier » le compte bancaire | Un code est demandé, puis le navigateur système s'ouvre |
+| 7 | Couper le réseau | L'écran dit « indisponible » et propose de réessayer — jamais « compte à créer » |
+| 8 | Aucun virement | « Rien à recevoir pour l'instant » — **pas une erreur** |
+
+🔵 **Aucun de ces huit tests n'a été joué à l'écran.** Et le **site** n'est pas encore refondu :
+ses mots sont en place, son écran suivra.

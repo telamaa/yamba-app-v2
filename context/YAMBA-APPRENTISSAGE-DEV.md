@@ -58428,3 +58428,121 @@ passera à Paris pour échouer sur la CI.
   rend la valeur inconstructible hors d'un constructeur explicite — plus fort, mais plus intrusif.
 - `satisfies` (TS 4.9+) : vérifie une valeur contre un type **sans élargir** son type inféré —
   utile pour des tables de locales dont on veut garder les clés littérales.
+
+## Chapitre — Refondre un écran contre une maquette, sans trahir son modèle (R77, D371)
+
+### ① Commencer par la donnée, jamais par le dessin
+
+Devant une maquette, la tentation est de coder ce qu'on voit. La première heure de ce lot n'a
+produit aucune ligne d'écran : elle a répondu à **« la donnée existe-t-elle, et sous quelle
+forme ? »**.
+
+Réponse mesurée : `GET /me/wallet` servait déjà **tout** — quatre totaux, une liste de virements
+avec état/montant/date, et l'étape bancaire. **Zéro ligne de serveur** a été nécessaire.
+
+> *Un écran qu'on refond sans mesurer sa donnée se refond deux fois* — une fois sur des données
+> inventées, une fois quand les vraies arrivent.
+
+### ② Lire un contrat, c'est lire ses sous-ensembles
+
+```
+upcomingCents = Σ UPCOMING
+pendingCents  = Σ PENDING + BLOCKED + FROZEN
+blockedCents  = Σ BLOCKED                      ← déjà DANS pending
+```
+
+Trois nombres qui ressemblent à trois catégories, et dont l'un est **inclus** dans l'autre.
+Additionner les trois double une partie de la somme. Le piège n'est pas dans le code : il est dans
+la **lecture** du contrat, et c'est pour cela que la fiche épingle le total plutôt que la fonction.
+
+### ③ Quand la maquette contredit le modèle, c'est une décision, pas un bug
+
+La maquette pose « Arrivée sur ton compte » **par virement**. Le modèle refuse :
+
+> Stripe **agrège** les virements bancaires. *« Le transfert appartient à la réservation. Le
+> virement bancaire appartient au Voyageur. »*
+
+Trois réponses possibles, et une seule est honnête :
+
+1. ❌ dessiner l'étape quand même, avec une date approchée → **inventer un fait** ;
+2. ❌ changer le modèle pour coller au dessin → **écrire N fois le même fait** ;
+3. ✅ rendre les étapes **justifiées**, dire l'étape bancaire une fois, **et nommer l'écart**.
+
+Le code porte la décision dans son type :
+
+```ts
+export type EtatDEtape = 'FAITE' | 'EN_COURS' | 'ATTENDUE' | 'ARRETEE';
+export type Etape = { cle: string; etat: EtatDEtape; dateIso: string | null; estUnePrevision: boolean };
+```
+
+`estUnePrevision` existe **parce qu'une date future n'est pas un fait**. Sans ce drapeau, l'écran
+afficherait « 23 décembre » de la même façon qu'un envoi réalisé.
+
+### ④ Les dates : UTC, et c'est écrit
+
+Le groupement par mois et la grille du calendrier sont en **UTC**, pas en heure locale :
+
+```ts
+expect(moisDe('2026-12-01T00:30:00.000Z')).toBe('2026-12');
+expect(moisDe('2026-11-30T23:30:00.000Z')).toBe('2026-11');
+```
+
+Sinon un virement du 1ᵉʳ à 00h30 tombe en novembre pour un lecteur à UTC−2 : **deux appareils du
+même membre montreraient deux historiques**. *Une frontière de jour non écrite se décide trois fois
+différemment.*
+
+Et la grille fait **toujours six semaines** : une hauteur variable fait sauter le contenu sous le
+calendrier à chaque navigation.
+
+### ⑤ La leçon de méthode : la maquette dit parfois elle-même qu'elle ment
+
+Les quatre maquettes du parcours RIB portent, **dans leur propre texte** :
+
+```
+« Utiliser des données fictives »
+« Simulation : n'utilise pas de données bancaires réelles. »
+« Aucun code ni document réellement transmis. »
+```
+
+Et la spécification qui les accompagne écrit : *« Si aucune voie compatible n'existe, faire
+arbitrer le produit et la sécurité au lieu de créer une fausse implémentation. »*
+
+**Il fallait les lire avant de coder** — pas seulement les regarder.
+
+### ⑥ Vérifier une faisabilité : trois sources, pas une intuition
+
+Pour « un formulaire IBAN dans la page, sur mobile » :
+
+1. **la documentation du prestataire** — page hébergée interdite en WebView ; composants intégrés
+   sans liaison React Native, affichant une vue web « qu'on ne peut pas éliminer » ;
+2. **le dépôt lui-même** — ces faits étaient **déjà consignés** en tête de l'écran, vérifiés deux
+   semaines plus tôt. *Avant de chercher dehors, on cherche ce que le dépôt sait déjà* ;
+3. **les paquets installés** — `@stripe/connect-js` côté racine (donc le **site** peut), et
+   `@stripe/stripe-react-native` côté mobile, **déjà utilisé pour les numéros de carte**.
+
+Le troisième point donne la voie native : `createToken({ type: 'BankAccount' })`, où le SDK envoie
+l'IBAN **directement** au prestataire et le serveur ne reçoit qu'un jeton. *Le précédent de
+sécurité était déjà dans le dépôt, pour une donnée plus sensible encore.*
+
+### ⑦ Les gardes du dépôt sont des relecteurs
+
+Quatre ont rougi, les quatre à raison. La plus instructive :
+
+> **Renommer l'écran « Mes versements » sur le mobile seul a été refusé** — le concept vit à trois
+> endroits (mobile, site, barre du site). *Un recensement n'empêche pas de changer d'avis : il
+> empêche de changer d'avis à moitié.*
+
+Et la raison du **vieux** titre était écrite dans la fiche : *« L'écran ne porte que l'ÉTAT du
+compte. »* R77 change exactement cela — donc le renommage est justifié, et la justification
+remplace l'ancienne dans la fiche.
+
+### Pour aller plus loin
+
+- `Promise.allSettled` plutôt que `Promise.all` quand deux lectures sont **indépendantes** : ici,
+  un échec du portefeuille ne doit pas effacer l'état du compte. *Un écran d'argent qui disparaît
+  en entier parce qu'un appel a échoué en dit moins que celui qui montre ce qu'il sait.*
+- `fontVariant: ['tabular-nums']` sur les montants : des chiffres de largeur fixe ne « dansent »
+  pas quand la valeur change.
+- Ne pas mettre `adjustsFontSizeToFit` sur un montant : rétrécir le texte pour le faire tenir
+  **annule** le réglage d'accessibilité du lecteur. C'est la carte qui grandit, pas le chiffre qui
+  rapetisse.

@@ -6648,6 +6648,53 @@ l'ordre proposé ci-dessous.
 |---|---|---|---|---|---|---|
 | 🔵 **⑥ ② touche le mobile** | 🔵 **idem** | 🔵 **③ → ⑥ livrés, jamais vus** | ➖ | 🟡 **#809 · #810 · #812 · #813 ouvertes** | ✅ user-ui **2 138 / 128** · mobile **4 790 / 202** · typecheck **12/12** · `i18n messages` miroir parfait · cliquet **464 → 317 → 176 → 165** | ⬜ **R72 ⑦** (98 formateurs recopiés) et **⑧** (165 ternaires de texte). 🔵 **Rien de ③ à ⑥ n'a été vu à l'écran** — et ⑥ ② **change ce que lit tout anglophone** : une date, une heure, sur les deux fronts |
 
+## R77 — Refonte de « Mes versements » sur le téléphone (19/12/2026, demandé)
+
+> « implémentes la refonte complète de la page Compte de versement […] en t'appuyant sur les
+> maquettes et les spécifications du dossier `Yamba_Designs_UX_UI` » — avec, dans la demande
+> elle-même : « vérifie la faisabilité technique du nouveau parcours […] en cas de blocage,
+> propose une solution sécurisée et expose les modifications d'architecture nécessaires ».
+
+- **R77.1** 🔵 **LIVRÉ — l'écran du téléphone est refondu** (D371). Synthèse financière, suivi
+  des virements avec progression, historique groupé par mois, calendrier navigable, carte
+  bancaire, accordéon d'informations. **Zéro ligne de serveur** : tout vient de `GET /me/wallet`
+  (A83) et du statut Stripe, qui servaient déjà la donnée.
+- **R77.2** ✅ **VERDICT DE FAISABILITÉ DU RIB — mesuré, pas supposé.**
+  · **Maquette 08 (saisie manuelle) sur le SITE : FAISABLE AUJOURD'HUI, et déjà bâtie.**
+    `@stripe/connect-js` + `@stripe/react-connect-js` sont installés, `POST /carrier/account-session`
+    existe avec l'usage `rib` **sous fenêtre sudo**, et `external_account_collection` est actif
+    (R62/D341). `VirementsIntegres.tsx` rend déjà un composant intégré.
+  · ⛔ **Sur le TÉLÉPHONE : IMPOSSIBLE sans faire de Yamba un collecteur d'IBAN.** Trois faits
+    de la documentation Stripe, vérifiés le 04/12/2026 et déjà consignés dans `versements.tsx` :
+    la page hébergée est **interdite en WebView** ; les composants intégrés Connect **n'ont pas
+    de liaison React Native** et affichent eux-mêmes une vue web « qu'on ne peut pas éliminer » ;
+    donc il n'existe **aucun parcours Stripe entièrement natif**.
+  · ⛔ **Maquettes 09–10 (import PDF + extraction) : REFUSÉES.** Elles exigent que quelqu'un LISE
+    l'IBAN hors du SDK de Stripe. **Et les maquettes le disent elles-mêmes** : « Utiliser des
+    données fictives », « Simulation : n'utilise pas de données bancaires réelles », « Aucun code
+    ni document réellement transmis ». La spécification aussi : *« Si aucune voie compatible
+    n'existe, faire arbitrer le produit et la sécurité au lieu de créer une fausse
+    implémentation. »*
+- **R77.3** ⬜ **VOIE NATIVE POSSIBLE, à arbitrer avant toute activation** : `@stripe/stripe-react-native`
+  (déjà installé, déjà utilisé par `CardForm` pour les numéros de carte) expose
+  `createToken({ type: 'BankAccount' })`. Yamba dessinerait le formulaire, **le SDK enverrait
+  l'IBAN directement à Stripe**, et le serveur ne recevrait qu'un **jeton**. C'est exactement le
+  patron déjà en place pour les cartes. Il faut : ① un endpoint serveur qui attache le jeton
+  (`accounts.createExternalAccount`), sous sudo ; ② une **build de développement** (le SDK est
+  un module natif, hors Expo Go) ; ③ un arbitrage sécurité/conformité écrit.
+- **R77.4** ⬜ **LE JUMEAU WEB** : `VersementsSection.tsx` n'est pas refondu. Les **99 messages**
+  sont déjà miroités côté site (une garde compare les deux dictionnaires **octet pour octet**) :
+  *les deux fronts ne peuvent pas diverger, mais le site ne les lit pas encore.*
+- **R77.5** ⬜ **ÉCART ASSUMÉ AVEC LA MAQUETTE, à trancher** : les maquettes posent l'étape
+  « Arrivée sur ton compte » **par virement**. Le contrat refuse de l'y attacher — *Stripe AGRÈGE,
+  un virement bancaire couvre plusieurs transferts, et l'écrire par réservation serait écrire N
+  fois le même fait* (R41.13 ③). L'écran rend donc **trois** étapes et dit l'étape bancaire
+  **une fois**. Changer cela demanderait de changer le modèle, pas l'écran.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| 🔵 **refondu, jamais vu** | 🔵 **idem** | ⬜ **R77.4** | ➖ *(zéro ligne)* | 🟡 **#814 ouverte** | ✅ mobile **4 821 / 203** (+31) · user-ui **2 138 / 128** · typecheck **12/12** · i18n miroir parfait | ⬜ R77.3 (arbitrage RIB natif), R77.4 (jumeau web), R77.5 (écart de maquette). 🔵 **Rien n'a été vu à l'écran** |
+
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 
 > « donne moi dans un fichier .md le prompt pour refaire le design de cette page […] avec
