@@ -164,7 +164,6 @@
     "ongletManuel": "Saisie manuelle",
     "ongletPdf": "Importer un PDF",
     "choisirPdf": "Choisir un fichier PDF",
-    "choisirPdfAide": "Ton relevé d'identité bancaire, en PDF. Il reste sur ton téléphone.",
     "extraites": "Informations extraites · à vérifier",
     "rienLu": "Rien n'a pu être lu dans ce document — un relevé scanné est une image. Saisis ton IBAN.",
     "bicLu": "BIC lu dans ton document : {bic}",

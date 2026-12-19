@@ -164,7 +164,6 @@
     "ongletManuel": "Enter manually",
     "ongletPdf": "Import a PDF",
     "choisirPdf": "Choose a PDF file",
-    "choisirPdfAide": "Your bank details statement, as a PDF. It stays on your phone.",
     "extraites": "Extracted details · please check",
     "rienLu": "Nothing could be read from this document — a scanned statement is an image. Enter your bank details.",
     "bicLu": "BIC read from your document: {bic}",

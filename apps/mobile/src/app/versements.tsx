@@ -1047,7 +1047,6 @@ function Contenu() {
                 ongletManuel: t('rib.ongletManuel'),
                 ongletPdf: t('rib.ongletPdf'),
                 choisirPdf: t('rib.choisirPdf'),
-                choisirPdfAide: t('rib.choisirPdfAide'),
                 extraites: t('rib.extraites'),
                 rienLu: t('rib.rienLu'),
                 bicLu: (bic: string) => t('rib.bicLu', { bic }),

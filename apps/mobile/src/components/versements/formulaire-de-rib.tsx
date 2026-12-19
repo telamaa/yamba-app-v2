@@ -57,7 +57,6 @@ export type MotsDuRib = {
   ongletManuel: string;
   ongletPdf: string;
   choisirPdf: string;
-  choisirPdfAide: string;
   extraites: string;
   rienLu: string;
   /** Le BIC vit DANS ce composant : l'écran fournit la phrase, pas la valeur. */
@@ -264,8 +263,17 @@ export function FormulaireDeRib({
           ) : (
             <Icone nom="document" taille="moyenne" couleur={theme.tint} />
           )}
+          {/* ⛔ **R78.4 — LA LIGNE D'AIDE A ÉTÉ RETIRÉE.** Elle disait « Ton
+              relevé d'identité bancaire, en PDF. Il reste sur ton téléphone. »
+              — une explication sous un verbe qui se suffit. *Un bouton qui dit
+              « Choisir un fichier PDF » n'a pas besoin qu'on lui explique ce
+              qu'est un PDF.*
+
+              ℹ️ La promesse de confidentialité, elle, est portée par
+              « Informations et sécurité » : *« ton IBAN ne passe jamais par
+              les serveurs de Yamba »* — et le contenu d'un relevé, c'est
+              l'IBAN. */}
           <ThemedText type="smallBold">{mots.choisirPdf}</ThemedText>
-          <ThemedText type="micro" themeColor="textSecondary">{mots.choisirPdfAide}</ThemedText>
         </Pressable>
       ) : null}
 

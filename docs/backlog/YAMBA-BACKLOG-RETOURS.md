@@ -6707,6 +6707,13 @@ l'ordre proposé ci-dessous.
   de cet écran. Il était en `subtitle` (20 pt), donc **plus gros que « Mon compte bancaire »**
   juste au-dessus de lui. *Deux titres de même rang se lisent à la même taille.*
   ⬜ **Non vu après ce tour.**
+- **R78.4** 🔵 **La ligne d'aide sous « Choisir un fichier PDF » est retirée.**
+  « Ton relevé d'identité bancaire, en PDF. Il reste sur ton téléphone. » — une explication sous
+  un verbe qui se suffit. *Un bouton qui dit « Choisir un fichier PDF » n'a pas besoin qu'on lui
+  explique ce qu'est un PDF.*
+  ℹ️ **La promesse de confidentialité n'est pas perdue** : « Informations et sécurité » porte
+  *« ton IBAN ne passe jamais par les serveurs de Yamba »*, et le contenu d'un relevé, c'est
+  l'IBAN. Clé `rib.choisirPdfAide` retirée des quatre dictionnaires (D190).
 - **R78.2** ⬜ **Reste du parcours de la maquette** : la confirmation à six chiffres existe
   (fenêtre sudo, R77.9) mais n'a **jamais été jouée de bout en bout** par un membre ; et la
   maquette 08 l'habille d'un titre propre (« Confirmer la modification ») que l'écran n'a pas.
