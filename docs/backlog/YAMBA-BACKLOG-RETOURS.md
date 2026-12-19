@@ -7220,6 +7220,25 @@ l'ordre proposé ci-dessous.
   silence* — c'est le défaut de R77.31 (`borderStyle: 'dashed'`) transposé au site.
   ℹ️ Le dégradé reste une dette nommée (R77.21), mais **ses bornes réelles sont désormais
   écrites** : `#102F33 → #104144`.
+- **R77.37** 🔵 **« le cadre À recevoir est noir, il devrait être couleur mangue » — ET LA MESURE
+  DU TOUR PRÉCÉDENT EST ANNULÉE, À JUSTE TITRE.**
+  ⛔ R77.36 avait relevé l'aplat au pixel sur les maquettes (`#10383C`) et trouvé au passage que
+  la spécification contredisait ses propres images. **La mesure était exacte, et la maquette avait
+  tort** : la **mangue** est la couleur PRIMAIRE de Yamba, celle de ses actions, et c'est elle qui
+  doit porter le bloc qu'on regarde en premier.
+  > *Mesurer une maquette dit ce qu'elle CONTIENT, jamais si elle a RAISON.* Le pixel tranche
+  > entre deux lectures d'une image ; il ne tranche pas entre une image et une charte.
+  ✅ `Brand.mango` + `Brand.encreSurMangue` (D178 lot 2b) sur le téléphone ; `bg-mango` +
+  `text-mango-ink` sur le site — **l'encre de sa propre famille mangue**, pas un hexadécimal nu.
+  ✅ **Et les classes ont été vérifiées dans le CSS produit** : `rgb(255 153 0)` et
+  `rgb(31 20 8)`. *Une classe Tailwind inconnue ne produit rien, en silence.*
+  ✅ **Le voile de la bulle passe de 12 % à 35 %** : sur le teal profond, 12 % suffisait à
+  éclaircir ; sur la mangue, il faut un panneau franchement plus clair pour que l'encre sombre y
+  gagne. *Une opacité se règle sur le fond qu'elle couvre, pas sur l'habitude.*
+  ⛔ **`tealProfond` et `encreSurTeal` sont SUPPRIMÉS**, des deux fronts, Tailwind compris — pas
+  gardés « au cas où ». *Un jeton de marque sans appelant n'est pas une réserve : c'est une
+  invitation à repeindre quelque chose en silence.* La mesure, elle, reste écrite au registre.
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

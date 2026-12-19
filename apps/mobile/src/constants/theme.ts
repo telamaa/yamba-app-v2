@@ -19,34 +19,6 @@ export const Brand = {
   mangoDark: '#CC7A00',
   teal: '#0F766E',
   /**
-   * ⛔ **LE TEAL DE LA CARTE DOMINANTE N'EST PAS CELUI DE LA MARQUE** (R77.20)
-   * **— ET PAS NON PLUS CELUI DE LA SPÉCIFICATION** (R77.36).
-   *
-   * `teal` (#0F766E) est la couleur d'ACCENT : liens, éléments actifs, texte
-   * teal sur fond clair. *Une couleur lisible en petit sur du blanc n'est pas
-   * une couleur sur laquelle écrire en blanc* — un accent et un aplat n'ont
-   * pas le même travail.
-   *
-   * ── ⛔ ET LA SPÉCIFICATION CONTREDIT SES PROPRES MAQUETTES ────────────────
-   * §5 chiffre *« dégradé teal profond (#0D3935 → #0B5149 → #11655B) »*. J'ai
-   * repris la valeur médiane, et la recette a dit : *« la couleur du bloc À
-   * recevoir ne correspond pas. »*
-   *
-   * **Relevé de pixels sur les trois maquettes**, ligne du milieu de la barre :
-   * `#102F33` à gauche → `#104144` à droite, milieu **`#10383C`**. Les valeurs
-   * écrites sont plus **claires** et plus **vertes** que celles livrées.
-   *
-   * > **Entre un document et l'image qu'il décrit, c'est l'image qui a été
-   * > regardée.** Le texte d'une spécification est une intention ; le pixel
-   * > d'une maquette est la décision.
-   *
-   * ⚠️ **C'est un APLAT, pas le dégradé.** `expo-linear-gradient` n'est pas
-   * dans le paquet, et *on n'ajoute pas une dépendance pour une nuance* : on
-   * prend le milieu MESURÉ des deux extrémités, et le dégradé reste une dette
-   * nommée (R77.21) — dont les bornes réelles sont désormais écrites ici.
-   */
-  tealProfond: '#10383C',
-  /**
    * D178 lot 2b — **l'encre sur un fond MANGUE**, et elle ne suit pas le thème.
    *
    * La mangue est une surface claire en thème clair comme en sombre : un libellé
@@ -60,17 +32,22 @@ export const Brand = {
    */
   encreSurMangue: '#1A1A1A',
   /**
-   * R77 — **l'encre sur un fond TEAL**, et c'est la même raison, un cran plus
-   * loin : la carte de synthèse de « Mes versements » est un aplat teal profond
-   * dans les DEUX thèmes. Un libellé qui prendrait `theme.text` deviendrait noir
-   * sur teal en thème clair.
+   * ⛔ **R77.37 — `tealProfond` ET `encreSurTeal` ONT ÉTÉ RETIRÉS D'ICI.**
    *
-   * Le jeton naît avant la deuxième copie, cette fois : le commentaire
-   * d'`encreSurMangue` dit qu'il a été créé parce que la valeur était déjà
-   * écrite en dur et qu'une seconde copie arrivait. *On ne refait pas le même
-   * trajet en sachant où il mène.*
+   * Ils portaient l'aplat de « Mes versements », mesuré au pixel sur les
+   * maquettes (#10383C). La recette a tranché autrement : *« le cadre À
+   * recevoir est noir, il devrait être couleur mangue »* — et la mangue est la
+   * couleur PRIMAIRE de Yamba, celle de ses actions.
+   *
+   * > *Un jeton de marque sans appelant n'est pas une réserve, c'est une
+   * > invitation à repeindre quelque chose en silence.* Les deux sont donc
+   * > supprimés plutôt que gardés « au cas où », et `encreSurMangue` — qui
+   * > existait déjà — reprend son travail.
+   *
+   * La mesure, elle, n'est pas perdue : elle est écrite au registre (R77.36),
+   * avec la contradiction qu'elle a révélée entre la spécification et ses
+   * propres maquettes.
    */
-  encreSurTeal: '#FFFFFF',
 } as const;
 
 export const Colors = {

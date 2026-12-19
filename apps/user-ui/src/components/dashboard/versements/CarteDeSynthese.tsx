@@ -33,12 +33,13 @@ export default function CarteDeSynthese({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* R77.36 — l'aplat MESURÉ sur les maquettes (#10383C), pas la valeur
-          écrite dans la spécification : *entre un document et l'image qu'il
-          décrit, c'est l'image qui a été regardée.* Même jeton que le
-          téléphone — *deux fronts qui peignent le même aplat avec deux
-          couleurs ne le peignent pas.* */}
-      <div className="rounded-2xl bg-tealProfond p-4 text-white">
+      {/* ⛔ **R77.37 — L'APLAT DOMINANT EST MANGUE.** *« le cadre À recevoir
+          est noir, il devrait être couleur mangue. »* Les maquettes le
+          posaient en teal profond ; la mangue est la couleur PRIMAIRE de
+          Yamba, celle de ses actions, et c'est elle qui porte le bloc que le
+          Voyageur regarde en premier. Encre sombre fixe dans les deux thèmes
+          (D178 lot 2b) : la mangue est une surface claire des deux côtés. */}
+      <div className="rounded-2xl bg-mango p-4 text-mango-ink">
         {/* ⛔ **R77.15 — L'ÉTIQUETTE À GAUCHE, LE MONTANT À DROITE**, et
             l'explication derrière un ⓘ. Elle répond à une question qu'on se
             pose UNE fois, et elle la répondait à chaque visite, sous le chiffre
@@ -54,7 +55,7 @@ export default function CarteDeSynthese({
               onClick={() => setAideOuverte((v) => !v)}
               aria-expanded={aideOuverte}
               aria-label={mots.aide}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full opacity-80 transition-opacity hover:opacity-100"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
             >
               <Info size={14} aria-hidden="true" />
             </button>
@@ -64,7 +65,7 @@ export default function CarteDeSynthese({
           <p className="shrink-0 text-4xl font-bold tabular-nums">{argent(synthese.aRecevoirCents)}</p>
         </div>
         {aideOuverte && (
-          <p className="mt-2 max-w-prose rounded-xl bg-white/10 px-3 py-2 text-xs opacity-90">
+          <p className="mt-2 max-w-prose rounded-xl bg-white/35 px-3 py-2 text-xs">
             {mots.explication}
           </p>
         )}

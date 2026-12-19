@@ -697,54 +697,61 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
   });
 
   /**
-   * ══ R77.36 — L'APLAT TEAL, MESURÉ ET PARTAGÉ ═════════════════════════════
+   * ══ R77.36 → R77.37 — L'APLAT DOMINANT, MESURÉ PUIS TRANCHÉ ══════════════
    *
-   * *« la couleur du bloc À recevoir ne correspond pas. »* Relevé de pixels sur
-   * les trois maquettes, ligne du milieu de la barre : `#102F33` → `#104144`,
-   * **milieu `#10383C`**. La spécification §5 écrit `#0D3935 → #0B5149 →
-   * #11655B` — plus clair et plus vert que ce qu'elle a livré.
+   * ⛔ **DEUX TOURS, ET LE SECOND ANNULE LA MESURE DU PREMIER — c'est juste.**
    *
-   * > **Entre un document et l'image qu'il décrit, c'est l'image qui a été
-   * > regardée.** Le texte d'une spécification est une intention ; le pixel
-   * > d'une maquette est la décision.
+   * R77.36 : *« la couleur du bloc À recevoir ne correspond pas »*. Relevé de
+   * pixels sur les trois maquettes — `#102F33` → `#104144`, milieu `#10383C` —
+   * et la découverte au passage que **la spécification §5 contredit ses propres
+   * maquettes** (`#0D3935 → #0B5149 → #11655B`, plus clair et plus vert).
+   *
+   * R77.37 : *« le cadre À recevoir est noir, il devrait être couleur
+   * mangue »*. La mesure était exacte **et la maquette avait tort** : la
+   * mangue est la couleur PRIMAIRE de Yamba, celle de ses actions, et c'est
+   * elle qui porte le bloc qu'on regarde en premier.
+   *
+   * > *Mesurer une maquette dit ce qu'elle CONTIENT, jamais si elle a RAISON.*
+   * > Le pixel tranche entre deux lectures d'une image ; il ne tranche pas
+   * > entre une image et une charte.
+   *
+   * Les jetons `tealProfond` / `encreSurTeal` sont **supprimés**, pas gardés
+   * « au cas où » : *un jeton de marque sans appelant est une invitation à
+   * repeindre quelque chose en silence.*
    */
-  describe('⛔ R77.36 — un seul aplat teal, pour les deux fronts', () => {
-    it('le téléphone porte la valeur MESURÉE, pas celle du document', () => {
+  describe('⛔ R77.37 — l’aplat dominant est mangue, sur les deux fronts', () => {
+    it('le téléphone peint la mangue, avec l’encre faite pour elle', () => {
+      const carte = lire('components/versements/carte-de-synthese.tsx');
+      expect(carte).toContain('backgroundColor: Brand.mango');
+      expect(carte).toContain('Brand.encreSurMangue');
+      expect(carte).not.toContain('Brand.encreSurTeal');
+      // Et le jeton teal ne traîne plus dans la marque.
       const theme = lire('constants/theme.ts');
-      expect(theme).toContain("tealProfond: '#10383C'");
-      // L'ancienne valeur, reprise du texte de la spécification, ne doit pas
-      // revenir par recopie.
-      expect(theme).not.toContain("'#0B5149'");
+      expect(theme).not.toMatch(/^\s+tealProfond:/m);
+      expect(theme).not.toMatch(/^\s+encreSurTeal:/m);
     });
 
     /**
-     * ⛔ **ET LE SITE PEINT LE MÊME APLAT.** Il portait `bg-teal-800` /
-     * `dark:bg-teal-900` (#115E59 / #134E4A), nettement plus clair : *deux
-     * fronts qui peignent le même aplat avec deux couleurs ne le peignent pas.*
-     *
-     * Lu avec `readFileSync`, **jamais par un `import`** : un import à travers
-     * une frontière de projet est une dépendance de BUILD (D93).
+     * **ET LE SITE PEINT LE MÊME APLAT.** Lu avec `readFileSync`, jamais par un
+     * `import` : une dépendance de BUILD ferait construire le site avant les
+     * fiches du téléphone (D93).
      */
-    it('⛔ et le site lit la MÊME valeur, depuis sa propre charte', () => {
-      const charte = sansCommentaires(
-        readFileSync(resolve(SRC, '../../user-ui/src/lib/charte-de-couleurs.ts'), 'utf8')
-      );
-      expect(charte).toContain("export const TEAL_PROFOND = '#10383C';");
+    it('⛔ et le site aussi — avec l’encre de SA famille mangue, pas un hex nu', () => {
       const carte = sansCommentaires(
         readFileSync(
           resolve(SRC, '../../user-ui/src/components/dashboard/versements/CarteDeSynthese.tsx'),
           'utf8'
         )
       );
-      // La classe vient du jeton, et plus aucune teinte Tailwind en dur.
-      expect(carte).toContain('bg-tealProfond');
-      expect(carte).not.toContain('bg-teal-800');
-      expect(carte).not.toContain('dark:bg-teal-900');
-      // Et le jeton est branché sur Tailwind, sinon la classe ne produit RIEN.
-      const config = sansCommentaires(
-        readFileSync(resolve(SRC, '../../user-ui/tailwind.config.ts'), 'utf8')
-      );
-      expect(config).toContain('tealProfond: TEAL_PROFOND');
+      expect(carte).toContain('bg-mango');
+      expect(carte).toContain('text-mango-ink');
+      expect(carte).not.toContain('bg-teal');
+      expect(carte).not.toMatch(/text-\[#/);
+      // Le jeton mort est parti de la charte ET de sa liaison Tailwind.
+      const charte = readFileSync(resolve(SRC, '../../user-ui/src/lib/charte-de-couleurs.ts'), 'utf8');
+      expect(charte).not.toContain('TEAL_PROFOND');
+      const config = readFileSync(resolve(SRC, '../../user-ui/tailwind.config.ts'), 'utf8');
+      expect(config).not.toContain('tealProfond');
     });
   });
 });

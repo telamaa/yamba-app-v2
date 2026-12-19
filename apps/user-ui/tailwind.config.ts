@@ -17,7 +17,7 @@ import defaultTheme from "tailwindcss/defaultTheme";
 // configuration ET par les rares composants qui ne peuvent pas employer de
 // classe. Tailwind 3.3+ accepte une configuration TypeScript — `postcss.config.js`
 // pointe désormais sur ce fichier.
-import { JETONS_DU_MANGUE, NOTATION, TEAL_PROFOND } from "./src/lib/charte-de-couleurs";
+import { JETONS_DU_MANGUE, NOTATION } from "./src/lib/charte-de-couleurs";
 // R40.2 / D313 — les quinze pas que le site emploie hors de l'échelle de
 // Tailwind, nommés par leur usage. Même patron que la couleur (D185) : le
 // littéral n'existe plus QUE dans le module, et la configuration l'IMPORTE.
@@ -66,7 +66,7 @@ const config: Config = {
        * en ligne ne peut pas porter de variante sombre** (D307). Le jeton
        * existait depuis D213 ; il lui manquait une classe.
        */
-      colors: { mango: JETONS_DU_MANGUE, etoile: NOTATION.etoile, tealProfond: TEAL_PROFOND },
+      colors: { mango: JETONS_DU_MANGUE, etoile: NOTATION.etoile },
       fontSize: ROLES_DE_TAILLE,
     },
   },

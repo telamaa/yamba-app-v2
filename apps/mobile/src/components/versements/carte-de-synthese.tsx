@@ -2,7 +2,8 @@
  * carte-de-synthese.tsx — UNE BARRE, UN NOMBRE (R77.17).
  * ========================================================
  * La première chose à l'écran, et désormais **une seule rangée** : l'étiquette
- * à gauche, le montant à droite, sur l'aplat teal.
+ * à gauche, le montant à droite, sur l'aplat **mangue** — la couleur primaire
+ * de Yamba, celle de ses actions (R77.37).
  *
  * ⛔ **Trois formes successives, et la troisième est celle des maquettes 02
  * et 03.** Le premier jet faisait trois cartes ; le deuxième une grande carte
@@ -71,13 +72,13 @@ export function CarteDeSynthese({ synthese, etiquette, mots }: Proprietes) {
   ];
 
   return (
-    <View style={[styles.barre, { backgroundColor: Brand.tealProfond }]}>
+    <View style={[styles.barre, { backgroundColor: Brand.mango }]}>
       <View style={styles.rangee}>
         <View style={styles.etiquette}>
           {/* R77.27 — l'icône de la maquette, devant l'étiquette : *un sujet
               se reconnaît avant d'être lu.* */}
-          <Icone nom="portefeuille" taille="petite" couleur={Brand.encreSurTeal} />
-          <ThemedText type="small" style={[styles.surTeal, { color: Brand.encreSurTeal }]}>
+          <Icone nom="portefeuille" taille="petite" couleur={Brand.encreSurMangue} />
+          <ThemedText type="small" style={[styles.surMangue, { color: Brand.encreSurMangue }]}>
             {mots.aRecevoir}
           </ThemedText>
           <Pressable
@@ -87,28 +88,28 @@ export function CarteDeSynthese({ synthese, etiquette, mots }: Proprietes) {
             onPress={() => setAideOuverte((v) => !v)}
             hitSlop={12}
             style={styles.declencheur}>
-            <Icone nom="info" taille="dansLeTexte" couleur={Brand.encreSurTeal} />
+            <Icone nom="info" taille="dansLeTexte" couleur={Brand.encreSurMangue} />
           </Pressable>
         </View>
         {/* `adjustsFontSizeToFit` est volontairement ABSENT : la spécification
             demande une mise à l'échelle jusqu'à 200 %, et rétrécir le texte
             pour le faire tenir annulerait le réglage du lecteur. */}
-        <ThemedText type="subtitle" style={[styles.montant, { color: Brand.encreSurTeal }]}>
+        <ThemedText type="subtitle" style={[styles.montant, { color: Brand.encreSurMangue }]}>
           {argent(synthese.aRecevoirCents)}
         </ThemedText>
       </View>
 
       {aideOuverte ? (
         <View style={styles.bulle}>
-          <ThemedText type="micro" style={[styles.surTealDiscret, { color: Brand.encreSurTeal }]}>
+          <ThemedText type="micro" style={[styles.surMangueDiscret, { color: Brand.encreSurMangue }]}>
             {mots.explication}
           </ThemedText>
           {detail.map((ligne) => (
             <View key={ligne.libelle} style={styles.rangeeDuDetail}>
-              <ThemedText type="micro" style={[styles.surTealDiscret, { color: Brand.encreSurTeal }]}>
+              <ThemedText type="micro" style={[styles.surMangueDiscret, { color: Brand.encreSurMangue }]}>
                 {ligne.libelle}
               </ThemedText>
-              <ThemedText type="micro" style={[styles.montantDuDetail, { color: Brand.encreSurTeal }]}>
+              <ThemedText type="micro" style={[styles.montantDuDetail, { color: Brand.encreSurMangue }]}>
                 {ligne.valeur}
               </ThemedText>
             </View>
@@ -125,8 +126,8 @@ const styles = StyleSheet.create({
   etiquette: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 1 },
   declencheur: { minHeight: 24, justifyContent: 'center' },
   montant: { fontVariant: ['tabular-nums'] },
-  surTeal: { opacity: 0.9 },
-  surTealDiscret: { opacity: 0.85 },
+  surMangue: { opacity: 0.9 },
+  surMangueDiscret: { opacity: 0.85 },
   /**
    * ⛔ **UN VOILE, PAS UNE COULEUR — et sa raison vit ici parce que le
    * recensement des teintes ne la réclamera pas.** Ce détecteur ne lit que les
@@ -134,14 +135,18 @@ const styles = StyleSheet.create({
    * valeur. *Une justification qu'aucune garde ne réclame se note quand même,
    * ou elle n'existera jamais.*
    *
-   * Du blanc à 12 % sur l'aplat teal : une **opacité** posée sur un fond
-   * connu, pas une teinte de palette. Une couleur de thème y serait illisible
-   * d'un côté ou de l'autre, puisque la barre reste teal en clair comme en
-   * sombre — même raison que `Brand.encreSurTeal`. Elle ne porte aucune
-   * information seule : le texte est écrit dessus.
+   * Du blanc à 35 % sur l'aplat mangue : une **opacité** posée sur un fond
+   * connu, pas une teinte de palette. La mangue est une surface CLAIRE dans
+   * les deux thèmes — une couleur de thème y serait illisible d'un côté ou de
+   * l'autre, et c'est la raison même de `Brand.encreSurMangue` (D178 lot 2b).
+   *
+   * ⚠️ **35 % et non 12 %** : sur le teal profond, 12 % suffisait à éclaircir ;
+   * sur la mangue, il faut un panneau franchement plus clair pour que l'encre
+   * sombre y gagne en contraste. *Une opacité se règle sur le fond qu'elle
+   * couvre, pas sur l'habitude.*
    */
   bulle: {
-    backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 10, marginTop: Spacing.two,
+    backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: 10, marginTop: Spacing.two,
     paddingHorizontal: Spacing.two, paddingVertical: Spacing.one + 2, gap: Spacing.half,
   },
   rangeeDuDetail: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
