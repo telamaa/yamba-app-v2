@@ -81,21 +81,36 @@ describe('⛔ l’IBAN ne s’attarde pas dans Yamba', () => {
   });
 
   /**
-   * ⛔ **LA CONFIRMATION SE LIT LÀ OÙ LE GESTE A ÉTÉ FAIT.** Le bloc des six
-   * cases vivait tout en bas de l'écran, sous le calendrier et les
-   * informations : le membre validait son RIB et la suite l'attendait trois
-   * écrans plus loin. *Une confirmation qu'il faut aller chercher se lit comme
-   * un écran qui ne répond pas* — c'est le signalement qu'avait déjà produit
-   * D200 sur ce même bloc.
+   * ⛔ **LA CONFIRMATION SE LIT LÀ OÙ LE GESTE A ÉTÉ FAIT.**
+   *
+   * Ce bloc vivait **tout en bas de l'écran**, sous le calendrier et les
+   * informations : le membre validait son RIB, et les six cases l'attendaient
+   * trois écrans plus loin. *Une confirmation qu'il faut aller chercher se lit
+   * comme un écran qui ne répond pas* — c'est mot pour mot le signalement
+   * qu'avait produit D200 sur ce même bloc.
+   *
+   * ⚠️ **La fiche visait « au-dessus des informations », et R77.17 l'a fait
+   * rougir à tort.** Les sections vivent désormais dans un conteneur unique,
+   * dont « Informations et sécurité » est la dernière rangée ; le formulaire
+   * de RIB et sa confirmation sont **hors** du conteneur, parce qu'ils sont
+   * des gestes en cours et non des rubriques.
+   *
+   * > *Une garde qui épingle une POSITION rougit dès qu'on déplace un
+   * > voisin ; ce qu'il fallait épingler, c'est la RELATION.*
+   *
+   * La relation, la voici : **les six cases suivent immédiatement le
+   * formulaire**, et rien d'autre ne s'intercale.
    */
-  it('⛔ les six cases sont AU-DESSUS des informations, pas sous le pied de page', () => {
+  it('⛔ les six cases suivent IMMÉDIATEMENT le formulaire de RIB', () => {
     const code = ecran();
+    const formulaire = code.indexOf('<FormulaireDeRib');
     const cases = code.indexOf('codeAttendu ? (');
-    const compte = code.indexOf("compteBancaire.titre");
-    const infos = code.indexOf("infos.titre");
-    expect(compte).toBeGreaterThan(0);
-    expect(cases).toBeGreaterThan(compte);
-    expect(cases).toBeLessThan(infos);
+    expect(formulaire).toBeGreaterThan(0);
+    expect(cases).toBeGreaterThan(formulaire);
+    // Entre les deux, rien qu'une fermeture : aucune section ne s'intercale.
+    const entreLesDeux = code.slice(code.indexOf('/>', formulaire), cases);
+    expect(entreLesDeux).not.toContain('<CarteDeSection');
+    expect(entreLesDeux).not.toContain('<ConteneurDeRangees');
   });
 
   /**

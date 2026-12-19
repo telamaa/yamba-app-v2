@@ -126,6 +126,13 @@ const ICONE: Record<TonDeVersement, typeof Wallet> = {
 /** Les trois gestes qui ouvrent le formulaire Stripe. `aucun` n'ouvre rien. */
 const GESTES_QUI_OUVRENT: readonly GesteDeVersement[] = ["configurer", "reprendre", "corriger"];
 
+/**
+ * ⛔ **R77.18 — le calendrier attend une autre version.** Le drapeau porte son
+ * nom et sa raison : *on ne supprime pas un point, on le marque* — et le même
+ * drapeau existe sur le téléphone, pour que le produit ne dise pas deux choses.
+ */
+const LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION = true;
+
 export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
   const t = useTranslations("versements");
   /** R77.4 — les mots de la banque, partagés avec le Bilan : *deux copies des
@@ -555,50 +562,61 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           {/* ══ CALENDRIER — et il n'invente aucune date ═════════════════
               Le résumé dit « prochaine MISE À DISPOSITION », pas « prochaine
               arrivée » : le serveur sert `payoutDueAt`. *Un délai inventé reste
-              inventé même quand il est plausible* (R30.1). */}
-          <BlocRepliable
-            titre={t("calendrierDesVirements.titre")}
-            resume={
-              prochaine !== null && enDate(prochaine) !== null
-                ? t("calendrierDesVirements.resume", { date: enDate(prochaine) as string })
-                : t("calendrierDesVirements.resumeSansDate")
-            }
-          >
-            <GrilleDuCalendrier
-              mois={grille}
-              jourChoisi={jourChoisi}
-              onJour={setJourChoisi}
-              onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
-              mots={{
-                titreDuMois: new Date(`${grille.cle}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
-                  month: "long", year: "numeric", timeZone: "UTC",
-                }),
-                jour: (c) => t(`calendrierDesVirements.jours.${c}`),
-                moisPrecedent: t("calendrierDesVirements.moisPrecedent"),
-                moisSuivant: t("calendrierDesVirements.moisSuivant"),
-                nomDuJour: (quantieme, nombre) => `${quantieme} — ${t("suivi.resume", { nombre })}`,
-              }}
-            />
-            {jourChoisi === null ? (
-              <p className="text-corps text-slate-500 dark:text-slate-400">
-                {t("calendrierDesVirements.aucunJourChoisi")}
-              </p>
-            ) : lignesDuJour.length === 0 ? (
-              <p className="text-corps text-slate-500 dark:text-slate-400">
-                {t("calendrierDesVirements.jourVide")}
-              </p>
-            ) : (
-              lignesDuJour.map((ligne) => (
-                <LigneDeVirement
-                  key={ligne.bookingId}
-                  ligne={ligne}
-                  etiquette={etiquette}
-                  rang="enfant"
-                  mots={motsDUneLigne(ligne)}
-                />
-              ))
-            )}
-          </BlocRepliable>
+              inventé même quand il est plausible* (R30.1).
+
+              ⛔ **R77.18 — MASQUÉ, PAS SUPPRIMÉ, ET SUR LES DEUX FRONTS.**
+              *« supprime le calendrier »*, puis *« ou masque »*, puis *« on le
+              fera dans une autre version »* : c'est un report. La règle, la
+              grille et leurs fiches restent entières ; seul le rendu s'arrête.
+              *On ne supprime pas un point, on le marque avec sa raison.*
+
+              Et il s'arrête **ici aussi** : un calendrier retiré du téléphone
+              mais laissé sur le site, c'est le produit qui dit deux choses. */}
+          {!LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION && (
+            <BlocRepliable
+              titre={t("calendrierDesVirements.titre")}
+              resume={
+                prochaine !== null && enDate(prochaine) !== null
+                  ? t("calendrierDesVirements.resume", { date: enDate(prochaine) as string })
+                  : t("calendrierDesVirements.resumeSansDate")
+              }
+            >
+              <GrilleDuCalendrier
+                mois={grille}
+                jourChoisi={jourChoisi}
+                onJour={setJourChoisi}
+                onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
+                mots={{
+                  titreDuMois: new Date(`${grille.cle}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
+                    month: "long", year: "numeric", timeZone: "UTC",
+                  }),
+                  jour: (c) => t(`calendrierDesVirements.jours.${c}`),
+                  moisPrecedent: t("calendrierDesVirements.moisPrecedent"),
+                  moisSuivant: t("calendrierDesVirements.moisSuivant"),
+                  nomDuJour: (quantieme, nombre) => `${quantieme} — ${t("suivi.resume", { nombre })}`,
+                }}
+              />
+              {jourChoisi === null ? (
+                <p className="text-corps text-slate-500 dark:text-slate-400">
+                  {t("calendrierDesVirements.aucunJourChoisi")}
+                </p>
+              ) : lignesDuJour.length === 0 ? (
+                <p className="text-corps text-slate-500 dark:text-slate-400">
+                  {t("calendrierDesVirements.jourVide")}
+                </p>
+              ) : (
+                lignesDuJour.map((ligne) => (
+                  <LigneDeVirement
+                    key={ligne.bookingId}
+                    ligne={ligne}
+                    etiquette={etiquette}
+                    rang="enfant"
+                    mots={motsDUneLigne(ligne)}
+                  />
+                ))
+              )}
+            </BlocRepliable>
+          )}
         </div>
       )}
 

@@ -63,43 +63,48 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
   });
 
   /**
-   * ⛔ **② « AUCUN EN COURS » ÉTAIT ÉCRIT DEUX FOIS, L'UN SOUS L'AUTRE.**
+   * ⛔ **② « AUCUN EN COURS » ÉTAIT ÉCRIT DEUX FOIS, L'UN SOUS L'AUTRE** —
+   * puis le titre lui-même a disparu (R77.17).
    *
-   * Le résumé à droite du titre (`suivi.resume` au pluriel zéro) disait
-   * « aucun en cours », et la ligne juste dessous (`suivi.vide`) disait
-   * « Aucun virement en cours. ». C'est le défaut de D376 — *je comptais les
-   * appels d'UNE clé, pas deux clés qui disent la même chose.*
+   * Le résumé à droite du titre disait « aucun en cours », et la ligne juste
+   * dessous « Aucun virement en cours. ». *Je comptais les appels d'UNE clé,
+   * pas deux clés qui disent la même chose.*
    *
-   * Le résumé ne s'affiche donc que lorsqu'il compte quelque chose.
+   * Les maquettes 02 et 03 n'ont **aucun titre de section** : elles posent un
+   * conteneur bordé où un virement actif est une rangée comme les autres.
+   * *Un titre au-dessus d'une liste d'une ligne nomme un groupe qui n'existe
+   * pas* — et il rivalisait avec le titre de l'écran. La question « deux fois
+   * la même phrase » ne se pose donc plus : il n'en reste qu'une.
    */
-  it('⛔ le compte à droite du titre ne s’affiche que s’il compte quelque chose', () => {
+  it('⛔ l’écran ne porte plus de titre de section, et la phrase du vide est unique', () => {
     const code = ecran();
-    const i = code.indexOf("t('suivi.titre')");
-    expect(i).toBeGreaterThan(0);
-    const bloc = code.slice(i, code.indexOf("t('suivi.vide')", i));
-    expect(bloc).toContain('actifs.length > 0');
+    expect(code).not.toContain("t('suivi.titre')");
+    expect(code.match(/t\('suivi\.vide'\)/g) ?? []).toHaveLength(1);
   });
 
   /**
-   * ⛔ **③ ZÉRO ÉTAIT DIT TROIS FOIS DANS LA CARTE DOMINANTE.**
+   * ⛔ **③ ZÉRO ÉTAIT DIT TROIS FOIS DANS LA CARTE DOMINANTE**, puis la carte
+   * est devenue une **barre** (R77.17).
    *
    * « À recevoir », « 0,00 € », « Rien à recevoir pour l'instant. », puis
-   * « En cours 0,00 € | À venir 0,00 € ». *La décomposition d'un vide est un
-   * vide en trois morceaux*, dans un écran dont la recette reproche le
-   * trop-plein de texte depuis deux tours.
+   * « En cours 0,00 € | À venir 0,00 € » : *la décomposition d'un vide est un
+   * vide en trois morceaux.* Les maquettes 02 et 03 ne montrent qu'une
+   * rangée — étiquette à gauche, montant à droite — et rien d'autre.
    *
-   * La phrase d'explication reste — elle, elle apprend quelque chose : ce que
-   * « à recevoir » recouvre. La décomposition s'efface quand il n'y a rien à
-   * décomposer, et c'est `laSyntheseEstVide` qui le dit : la règle pure
-   * existait déjà et **plus rien ne l'appliquait** — *une règle que personne
-   * n'applique est un commentaire* (le revers de D110).
+   * Le détail n'est pas perdu : il vit derrière le ⓘ, avec « En cours »,
+   * « À venir » et « Reçus ce mois ». Et il ne décompose rien quand il n'y a
+   * rien à décomposer — c'est `laSyntheseEstVide` qui le dit, la règle pure
+   * qui existait déjà et que plus rien n'appliquait.
    */
-  it('⛔ la carte dominante ne décompose pas un vide, et n’a qu’une phrase', () => {
+  it('⛔ la synthèse est une BARRE, et son détail ne décompose pas un vide', () => {
     const code = synthese();
-    expect(code).toContain('laSyntheseEstVide(synthese) ? null : (');
-    // Une seule phrase sous le montant : l'explication, à zéro comme ailleurs.
-    expect(code).toContain('{mots.explication}');
-    expect(code).not.toContain('vide');
+    // Une rangée : étiquette à gauche, montant à droite.
+    expect(code).toMatch(/rangee:\s*\{[^}]*flexDirection: 'row'/);
+    expect(code).toMatch(/rangee:\s*\{[^}]*justifyContent: 'space-between'/);
+    // Le détail est conditionné par la règle pure, et il est DANS la bulle.
+    expect(code).toContain('laSyntheseEstVide(synthese)');
+    expect(code).toContain('synthese.recusCeMoisCents === null');
+    expect(code).toMatch(/aideOuverte \? \(/);
   });
 
   /**
@@ -175,9 +180,9 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      */
     it('le total tient sur UNE rangée : l’étiquette à gauche, le montant à droite', () => {
       const code = synthese();
-      expect(code).toContain('styles.rangeeDuTotal');
-      expect(code).toMatch(/rangeeDuTotal:\s*\{[^}]*flexDirection: 'row'/);
-      expect(code).toMatch(/rangeeDuTotal:\s*\{[^}]*justifyContent: 'space-between'/);
+      expect(code).toContain('styles.rangee');
+      expect(code).toMatch(/rangee:\s*\{[^}]*flexDirection: 'row'/);
+      expect(code).toMatch(/rangee:\s*\{[^}]*justifyContent: 'space-between'/);
     });
 
     /**
@@ -311,6 +316,64 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(site).toContain('aria-label={mots.aide}');
       expect(site).toContain('justify-between');
       expect(site).toContain('laSyntheseEstVide(synthese)');
+    });
+  });
+
+  /**
+   * ══ R77.17 / R77.18 — « FAIS EXACTEMENT LES MAQUETTES 02 ET 03 » ═════════
+   *
+   * Sixième tour. Les maquettes ne posent pas six cartes qui flottent : elles
+   * posent **un conteneur bordé** et, dedans, une rangée par sujet, séparées
+   * par un filet. *Six cartes font six objets à regarder ; un conteneur fait
+   * une liste, et une liste se parcourt.*
+   */
+  describe('⛔ R77.17 — un conteneur, des rangées', () => {
+    it('toutes les rubriques vivent dans UN conteneur', () => {
+      const code = ecran();
+      expect(code).toContain('<ConteneurDeRangees>');
+      // Une seule liste : deux conteneurs recréeraient deux objets.
+      expect(code.match(/<ConteneurDeRangees>/g) ?? []).toHaveLength(1);
+      // Et chaque rubrique s'y déclare comme rangée, non comme carte.
+      const d = code.indexOf('<ConteneurDeRangees>');
+      const f = code.indexOf('</ConteneurDeRangees>');
+      const dedans = code.slice(d, f);
+      const sections = dedans.match(/<CarteDeSection\n/g) ?? [];
+      expect(sections.length).toBeGreaterThanOrEqual(2);
+      expect((dedans.match(/\n\s+rangee\n/g) ?? []).length).toBeGreaterThanOrEqual(sections.length);
+    });
+
+    /**
+     * ⛔ **LE FORMULAIRE N'EST PAS UNE RUBRIQUE.** Il apparaît sur un geste et
+     * disparaît avec lui ; le ranger dans la liste des sujets ferait croire à
+     * une rubrique permanente. *Une liste de sujets n'accueille pas un
+     * formulaire.*
+     */
+    it('⛔ le formulaire de RIB et sa confirmation restent HORS du conteneur', () => {
+      const code = ecran();
+      const fin = code.indexOf('</ConteneurDeRangees>');
+      expect(fin).toBeGreaterThan(0);
+      expect(code.indexOf('<FormulaireDeRib')).toBeGreaterThan(fin);
+      expect(code.indexOf('codeAttendu ? (')).toBeGreaterThan(fin);
+    });
+
+    /**
+     * ⛔ **LE CALENDRIER EST MASQUÉ, PAS SUPPRIMÉ** (R77.18). *« supprime le
+     * calendrier »*, puis *« ou masque »*, puis *« on le fera dans une autre
+     * version »* : c'est un **report**.
+     *
+     * *On ne supprime pas un point, on le marque avec sa raison* — la règle du
+     * backlog, appliquée au code. La grille, la règle UTC et leurs fiches
+     * restent entières ; seul le rendu s'arrête, derrière un nom qui dit
+     * pourquoi.
+     */
+    it('⛔ le calendrier est masqué par un drapeau NOMMÉ, et son code survit', () => {
+      const code = ecran();
+      expect(code).toContain('LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION');
+      expect(code).toContain('!LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION ? (');
+      // Le rendu existe toujours : on le rallume en changeant une ligne.
+      expect(code).toContain('<GrilleDuCalendrier');
+      // Et la règle pure n'a pas été touchée.
+      expect(lire('lib/versements/mois-du-calendrier.ts').length).toBeGreaterThan(1_000);
     });
   });
 });

@@ -90,7 +90,7 @@ import {
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
 import { CarteDeSynthese } from '@/components/versements/carte-de-synthese';
-import { CarteDeSection } from '@/components/versements/carte-de-section';
+import { CarteDeSection, ConteneurDeRangees } from '@/components/versements/carte-de-section';
 import { CarteDuCompteBancaire } from '@/components/versements/carte-du-compte-bancaire';
 import { FormulaireDeRib, type SaisieDuRib } from '@/components/versements/formulaire-de-rib';
 import { laSaisieDuRibEstPossible, tokeniserLeRib } from '@/lib/rib-tokenise';
@@ -593,290 +593,308 @@ function Contenu() {
             <CarteDeSynthese
               synthese={synthese}
               etiquette={etiquette}
-              compacte={sectionOuverte}
               mots={{
                 aRecevoir: t('synthese.aRecevoir'),
                 enCours: t('synthese.enCours'),
                 aVenir: t('synthese.aVenir'),
+                recusCeMois: t('synthese.recusCeMois'),
                 explication: t('synthese.explication'),
                 aide: t('synthese.aide'),
               }}
             />
           ) : null}
 
-          {synthese !== null && synthese.recusCeMoisCents !== null ? (
-            <CarteDeSection
-              statique
-              icone="coche"
-              teinte={habillageDuTon('fait', sombre)}
-              titre={t('synthese.recusCeMois')}
-              valeur={formatMoneyFromCents(
-                synthese.recusCeMoisCents,
-                etiquette,
-                bilan?.carrier.currencyCode ?? 'EUR'
-              )}
-            />
-          ) : null}
+          {/* ⛔ **R77.17 — « REÇUS CE MOIS » N'A PLUS DE CARTE À LUI.**
+              Les maquettes 02 et 03 ne lui en donnent pas : la première chose
+              à l'écran y est **une barre et un nombre**. Le chiffre n'est pas
+              perdu pour autant — il vit dans la bulle du ⓘ, avec « En cours »
+              et « À venir ». *Une information rare n'est pas inutile : elle
+              est mal placée.* */}
 
-          {/* ══ SUIVI — un TITRE DE SECTION, puis une carte par virement ══
-              Les maquettes ne mettent pas le suivi dans un accordéon : elles
-              posent un titre, un compte à droite, et les virements dessous.
-              *Ce qui attend de l'argent ne se replie pas.* */}
+          {/* ⛔ **R77.17 — PLUS DE TITRE « SUIVI DES VIREMENTS ».**
+              Les maquettes 02 et 03 posent **un conteneur bordé** et, dedans,
+              une rangée par sujet : un virement actif y est une rangée comme
+              l'historique ou le compte bancaire. *Un titre de section au-dessus
+              d'une liste d'une ligne nomme un groupe qui n'existe pas* — et il
+              rivalisait avec le titre de l'écran, deux centimètres plus haut.
+              La phrase du vide, elle, reste : elle dit quelque chose. */}
+
           {/**
-            * ⛔ **LE TITRE DISAIT « AUCUN EN COURS », ET LA LIGNE SOUS LUI
-            * « AUCUN VIREMENT EN COURS. »** Vu à l'écran le 19/12 : deux
-            * phrases collées, pour le même fait. C'est le défaut de D376,
-            * commis une ligne plus bas — *je comptais les appels d'UNE clé, pas
-            * deux clés qui disent la même chose.*
+            * ══ R77.17 — UN CONTENEUR, DES RANGÉES ══════════════════════════
+            * *« Fais exactement [maquette 02] / [maquette 03]. »* Elles ne
+            * posent pas six cartes qui flottent : elles posent **un bloc
+            * bordé**, et dedans une rangée par sujet, séparées par un filet.
             *
-            * Le compte à droite ne s'affiche donc **que lorsqu'il compte
-            * quelque chose** ; à zéro, la phrase d'état suffit et elle est
-            * mieux placée (elle est là où les virements seraient).
+            * > *Six cartes font six objets à regarder ; un conteneur fait une
+            * > liste, et une liste se parcourt.*
             *
-            * ⛔ **Et le titre était à la taille d'un titre d'écran** (`subtitle`,
-            * 20 pt gras) : il rivalisait avec « Mes versements » juste au-dessus.
-            * Les maquettes le posent entre le titre de la page et celui d'une
-            * carte — c'est donc ce qu'il doit être : 15 pt gras.
+            * Un virement actif y est une rangée comme les autres — c'est ce
+            * que montre la maquette 03, où « Virement bancaire » et
+            * « Historique des virements » sont deux lignes du même bloc.
+            *
+            * ⛔ Le formulaire de RIB et la confirmation à six chiffres restent
+            * **hors** du conteneur : ce sont des gestes en cours, pas des
+            * rubriques. *Une liste de sujets n'accueille pas un formulaire.*
             */}
-          {synthese !== null ? (
-            <View style={styles.titreDeSection}>
-              <ThemedText type="default" style={styles.nomDeSection}>{t('suivi.titre')}</ThemedText>
-              {actifs.length > 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('suivi.resume', { nombre: actifs.length })}
-                </ThemedText>
-              ) : null}
-            </View>
-          ) : null}
+          <ConteneurDeRangees>
+            {synthese !== null && actifs.length === 0 ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
+                {t('suivi.vide')}
+              </ThemedText>
+            ) : null}
 
-          {synthese !== null && actifs.length === 0 ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
-              {t('suivi.vide')}
-            </ThemedText>
-          ) : null}
-
-          {actifs.map((ligne) => (
-            <LigneDeVirement
-              key={ligne.bookingId}
-              ligne={ligne}
-              etiquette={etiquette}
-              sombre={sombre}
-              mots={motsDUneLigne(ligne)}
-            />
-          ))}
-
-          {/* ⛔ `HELD` a sa propre place : son montant est `null` par contrat,
-              *rien n'est encore décidé*. Le ranger ailleurs promettrait une
-              somme qui n'existe pas. */}
-          {enMediation.length > 0 ? (
-            <CarteDeSection
-              statique
-              icone="arbitrage"
-              teinte={habillageDuTon('attention', sombre)}
-              titre={t('suivi.mediation')}
-              sousTitre={t('suivi.mediationTexte')}
-            />
-          ) : null}
-
-          {/* ══ HISTORIQUE — groupé par mois civil UTC ═════════════════════ */}
-          {synthese !== null ? (
-            <CarteDeSection
-              icone="horloge"
-              teinte={habillageDuTon(dernier !== null ? 'fait' : 'neutre', sombre)}
-              titre={t('historique.titre')}
-              sousTitre={
-                dernier !== null && enDate(dernier.date) !== null
-                  ? t('historique.resume', { date: enDate(dernier.date) as string })
-                  : null
-              }
-              valeur={
-                dernier !== null && dernier.amountCents !== null
-                  ? formatMoneyFromCents(dernier.amountCents, etiquette, dernier.currencyCode)
-                  : null
-              }
-              pastille={
-                dernier !== null ? (
-                  <PastilleDEtat
-                    ton={tonDeLaLigne(dernier.state)}
-                    libelle={t(`etatsDuVirement.${dernier.state}`)}
-                    sombre={sombre}
-                  />
-                ) : null
-              }>
-              {groupes.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">{t('historique.vide')}</ThemedText>
-              ) : (
-                groupes.map((groupe) => (
-                  <View key={groupe.mois === '' ? 'sans-date' : groupe.mois} style={styles.bloc}>
-                    <View style={styles.enTeteDuMois}>
-                      <ThemedText type="smallBold">
-                        {groupe.mois === ''
-                          ? t('historique.sansDate')
-                          : new Date(`${groupe.mois}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
-                              month: 'long', year: 'numeric', timeZone: 'UTC',
-                            })}
-                      </ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {t('historique.totalDuMois', {
-                          total: formatMoneyFromCents(groupe.totalCents, etiquette, bilan?.carrier.currencyCode ?? 'EUR'),
-                        })}
-                      </ThemedText>
-                    </View>
-                    {/* ⛔ R77.16 — `rang="enfant"` : une RANGÉE, pas une
-                        carte. Rendre ici la même carte qu'au premier rang
-                        imbriquait une section dans une section, et l'œil
-                        lisait un niveau d'arborescence qui n'existe pas. */}
-                    {groupe.lignes.map((ligne) => (
-                      <LigneDeVirement
-                        key={ligne.bookingId}
-                        ligne={ligne}
-                        etiquette={etiquette}
-                        sombre={sombre}
-                        rang="enfant"
-                        mots={motsDUneLigne(ligne)}
-                      />
-                    ))}
-                  </View>
-                ))
-              )}
-            </CarteDeSection>
-          ) : null}
-
-          {/* ══ CALENDRIER — navigable, et il n'invente aucune date ════════
-              Le résumé dit « prochaine MISE À DISPOSITION », pas « prochaine
-              arrivée » : le serveur sert `payoutDueAt` (R30.1). */}
-          {synthese !== null ? (
-            <CarteDeSection
-              icone="calendrier"
-              teinte={habillageDuTon('neutre', sombre)}
-              titre={t('calendrierDesVirements.titre')}
-              sousTitre={
-                prochaine !== null && enDate(prochaine) !== null
-                  ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
-                  : t('calendrierDesVirements.resumeSansDate')
-              }>
-              {/* ⛔ R77.7 — le RYTHME était un pavé permanent en haut d'écran.
-                  Il appartient au calendrier : c'est la question à laquelle il
-                  répond. */}
-              {calendrier !== null ? (
-                <View style={[styles.rythme, { backgroundColor: habillageDuCalendrier.fond }]}>
-                  <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
-                    {t(calendrier.cle, {
-                      ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
-                      ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
-                    })}
-                  </ThemedText>
-                  {calendrier.battement !== null ? (
-                    <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
-                      {t('calendrier.battement', { jours: calendrier.battement })}
-                    </ThemedText>
-                  ) : null}
-                </View>
-              ) : null}
-
-              <GrilleDuCalendrier
-                mois={grille}
-                jourChoisi={jourChoisi}
+            {actifs.map((ligne) => (
+              <LigneDeVirement
+                key={ligne.bookingId}
+                ligne={ligne}
+                etiquette={etiquette}
                 sombre={sombre}
-                onJour={setJourChoisi}
-                onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
-                mots={{
-                  titreDuMois: new Date(`${grille.cle}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
-                    month: 'long', year: 'numeric', timeZone: 'UTC',
-                  }),
-                  jour: (c) => t(`calendrierDesVirements.jours.${c}`),
-                  moisPrecedent: t('calendrierDesVirements.moisPrecedent'),
-                  moisSuivant: t('calendrierDesVirements.moisSuivant'),
-                  nomDuJour: (quantieme, nombre) => `${quantieme} — ${t('suivi.resume', { nombre })}`,
-                  legende: (ton) => t(`legende.${ton}`),
-                }}
+                rangee
+                mots={motsDUneLigne(ligne)}
               />
+            ))}
 
-              {jourChoisi === null ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('calendrierDesVirements.aucunJourChoisi')}
-                </ThemedText>
-              ) : lignesDuJour.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('calendrierDesVirements.jourVide')}
-                </ThemedText>
-              ) : (
-                lignesDuJour.map((ligne) => (
-                  <LigneDeVirement
-                    key={ligne.bookingId}
-                    ligne={ligne}
-                    etiquette={etiquette}
-                    sombre={sombre}
-                    rang="enfant"
-                    mots={motsDUneLigne(ligne)}
-                  />
-                ))
-              )}
-            </CarteDeSection>
-          ) : null}
+            {/* ⛔ `HELD` a sa propre place : son montant est `null` par contrat,
+                *rien n'est encore décidé*. Le ranger ailleurs promettrait une
+                somme qui n'existe pas. */}
+            {enMediation.length > 0 ? (
+              <CarteDeSection
+                rangee
+                statique
+                icone="arbitrage"
+                teinte={habillageDuTon('attention', sombre)}
+                titre={t('suivi.mediation')}
+                sousTitre={t('suivi.mediationTexte')}
+              />
+            ) : null}
 
-          {/* ══ MON COMPTE BANCAIRE ══════════════════════════════════════
-              *Yamba n'a jamais eu l'IBAN* : le serveur ne sert que `last4`, et
-              on ne reconstitue rien à partir de lui.
+            {/* ══ HISTORIQUE — groupé par mois civil UTC ═════════════════════ */}
+            {synthese !== null ? (
+              <CarteDeSection
+                rangee
+                icone="horloge"
+                teinte={habillageDuTon(dernier !== null ? 'fait' : 'neutre', sombre)}
+                titre={t('historique.titre')}
+                sousTitre={
+                  dernier !== null && enDate(dernier.date) !== null
+                    ? t('historique.resume', { date: enDate(dernier.date) as string })
+                    : null
+                }
+                valeur={
+                  dernier !== null && dernier.amountCents !== null
+                    ? formatMoneyFromCents(dernier.amountCents, etiquette, dernier.currencyCode)
+                    : null
+                }
+                pastille={
+                  dernier !== null ? (
+                    <PastilleDEtat
+                      ton={tonDeLaLigne(dernier.state)}
+                      libelle={t(`etatsDuVirement.${dernier.state}`)}
+                      sombre={sombre}
+                    />
+                  ) : null
+                }>
+                {groupes.length === 0 ? (
+                  <ThemedText type="small" themeColor="textSecondary">{t('historique.vide')}</ThemedText>
+                ) : (
+                  groupes.map((groupe) => (
+                    <View key={groupe.mois === '' ? 'sans-date' : groupe.mois} style={styles.bloc}>
+                      <View style={styles.enTeteDuMois}>
+                        <ThemedText type="smallBold">
+                          {groupe.mois === ''
+                            ? t('historique.sansDate')
+                            : new Date(`${groupe.mois}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
+                                month: 'long', year: 'numeric', timeZone: 'UTC',
+                              })}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {t('historique.totalDuMois', {
+                            total: formatMoneyFromCents(groupe.totalCents, etiquette, bilan?.carrier.currencyCode ?? 'EUR'),
+                          })}
+                        </ThemedText>
+                      </View>
+                      {/* ⛔ R77.16 — `rang="enfant"` : une RANGÉE, pas une
+                          carte. Rendre ici la même carte qu'au premier rang
+                          imbriquait une section dans une section, et l'œil
+                          lisait un niveau d'arborescence qui n'existe pas. */}
+                      {groupe.lignes.map((ligne) => (
+                        <LigneDeVirement
+                          key={ligne.bookingId}
+                          ligne={ligne}
+                          etiquette={etiquette}
+                          sombre={sombre}
+                          rang="enfant"
+                          mots={motsDUneLigne(ligne)}
+                        />
+                      ))}
+                    </View>
+                  ))
+                )}
+              </CarteDeSection>
+            ) : null}
 
-              ⛔ **R77.8 — CETTE SECTION ÉTAIT UN ACCORDÉON DE SIX LIGNES.**
-              État, dernier virement, date de changement, avertissement, lien
-              « Modifier », puis un accordéon DE PLUS (« Pourquoi chez
-              Stripe ? »). Les maquettes en font une carte statique de trois
-              éléments, « Modifier » en haut à droite. *Le geste principal
-              d'une carte ne se mérite pas au bout de quatre paragraphes.*
-              Les deux textes d'explication sont descendus dans
-              « Informations et sécurité », où la spécification les range. */}
-          {compte !== null ? (
-            <CarteDuCompteBancaire
-              etat={compte.etat}
-              sombre={sombre}
-              occupe={occupe}
-              modifiable={laSaisieDuRibEstPossible()}
-              onModifierAction={() => setRibOuvert((v) => !v)}
-              mots={{
-                titre: t('compteBancaire.titre'),
-                numero:
-                  compte.last4 !== null
-                    ? t('compteBancaire.masque', { last4: compte.last4 })
-                    : t('compteBancaire.aucun'),
-                modifier: ribOuvert ? t('compteBancaire.annuler') : t('compteBancaire.modifier'),
-                etatTexte: tb(compte.etat),
-                dernierVirement:
-                  compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null
-                    ? tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })
-                    : null,
-                changeLe:
-                  compte.compteChangeLe !== null && enDate(compte.compteChangeLe) !== null
-                    ? tb('changedAt', { date: enDate(compte.compteChangeLe) as string })
-                    : null,
-              }}
-              repli={
-                /**
-                 * ⛔ **LE REPLI N'EST PAS RETIRÉ, IL EST DÉPASSÉ** (fiche de
-                 * R62, mot pour mot). Sans module natif — Expo Go — ou sans
-                 * clé publiable, la saisie dans Yamba **ne peut pas aboutir** :
-                 * on le DIT, et on rouvre la porte du prestataire. *Un geste
-                 * absent sans explication laisse croire à une panne.*
-                 */
-                laSaisieDuRibEstPossible() ? null : (
-                  <View style={styles.repli}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('rib.indisponible')}
+            {/* ══ CALENDRIER — navigable, et il n'invente aucune date ════════
+                Le résumé dit « prochaine MISE À DISPOSITION », pas « prochaine
+                arrivée » : le serveur sert `payoutDueAt` (R30.1). */}
+            {synthese !== null && !LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION ? (
+              <CarteDeSection
+                rangee
+                icone="calendrier"
+                teinte={habillageDuTon('neutre', sombre)}
+                titre={t('calendrierDesVirements.titre')}
+                sousTitre={
+                  prochaine !== null && enDate(prochaine) !== null
+                    ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
+                    : t('calendrierDesVirements.resumeSansDate')
+                }>
+                {/* ⛔ R77.7 — le RYTHME était un pavé permanent en haut d'écran.
+                    Il appartient au calendrier : c'est la question à laquelle il
+                    répond. */}
+                {calendrier !== null ? (
+                  <View style={[styles.rythme, { backgroundColor: habillageDuCalendrier.fond }]}>
+                    <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
+                      {t(calendrier.cle, {
+                        ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                        ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                      })}
                     </ThemedText>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: occupe }}
-                      disabled={occupe}
-                      onPress={() => void ouvrirLeTableauDeBord()}
-                      style={styles.lienDuRepli}>
-                      <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
-                    </Pressable>
+                    {calendrier.battement !== null ? (
+                      <ThemedText type="small" style={{ color: habillageDuCalendrier.encre }}>
+                        {t('calendrier.battement', { jours: calendrier.battement })}
+                      </ThemedText>
+                    ) : null}
                   </View>
-                )
-              }
-            />
-          ) : null}
+                ) : null}
+
+                <GrilleDuCalendrier
+                  mois={grille}
+                  jourChoisi={jourChoisi}
+                  sombre={sombre}
+                  onJour={setJourChoisi}
+                  onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
+                  mots={{
+                    titreDuMois: new Date(`${grille.cle}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
+                      month: 'long', year: 'numeric', timeZone: 'UTC',
+                    }),
+                    jour: (c) => t(`calendrierDesVirements.jours.${c}`),
+                    moisPrecedent: t('calendrierDesVirements.moisPrecedent'),
+                    moisSuivant: t('calendrierDesVirements.moisSuivant'),
+                    nomDuJour: (quantieme, nombre) => `${quantieme} — ${t('suivi.resume', { nombre })}`,
+                    legende: (ton) => t(`legende.${ton}`),
+                  }}
+                />
+
+                {jourChoisi === null ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('calendrierDesVirements.aucunJourChoisi')}
+                  </ThemedText>
+                ) : lignesDuJour.length === 0 ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('calendrierDesVirements.jourVide')}
+                  </ThemedText>
+                ) : (
+                  lignesDuJour.map((ligne) => (
+                    <LigneDeVirement
+                      key={ligne.bookingId}
+                      ligne={ligne}
+                      etiquette={etiquette}
+                      sombre={sombre}
+                      rang="enfant"
+                      mots={motsDUneLigne(ligne)}
+                    />
+                  ))
+                )}
+              </CarteDeSection>
+            ) : null}
+
+            {/* ══ MON COMPTE BANCAIRE ══════════════════════════════════════
+                *Yamba n'a jamais eu l'IBAN* : le serveur ne sert que `last4`, et
+                on ne reconstitue rien à partir de lui.
+
+                ⛔ **R77.8 — CETTE SECTION ÉTAIT UN ACCORDÉON DE SIX LIGNES.**
+                État, dernier virement, date de changement, avertissement, lien
+                « Modifier », puis un accordéon DE PLUS (« Pourquoi chez
+                Stripe ? »). Les maquettes en font une carte statique de trois
+                éléments, « Modifier » en haut à droite. *Le geste principal
+                d'une carte ne se mérite pas au bout de quatre paragraphes.*
+                Les deux textes d'explication sont descendus dans
+                « Informations et sécurité », où la spécification les range. */}
+            {compte !== null ? (
+              <CarteDuCompteBancaire
+                rangee
+                etat={compte.etat}
+                sombre={sombre}
+                occupe={occupe}
+                modifiable={laSaisieDuRibEstPossible()}
+                onModifierAction={() => setRibOuvert((v) => !v)}
+                mots={{
+                  titre: t('compteBancaire.titre'),
+                  numero:
+                    compte.last4 !== null
+                      ? t('compteBancaire.masque', { last4: compte.last4 })
+                      : t('compteBancaire.aucun'),
+                  modifier: ribOuvert ? t('compteBancaire.annuler') : t('compteBancaire.modifier'),
+                  etatTexte: tb(compte.etat),
+                  dernierVirement:
+                    compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null
+                      ? tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })
+                      : null,
+                  changeLe:
+                    compte.compteChangeLe !== null && enDate(compte.compteChangeLe) !== null
+                      ? tb('changedAt', { date: enDate(compte.compteChangeLe) as string })
+                      : null,
+                }}
+                repli={
+                  /**
+                   * ⛔ **LE REPLI N'EST PAS RETIRÉ, IL EST DÉPASSÉ** (fiche de
+                   * R62, mot pour mot). Sans module natif — Expo Go — ou sans
+                   * clé publiable, la saisie dans Yamba **ne peut pas aboutir** :
+                   * on le DIT, et on rouvre la porte du prestataire. *Un geste
+                   * absent sans explication laisse croire à une panne.*
+                   */
+                  laSaisieDuRibEstPossible() ? null : (
+                    <View style={styles.repli}>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {t('rib.indisponible')}
+                      </ThemedText>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: occupe }}
+                        disabled={occupe}
+                        onPress={() => void ouvrirLeTableauDeBord()}
+                        style={styles.lienDuRepli}>
+                        <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
+                      </Pressable>
+                    </View>
+                  )
+                }
+              />
+            ) : null}
+
+            {/* ══ INFORMATIONS ET SÉCURITÉ ═════════════════════════════════
+                *Aucun paragraphe juridique permanent* : il répond à une question
+                qu'on se pose une fois, pas à chaque visite. */}
+            <CarteDeSection
+                rangee
+              icone="bouclier"
+              teinte={habillageDuTon('neutre', sombre)}
+              titre={t('infos.titre')}
+              sousTitre={t('infos.resume')}>
+              <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('aQuoiCaSert')}</ThemedText>
+              {/* ⛔ **R77.8 — CES DEUX TEXTES VIVAIENT DANS LA CARTE BANCAIRE**,
+                  dont l'un dans un accordéon imbriqué. La spécification range les
+                  réponses longues ici et demande qu'« aucun paragraphe juridique
+                  permanent » ne reste à l'écran. *On ne supprime pas une phrase
+                  vraie : on la range là où elle est attendue.* */}
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('compteBancaire.pourquoiStripeTexte')}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('compteBancaire.apresChangement')}
+              </ThemedText>
+            </CarteDeSection>
+          </ConteneurDeRangees>
 
           {/**
             * ⛔ **R77.9 — « MODIFIER » OUVRE LE FORMULAIRE DANS YAMBA.**
@@ -990,28 +1008,6 @@ function Contenu() {
             </View>
           ) : null}
 
-          {/* ══ INFORMATIONS ET SÉCURITÉ ═════════════════════════════════
-              *Aucun paragraphe juridique permanent* : il répond à une question
-              qu'on se pose une fois, pas à chaque visite. */}
-          <CarteDeSection
-            icone="bouclier"
-            teinte={habillageDuTon('neutre', sombre)}
-            titre={t('infos.titre')}
-            sousTitre={t('infos.resume')}>
-            <ThemedText type="small" themeColor="textSecondary">{t('sousTitre')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('aQuoiCaSert')}</ThemedText>
-            {/* ⛔ **R77.8 — CES DEUX TEXTES VIVAIENT DANS LA CARTE BANCAIRE**,
-                dont l'un dans un accordéon imbriqué. La spécification range les
-                réponses longues ici et demande qu'« aucun paragraphe juridique
-                permanent » ne reste à l'écran. *On ne supprime pas une phrase
-                vraie : on la range là où elle est attendue.* */}
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('compteBancaire.pourquoiStripeTexte')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('compteBancaire.apresChangement')}
-            </ThemedText>
-          </CarteDeSection>
 
           {message !== null ? (
             <ThemedText type="small" style={styles.message} accessibilityRole="alert">
@@ -1059,6 +1055,26 @@ function Contenu() {
     </ThemedView>
   );
 }
+
+/**
+ * ⛔ **R77.18 — LE CALENDRIER EST MASQUÉ, PAS SUPPRIMÉ.**
+ *
+ * *« supprime le calendrier »*, puis *« ou masque le calendrier »*, puis *« on
+ * le fera dans une autre version »*. C'est donc un **report**, pas un abandon :
+ * la règle (`mois-du-calendrier.ts`, UTC, six semaines, lundi d'abord), sa
+ * grille, ses fiches et ses textes **restent entiers**. Seul le rendu s'arrête.
+ *
+ * > *On ne supprime pas un point, on le marque avec sa raison* — la règle du
+ * > backlog de ce dépôt, appliquée au code : effacer trois cents lignes
+ * > éprouvées pour les réécrire dans deux semaines est un travail payé deux
+ * > fois, et la deuxième fois sans les fiches.
+ *
+ * Ce qui coûte, c'est **l'honnêteté du recensement** : les clés
+ * `calendrierDesVirements.*` deviennent muettes, et la garde des textes les
+ * exige **nommées avec leur raison** — c'est fait, et c'est ce qui empêche
+ * d'oublier qu'elles attendent.
+ */
+const LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION = true;
 
 export default function EcranDesVersements() {
   // D104 1A — la sortie se passe à la PORTE : un visiteur voit la porte, jamais

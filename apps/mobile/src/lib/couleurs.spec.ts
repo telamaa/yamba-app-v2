@@ -143,11 +143,6 @@ describe('③ les constantes recopiées ne divergent pas de leur original', () =
  */
 const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
   {
-    fichier: 'components/versements/carte-de-synthese.tsx',
-    raison:
-      "Deux POINTS de distinction sur un aplat teal profond — ambre pour « en cours », gris-bleu pour « à venir ». Ils ne suivent PAS le thème, exactement comme `Brand.encreSurTeal` : la carte est teal en clair comme en sombre, donc une couleur de thème y deviendrait illisible d'un côté. Et ils ne portent aucune information seuls — le libellé est écrit à côté (WCAG 1.4.1). Ajouté par R77.8.",
-  },
-  {
     fichier: 'components/trip-result-card.tsx',
     raison:
       'Palette `Accents` avec ses DEUX apparences (clair et sombre), déjà arbitrée : elle fait ce que D208 demande, dans son fichier.',
@@ -237,6 +232,27 @@ describe('④ le recensement des teintes écrites en dur', () => {
     .map((complet) => ({ fichier: relative(RACINE, complet), source: lire(complet) }))
     .filter(({ fichier, source }) => {
       if (fichier === 'lib/couleurs.ts' || fichier === 'constants/theme.ts') return false;
+      /**
+       * ⛔ **CE DÉTECTEUR NE VOIT QUE LES `#RRGGBB`, ET C'EST UN TROU MESURÉ.**
+       *
+       * R77.17 l'a découvert en passant dessous sans le vouloir : la carte de
+       * synthèse a perdu ses deux points colorés et gagné un voile
+       * `rgba(255,255,255,0.12)`. Plus de dièse, donc plus de porteur, donc
+       * **plus d'exception à justifier** — pour une couleur toujours écrite
+       * en dur. *Un détecteur qui ne connaît qu'une notation laisse passer
+       * l'autre*, et c'est le défaut des guillemets simples d'A224 lot 5,
+       * rejoué sur une autre orthographe.
+       *
+       * ⚠️ **L'élargissement a été ESSAYÉ, puis retiré, et le chiffre est
+       * écrit** : `|\brgba?\(` fait apparaître **dix fichiers** qui n'ont
+       * jamais été examinés (`app/(tabs)/index.tsx`, `app/search/edit.tsx`,
+       * `components/search-calendar.tsx`…). Leur donner une raison écrite est
+       * un lot à soi — *une exception sans raison est une omission déguisée*,
+       * et en inventer dix d'un coup serait pire que le trou.
+       *
+       * **Dette nommée (R77.19), pas glissée.** Le voile de la carte de
+       * synthèse porte sa justification dans son propre fichier, en attendant.
+       */
       return /#[0-9A-Fa-f]{6}\b/.test(sansCommentaires(source));
     });
 

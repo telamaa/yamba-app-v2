@@ -6917,6 +6917,49 @@ l'ordre proposé ci-dessous.
   `sousTitre` que seul le téléphone calculait, et la précision d'une étape y passe aussi d'un cran
   sous l'étape (R77.15 ⑤, oublié côté site au tour précédent).
   ⬜ **Non vu après ce tour.**
+- **R77.17** 🔵 **SIXIÈME RECETTE — « FAIS EXACTEMENT LES MAQUETTES 02 ET 03 ».**
+  > *« non ça ne correspond toujours pas. Fais exactement [03.51.37] / [03.51.52] en tant
+  > qu'expert UX/UI, supprime le calendrier »* — puis *« ou masque le calendrier »*, puis
+  > *« on le fera dans une autre version »*.
+
+  ⛔ **J'avais construit la variante « cartes indépendantes » (maquette 01) alors que les deux
+  maquettes citées montrent la variante « liste ».** La spécification §6 en décrit trois et dit
+  qu'aucune n'a été formellement choisie ; j'en avais choisi une sans le demander.
+  ✅ **UN CONTENEUR, DES RANGÉES.** Un bloc bordé, et dedans une rangée par sujet séparée par un
+  filet : virement actif, historique, compte bancaire, informations. *Six cartes font six objets à
+  regarder ; un conteneur fait une liste, et une liste se parcourt.*
+  ✅ **La synthèse devient une BARRE** — étiquette à gauche, montant à droite, rien d'autre.
+  « Reçus ce mois » perd sa carte et « Suivi des virements » son titre : les maquettes n'en ont
+  pas. *Un titre au-dessus d'une liste d'une ligne nomme un groupe qui n'existe pas.*
+  ✅ **Et rien n'est perdu** : « En cours », « À venir » et « Reçus ce mois » vivent derrière le ⓘ,
+  avec l'explication. Le détail ne décompose rien quand il n'y a rien à décomposer
+  (`laSyntheseEstVide`).
+  ✅ **Le formulaire de RIB et sa confirmation restent HORS du conteneur** : ce sont des gestes en
+  cours, pas des rubriques. *Une liste de sujets n'accueille pas un formulaire.*
+  ⬜ **Non vu après ce tour.**
+- **R77.18** 🟡 **LE CALENDRIER EST MASQUÉ, PAS SUPPRIMÉ — et sur les DEUX fronts.**
+  *« on le fera dans une autre version »* : c'est un **report**. Un drapeau nommé
+  (`LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION`) arrête le rendu ; la règle UTC, la grille, la légende
+  et leurs fiches **restent entières**. *On ne supprime pas un point, on le marque avec sa raison*
+  — la règle du backlog, appliquée au code : effacer trois cents lignes éprouvées pour les
+  réécrire dans deux semaines est un travail payé deux fois, la seconde sans les fiches.
+  ⚠️ **Masqué sur le site aussi** : un calendrier retiré du téléphone et laissé sur le site, c'est
+  le produit qui dit deux choses.
+  ⬜ **À rallumer** : une ligne, le jour venu.
+- **R77.19** ⬜ **TROU MESURÉ : le recensement des teintes ne voit que les `#RRGGBB`.**
+  Découvert en passant dessous sans le vouloir : la carte de synthèse a perdu ses deux points
+  colorés (donc son exception) et gagné un voile `rgba(255,255,255,0.12)` — **plus de dièse, donc
+  plus de porteur, donc plus d'exception à justifier**, pour une couleur toujours écrite en dur.
+  *Un détecteur qui ne connaît qu'une notation laisse passer l'autre* — c'est le défaut des
+  guillemets simples d'A224 lot 5, rejoué sur une autre orthographe. **Et un faux négatif est pire
+  qu'un trou : il rassure.**
+  ⚠️ **L'élargissement a été ESSAYÉ puis RETIRÉ, et le chiffre est écrit : `|\brgba?\(` fait
+  apparaître DIX fichiers** jamais examinés (`app/(tabs)/index.tsx`, `app/search/edit.tsx`,
+  `components/search-calendar.tsx`…). Leur écrire une raison est un lot à soi — *une exception
+  sans raison est une omission déguisée*, et en inventer dix d'un coup serait pire que le trou.
+  ✅ En attendant, le voile de la carte de synthèse porte sa justification **dans son propre
+  fichier** : *une justification qu'aucune garde ne réclame se note quand même, ou elle n'existera
+  jamais.*
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

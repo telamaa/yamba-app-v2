@@ -18,7 +18,7 @@
  * (*un accordéon qui démonte son contenu est un accordéon qui oublie*), cible
  * de 44 pt, état annoncé par `accessibilityState`.
  */
-import { useEffect, useRef, useState } from 'react';
+import { Children, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -43,12 +43,24 @@ export type Proprietes = {
   deplieParDefaut?: boolean;
   /** Pas de chevron, pas de pliage : une carte qui ne s'ouvre pas. */
   statique?: boolean;
+  /**
+   * ⛔ **R77.17 — LA SECTION N'EST PLUS UNE CARTE, C'EST UNE RANGÉE.**
+   *
+   * Les maquettes 02 et 03 ne posent pas six cartes flottantes : elles posent
+   * **un conteneur bordé** et, dedans, des rangées séparées par un filet. La
+   * différence n'est pas cosmétique — *six cartes font six objets ; un
+   * conteneur fait une liste*, et une liste se parcourt.
+   *
+   * En mode rangée, le bloc ne peint rien et n'arrondit rien : c'est
+   * `ConteneurDeRangees` qui porte le fond, la bordure et les filets.
+   */
+  rangee?: boolean;
   children?: React.ReactNode;
 };
 
 export function CarteDeSection({
   icone, teinte, titre, sousTitre = null, valeur = null,
-  pastille = null, deplieParDefaut = false, statique = false, children,
+  pastille = null, deplieParDefaut = false, statique = false, rangee = false, children,
 }: Proprietes) {
   const theme = useTheme();
   const [deplie, setDeplie] = useState(deplieParDefaut);
@@ -99,7 +111,7 @@ export function CarteDeSection({
   );
 
   return (
-    <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
+    <View style={rangee ? styles.rangee : [styles.carte, { backgroundColor: theme.backgroundElement }]}>
       {statique ? (
         entete
       ) : (
@@ -147,7 +159,39 @@ export function CarteDeSection({
   );
 }
 
+/**
+ * **LE CONTENEUR DES MAQUETTES 02 ET 03.** Un bloc bordé, et dedans des
+ * rangées séparées par un filet — jamais six cartes qui flottent.
+ *
+ * ⛔ `Children.toArray` **écarte les `null` et les `false`**, et c'est ce qui
+ * rend la chose sûre : une section masquée (le calendrier, R77.18) ne laisse
+ * pas un filet orphelin derrière elle. *Un séparateur sans voisin est une
+ * barre au milieu de rien.*
+ */
+export function ConteneurDeRangees({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const rangees = Children.toArray(children);
+  return (
+    <View
+      style={[
+        styles.conteneur,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected },
+      ]}>
+      {rangees.map((enfant, position) => (
+        <View
+          key={position}
+          style={position === 0 ? undefined : [styles.filet, { borderTopColor: theme.backgroundSelected }]}>
+          {enfant}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  conteneur: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  filet: { borderTopWidth: StyleSheet.hairlineWidth },
+  rangee: {},
   carte: { borderRadius: 16, overflow: 'hidden' },
   cible: { minHeight: 44 },
   entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },

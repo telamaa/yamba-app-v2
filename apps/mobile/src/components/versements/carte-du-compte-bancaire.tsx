@@ -61,7 +61,7 @@ export type MotsDuCompte = {
 };
 
 export function CarteDuCompteBancaire({
-  etat, sombre, occupe, modifiable, mots, onModifierAction, repli = null,
+  etat, sombre, occupe, modifiable, mots, onModifierAction, repli = null, rangee = false,
 }: {
   etat: EtatDuCompte;
   sombre: boolean;
@@ -83,13 +83,19 @@ export function CarteDuCompteBancaire({
    * l'écran entier, et c'est ce qu'on lit.*
    */
   repli?: React.ReactNode;
+  /**
+   * R77.17 — la carte vit dans `ConteneurDeRangees` : elle ne peint ni fond ni
+   * arrondi, c'est le conteneur qui les porte. *Une rangée qui se peint
+   * elle-même redevient une carte, et on retombe sur six objets qui flottent.*
+   */
+  rangee?: boolean;
 }) {
   const theme = useTheme();
   const teinte = habillageDuTon('neutre', sombre);
   const tonDeLEtat = habillageDuTon(TON_DU_COMPTE[etat], sombre);
 
   return (
-    <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
+    <View style={rangee ? undefined : [styles.carte, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.entete}>
         <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
           <Icone nom="banque" taille="petite" couleur={teinte.encre} />

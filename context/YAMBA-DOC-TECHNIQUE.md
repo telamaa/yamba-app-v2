@@ -60426,3 +60426,77 @@ seul le téléphone calculait, et la précision d'étape d'un cran plus bas — 
 tour précédent**. *Un geste fait sur un seul front est un geste à moitié fait.*
 
 Batteries : mobile **4 884 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.
+
+### R77.17 / R77.18 — Un conteneur, des rangées ; le calendrier reporté (19/12/2026)
+
+**Sixième tour de recette, et le premier qui remet en cause la STRUCTURE** : *« Fais exactement
+[maquette 02] / [maquette 03]. »*
+
+#### Ce qui n'allait pas, et que cinq tours de détail n'avaient pas réglé
+
+La spécification §6 décrit **trois variantes** d'accordéon et précise qu'aucune n'a été
+formellement choisie. J'avais bâti la première — « cartes indépendantes », maquette 01 — **sans
+poser la question**, et les cinq tours suivants ont corrigé des détails à l'intérieur d'une
+structure fausse.
+
+> *Quand cinq corrections de détail ne suffisent pas, ce n'est pas le détail qui est faux.*
+
+#### La nouvelle structure
+
+```
+  ┌─────────────────────────────────────┐
+  │ À recevoir ⓘ              185,00 €  │   ← une BARRE teal, pas une carte
+  └─────────────────────────────────────┘
+  ┌─────────────────────────────────────┐   ← UN conteneur bordé
+  │ [↗] Virement bancaire     125,00 €  │
+  │     Arrivée estimée…    [En cours] ⌄│
+  ├─────────────────────────────────────┤   ← un filet, pas un écart
+  │ [↺] Historique            220,00 €  │
+  │     Dernier reçu · 14 déc.  [Reçu] ⌄│
+  ├─────────────────────────────────────┤
+  │ [🏛] Mon compte bancaire   ✏️ Modifier│
+  ├─────────────────────────────────────┤
+  │ [🛡] Informations et sécurité      ⌄ │
+  └─────────────────────────────────────┘
+  [ le formulaire de RIB, s'il est ouvert ]   ← HORS du conteneur
+  [ les six cases de confirmation ]
+```
+
+| pièce | rôle |
+|---|---|
+| `ConteneurDeRangees` | le bloc bordé ; `Children.toArray` écarte les `null`, donc une section masquée ne laisse pas de filet orphelin |
+| `CarteDeSection rangee` | la section ne peint ni fond ni arrondi : c'est le conteneur qui les porte |
+| `CarteDeSynthese` | **une barre** : étiquette à gauche, montant à droite, détail derrière le ⓘ |
+
+Disparus de l'écran, parce que les maquettes ne les ont pas : la carte « Reçus ce mois » (son
+chiffre vit dans la bulle) et le titre « Suivi des virements » — *un titre au-dessus d'une liste
+d'une ligne nomme un groupe qui n'existe pas.*
+
+#### Le calendrier : masqué, pas supprimé
+
+*« supprime le calendrier »*, puis *« ou masque »*, puis *« on le fera dans une autre version »*.
+C'est un **report** : `LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION` arrête le rendu, la règle UTC, la
+grille, la légende et leurs fiches restent entières. *On ne supprime pas un point, on le marque
+avec sa raison* — effacer trois cents lignes éprouvées pour les réécrire dans deux semaines est un
+travail payé deux fois, la seconde sans les fiches. Masqué **sur les deux fronts** : un calendrier
+retiré d'un côté et laissé de l'autre, c'est le produit qui dit deux choses.
+
+#### Cinq de mes fiches ont rougi, toutes pour la même raison
+
+Elles épinglaient une **position** — « les six cases au-dessus des informations », « le total
+tient dans `rangeeDuTotal` » — là où il fallait épingler une **relation** : « les six cases
+suivent immédiatement le formulaire ».
+
+> *Une garde qui épingle une position rougit dès qu'on déplace un voisin* : elle ne protège pas la
+> propriété, elle fige la mise en page du jour.
+
+#### Un trou trouvé en passant dessous
+
+Le recensement des teintes ne lit que les `#RRGGBB`. La carte de synthèse a perdu ses deux points
+colorés (donc son exception) et gagné un voile `rgba(255,255,255,0.12)` : plus de porteur, plus
+d'exception à justifier, pour une couleur toujours écrite en dur. L'élargissement a été **essayé
+puis retiré** — il fait apparaître **dix fichiers** jamais examinés, et *une exception sans raison
+est une omission déguisée*. Dette nommée (R77.19) ; le voile porte sa justification dans son
+propre fichier.
+
+Batteries : mobile **4 886 / 208** · user-ui **2 146 / 129** · typecheck **12/12** · build ✓.
