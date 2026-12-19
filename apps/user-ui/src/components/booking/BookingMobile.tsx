@@ -71,7 +71,7 @@ export default function BookingMobile({ trip, onCloseAction }: Props) {
 
   const errors = useMemo<ValidationErrors>(() => {
     if (!showErrors) return EMPTY_ERRORS;
-    return validateStep(step, draft, trip, isFr);
+    return validateStep(step, draft, trip, t);
   }, [showErrors, step, draft, trip, isFr]);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export default function BookingMobile({ trip, onCloseAction }: Props) {
   const price = useMemo(() => computeTotal(draft, trip, pricingParams), [draft, trip, pricingParams]);
 
   const nextStep = () => {
-    if (!canContinueStep(step, draft, trip, isFr)) {
+    if (!canContinueStep(step, draft, trip, t)) {
       setShowErrors(true);
       return;
     }

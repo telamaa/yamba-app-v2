@@ -26,6 +26,7 @@ import DealContactShipperCard from "./DealContactShipperCard";
 import DealPaymentBlock from "./DealPaymentBlock";
 import DealPickupCta from "@/components/carrier/deal/views/pickup/DealPickupCta";
 
+import { montantMontre } from "@/lib/mesures/quantites";
 type Props = {
   deal: DealRequest;
   onCloseAction: () => void;
@@ -49,7 +50,7 @@ export default function DealAcceptedMobile({ deal, onCloseAction }: Props) {
   // ANO-WEB-44 : le prénom du destinataire vient du DTO, plus du premier mot du lieu de livraison.
   const recipientFirstName = deal.recipientFirstName || deal.deliveryLocation.city;
 
-  const netAmount = formatAmount(deal.earnings.netForCarrier, locale);
+  const netAmount = montantMontre(deal.earnings.netForCarrier, locale);
 
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-slate-950">
@@ -102,11 +103,4 @@ export default function DealAcceptedMobile({ deal, onCloseAction }: Props) {
       </div>
     </div>
   );
-}
-
-function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }

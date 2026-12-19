@@ -19,7 +19,7 @@ export function DisputedBanner({ booking, compact = false }: { booking: Booking;
   const t = useTranslations("bookingTracker.disputed");
   const format = useFormatter();
   const openedAt = booking.disputedAt ? new Date(booking.disputedAt) : null;
-  const date = openedAt ? format.dateTime(openedAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+  const date = openedAt ? format.dateTime(openedAt, "jourMoisHeure") : "";
   return (
     <div
       className={`flex items-center gap-3 border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 ${
@@ -74,7 +74,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
           )}
           <Row
             label={t("disputed.file.openedAt")}
-            value={format.dateTime(new Date(file.createdAt), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+            value={format.dateTime(new Date(file.createdAt), "jourMoisAnneeHeure")}
           />
           {file.photoUrls.length > 0 && (
             <div>

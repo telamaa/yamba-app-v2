@@ -19,6 +19,8 @@ import type {
   BookingTrackingEventId,
 } from "@/components/booking/booking-tracker/booking-tracker.types";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   variant?: "inset" | "flush";
@@ -66,7 +68,7 @@ export default function SenderTrackingBanner({
       destinationCity,
     });
     sub = t("senderTracking.banner.landedSub", {
-      time: formatTime(new Date(arrived.at), locale),
+      time: heureDuJour(new Date(arrived.at), locale),
       recipientFirstName,
     });
   } else if (departed) {
@@ -74,8 +76,8 @@ export default function SenderTrackingBanner({
     title = t("senderTracking.banner.inFlightTitle", { destinationCity });
     sub = t("senderTracking.banner.inFlightSub", {
       carrierFirstName,
-      time: formatTime(new Date(departed.at), locale),
-      arrivalHour: arrivalMs ? formatHour(new Date(arrivalMs), locale) : "—",
+      time: heureDuJour(new Date(departed.at), locale),
+      arrivalHour: arrivalMs ? heureDuJour(new Date(arrivalMs), locale) : "—",
     });
     if (arrivalMs && arrivalMs > nowMs) {
       countdown = t("senderTracking.banner.arrivalIn", {
@@ -86,7 +88,7 @@ export default function SenderTrackingBanner({
     Icon = PlaneTakeoff;
     title = t("senderTracking.banner.atAirportTitle", { carrierFirstName });
     sub = t("senderTracking.banner.atAirportSub", {
-      flightHour: formatHour(new Date(departureMs), locale),
+      flightHour: heureDuJour(new Date(departureMs), locale),
     });
     if (departureMs > nowMs) {
       countdown = t("senderTracking.banner.flightIn", {
@@ -98,9 +100,9 @@ export default function SenderTrackingBanner({
     title = t("senderTracking.banner.pickedUpTitle", { carrierFirstName });
     sub = t("senderTracking.banner.pickedUpSub", {
       time: booking.pickup
-        ? formatTime(new Date(booking.pickup.pickedUpAt), locale)
+        ? heureDuJour(new Date(booking.pickup.pickedUpAt), locale)
         : "—",
-      flightHour: formatHour(new Date(departureMs), locale),
+      flightHour: heureDuJour(new Date(departureMs), locale),
     });
     if (departureMs > nowMs) {
       countdown = t("senderTracking.banner.flightIn", {
@@ -154,19 +156,6 @@ export default function SenderTrackingBanner({
       )}
     </div>
   );
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? h + "h" + m : h + ":" + m;
-}
-
-function formatHour(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes();
-  const mm = m > 0 ? m.toString().padStart(2, "0") : "00";
-  return locale === "fr" ? h + "h" + mm : h + ":" + mm;
 }
 
 function formatCountdown(totalMin: number, locale: string): string {

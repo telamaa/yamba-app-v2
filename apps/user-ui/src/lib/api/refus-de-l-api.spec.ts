@@ -484,7 +484,19 @@ describe("le contrat se vérifie dans les DEUX sens (D101/D102)", () => {
    * Si un code légitimement hors de portée apparaît un jour, la fiche rougira
    * — et c'est là, avec le cas réel sous les yeux, qu'on décidera de le
    * traduire ou de le nommer.
+   *
+   * ── ⚠️ ET LE JOUR EST ARRIVÉ (R77.9, 19/12/2026) ───────────────────────
+   * La route `POST /carrier/bank-account` émet deux codes que **le membre ne
+   * peut pas provoquer** : ils ne naissent que d'un défaut de CLIENT. La fiche
+   * avait raison de ne pas préparer d'échappatoire — *on décide avec le cas
+   * sous les yeux*, et le voici.
    */
+  const SANS_PHRASE: Record<string, string> = {
+    BANK_DETAILS_NOT_ACCEPTED:
+      "Émis quand un corps porte un IBAN. C'est une garde d'ARCHITECTURE : le serveur de Yamba ne reçoit jamais de coordonnées bancaires, seulement un jeton créé par le SDK de Stripe sur l'appareil. Aucun geste du membre ne peut le déclencher — seulement un client fautif, et c'est au développeur qu'il parle.",
+    BANK_TOKEN_INVALID:
+      "Émis quand le jeton est absent ou mal formé (`btok_…`). Le SDK rend un jeton valide ou une erreur : ce code ne peut venir que d'un appel mal construit. L'écran affiche sa phrase générique de refus, déjà traduite, et le membre ne voit jamais le code (D83).",
+  };
   const codesEmis = (): string[] => {
     const codes = new Set<string>();
     for (const chemin of SOURCES) {
@@ -501,8 +513,24 @@ describe("le contrat se vérifie dans les DEUX sens (D101/D102)", () => {
 
   it("tout code émis par ces routes est TRADUIT, ou nommé avec sa raison", () => {
     const connus = new Set(CODES_TRADUITS);
-    const oublies = codesEmis().filter((c) => !connus.has(c));
+    const oublies = codesEmis().filter((c) => !connus.has(c) && !(c in SANS_PHRASE));
     expect(oublies).toEqual([]);
+  });
+
+  it("⛔ et chaque code SANS PHRASE est encore émis, et porte une vraie raison", () => {
+    /**
+     * Deux pièges d'un même geste. ① *Une exception qui nomme un code disparu
+     * survit à son objet et ment* — elle doit rougir. ② Une raison d'un mot
+     * n'est pas une raison : on exige une phrase, comme tous les recensements
+     * du dépôt.
+     */
+    const emis = new Set(codesEmis());
+    expect(Object.keys(SANS_PHRASE).filter((c) => !emis.has(c))).toEqual([]);
+    for (const raison of Object.values(SANS_PHRASE)) expect(raison.length).toBeGreaterThan(80);
+    // Et un code sans phrase ne doit PAS être traduit par ailleurs : les deux
+    // listes se contrediraient.
+    const connus = new Set(CODES_TRADUITS);
+    expect(Object.keys(SANS_PHRASE).filter((c) => connus.has(c))).toEqual([]);
   });
 
 });

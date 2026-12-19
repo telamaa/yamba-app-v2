@@ -42,6 +42,7 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
+import { avecOpacite, MANGUE } from '@/lib/couleurs';
 import { HeaderActions } from '@/components/header-actions';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
@@ -91,6 +92,7 @@ import {
 import { filtresDeLIntention, readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
 import { BottomSheet, RNHostView } from '@expo/ui';
+import { intlTagFor } from '@/lib/number-format';
 
 const PAGE_SIZE = 20;
 
@@ -168,7 +170,7 @@ export default function SearchScreen() {
   // D101 5A — la mise en forme d'un nombre suit la LANGUE, jamais un pays
   // écrit en dur (le site affichait « 1,5 kg » jusque dans son interface
   // anglaise). Même règle que le prix depuis D99 1A.
-  const localeTag = locale === 'fr' ? 'fr-FR' : 'en-US';
+  const localeTag = intlTagFor(locale);
   /** Le colis SUPPOSÉ, tant que l'Expéditeur n'a rien choisi. */
   const exempleKg = PARAMS_EXEMPLE.exampleWeightKg;
   // Départ, destination et date se choisissent dans des PAGES poussées
@@ -844,8 +846,8 @@ export default function SearchScreen() {
               isEmptyFacet(count, active) && styles.tabEmpty,
               active
                 ? {
-                    backgroundColor: dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair,
-                    borderColor: 'rgba(255,153,0,0.5)',
+                    backgroundColor: dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair,
+                    borderColor: avecOpacite(MANGUE, 0.5),
                   }
                 : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
             ]}>
@@ -1287,9 +1289,9 @@ export default function SearchScreen() {
                           styles.chip,
                           {
                             backgroundColor: choisi
-                              ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
+                              ? dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair
                               : theme.backgroundElement,
-                            borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
+                            borderColor: choisi ? avecOpacite(MANGUE, 0.5) : 'transparent',
                           },
                           isEmptyFacet(compte, choisi) && styles.chipEmpty,
                           pressed && styles.pressed,
@@ -1329,9 +1331,9 @@ export default function SearchScreen() {
                         styles.chip,
                         {
                           backgroundColor: choisi
-                            ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
+                            ? dark ? avecOpacite(MANGUE, 0.15) : MANGO.fondClair
                             : theme.backgroundElement,
-                          borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
+                          borderColor: choisi ? avecOpacite(MANGUE, 0.5) : 'transparent',
                         },
                         isEmptyFacet(compte, choisi) && styles.chipEmpty,
                         pressed && styles.pressed,

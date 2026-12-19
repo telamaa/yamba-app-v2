@@ -12,6 +12,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { DealRequest } from "@/components/carrier/deal/deal.types";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   deal: DealRequest;
   variant?: "inset" | "flush";
@@ -30,7 +32,7 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
 
   const departureMs = new Date(deal.trip.departureDate).getTime();
   const diffMin = Math.round((departureMs - nowMs) / 60_000);
-  const flightHour = formatHour(new Date(deal.trip.departureDate), locale);
+  const flightHour = heureDuJour(new Date(deal.trip.departureDate), locale);
 
   const pickedUpAgo = deal.pickup
     ? formatAgo(nowMs - new Date(deal.pickup.pickedUpAt).getTime(), locale)
@@ -84,13 +86,6 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
       )}
     </div>
   );
-}
-
-function formatHour(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes();
-  const mm = m > 0 ? m.toString().padStart(2, "0") : "00";
-  return locale === "fr" ? `${h}h${mm}` : `${h}:${mm}`;
 }
 
 function formatCountdown(totalMin: number, locale: string): string {

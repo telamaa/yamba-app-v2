@@ -740,3 +740,111 @@ export const createCarrierAccountSession = async (
     return next(error);
   }
 };
+
+/**
+ * POST /carrier/bank-account — LE RIB SE CHANGE DANS YAMBA (R77.9, D377).
+ * ========================================================================
+ * **Arbitrage de l'utilisateur, demandé trois fois, après deux refus
+ * argumentés** (D373 : *« sans vue native de Stripe pour l'IBAN, le champ
+ * serait le nôtre »*). La décision est prise, et cette route l'exécute par la
+ * voie la plus sûre qui existe.
+ *
+ * ── CE QUE CETTE ROUTE REÇOIT, ET CE QU'ELLE NE RECEVRA JAMAIS ─────────────
+ * Elle reçoit **un jeton** (`btok_…`), créé par le SDK de Stripe **sur
+ * l'appareil**. Elle ne reçoit **pas d'IBAN**, et il faut que cela reste vrai :
+ *
+ *   l'écran ──IBAN──▶ api.stripe.com ──jeton──▶ l'écran ──jeton──▶ ICI
+ *
+ * ⛔ **Un corps qui porterait un IBAN est REFUSÉ, pas ignoré.** Un client
+ * négligent — ou un futur écran — enverrait volontiers le numéro « au cas où » ;
+ * l'accepter en silence ferait entrer la donnée dans nos journaux d'accès, nos
+ * traces d'erreur et nos sauvegardes. *Une porte qui tolère ce qu'elle ne veut
+ * pas finit par le recevoir.*
+ *
+ * ── LES TROIS REFUS, DANS CET ORDRE ────────────────────────────────────────
+ * ① **un jeton absent ou mal formé → 400.** On vérifie le préfixe `btok_` :
+ *    *un identifiant d'un autre type passerait à Stripe et y échouerait plus
+ *    tard, avec un message qu'on ne saurait pas traduire.*
+ * ② **pas de compte Stripe → 409 `STRIPE_ACCOUNT_MISSING`** — le même code et
+ *    la même forme que les deux autres routes du même sujet.
+ * ③ **la fenêtre sudo est EXIGÉE** (D65 1A) : c'est le geste le plus sensible
+ *    du compte. *Une seconde porte vers le même geste demande la même clé,
+ *    sinon la première n'était qu'un décor* (D341).
+ *
+ * L'ordre compte : on ne demande pas une preuve d'identité pour une requête
+ * qu'on va refuser de toute façon.
+ *
+ * ── CE QU'ELLE REND ────────────────────────────────────────────────────────
+ * Les **quatre derniers chiffres** du compte enregistré, et rien d'autre — de
+ * quoi écrire « compte •••• 2606 » à l'écran. *Une réponse qui sert ce qu'elle
+ * a sous la main apprend au client à s'en servir.*
+ */
+export const replaceCarrierBankAccount = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user) {
+      return next(new AuthError("Unauthorized", { code: "UNAUTHENTICATED" }));
+    }
+
+    const corps = (req.body ?? {}) as Record<string, unknown>;
+
+    /**
+     * ⛔ **LE REFUS QUI PROTÈGE L'ARCHITECTURE.** Yamba ne reçoit pas de
+     * coordonnées bancaires : un corps qui en porte est une erreur de client,
+     * et elle se dit. On ne lit PAS la valeur, on constate la présence de la
+     * clé — *lire pour refuser, c'est déjà avoir lu.*
+     */
+    for (const interdit of ["iban", "accountNumber", "account_number", "bic", "swift", "routingNumber"]) {
+      if (interdit in corps) {
+        return next(
+          new ValidationError("Bank details must never reach Yamba", {
+            code: "BANK_DETAILS_NOT_ACCEPTED",
+          })
+        );
+      }
+    }
+
+    const jeton = corps.token;
+    if (typeof jeton !== "string" || !/^btok_[A-Za-z0-9]+$/.test(jeton)) {
+      return next(new ValidationError("A Stripe bank account token is required", { code: "BANK_TOKEN_INVALID" }));
+    }
+
+    const carrierPage = await prisma.carrierPage.findUnique({ where: { userId: req.user.id } });
+    if (!carrierPage?.stripeAccountId) {
+      return next(new ConflictError("No Stripe account", { code: "STRIPE_ACCOUNT_MISSING" }));
+    }
+
+    // La fenêtre sudo APRÈS les refus de forme, AVANT tout appel à Stripe.
+    await requireSudo(req);
+
+    /**
+     * `default_for_currency` : le nouveau compte devient celui qui reçoit.
+     * Sans lui, Stripe l'ajoute **en second** et continue de virer sur
+     * l'ancien — *un compte ajouté sans être choisi est un compte qui ne sert
+     * à rien, et un membre qui attend un virement qui part ailleurs.*
+     */
+    const compte = await stripe.accounts.createExternalAccount(carrierPage.stripeAccountId, {
+      external_account: jeton,
+      default_for_currency: true,
+    });
+
+    const last4 = "last4" in compte && typeof compte.last4 === "string" ? compte.last4 : null;
+
+    /**
+     * **La date du changement est écrite ICI**, et pas déduite plus tard : un
+     * changement de RIB suspend les virements le temps de la vérification, et
+     * c'est cette date qui explique l'attente à l'écran (R43.1 / D333).
+     */
+    await prisma.carrierPage.update({
+      where: { userId: req.user.id },
+      data: { bankAccountLast4: last4, bankAccountChangedAt: new Date() },
+    });
+
+    return res.status(200).json({ success: true, last4 });
+  } catch (error) {
+    return next(error);
+  }
+};

@@ -19,6 +19,7 @@ import PickupPhotosGrid from "./PickupPhotosGrid";
 import PickupRefuseDialog from "./PickupRefuseDialog";
 import PickupWarningBanner from "./PickupWarningBanner";
 
+import { poidsMontre } from "@/lib/mesures/quantites";
 export default function DealPickupMobile(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
   const locale = useLocale();
@@ -29,7 +30,7 @@ export default function DealPickupMobile(props: DealPickupViewProps) {
   // « infoShort », qui ne nomme que l'Expéditeur (D115 bis). Il reste lu par
   // la vue bureau, avec sa raison d'origine — ANO-WEB-50 (recette 5.16) : il
   // vient du DTO, jamais du premier mot du lieu de livraison.
-  const weightKg = formatWeight(deal.parcel.weightKg, locale);
+  const weightKg = poidsMontre(deal.parcel.weightKg, locale);
 
   return (
     <>
@@ -98,11 +99,4 @@ export default function DealPickupMobile(props: DealPickupViewProps) {
       />
     </>
   );
-}
-
-function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(kg);
 }

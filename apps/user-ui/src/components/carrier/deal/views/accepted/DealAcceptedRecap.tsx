@@ -19,6 +19,7 @@ import type { DealRequest } from "@/components/carrier/deal/deal.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 type Props = {
   deal: DealRequest;
 };
@@ -68,8 +69,8 @@ export default function DealAcceptedRecap({ deal }: Props) {
         label={t("recap.parcelLabel")}
         value={t("recap.parcelSummary", {
           category: tBooking(`categories.${deal.parcel.category}`),
-          weight: formatNumber(deal.parcel.weightKg, locale),
-          value: formatNumber(deal.parcel.declaredValueEur, locale),
+          weight: nombreMontre(deal.parcel.weightKg, locale),
+          value: nombreMontre(deal.parcel.declaredValueEur, locale),
         })}
         sub={deal.parcel.description}
         extra={
@@ -138,11 +139,4 @@ function RecapRow({
       </div>
     </div>
   );
-}
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

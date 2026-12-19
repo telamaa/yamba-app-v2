@@ -10,6 +10,9 @@
 import { Check, Plane } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
+import { intlTagFor } from "@/lib/number-format";
+
+import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
 
 type Props = {
   booking: Booking;
@@ -52,7 +55,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
               {t("pickedUp.tracking.pickedUpLabel")}
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
-              {formatTime(pickedUpAt, locale)}
+              {heureDuJour(pickedUpAt, locale)}
               <Check size={12} strokeWidth={3} aria-hidden="true" />
             </span>
           </div>
@@ -86,7 +89,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
             ? t("pickedUp.tracking.estimatedTonight")
             : arrivalDate
               ? t("pickedUp.tracking.estimatedDate", {
-                date: formatShortDate(arrivalDate, locale),
+                date: jourEtMois(arrivalDate, locale),
               })
               : "—"}
         </span>
@@ -95,23 +98,9 @@ export default function BookingTrackingSidebar({ booking }: Props) {
   );
 }
 
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? `${h}h${m}` : `${h}:${m}`;
-}
-
-function formatShortDate(date: Date, locale: string): string {
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
-}
-
 function formatDateTime(date: Date, locale: string): string {
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   const h = date.getHours();

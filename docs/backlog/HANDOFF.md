@@ -6,7 +6,248 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
+**Dernière mise à jour : 19/12/2026 (108) — R43.4 ④ LIVRÉ : LE DERNIER MORCEAU DE CODE EST ÉCRIT.**
+
+✅ **La page du journal du colis existe côté site** (`/carrier/deals/[dealId]/suivi`) — et le module
+l'attendait depuis R43.4 : `lib/parcours-du-colis.ts` était dupliqué **octet pour octet** avec le
+téléphone, gardé par une fiche de parité, et **personne ne l'importait**.
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — ici ce n'était pas une
+> constante, c'était un **module entier**, décidé, éprouvé, et jamais rendu.
+
+⛔ **Et `acceptedAt` était servi depuis toujours, déclaré nulle part** : *un contrat se vérifie dans
+les deux sens* (D101, D102), **troisième fois**.
+⚠️ **`capturedAt` n'est PAS réclamé, délibérément** : jamais servi au Voyageur (A13), le module
+déduit le paiement de la remise. *On ne réclame pas une donnée qu'un cloisonnement de rôle refuse.*
+⛔ **Trois gardes du dépôt ont rougi sur mon code** : `text-mango` en encre, `slate-400` sous AA, et
+la liste des routes du deal — cette dernière **réparée dans sa nature** (chaque route porte sa
+raison).
+
+⬜ **CE QUI RESTE EST, EN ENTIER, À TOI** :
+· **la recette** — 78 points livrés et jamais vus, chacun avec son chemin et son attendu ;
+· **R73.3** — la journalisation : une `chore/deps` pour les deux majeures de pino, et `pinoHttp` sur
+  la passerelle / `auth` / `trip`, qui attend ton arbitrage ;
+· **R41.10, R41.11, R41.12, R43.1, R41.6, R51.1, R55.1, R57.1, R73.4, R49.1** — des **arbitrages**,
+  pas du code ;
+· **R77.11** — hors SEPA, parqué par décision.
+
+Batteries : mobile **4 936 / 210** · user-ui **2 197 / 132** · auth-service **1 085 / 91** ·
+typecheck **12/12** · build du site ✓. CI de #820 : **21/21**.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (107) — TOUTES LES TÂCHES SONT FAITES, SAUF DEUX QUI T'APPARTIENNENT.**
+
+✅ **R72 ⑦ est fini** (les heures, puis les quantités) · ✅ **R72 ⑧ / R72.4 : la migration de texte
+du site est finie** — 165 ternaires → **32**, et les 32 restants sont une **exception nommée** (trois
+vitrines de démonstration que `notFound()` écarte en production) · ✅ **R77.13 mesuré et corrigé** ·
+✅ **R77.10, R77.21, R72.1, R72.2, R72.3, R73.2, R76.2 fermés** après vérification.
+
+⛔ **CE QUE LES COMPTAGES ONT TROUVÉ, ET QUI N'ÉTAIT PAS DEMANDÉ** :
+· deux `formatHour` qui **jetaient les minutes** — un vol à 14h35 affiché « 14h00 » sur la frise ;
+· **douze points** où l'anglais sortait en **« 02:35 PM »** contre la décision de R72 ⑥ ;
+· un **poids écrit en `"fr-FR"` en dur** — « 2,5 » dans un écran anglais (D108, deux mois après) ;
+· **« Carrier »** en anglais là où le dépôt impose **« Traveler »** (A144), hors dictionnaire depuis
+  que la règle existe ;
+· le **libellé des familles recopié une quatrième fois**, et un **pluriel recollé à la main**.
+
+⚠️ **Et la CI a rattrapé un défaut que ma propre migration venait d'introduire** : un `{kg}` nu dans
+un dictionnaire, qu'`ICU` écrit « 1.5 » en français. *Une garde écrite pour un lot passé attrape le
+lot suivant* — c'est la CI qui l'a dit, pas moi.
+
+⬜ **IL RESTE DEUX POINTS, ET LES DEUX SONT DES DÉCISIONS, PAS DES GESTES** :
+· **R73.3 — la journalisation.** Mesuré : **deux majeures de pino cohabitent sans être dédupliquées**
+  (racine 10.3/11.0 contre trois services en 9.14/10.5) — montée à faible risque, mais *jamais dans
+  une PR de fonctionnalité* : c'est une `chore/deps`, elle attend ton GO. Et `pinoHttp` sur la
+  passerelle, `auth` et `trip` est **ta** décision : la passerelle **pose** le `x-correlation-id` sans
+  l'écrire dans sa ligne, `auth` et `trip` n'écrivent rien — *un identifiant de corrélation absent de
+  la ligne de celui qui l'a créé ne corrèle rien.* ⚠️ Et remplacer morgan, c'est refaire son
+  **caviardage d'URL**, sinon on écrit en clair ce qu'il masquait.
+· **R77.11 — hors SEPA.** Parqué **par décision** : *« le champ naîtra avec son destinataire »*.
+
+**Prochain pas, à ton choix** : le **cahier de recette n° 8 (mobile)**, le **build dev-client / EAS**
+(préalable de R77.9 et de tout R78), ou le **GO sur `chore/deps`** pour la journalisation.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (106) — LA LISTE DE RECETTE EST COMPLÈTE : 78 POINTS, 78 CITÉS — ET IL NE RESTE QUE CINQ TÂCHES.**
+
+⛔⛔ **Le second comptage a trouvé 21 points de plus, cachés par ⬜.** En confrontant **chaque point
+⬜ à son propre tableau de suivi** : **21 des 34 « à faire » portaient une PR FUSIONNÉE dans leur
+propre tableau**, douze lignes plus bas que leur marqueur de tête.
+> Alors ✅ cachait « jamais vu » ; ici **⬜ cachait « livré »**. *Une légende qui ment ment dans les
+> deux sens.* Le vrai chiffre est **78 livrés et jamais vus**, pas 61.
+
+✅ **Et cinq points ⬜ étaient clos sans l'avoir dit** : `booking.copy.ts` **supprimé du disque**,
+deux lots livrés par leur propre exécution (R72 ③ et ④), `admin-ui` consolidé, et une prémisse
+**renversée par le propriétaire** puis exécutée (R76.2 → R77.9).
+
+⬜ **IL RESTE CINQ TÂCHES, ET LES VOICI** :
+· **R72 ⑧ / R72.4** — la migration de texte (165 ternaires chez 18 porteurs) ;
+· **R73.3** — la journalisation unifiée (`pinoHttp`), **qui attend ta validation** ;
+· **R77.13** — le rythme entre blocs des neuf écrans poussés (`ContenuDePagePoussee` pose la
+  gouttière, pas le `gap`) ;
+· **R77.11** — hors SEPA, **parqué par décision** : *« le champ naîtra avec son destinataire »*.
+
+⚠️ **Prochain trou déjà visible** : les **24 points 🟡** ne sont cités que **huit fois** dans la
+liste de recette. *Le dire maintenant coûte une phrase.*
+
+---
+
+**Mise à jour précédente : 19/12/2026 (105) — LA LISTE DE RECETTE EST RECONSTITUÉE : 61 POINTS 🔵, 61 CITÉS.**
+
+⛔ **L'outil qui sert à retrouver ce qu'on perd s'était perdu.** Mesuré avant d'ouvrir une recette
+globale : **61 points 🔵** au backlog, **38 cités** dans « 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à
+l'écran ». **Vingt-trois absents** — tout R41.4 → R78.8, soit **trois mois de travail**, dont la
+refonte entière de « Mes versements » et le parcours du RIB. La section datait du 10/12 et n'était
+plus nourrie depuis R40.
+> *Un outil qui sert à retrouver ce qu'on perd se perd comme le reste* — et **en silence** : rien ne
+> rougit quand une liste cesse d'être écrite.
+
+✅ **Les 23 rangs sont écrits**, et l'écart est refermé : **61 / 61**. Chaque rang dit le **chemin
+exact**, **les données qu'il faut avoir créées**, et *ce qui doit se produire* — **y compris ce qui
+est correct et qu'on prendrait pour un défaut** (le calendrier masqué volontairement, le ruban
+horizontal gardé sur la remise, le badge absent sur un trajet déjà réservé). *C'est cette part qui
+distingue une liste de recette d'une liste de fonctionnalités.*
+
+⚠️ **Et 🔵 recouvrait DEUX états.** Douze points livrés n'ont **aucun écran** — dépendances, fiches,
+outils, un audit. Ils sortent du tableau pour la section **⬛ LIVRÉ ET RIEN À REGARDER**, avec ce qui
+les prouve à leur place. *Une liste de recette qui contient des lignes qu'on ne peut pas regarder
+apprend à sauter des lignes.*
+
+⛔ **DEUX TROUS DANS LES CAHIERS.** Le `README.md` disait **« Six »** au-dessus d'un tableau de
+**sept** (corrigé). Surtout : **aucun cahier ne couvre l'application mobile** — les quatre premiers
+datent de septembre 2026, *avant l'ouverture du chantier mobile*, et le téléphone est la surface qui
+a le plus bougé depuis (**4 930 fiches, R41 → R78**). C'est le **cahier n° 8**, à écrire.
+
+⬜ **TROIS CONTRAINTES MATÉRIELLES, écrites pour ne pas les découvrir en route** :
+· le mobile **ne s'ouvre pas sur ce Mac** (macOS 13.7 → Xcode 15.2 / iOS 17.2 contre SDK 58) → tout
+  se joue sur l'iPhone de l'utilisateur, Expo Go ;
+· le **RIB exige un build dev-client / EAS** — Expo Go ne contient pas
+  `@stripe/stripe-react-native`, et sans lui l'écran affiche son repli : **R77.9 et tout R78 sont
+  non jouables** en l'état ;
+· les **e-mails** se jouent sur **Mailpit `localhost:8026`**, et `SMTP_HOST` pointe aujourd'hui sur
+  une vraie boîte — à vérifier **avant** d'essayer.
+
+**Prochain pas proposé** : le **cahier n° 8 (mobile)**, qui se nourrit directement des 23 rangs neufs.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (104) — R72 ⑦ : VINGT-SIX FORMATEURS D'INSTANT, ONZE CORPS, DEUX DÉFAUTS VISIBLES.**
+
+⛔ **Le comptage a changé la nature de la dette.** Le point annonçait « 98 formateurs recopiés, à
+factoriser ». En comparant les **corps** et non les noms : vingt-six déclarations, **cinq noms**,
+**onze règles différentes**. *Compter les copies dit l'ampleur du travail ; comparer leurs corps
+dit s'il y a un bug dedans.*
+
+⛔ ① **Deux corps jettent les minutes.** `TrackingTimeline.tsx` déclarait `formatTime` (qui les
+garde) et `formatHour` (qui rend `${h}h00`) **à douze lignes d'écart**, et appliquait le fautif au
+`departureDate`. Le champ de saisie est un `<input type="time">` **sans `step`** : un vol à 14h35
+s'affichait « 14h35 » sur la bannière et « **14h00** » sur la frise.
+> *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle absent* (D100)
+> — et c'est l'heure à laquelle quelqu'un doit être quelque part.
+
+⛔ ② **R72 ⑥ était contournée douze fois.** La décision « anglais britannique, donc 24 h » vit dans
+`intlTagFor` (`en-GB`) ; la locale brute `"en"` donne le format américain. `trips.format.ts`
+forçait `"en-US"` **en dur** avec son aveu en commentaire (`FR "14h00" / EN "2:00 PM"`), et
+`etiquette-du-jour.ts` promettait « 18:09 » en rendant « 06:09 PM ».
+> *Une décision de produit qui ne vaut que là où quelqu'un a pensé à l'appliquer n'est pas une
+> décision.*
+
+✅ **Trois domiciles, et aucun quatrième** : `lib/temps/heures-et-dates.ts` (pur, un import),
+`intlTagFor`, et des **formats nommés** de next-intl portant `hour12: false` et **typés**
+(`AppConfig.Formats`). **22 fiches**, dont deux cliquets qui demandent à l'**analyseur TypeScript**
+— c'est lui qui a trouvé le quinzième fichier que ma regex avait manqué.
+
+✅ **Le jumeau mobile a été compté : il est propre.** Zéro copie, zéro locale brute. *Un comptage
+dit aussi où le travail n'est pas.*
+
+⬜ **DEUX CHANGEMENTS SONT VISIBLES ET N'ONT PAS ÉTÉ VUS** : les minutes qui réapparaissent
+(français comme anglais) et « 02:35 PM » → « 14:35 » sur douze points, en anglais.
+⬜ **Reste de R72 ⑦** : les formateurs de prix, de poids et de durée — même maladie, autre famille,
+et deux d'entre eux n'ont **qu'un seul corps** (de vraies copies, sans arbitrage).
+
+Batteries : user-ui **2 168 / 130** (+22) · mobile **4 930 / 209** · typecheck **12/12** · build du
+site ✓. Branche `fix/r72-7-une-heure-ne-sinvente-pas`, empilée sur #819.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (103) — R77.19 / R78.1→R78.9 : LE RIB SE CHANGE DANS YAMBA, PDF COMPRIS, ET DEUX DETTES SONT CLOSES PARCE QU'ELLES SONT DEVENUES FAUSSES.**
+
+⛔ **Le recensement des teintes ne voyait qu'une notation, et ce qu'il cachait n'était pas un
+voile : c'était la marque.** `rgba(255,153,0,α)` est `Brand.mango`, `rgba(15,118,110,0.12)` est
+`Brand.teal` — **sept fichiers**, zéro dièse, donc zéro porteur, donc aucune raison à écrire.
+> *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+> première*, et **un faux négatif est pire qu'un trou, parce qu'il rassure.**
+
+Le remède existait **avec zéro usage** : `avecOpacite(hex, opacite)`, écrite « pour tuer une
+littérale ». *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — troisième fois
+dans ce dépôt. Détecteur élargi à `rgba?(`, **cinq exceptions nommées** : deux voiles sur des
+photos, deux scrims de feuille modale, la bulle du ⓘ. *Une opacité se règle sur le fond qu'elle
+couvre.*
+
+⚠️ **Et la peur du lot n'était pas la bonne mesure.** J'avais écrit « dix exceptions à inventer
+seraient pires que le trou » et retiré l'élargissement. Il y avait **cinq** raisons à écrire et
+**sept littérales à supprimer** : le lot réduisait la dette. *Quand un lot est refusé pour son
+coût, on mesure le coût avant de reconduire le refus.*
+
+✅ **R77.10 et R77.21 sont closes ➖, parce qu'elles sont devenues fausses.** L'import PDF est livré
+(R78.1, extraction **sur l'appareil** — la voie déclarée « non vérifiable sur ce Mac » était
+éprouvable par fiches) ; le dégradé teal n'a plus d'objet depuis que la carte dominante est
+mangue, et ses deux jetons ont été supprimés plutôt que gardés « au cas où ».
+
+⬜ **CE QUI RESTE, ET C'EST LA MÊME CHOSE QUE DEPUIS NEUF LOTS : LA RECETTE.** Les trois derniers
+maillons du parcours RIB (toucher « Modifier », recevoir le code, le saisir) demandent une session
+de membre et le code reçu par e-mail. **Forger un jeton d'accès a été refusé par la machine, et
+c'est la bonne réponse.** Ils se jouent **depuis l'iPhone de l'utilisateur**.
+
+Batteries : mobile **4 930 / 209** · user-ui **2 146 / 129** · auth-service **1 085 / 91** ·
+typecheck **12/12**. PR **#819**.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (102) — R77.8 / R77.9 : L'ÉCRAN REBÂTI AUX MAQUETTES, ET LE RIB QUI SE CHANGE DANS YAMBA.**
+**Deuxième refus de recette sur le même écran** (*« ne correspond pas aux pages de refontes
+attendues »*, huit maquettes). Les sections étaient des **lignes grises** là où les maquettes
+posent des **cartes** — vignette teintée, titre, valeur, pastille d'état. Rebâti.
+Et le RIB se modifie **dans l'écran**, après trois réaffirmations : l'IBAN est tokenisé **sur
+l'appareil**, le serveur reçoit un `btok_` et **refuse** tout corps portant des coordonnées.
+
+> ⛔ **CE QUI ATTEND DERRIÈRE LA PORTE SUDO EST LE JETON, JAMAIS LA SAISIE.** Garder l'IBAN pour le
+> renvoyer après le code e-mail le laisserait vivre dans l'état de l'app pendant la lecture d'un
+> e-mail. *Ce qu'on n'a pas besoin de garder, on ne le garde pas.*
+>
+> 🔵 **ET JE N'AI PAS PU VOIR CET ÉCRAN.** Le simulateur démarre, Expo Go répond *« Project is
+> incompatible with this version of Expo Go »* — macOS 13.7 plafonne Xcode à 15.2 / iOS 17.2, SDK 58
+> veut plus récent. **La recette ne peut se jouer que sur l'iPhone de l'utilisateur**, et c'est la
+> neuvième fois d'affilée que cet écran est livré sans avoir été vu.
+>
+> ⬜ **Nommé, pas fait** : l'import PDF d'un RIB (R77.10, bloqué — les deux voies défont la
+> propriété de sécurité du lot) et le `routingNumber` hors SEPA (R77.11).
+
+**TROISIÈME RECETTE, 05:07 — et c'est le PREMIER REGARD RÉEL en neuf lots** (captures d'un iPhone
+de l'utilisateur). L'écran ressemble enfin aux maquettes. Quatre défauts corrigés dans la même PR :
+le **chevron était deux flèches ⇅** (`echanger` = *permuter* ; la réponse était dans `Accordeon`),
+« aucun en cours » écrit **deux fois**, zéro dit **trois fois** dans la carte dominante, le repli
+du prestataire **hors de toute carte** — plus le rythme entre blocs (*« tout est trop serré »* :
+onze blocs, zéro `gap`).
+
+> ⛔ **ET LE RIB ÉTAIT INVISIBLE POUR UNE RAISON QUI N'ÉTAIT PAS LA BONNE.** L'écran disait
+> « la saisie n'est pas possible sur cet appareil » — **juste pour le membre, faux pour le
+> développeur**. Mesuré sur le **paquet servi** : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait
+> `undefined`, parce que Metro avait été lancé par `cd apps/mobile && npm start` et qu'**Expo ne
+> lit les `.env` que du dossier du projet**. `npx nx start @yamba-app/mobile` l'injecte — vérifié
+> dans les deux sens. *Une commande documentée n'est pas une commande suivie.*
+>
+> ⬜ **Reste à voir** : avec la clé, `@stripe/stripe-react-native` doit encore être chargeable —
+> **Expo Go ne contient pas ce module natif**. Si le repli persiste, il faut un build dev-client /
+> EAS. Le message de développement le dira maintenant.
+>
+> ℹ️ **La roue dentée flottante n'est pas à nous** : aucun composant du dépôt ne la dessine, c'est
+> la bulle du menu développeur d'Expo. R77.7 l'avait inscrite comme un défaut — elle sort.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
 Retour de recette sur **iPhone physique et web**. ⛔ **Ce n'était pas une régression** : l'heure exacte
 n'a jamais été permanente sous une bulle — c'est **D173**, et **R07.6** le demandait. Le propriétaire a
 regardé l'écran et tranché autrement. **D354 renverse D173**, et le renversement est **écrit**.

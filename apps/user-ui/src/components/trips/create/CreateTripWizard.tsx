@@ -10,7 +10,8 @@ import { useEditTrip } from "@/hooks/useEditTrip";
 import { setFlashToast } from "@/lib/flash-toast";
 import type { Draft, Step } from "./create-trip.types";
 import { initialDraft } from "./create-trip.state";
-import { getCreateTripCopy } from "./create-trip.copy";
+import { useTranslations } from "next-intl";
+import { buildCreateTripCopy } from "./create-trip.copy";
 import useUser from "@/hooks/useUser";
 import {
   canContinueStep,
@@ -44,7 +45,11 @@ export default function CreateTripWizard() {
   const { lang } = useUiPreferences();
   const router = useRouter();
   const isFr = lang === "fr";
-  const copy = useMemo(() => getCreateTripCopy(isFr), [isFr]);
+  // R72 ③ — les libellés viennent des dictionnaires `messages/{fr,en}/createTrip.json`,
+  // plus d'un ternaire `isFr`. L'objet `copy` garde EXACTEMENT la même forme : les dix
+  // composants qui le reçoivent en prop ne changent pas d'une ligne.
+  const t = useTranslations("createTrip");
+  const copy = useMemo(() => buildCreateTripCopy(t), [t]);
 
   const [step, setStep] = useState<Step>(1);
 
@@ -95,8 +100,8 @@ export default function CreateTripWizard() {
   // ── Validation ──
   const errors = useMemo<ValidationErrors>(() => {
     if (!showErrors) return EMPTY_ERRORS;
-    if (step === 1) return validateStep1(draft, isFr);
-    if (step === 2) return validateStep2(draft, isFr);
+    if (step === 1) return validateStep1(draft, t);
+    if (step === 2) return validateStep2(draft, t);
     return EMPTY_ERRORS;
   }, [showErrors, step, draft, isFr]);
 
@@ -111,7 +116,7 @@ export default function CreateTripWizard() {
   };
 
   const nextStep = () => {
-    if (!canContinueStep(step, draft, isFr)) {
+    if (!canContinueStep(step, draft, t)) {
       setShowErrors(true);
       setShakeFields(true);
       setTimeout(() => setShakeFields(false), 600);
@@ -133,7 +138,7 @@ export default function CreateTripWizard() {
 
   // ── Save draft (toast only — data already persisted in sessionStorage) ──
   const handleSaveDraft = () => {
-    toast.success(isFr ? "Brouillon sauvegardé" : "Draft saved", { closeButton: true });
+    toast.success(t("flash.draftSavedTitle"), { closeButton: true });
   };
 
   // ── Publish / Update trip (API) ──
@@ -151,12 +156,8 @@ export default function CreateTripWizard() {
         setFlashToast({
           type: "onboarding_required",
           message: !hasOnboarding
-            ? (isFr
-              ? "Ton trajet a été sauvegardé en brouillon. Configure ton profil Voyageur pour le publier."
-              : "Your trip has been saved as a draft. Set up your Traveler profile to publish it.")
-            : (isFr
-              ? "Ton trajet a été sauvegardé en brouillon. Configure Stripe pour pouvoir le publier et recevoir des paiements."
-              : "Your trip has been saved as a draft. Configure Stripe to publish it and receive payments."),
+            ? (t("flash.draftSavedProfileBody"))
+            : (t("flash.draftSavedStripeBody")),
           persistent: true,
         });
         router.push("/dashboard/trips");
@@ -167,7 +168,7 @@ export default function CreateTripWizard() {
         const message = messageDuRefus(
           isFr,
           err,
-          isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft"
+          t("flash.saveError")
         );
         toast.error(message, { duration: Infinity, closeButton: true });
       };
@@ -194,7 +195,7 @@ export default function CreateTripWizard() {
             clearDraft();
             setFlashToast({
               type: "success",
-              message: isFr ? "Trajet mis à jour avec succès !" : "Trip updated successfully!",
+              message: t("flash.updatedTitle"),
             });
             router.push("/dashboard/trips");
           },
@@ -202,7 +203,7 @@ export default function CreateTripWizard() {
             const message = messageDuRefus(
               isFr,
               err,
-              isFr ? "Erreur lors de la mise à jour" : "Failed to update trip"
+              t("flash.updateError")
             );
             toast.error(message, { duration: 8000, closeButton: true });
           },
@@ -234,7 +235,7 @@ export default function CreateTripWizard() {
             const message = messageDuRefus(
               isFr,
               err,
-              isFr ? "Erreur lors de la publication" : "Failed to publish trip"
+              t("flash.publishError")
             );
             toast.error(message, { duration: 8000, closeButton: true });
           },
@@ -269,11 +270,11 @@ export default function CreateTripWizard() {
             {/* Header */}
             <div className="mb-2">
               <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {isEditMode ? (isFr ? "Modifier le trajet" : "Edit trip") : copy.title}
+                {isEditMode ? (t("flash.editTitle")) : copy.title}
               </h1>
               <p className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">
                 {isEditMode
-                  ? (isFr ? "Modifie les informations de ton trajet" : "Update your trip information")
+                  ? (t("flash.editSubtitle"))
                   : copy.subtitle}
               </p>
             </div>
@@ -299,7 +300,7 @@ export default function CreateTripWizard() {
             <TripStepper step={step} labels={copy.steps} onGoTo={goTo} />
 
             {/* Error summary */}
-            {showErrors && <ErrorSummary errors={errors} isFr={isFr} />}
+            {showErrors && <ErrorSummary errors={errors} />}
 
             {/* Live summary */}
             <TripLiveSummary draft={draft} />
@@ -370,8 +371,8 @@ export default function CreateTripWizard() {
                   style={{ backgroundColor: TEAL }}
                 >
                   {isPublishing
-                    ? (isFr ? (isEditMode ? "Mise à jour..." : "Publication...") : (isEditMode ? "Updating..." : "Publishing..."))
-                    : (isEditMode ? (isFr ? "Mettre à jour" : "Update") : copy.publish)}
+                    ? t(isEditMode ? "flash.updating" : "flash.publishing")
+                    : (isEditMode ? (t("flash.updateCta")) : copy.publish)}
                 </button>
               )}
             </div>

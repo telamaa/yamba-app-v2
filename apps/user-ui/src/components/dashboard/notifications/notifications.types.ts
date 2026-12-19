@@ -69,7 +69,7 @@ export function buildNotificationCopy(
       ? formatMoneyFromCents(cents, intlTagFor(locale), typeof currency === "string" ? currency : undefined)
       : "";
   const fmtDate = (iso: unknown) =>
-    typeof iso === "string" ? new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", { day: "numeric", month: "long" }).format(new Date(iso)) : "";
+    typeof iso === "string" ? new Intl.DateTimeFormat(intlTagFor(locale), { day: "numeric", month: "long" }).format(new Date(iso)) : "";
   const values = {
     name,
     route,

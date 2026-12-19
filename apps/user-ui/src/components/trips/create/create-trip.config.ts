@@ -19,6 +19,10 @@ import type {
   TripLocationPoint,
 } from "./create-trip.types";
 
+import type { useTranslations } from "next-intl";
+
+/** Le traducteur d'un espace de noms, tel que `useTranslations` le rend. */
+type Translator = ReturnType<typeof useTranslations>;
 /* ── Familles de colis (D14 / CAT-02) ──────
  * Liste FIGÉE, miroir de ParcelFamilySchema (api-contracts). L'ordre est
  * celui d'affichage du formulaire (mockup-pricing-yamba.html).
@@ -210,15 +214,27 @@ export const BORNES_DE_PRIX: BornesDeSaisie = {
   pas: PRICE_PER_KG_RANGE.step,
 };
 
-/** Résumé d'une ligne d'accordéon fermée : « Tout accepté » ou la liste des écarts. */
+/**
+ * Résumé d'une ligne d'accordéon fermée : « Tout accepté » ou la liste des écarts.
+ *
+ * ⛔ **Elle lisait `isFr ? f.labelFr : f.labelEn`** — une **quatrième copie** du
+ * libellé des familles, alors que `search.families.<KEY>` le porte déjà dans
+ * les deux langues, et que D102 a prouvé que les listes du site et du téléphone
+ * s'accordent **mot pour mot**. *Une source de vérité qu'on n'importe pas est
+ * un commentaire* (D110).
+ *
+ * ⚠️ **Elle reçoit donc ses MOTS, elle ne les choisit pas.** Un seul paramètre,
+ * explicite : le libellé d'une famille et le mot « refusé ». La fonction reste
+ * **pure** — ce qui est la condition pour que le harnais la charge (A224).
+ */
 export function summarizeFamilyConditions(
   conditions: Draft["familyConditions"],
-  isFr: boolean
+  mots: { libelle: (cle: string) => string; refuse: string }
 ): string | null {
   const parts = PARCEL_FAMILIES.filter((f) => conditions[f.key].mode !== "ACCEPT").map((f) => {
     const c = conditions[f.key];
-    const label = isFr ? f.labelFr : f.labelEn;
-    return c.mode === "REFUSE" ? `${label} : ${isFr ? "refusé" : "refused"}` : `${label} : +${c.surchargePct} %`;
+    const label = mots.libelle(f.key);
+    return c.mode === "REFUSE" ? `${label} : ${mots.refuse}` : `${label} : +${c.surchargePct} %`;
   });
   return parts.length === 0 ? null : parts.join(" · ");
 }
@@ -423,63 +439,67 @@ function isArrivalBeforeDeparture(departure: Date, arrival: Date): boolean {
 
 export type ValidationErrors = Record<string, string>;
 
-export function getValidationErrorsFr(isFr: boolean) {
+/**
+ * Les messages de validation de l'assistant (R72 ⑧).
+ *
+ * ⛔ **Ils vivaient ici en TRENTE ternaires `isFr ? … : …`** — un dictionnaire
+ * parallèle, hors du contexte requis `i18n messages (parse + miroir FR/EN)`,
+ * qui ne compare que les dictionnaires entre eux. *Trente couples qu'on
+ * pouvait faire diverger sans que rien ne le dise.*
+ *
+ * Ils sont désormais sous `createTrip.validation.*`, extraits **mécaniquement**
+ * par l'analyseur TypeScript (D367) : les clés portent **le nom de la
+ * propriété**, donc une interversion est impossible par construction — ce qui
+ * compte ici, puisque *le harnais ne rend aucun composant* et qu'un
+ * `departureDate` ↔ `arrivalDate` interverti serait invisible.
+ *
+ * ⚠️ **La fonction prend un TRADUCTEUR, pas un booléen.** Un booléen de langue
+ * ne répond qu'à « est-ce du français ? », jamais à « laquelle » (R72 ⑤) — et
+ * le dépôt a écrit « N langues » dans ses décisions de recette.
+ */
+export function getValidationErrors(t: Translator) {
   return {
-    transportMode: isFr ? "Choisis un mode" : "Choose a mode",
-    flightType: isFr ? "Précise le type" : "Specify the type",
-    trainTripType: isFr ? "Précise le type" : "Specify the type",
-    carTripFlexibility: isFr ? "Précise le type" : "Specify the type",
-    from: isFr ? "Ville de départ requise" : "Departure city required",
-    to: isFr ? "Ville d'arrivée requise" : "Arrival city required",
-    fromPlace: isFr
-      ? "Sélectionne une ville dans la liste"
-      : "Select a city from the list",
-    toPlace: isFr
-      ? "Sélectionne une ville dans la liste"
-      : "Select a city from the list",
-    departureDate: isFr ? "Date requise" : "Date required",
-    departureDatePast: isFr
-      ? "La date de départ ne peut pas être dans le passé"
-      : "Departure date cannot be in the past",
-    arrivalDate: isFr ? "Date requise" : "Date required",
-    arrivalDateBeforeDeparture: isFr
-      ? "La date d'arrivée doit être après le départ"
-      : "Arrival date must be after departure",
-    departureTime: isFr ? "Heure requise" : "Time required",
-    arrivalTime: isFr ? "Heure requise" : "Time required",
-    flightLayoverCities: isFr ? "Précise la ville d'escale" : "Specify layover city",
-    trainStopCities: isFr ? "Précise la ville" : "Specify the city",
-    categories: isFr ? "Sélectionne au moins 1 catégorie" : "Select at least 1 category",
-    pricePerKgRequired: isFr ? "Fixe ton prix au kilo" : "Set your price per kg",
-    pricePerKgZero: isFr ? "Le prix au kilo doit être supérieur à 0" : "Price per kg must be greater than 0",
-    capacityRequired: isFr ? "Indique ta capacité en kg" : "Enter your capacity in kg",
-    capacityZero: isFr ? "La capacité doit être supérieure à 0" : "Capacity must be greater than 0",
-    surchargeInvalid: isFr ? "Surcharge entre 1 et 100 %" : "Surcharge between 1 and 100%",
-    bagPriceZero: isFr ? "Le forfait doit être supérieur à 0" : "Flat rate must be greater than 0",
-    bagNeedsCapacity: (kg: number) =>
-      isFr ? `Nécessite une capacité d'au moins ${kg} kg` : `Requires a capacity of at least ${kg} kg`,
-    priceZero: isFr ? "Le prix doit être supérieur à 0" : "Price must be greater than 0",
-    priceEmpty: isFr ? "Prix requis" : "Price required",
+    transportMode: t("validation.transportMode"),
+    flightType: t("validation.flightType"),
+    trainTripType: t("validation.trainTripType"),
+    carTripFlexibility: t("validation.carTripFlexibility"),
+    from: t("validation.from"),
+    to: t("validation.to"),
+    fromPlace: t("validation.fromPlace"),
+    toPlace: t("validation.toPlace"),
+    departureDate: t("validation.departureDate"),
+    departureDatePast: t("validation.departureDatePast"),
+    arrivalDate: t("validation.arrivalDate"),
+    arrivalDateBeforeDeparture: t("validation.arrivalDateBeforeDeparture"),
+    departureTime: t("validation.departureTime"),
+    arrivalTime: t("validation.arrivalTime"),
+    flightLayoverCities: t("validation.flightLayoverCities"),
+    trainStopCities: t("validation.trainStopCities"),
+    categories: t("validation.categories"),
+    pricePerKgRequired: t("validation.pricePerKgRequired"),
+    pricePerKgZero: t("validation.pricePerKgZero"),
+    capacityRequired: t("validation.capacityRequired"),
+    capacityZero: t("validation.capacityZero"),
+    surchargeInvalid: t("validation.surchargeInvalid"),
+    bagPriceZero: t("validation.bagPriceZero"),
+    bagNeedsCapacity: (kg: number) => t("validation.bagNeedsCapacity", { kg }),
+    priceZero: t("validation.priceZero"),
+    priceEmpty: t("validation.priceEmpty"),
     // D231 (3b) — « Active au moins 1 lieu » décrivait l'INTERRUPTEUR, qui
     // n'existe plus. Un message d'erreur qui nomme un contrôle disparu envoie
     // chercher ce qu'on ne trouvera pas.
-    pickupLocationRequired: isFr
-      ? "Indique où l'Expéditeur te remet le colis"
-      : "Say where the Shipper hands you the parcel",
-    deliveryLocationRequired: isFr
-      ? "Indique où le colis est récupéré à l'arrivée"
-      : "Say where the parcel is collected on arrival",
-    duplicatePlaces: isFr
-      ? "Tes deux lieux sont les mêmes : choisis-en un autre, ou retire-le."
-      : "Your two places are the same: pick another one, or remove it.",
-    locationDetailsEmpty: isFr
-      ? "Précise le lieu"
-      : "Specify the location",
+    pickupLocationRequired: t("validation.pickupLocationRequired"),
+    deliveryLocationRequired: t("validation.deliveryLocationRequired"),
+    // ⚠️ **Celle-ci lit la clé RACINE, parce qu'elle existait déjà** : R72 ③
+    // l'avait migrée, et mon extraction allait en écrire une seconde copie **dans
+    // le même dictionnaire**. *Avant d'ajouter une clé, on cherche la phrase.*
+    duplicatePlaces: t("duplicatePlaces"),
+    locationDetailsEmpty: t("validation.locationDetailsEmpty"),
   };
 }
 
-export function validateStep1(draft: Draft, isFr: boolean): ValidationErrors {
-  const msgs = getValidationErrorsFr(isFr);
+export function validateStep1(draft: Draft, t: Translator): ValidationErrors {
+  const msgs = getValidationErrors(t);
   const errors: ValidationErrors = {};
 
   if (!draft.transportMode) errors.transportMode = msgs.transportMode;
@@ -539,8 +559,8 @@ export function validateStep1(draft: Draft, isFr: boolean): ValidationErrors {
   return errors;
 }
 
-export function validateStep2(draft: Draft, isFr: boolean): ValidationErrors {
-  const msgs = getValidationErrorsFr(isFr);
+export function validateStep2(draft: Draft, t: Translator): ValidationErrors {
+  const msgs = getValidationErrors(t);
   const errors: ValidationErrors = {};
 
   // ⭐ Moteur PER_KG (D13) — prix ET capacité (le gate A28 exige les deux)
@@ -602,8 +622,8 @@ export function validateStep2(draft: Draft, isFr: boolean): ValidationErrors {
   return errors;
 }
 
-export function canContinueStep(step: number, draft: Draft, isFr: boolean): boolean {
-  if (step === 1) return Object.keys(validateStep1(draft, isFr)).length === 0;
-  if (step === 2) return Object.keys(validateStep2(draft, isFr)).length === 0;
+export function canContinueStep(step: number, draft: Draft, t: Translator): boolean {
+  if (step === 1) return Object.keys(validateStep1(draft, t)).length === 0;
+  if (step === 2) return Object.keys(validateStep2(draft, t)).length === 0;
   return true;
 }

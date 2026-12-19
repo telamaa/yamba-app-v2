@@ -45,6 +45,7 @@ import { ordonnerLesBlocages } from '@/lib/blocage-de-membre';
 import { revenir } from '@/lib/revenir';
 import { formatDayMonthYear, getInitials } from '@/lib/trip-format';
 
+import { ESPACE_ENTRE_BLOCS } from '@/lib/gabarit-de-reglages';
 /**
  * Le `displayName` du serveur est d'une seule pièce (« Marven M. ») et
  * `getInitials` attend deux morceaux : on découpe ici, au bord, et une seule
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
   enTete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
   centered: { textAlign: 'center' },
-  contenu: { ...ContenuDePagePoussee, gap: Spacing.three },
+  contenu: { ...ContenuDePagePoussee, gap: ESPACE_ENTRE_BLOCS },
   vide: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.six },
   rangee: {
     flexDirection: 'row',

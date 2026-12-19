@@ -56,7 +56,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
 
   if (!dispute) return null;
   const pad = compact ? "p-4" : "p-5";
-  const deadline = format.dateTime(new Date(dispute.responseDeadlineAt), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const deadline = format.dateTime(new Date(dispute.responseDeadlineAt), "jourMoisHeure");
 
   const respondedAt = sentAt ?? dispute.respondedAt;
   if (respondedAt) {
@@ -64,7 +64,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
       <section className={`rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/25 ${pad}`}>
         <h3 className="text-corps font-bold text-emerald-950 dark:text-emerald-100">{t("sentTitle")}</h3>
         <p className="mt-1 text-corps leading-snug text-emerald-900/85 dark:text-emerald-200/85">
-          {t("sentText", { date: format.dateTime(new Date(respondedAt), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}
+          {t("sentText", { date: format.dateTime(new Date(respondedAt), "jourMoisHeure") })}
         </p>
       </section>
     );

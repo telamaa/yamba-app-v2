@@ -200,7 +200,26 @@ export function nomsDIcones(): NomDIcone[] {
  * zone tactile qui porte le minimum, jamais le dessin. D105 avait compté NEUF
  * tailles de chevron dans ce dépôt ; il n'y en a plus que trois, et elles ont un nom.
  */
-export const TAILLES_DICONE = { petite: 16, moyenne: 20, grande: 24 } as const;
+/**
+ * ⛔ **QUATRE BARREAUX, ET LE QUATRIÈME EST NOMMÉ PAR SON RÔLE** (R77.15).
+ *
+ * D105 avait ramené **neuf** tailles de glyphe à trois, et une fiche tient le
+ * compte : *une charte ne se défait pas par malveillance, elle se défait par
+ * une prop de trop.* Ajouter un barreau est donc un geste à justifier, pas une
+ * commodité — et la justification n'est pas « il m'en fallait un plus petit ».
+ *
+ * Les trois premiers mesurent un glyphe **autonome** : dans un bouton, dans une
+ * rangée, dans une vignette. `dansLeTexte` mesure autre chose — un glyphe
+ * **posé sur une ligne de texte**, qui doit tenir dans son interligne et non
+ * l'écarter. C'est un RÔLE, et c'est pour cela qu'il porte un nom de rôle :
+ * un cinquième barreau appelé « très petite » serait, lui, le retour de D105.
+ *
+ * Mesure : le texte `micro` est en 11/16 ; un glyphe de 16 px occupe la ligne
+ * entière et épaissit la pastille qui l'entoure — *c'est le GLYPHE qui faisait
+ * le plus gros de l'épaisseur*, ce que la recette a reproché mot pour mot
+ * (« les statuts en plus petit, car trop grand actuellement »).
+ */
+export const TAILLES_DICONE = { dansLeTexte: 12, petite: 16, moyenne: 20, grande: 24 } as const;
 export type TailleDIcone = keyof typeof TAILLES_DICONE;
 
 /** La cible tactile minimale, le plus exigeant des deux systèmes gagnant. */

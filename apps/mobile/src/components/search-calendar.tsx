@@ -24,6 +24,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
+import { avecOpacite, MANGUE, MANGUE_SUR_SOMBRE } from '@/lib/couleurs';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -194,7 +195,7 @@ function Month({
               ? Brand.mango
               : inRange
                 ? dark
-                  ? 'rgba(255,153,0,0.15)'
+                  ? avecOpacite(MANGUE, 0.15)
                   : MANGO.fondClair
                 : 'transparent';
             const color = isSelected
@@ -231,7 +232,7 @@ function Month({
                     isToday &&
                       !isSelected && {
                         borderWidth: 1,
-                        borderColor: dark ? 'rgba(255,184,77,0.6)' : 'rgba(255,153,0,0.6)',
+                        borderColor: dark ? avecOpacite(MANGUE_SUR_SOMBRE, 0.6) : avecOpacite(MANGUE, 0.6),
                       },
                   ]}>
                   <ThemedText

@@ -18,6 +18,7 @@ import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 type Props = {
   deal: DealRequest;
   compact?: boolean;
@@ -47,7 +48,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
         />
         <Field
           label={t("declared.weightLabel")}
-          value={`${formatNumber(deal.parcel.weightKg, locale)} ${t("declared.kg")}`}
+          value={`${nombreMontre(deal.parcel.weightKg, locale)} ${t("declared.kg")}`}
         />
         <Field
           label={t("declared.valueLabel")}
@@ -85,11 +86,3 @@ function Field({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-

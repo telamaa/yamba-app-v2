@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, Star, Plane, Train, Car, MapPin, Flag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import useUser from "@/hooks/useUser";
 import type {
   CreateTripCopy,
@@ -15,6 +16,7 @@ import { PARCEL_FAMILIES } from "./create-trip.config";
 import { formatMoney, formatPerKg } from "@/lib/pricing-example";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 
 /* ── Public helpers (also used by StepReview) ─────── */
@@ -60,11 +62,12 @@ export function getLocationFlexibilityShortLabel(
 export function summarizeLocations(
   locations: TripLocationPoint[],
   copy: CreateTripCopy,
-  isFr: boolean
+  /** R72 ⑧ — le séparateur « ou » est un MOT : il vient du dictionnaire. */
+  separateur: string
 ): string {
   const enabled = locations.filter((l) => l.enabled);
   if (enabled.length === 0) return "—";
-  const sep = isFr ? " ou " : " or ";
+  const sep = separateur;
   return enabled
     .map((l) => {
       const main =
@@ -83,9 +86,14 @@ export function summarizeLocations(
 
 /* ── Local helpers ────────────────────────────────── */
 
-function formatPreviewDate(d: Date | undefined, isFr: boolean): string {
+/**
+ * ⛔ R72 ⑤ — prenait un BOOLÉEN pour en déduire une étiquette de locale. Il prend
+ * désormais la locale : *un booléen de langue ne répond qu'à « est-ce du
+ * français ? », jamais à « laquelle ».*
+ */
+function formatPreviewDate(d: Date | undefined, langue: string): string {
   if (!d) return "—";
-  return d.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+  return d.toLocaleDateString(intlTagFor(langue), {
     day: "numeric",
     month: "short",
   });
@@ -160,6 +168,13 @@ export default function TripPublicPreview({
   copy: CreateTripCopy;
   isFr: boolean;
 }) {
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
   const { user } = useUser();
   const carrierPage = (user as any)?.carrierPage as
     | {
@@ -172,17 +187,21 @@ export default function TripPublicPreview({
   const avatarUrl = (user as any)?.avatar?.url as string | undefined;
 
   const TransportIcon = getTransportIcon(draft.transportMode);
-  const categoryOptions = getCategoryOptions(isFr);
+  // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
+  const tCreate = useTranslations("createTrip");
+  // R72 ⑧ — le libellé des familles a un domicile : `search.families`.
+  const tFamilles = useTranslations("search.families");
+  const categoryOptions = getCategoryOptions(tCreate);
 
   const displayName =
-    carrierPage?.name || (user as any)?.firstName || (isFr ? "Voyageur" : "Carrier");
+    carrierPage?.name || (user as any)?.firstName || (tCreate("preview.travelerWord"));
   const initials = getInitials(displayName);
 
   const transportLabel = getTransportLabel(draft, copy);
-  const dateLabel = formatPreviewDate(draft.departureDate, isFr);
+  const dateLabel = formatPreviewDate(draft.departureDate, langue);
   const hasRating = !!(carrierPage?.ratingsCount && carrierPage.ratingsCount > 0);
   const ratingText = hasRating
-    ? `${formatRating(carrierPage!.ratingsAvg ?? 0, intlTagFor(isFr ? "fr" : "en"))} (${carrierPage!.ratingsCount})`
+    ? `${formatRating(carrierPage!.ratingsAvg ?? 0, intlTagFor(langue))} (${carrierPage!.ratingsCount})`
     : null;
 
   const route =
@@ -254,7 +273,7 @@ export default function TripPublicPreview({
         {typeof draft.pricePerKg === "number" && draft.pricePerKg > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-badge font-bold text-mango-on-tint dark:text-mango-on-dark">
-              {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
+              {formatPerKg(draft.pricePerKg, intlTagFor(langue))}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
               <span className="inline-flex items-center rounded-full bg-teal-700/10 px-2 py-0.5 text-puce font-medium text-teal-700">
@@ -273,7 +292,7 @@ export default function TripPublicPreview({
                       : "bg-mango/[0.12] text-slate-900 dark:text-mango-on-dark"
                   }`}
                 >
-                  {isFr ? f.labelFr : f.labelEn}
+                  {tFamilles(f.key)}
                   {refused ? ` · ${copy.refused.toLowerCase()}` : ` · ${copy.surchargeShort(c.surchargePct)}`}
                 </span>
               );
@@ -287,7 +306,7 @@ export default function TripPublicPreview({
             {draft.acceptedCategories.map((catKey) => {
               const opt = categoryOptions.find((o) => o.key === catKey);
               if (!opt) return null;
-              const price = getCategoryDisplayPrice(catKey, draft, intlTagFor(isFr ? "fr" : "en"));
+              const price = getCategoryDisplayPrice(catKey, draft, intlTagFor(langue));
               return (
                 <span
                   key={catKey}
@@ -309,7 +328,7 @@ export default function TripPublicPreview({
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.pickupLocations} :
               </span>{" "}
-              {summarizeLocations(draft.pickupLocations, copy, isFr)}
+              {summarizeLocations(draft.pickupLocations, copy, tCreate("preview.orSeparator"))}
             </span>
           </div>
           <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -318,7 +337,7 @@ export default function TripPublicPreview({
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.deliveryLocations} :
               </span>{" "}
-              {summarizeLocations(draft.deliveryLocations, copy, isFr)}
+              {summarizeLocations(draft.deliveryLocations, copy, tCreate("preview.orSeparator"))}
             </span>
           </div>
         </div>

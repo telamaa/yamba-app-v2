@@ -10,6 +10,8 @@ import { PackageCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   variant?: "inset" | "flush";
@@ -24,7 +26,7 @@ export default function BookingPickedUpBanner({
 
   const carrierFirstName = booking.carrier.firstName;
   const time = booking.pickup
-    ? formatTime(new Date(booking.pickup.pickedUpAt), locale)
+    ? heureDuJour(new Date(booking.pickup.pickedUpAt), locale)
     : "";
 
   const containerClass =
@@ -63,10 +65,4 @@ export default function BookingPickedUpBanner({
       </div>
     </div>
   );
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? `${h}h${m}` : `${h}:${m}`;
 }

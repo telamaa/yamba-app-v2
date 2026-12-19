@@ -18,6 +18,9 @@ import type { ReactNode } from "react";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 
+import { jourEtMois } from "@/lib/temps/heures-et-dates";
+
+import { nombreMontre } from "@/lib/mesures/quantites";
 type Props = {
   booking: Booking;
   compact?: boolean;
@@ -32,7 +35,7 @@ export default function BookingAcceptedRecap({ booking, compact = false }: Props
   const recipient = booking.recipient;
 
   const departureDate = new Date(booking.trip.departureDate);
-  const dateStr = formatShortDate(departureDate, locale);
+  const dateStr = jourEtMois(departureDate, locale);
   const hour = departureDate.getHours();
 
   return (
@@ -50,8 +53,8 @@ export default function BookingAcceptedRecap({ booking, compact = false }: Props
         label={t("recap.parcelLabel")}
         value={t("recap.parcelSummary", {
           category: tBooking(`categories.${booking.parcel.category}`),
-          weight: formatNumber(booking.parcel.weightKg, locale),
-          value: formatNumber(booking.parcel.declaredValueEur, locale),
+          weight: nombreMontre(booking.parcel.weightKg, locale),
+          value: nombreMontre(booking.parcel.declaredValueEur, locale),
         })}
         sub={booking.parcel.description}
         extra={
@@ -129,19 +132,4 @@ function RecapRow({
       </div>
     </div>
   );
-}
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function formatShortDate(date: Date, locale: string): string {
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
 }

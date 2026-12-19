@@ -1,4 +1,5 @@
 import { bagLabelKey } from "@/lib/bag-products";
+import { useTranslations } from "next-intl";
 import { FileText, ShieldCheck } from "lucide-react";
 import type { CreateTripCopy, Draft, Step, TripDocumentDraft } from "../create-trip.types";
 import { getCategoryOptions } from "../create-trip.copy";
@@ -8,6 +9,7 @@ import { intlTagFor } from "@/lib/number-format";
 import { FormField, FormInput, ReviewCard, SectionLabel } from "@/components/trips/create/TripFormUi";
 import DocumentUpload from "../DocumentUpload";
 import TripPublicPreview, { summarizeLocations } from "../TripPublicPreview";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 
 function formatDate(d?: Date): string {
@@ -62,7 +64,14 @@ export default function StepReview({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   onGoTo: (step: Step) => void;
 }) {
-  const tag = intlTagFor(isFr ? "fr" : "en");
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
+  const tag = intlTagFor(langue);
   /** D228 — le brouillon écrit « plane », le contrat « PLANE ». Une traduction. */
   const modeDuTrajet =
     draft.transportMode === "plane"
@@ -72,7 +81,11 @@ export default function StepReview({
         : draft.transportMode === "car"
           ? "CAR"
           : null;
-  const categoryOptions = getCategoryOptions(isFr);
+  // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
+  const tCreate = useTranslations("createTrip");
+  // R72 ⑧ — le libellé des familles a un domicile : `search.families`.
+  const tFamilles = useTranslations("search.families");
+  const categoryOptions = getCategoryOptions(tCreate);
 
   const refPlaceholder =
     draft.transportMode === "plane"
@@ -96,8 +109,8 @@ export default function StepReview({
   if (draft.handDeliveryOnly) optionsList.push(copy.handOnly);
   // D20 v1 : l'option instantanée n'est plus proposée — jamais affichée
 
-  const pickupSummary = summarizeLocations(draft.pickupLocations, copy, isFr);
-  const deliverySummary = summarizeLocations(draft.deliveryLocations, copy, isFr);
+  const pickupSummary = summarizeLocations(draft.pickupLocations, copy, tCreate("preview.orSeparator"));
+  const deliverySummary = summarizeLocations(draft.deliveryLocations, copy, tCreate("preview.orSeparator"));
 
   return (
     <div>
@@ -116,7 +129,7 @@ export default function StepReview({
 
       {/* Edit-a-section header */}
       <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        {isFr ? "Modifier une section" : "Edit a section"}
+        {tCreate("review.editSection")}
       </div>
 
       {/* Transport */}
@@ -142,17 +155,11 @@ export default function StepReview({
         sub={
           [
             draft.flightLayoverCities &&
-            (isFr
-              ? `Escale : ${draft.flightLayoverCities}`
-              : `Layover: ${draft.flightLayoverCities}`),
+            (tCreate("review.layover", { cities: draft.flightLayoverCities })),
             draft.trainStopCities &&
-            (isFr
-              ? `Correspondance : ${draft.trainStopCities}`
-              : `Connection: ${draft.trainStopCities}`),
+            (tCreate("review.connection", { cities: draft.trainStopCities })),
             draft.travelReference &&
-            (isFr
-              ? `Réf. ${draft.travelReference}`
-              : `Ref. ${draft.travelReference}`),
+            (tCreate("review.reference", { reference: draft.travelReference })),
           ]
             .filter(Boolean)
             .join(" · ") || undefined
@@ -245,7 +252,7 @@ export default function StepReview({
                         : "bg-mango/10 text-slate-900 dark:text-mango-on-dark"
                     }`}
                   >
-                    {isFr ? f.labelFr : f.labelEn}
+                    {tFamilles(f.key)}
                     {refused ? ` · ${copy.refused.toLowerCase()}` : ` · ${copy.surchargeShort(c.surchargePct)}`}
                   </span>
                 );
@@ -359,9 +366,9 @@ export default function StepReview({
           est déjà engagé : c'est là qu'une pièce justificative se fournit. */}
       <div className="mt-6">
         <SectionLabel first>
-          {isFr ? "Ton billet" : "Your ticket"}{" "}
+          {tCreate("review.yourTicket")}{" "}
           <span className="font-normal text-slate-500 dark:text-slate-400">
-            · {isFr ? "facultatif" : "optional"}
+            · {tCreate("review.optional")}
           </span>
         </SectionLabel>
         <div className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-0">
@@ -383,9 +390,7 @@ export default function StepReview({
           />
         </div>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          {isFr
-            ? "Il débloque le badge « Voyage vérifié »."
-            : "It unlocks the “Verified trip” badge."}
+          {tCreate("review.ticketUnlocks")}
         </p>
       </div>
     </div>

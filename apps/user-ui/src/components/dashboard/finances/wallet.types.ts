@@ -22,7 +22,34 @@ export type WalletPayoutItem = {
   date: string | null;
 };
 
+/**
+ * **R41.13 ③ — L'ÉTAPE BANCAIRE, et elle est au niveau du PORTEFEUILLE.**
+ *
+ * `SENT` veut dire « le transfert est exécuté » : il s'arrête au solde Stripe
+ * du Voyageur. L'étape suivante — le virement vers sa banque — est **agrégée**
+ * par Stripe : un seul virement couvre plusieurs transferts. *Le transfert
+ * appartient à la réservation ; le virement bancaire appartient au Voyageur.*
+ *
+ * ⛔ **DÉCLARÉ PAR R77.4, ET IL MANQUAIT.** Le serveur le sert depuis R41.13 ③ ;
+ * ce miroir — écrit et maintenu à la main — ne le déclarait pas, donc le site
+ * **ne pouvait pas le voir**. C'est le défaut de D362 (`skipped`, servi et non
+ * déclaré) rejoué sur un autre contrat : *un type faux est un type qui a cessé
+ * de correspondre*, et celui-ci était faux par omission.
+ */
+export type CarrierBankLeg = {
+  /** Clé de libellé, fermée — le front TRADUIT, il ne recompose pas. */
+  state: string;
+  /** Les quatre derniers chiffres, pour reconnaître SON compte. Jamais l'IBAN. */
+  last4: string | null;
+  /** Dernier virement bancaire CONNU (`arrival_date` de Stripe). */
+  lastPayoutAt: string | null;
+  /** Un changement de RIB suspend les virements : la date explique l'attente. */
+  accountChangedAt: string | null;
+};
+
 export type CarrierWallet = {
+  /** `null` quand le Voyageur n'a pas de page de Voyageur : *une absence de compte n'est pas un compte en panne.* */
+  bank: CarrierBankLeg | null;
   upcomingCents: number;
   pendingCents: number;
   blockedCents: number;

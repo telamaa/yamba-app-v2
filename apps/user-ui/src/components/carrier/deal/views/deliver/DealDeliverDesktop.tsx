@@ -20,6 +20,7 @@ import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 export default function DealDeliverDesktop(props: DealDeliverViewProps) {
   const t = useTranslations("carrierDealDeliver");
   const tBooking = useTranslations("booking");
@@ -123,7 +124,7 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
                 <div className="text-sm font-semibold text-slate-900 dark:text-white">
                   {t("sidebar.parcelSummary", {
                     category: tBooking("categories." + deal.parcel.category),
-                    weight: formatNumber(deal.parcel.weightKg, locale),
+                    weight: nombreMontre(deal.parcel.weightKg, locale),
                   })}
                 </div>
                 <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
@@ -173,12 +174,4 @@ export default function DealDeliverDesktop(props: DealDeliverViewProps) {
       </div>
     </div>
   );
-}
-
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

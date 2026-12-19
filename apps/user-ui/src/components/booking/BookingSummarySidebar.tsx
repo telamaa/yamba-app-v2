@@ -17,6 +17,8 @@ import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
 import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
+
+import { heureDuJour, jourSemaineEtJour } from "@/lib/temps/heures-et-dates";
 type Props = {
   trip: TripContext;
   draft: Draft;
@@ -105,8 +107,8 @@ function RecapCard({
   const locale = useLocale();
   const initials =
     `${trip.carrier.firstName[0] ?? ""}${trip.carrier.lastInitial}`.toUpperCase();
-  const departureDate = formatDateShort(trip.departureDate, locale);
-  const departureTime = formatTimeShort(trip.departureDate, locale);
+  const departureDate = jourSemaineEtJour(trip.departureDate, locale);
+  const departureTime = heureDuJour(trip.departureDate, locale);
   const TravelIcon = trip.travelMode ? TRAVEL_MODE_ICONS[trip.travelMode] ?? Route : Route;
   const originFlag = countryFlag(trip.originCountryCode);
   const destinationFlag = countryFlag(trip.destinationCountryCode);
@@ -281,19 +283,4 @@ function PriceRow({
 /** D123 — la règle vit dans `lib/pricing-example.ts` ; ceci n'en est que le raccourci local. */
 function formatPrice(amount: number, locale: string): string {
   return formatMoney(amount, intlTagFor(locale));
-}
-
-function formatDateShort(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(iso));
-}
-
-function formatTimeShort(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
 }

@@ -16,6 +16,8 @@ import PayoutCountdownCard from "./PayoutCountdownCard";
 import { DeliveredPaymentCard, ReportIssuePrompt } from "./DeliveredSideCards";
 import { useRouter } from "@/i18n/navigation";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   onCloseAction: () => void;
@@ -35,7 +37,7 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
   const deliveredAt = booking.delivery
     ? new Date(booking.delivery.deliveredAt)
     : null;
-  const timeStr = deliveredAt ? formatTime(deliveredAt, locale) : "";
+  const timeStr = deliveredAt ? heureDuJour(deliveredAt, locale) : "";
   const whenLabel = deliveredAt ? relativeDay(deliveredAt, t) : "";
 
   return (
@@ -107,12 +109,6 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
       </div>
     </div>
   );
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? h + "h" + m : h + ":" + m;
 }
 
 function relativeDay(

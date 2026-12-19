@@ -12,7 +12,8 @@ import { useEditTrip } from "@/hooks/useEditTrip";
 import { setFlashToast } from "@/lib/flash-toast";
 import type { Draft, Step } from "./create-trip.types";
 import { initialDraft } from "./create-trip.state";
-import { getCreateTripCopy } from "./create-trip.copy";
+import { useTranslations } from "next-intl";
+import { buildCreateTripCopy } from "./create-trip.copy";
 import {
   canContinueStep,
   validateStep1,
@@ -46,7 +47,11 @@ export default function CreateTripMobile() {
   const revenir = useRevenir(REPLIS.creationDeTrajet);
 
   const isFr = lang === "fr";
-  const copy = useMemo(() => getCreateTripCopy(isFr), [isFr]);
+  // R72 ③ — les libellés viennent des dictionnaires `messages/{fr,en}/createTrip.json`,
+  // plus d'un ternaire `isFr`. L'objet `copy` garde EXACTEMENT la même forme : les dix
+  // composants qui le reçoivent en prop ne changent pas d'une ligne.
+  const t = useTranslations("createTrip");
+  const copy = useMemo(() => buildCreateTripCopy(t), [t]);
 
   const [step, setStep] = useState<Step>(1);
 
@@ -91,8 +96,8 @@ export default function CreateTripMobile() {
   // ── Validation ──
   const errors = useMemo<ValidationErrors>(() => {
     if (!showErrors) return EMPTY_ERRORS;
-    if (step === 1) return validateStep1(draft, isFr);
-    if (step === 2) return validateStep2(draft, isFr);
+    if (step === 1) return validateStep1(draft, t);
+    if (step === 2) return validateStep2(draft, t);
     return EMPTY_ERRORS;
   }, [showErrors, step, draft, isFr]);
 
@@ -140,7 +145,7 @@ export default function CreateTripMobile() {
   };
 
   const nextStep = () => {
-    if (!canContinueStep(step, draft, isFr)) {
+    if (!canContinueStep(step, draft, t)) {
       setShowErrors(true);
       setShakeFields(true);
       setTimeout(() => setShakeFields(false), 600);
@@ -167,7 +172,7 @@ export default function CreateTripMobile() {
 
   // ── Save draft (toast only — data already persisted in sessionStorage) ──
   const handleSaveDraft = () => {
-    toast.success(isFr ? "Brouillon sauvegardé" : "Draft saved", { closeButton: true });
+    toast.success(t("flash.draftSavedTitle"), { closeButton: true });
   };
 
   // ── Publish / Update trip (API) ──
@@ -186,12 +191,8 @@ export default function CreateTripMobile() {
         setFlashToast({
           type: "onboarding_required",
           message: !hasOnboarding
-            ? (isFr
-              ? "Ton trajet a été sauvegardé en brouillon. Configure ton profil Voyageur pour le publier."
-              : "Your trip has been saved as a draft. Set up your Traveler profile to publish it.")
-            : (isFr
-              ? "Ton trajet a été sauvegardé en brouillon. Configure Stripe pour pouvoir le publier et recevoir des paiements."
-              : "Your trip has been saved as a draft. Configure Stripe to publish it and receive payments."),
+            ? (t("flash.draftSavedProfileBody"))
+            : (t("flash.draftSavedStripeBody")),
           persistent: true,
         });
         router.push("/dashboard/trips");
@@ -202,7 +203,7 @@ export default function CreateTripMobile() {
         const message = messageDuRefus(
           isFr,
           err,
-          isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft"
+          t("flash.saveError")
         );
         toast.error(message, { duration: Infinity, closeButton: true });
       };
@@ -222,11 +223,11 @@ export default function CreateTripMobile() {
         {
           onSuccess: () => {
             clearDraft();
-            setFlashToast({ type: "success", message: isFr ? "Trajet mis à jour avec succès !" : "Trip updated successfully!" });
+            setFlashToast({ type: "success", message: t("flash.updatedTitle") });
             router.push("/dashboard/trips");
           },
           onError: (err: any) => {
-            const message = messageDuRefus(isFr, err, isFr ? "Erreur lors de la mise à jour" : "Failed to update trip");
+            const message = messageDuRefus(isFr, err, t("flash.updateError"));
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }
@@ -247,7 +248,7 @@ export default function CreateTripMobile() {
             setPublie({ retour, route });
           },
           onError: (err: any) => {
-            const message = messageDuRefus(isFr, err, isFr ? "Erreur lors de la publication" : "Failed to publish trip");
+            const message = messageDuRefus(isFr, err, t("flash.publishError"));
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }
@@ -273,7 +274,7 @@ export default function CreateTripMobile() {
         </button>
         <div className="text-center">
           <div className="text-corps font-medium text-slate-900 dark:text-white">
-            {isEditMode ? (isFr ? "Modifier le trajet" : "Edit trip") : copy.steps[step - 1]}
+            {isEditMode ? (t("flash.editTitle")) : copy.steps[step - 1]}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400">{step}/3</div>
         </div>
@@ -304,7 +305,7 @@ export default function CreateTripMobile() {
       <>
       {/* Content */}
       <div ref={contentRef} className={["flex-1 overflow-y-auto px-4 pb-32 pt-4", shakeFields ? "animate-[shake_0.4s_ease]" : ""].join(" ")}>
-        {showErrors && <ErrorSummary errors={errors} isFr={isFr} />}
+        {showErrors && <ErrorSummary errors={errors} />}
         <TripLiveSummary draft={draft} />
         <div key={step} style={{ animation: `${direction === "forward" ? "slideInRight" : "slideInLeft"} 0.2s ease` }}>
           {step === 1 && <StepTrip copy={copy} isFr={isFr} draft={draft} setDraft={setDraft} errors={errors} />}
@@ -326,7 +327,7 @@ export default function CreateTripMobile() {
         onSaveDraft={isEditMode ? () => {} : handleSaveDraft}
         backLabel={copy.back}
         continueLabel={copy.continue}
-        publishLabel={isEditMode ? (isFr ? "Mettre à jour" : "Update") : copy.publish}
+        publishLabel={isEditMode ? (t("flash.updateCta")) : copy.publish}
         draftLabel={isEditMode ? "" : copy.saveDraft}
       />
       </>

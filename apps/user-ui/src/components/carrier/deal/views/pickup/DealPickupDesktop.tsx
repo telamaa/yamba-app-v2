@@ -25,6 +25,9 @@ import PickupWarningBanner from "./PickupWarningBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
+import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
+
+import { poidsMontre } from "@/lib/mesures/quantites";
 export default function DealPickupDesktop(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
   const locale = useLocale();
@@ -35,9 +38,9 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
   // ANO-WEB-50 (recette 5.16, même famille qu'ANO-WEB-44) : le prénom du destinataire vient du DTO,
   // plus du premier mot du lieu de livraison (« la remise à Brazzaville »).
   const recipientFirstName = deal.recipientFirstName || deal.deliveryLocation.city;
-  const weightKg = formatWeight(deal.parcel.weightKg, locale);
-  const dateStr = formatShortDate(deal.trip.departureDate, locale);
-  const hourStr = formatHour(deal.trip.departureDate, locale);
+  const weightKg = poidsMontre(deal.parcel.weightKg, locale);
+  const dateStr = jourEtMois(deal.trip.departureDate, locale);
+  const hourStr = heureDuJour(deal.trip.departureDate, locale);
 
   return (
     <>
@@ -138,25 +141,4 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
       />
     </>
   );
-}
-
-function formatShortDate(iso: string, locale: string): string {
-  const date = new Date(iso);
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;
-}
-
-function formatHour(iso: string, locale: string): string {
-  const h = new Date(iso).getHours();
-  return locale === "fr" ? `${h}h00` : `${h}:00`;
-}
-
-function formatWeight(kg: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: kg % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(kg);
 }

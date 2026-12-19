@@ -20,10 +20,14 @@ import {
   bagEquivalentPerKg,
   isBagActive,
 } from "@/components/trips/create/create-trip.config";
-import { getCreateTripCopy } from "@/components/trips/create/create-trip.copy";
+import { buildCreateTripCopy } from "@/components/trips/create/create-trip.copy";
+// R72 ③ — les libellés viennent désormais des dictionnaires RÉELS. Une fiche ne
+// peut pas appeler `useTranslations` (un hook, et le harnais ne rend rien) : elle
+// fournit donc un traducteur qui LIT `messages/{fr,en}/createTrip.json`.
+import { traducteurDeFiche } from "@/lib/i18n/traducteur-de-fiche";
 
-const fr = getCreateTripCopy(true);
-const en = getCreateTripCopy(false);
+const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never);
+const en = buildCreateTripCopy(traducteurDeFiche("createTrip", "en") as never);
 
 describe("① la table de mots couvre les huit clés calculées", () => {
   it("le catalogue se garde lui-même", () => {

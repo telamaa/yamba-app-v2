@@ -23728,3 +23728,700 @@ règles non négociables exigent des « migrations additives et réversibles ».
 - Le script n'écrit rien sans `--je-confirme`.
 
 ⛔ **Non fait** : l'utilisateur Atlas restreint et le démarrage de l'outil — deux gestes du propriétaire.
+
+## R72 ③ — Un nombre et un pourcentage s'écrivent dans la langue de celui qui les lit
+
+**Le besoin.** L'assistant de publication d'un trajet écrivait ses 147 phrases dans un ternaire
+`isFr ? "…" : "…"`. Le besoin n'est pas technique : ces phrases sont **les seules du produit que
+personne ne confronte**. Le contrôle d'intégration compare les dictionnaires français et anglais
+entre eux ; un ternaire n'est pas un dictionnaire, donc une phrase pouvait rester en français dans
+l'interface anglaise sans que rien ne le dise — et c'est arrivé.
+
+En faisant entrer ces 168 messages dans la zone contrôlée, **cinq règles déjà écrites se sont
+appliquées à eux pour la première fois**. Quatre ont trouvé quelque chose.
+
+### RG-R72-01 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+Le poids d'un colis, un nombre de documents, un nombre de familles, un rayon en kilomètres : tout
+nombre posé dans une phrase visible s'écrit **« 2,3 » en français et « 2.3 » en anglais**.
+
+⛔ **Le plancher de facturation vaut 2,3 kg** — un décimal. C'est précisément le cas par défaut,
+donc presque toutes les phrases : un poids rond ne porte pas de séparateur et le défaut ne se voit
+jamais sur un exemple arrondi.
+
+*Recette* : passer l'interface en anglais, ouvrir l'étape 2 de l'assistant, lire la phrase du
+plancher (« no shipment earns you less than **2.3 kg** × your rate ») ; repasser en français, la
+même phrase doit dire **2,3 kg**.
+
+### RG-R72-02 — L'espace avant « % » est français, l'anglais n'en met pas
+
+Une majoration s'écrit **« +15 % »** en français et **« +15% »** en anglais. Ce n'est pas un détail
+de typographie : c'est la différence entre un texte écrit dans une langue et un texte traduit à
+moitié.
+
+*Recette* : étape 2, choisir un forfait bagage qui déclenche une majoration, comparer l'étiquette
+courte dans les deux langues.
+
+### RG-R72-03 — Un montant est mis en forme UNE fois, à l'endroit qui connaît la devise
+
+Les montants (« 24,85 € ») arrivent dans les phrases **déjà écrits**, symbole compris, placé par la
+même règle que partout ailleurs dans le produit. Une phrase de l'assistant **n'écrit jamais « € »**
+elle-même et ne remet jamais un montant en forme.
+
+⚠️ *Conséquence vérifiée en test* : traiter un montant déjà écrit comme un nombre à mettre en forme
+afficherait **« NaN »** au membre. Les deux fautes — un nombre laissé brut, un montant remis en
+forme — sont épinglées **dans les deux sens**.
+
+### RG-R72-04 — « À la remise », jamais « Au pickup »
+
+Déjà posée (R44.1) et appliquée seize fois ; une dix-septième occurrence vivait **hors des
+dictionnaires** et n'a été vue qu'en y entrant.
+
+### RG-R72-05 — Un texte ne cite pas un délai qu'il ne peut pas suivre
+
+La phrase disait « versé à **J+4** ». Le délai de versement est un **réglage de plateforme** : un
+texte écrit en dur devient faux le jour où le réglage change, sans que personne le sache.
+Le nombre est **retiré** — *une phrase incomplète vaut mieux qu'une phrase fausse*.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Assistant, étape 2, interface **française** | « 2,3 kg », « +15 % », « À la remise » |
+| 2 | Même écran, interface **anglaise** | « 2.3 kg », « +15% », aucune phrase française |
+| 3 | Les deux langues, les trois étapes | Aucun chemin de clé affiché, aucun « NaN », aucun trou |
+| 4 | Étape 2, exemple de lieu d'échange (anglais) | « Details (e.g. T2E departures hall, café at the station…) » |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** Les 168 messages sont prouvés identiques à
+l'original, propriété par propriété et dans les deux langues — *ce qui n'est pas la même chose que
+d'avoir regardé l'assistant.*
+
+## R72 ④ — Le tableau de bord parle une seule langue à la fois, et on peut le vérifier
+
+**Le besoin.** Les 141 phrases du tableau de bord — sous-titres de section, états vides, textes de
+sécurité, confidentialité, suppression de compte — vivaient dans un ternaire `isFr ? … : …`.
+Le contrôle d'intégration qui compare le français et l'anglais **ne voit que les dictionnaires** :
+ces 141 couples étaient donc les seuls textes du tableau de bord que **rien ne confrontait**.
+
+Et ce fichier avait **déjà payé** ce défaut : « Paramètres » d'un côté, « Préférences » de l'autre,
+à 400 px l'un de l'autre sur le même écran (D190).
+
+### RG-R72-06 — Aucune phrase du produit ne reste hors du contrôle FR/EN
+
+Une phrase visible par un membre vit dans `messages/{fr,en}/<domaine>.json`, jamais dans une
+condition de code. Pas parce que c'est plus propre : parce que c'est **la seule façon qu'un
+contrôle automatique confronte les deux langues**.
+
+*Recette* : passer l'interface en anglais, ouvrir les vingt écrans du tableau de bord ; aucune
+phrase française ne doit subsister, aucun chemin de clé ne doit s'afficher à la place d'un texte.
+
+### RG-R72-07 — En français, le mot s'écrit « e-mail »
+
+**Neuf phrases écrivaient « email »** : « Adresse email », « Code reçu par email », « un email de
+confirmation t'est envoyé ». La règle existait et une garde la vérifiait — mais seulement sur les
+dictionnaires, et ces neuf-là n'y étaient pas.
+
+L'anglais, lui, écrit « email » : c'est le mot juste dans cette langue.
+
+*Recette* : étape « Sécurité » puis « Mes données », en français ; chercher le mot à l'œil.
+
+### RG-R72-08 — Un nombre affiché porte le séparateur de la langue du lecteur
+
+« {n} autre(s) session(s) fermée(s) » reçoit un nombre **brut** : il s'annonce donc comme un nombre,
+sinon « 1 234 » s'écrirait « 1234 » dans les deux langues. Même règle que RG-R72-01.
+
+*Recette* : changer de mot de passe depuis un compte ayant plusieurs appareils connectés ; le
+message de confirmation doit nommer le nombre d'appareils déconnectés.
+
+### RG-R72-09 — Une conséquence annoncée est confirmée après coup
+
+Changer son adresse e-mail ferme les autres sessions. La phrase d'explication l'annonce **avant** ;
+la confirmation le redit **après**, avec le nombre réel servi par le serveur. *Une conséquence
+annoncée et jamais confirmée laisse croire qu'elle n'a pas eu lieu* (R30.2).
+
+### RG-R72-10 — Un texte du produit n'existe qu'à un seul endroit, ou son doublon est nommé
+
+**Douze phrases du tableau de bord sont écrites deux fois** (« Annuler » trois fois, « Impossible
+pour le moment, réessaie. » trois fois, les quatre textes du code e-mail deux fois chacun…).
+Elles ne sont **pas fusionnées** — « Annuler » est écrit dans quatorze dictionnaires du site, c'est
+un chantier à part — mais chacune est **déclarée avec sa raison**, et :
+
+- un doublon **de plus** fait échouer le contrôle, en étant nommé ;
+- un doublon **déclaré qui a disparu** le fait échouer aussi (sinon la liste ment) ;
+- ⛔ et **les deux langues doivent porter les mêmes doublons** : si une phrase est écrite deux fois
+  en français et une seule en anglais, c'est qu'une des deux a déjà été corrigée d'un seul côté —
+  le défaut de D190, et **celui que le miroir FR/EN ne peut pas voir** (il compare les clés).
+
+### RG-R72-11 — Un texte que personne ne lit est retiré, pas conservé
+
+`sections.becomeYamber` n'était lu par aucune des trois navigations. *Une chaîne morte n'est pas
+inerte : elle épelle un mot périmé à qui vient lire ce que le produit dit* (D190). Retirée.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Les vingt écrans du tableau de bord, en **anglais** | Aucune phrase française, aucun chemin de clé |
+| 2 | « Sécurité » et « Mes données », en **français** | « e-mail » partout, jamais « email » |
+| 3 | Changer de mot de passe avec 3 appareils connectés | « Mot de passe changé, 2 autre(s) session(s) fermée(s). » |
+| 4 | Changer d'adresse e-mail | Le code part à la **nouvelle** adresse, nommée dans le message |
+| 5 | Demander un second export de données dans les 24 h | Le délai annoncé vient du **serveur**, jamais d'une horloge locale |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran.** Les 141 messages sont prouvés identiques à
+l'original, chemin par chemin et dans les deux langues — *ce qui n'est pas la même chose que d'avoir
+ouvert le tableau de bord.*
+
+## R72 ⑤ — Le produit sert des langues, pas « français ou pas français »
+
+**Le besoin.** Il est invisible aujourd'hui et coûteux demain. Cinquante-deux endroits du site
+reconstruisaient la langue du lecteur à partir d'un **booléen** — « est-ce du français ? » — au
+lieu de la lire. Tant que le produit sert deux langues, cela fonctionne. **À la troisième, chacun
+de ces endroits sert de l'anglais sans qu'aucune erreur ne se produise.**
+
+Or ce projet a décidé le 03/09/2026 qu'il servirait **N langues**.
+
+### RG-R72-12 — La langue du lecteur se lit ; elle ne se déduit pas d'un oui/non
+
+Un écran qui a besoin de savoir **dans quelle langue** écrire une date, un nombre ou un montant
+lit la langue. Il ne part pas d'un « est-ce du français ? » pour en déduire laquelle : cette
+question a déjà jeté l'information.
+
+*Recette* : il n'y en a pas, et c'est la difficulté de cette règle — **le défaut ne se voit pas
+sur un écran tant qu'il n'y a que deux langues.** C'est pourquoi une garde automatique le tient à
+la place de l'œil.
+
+### RG-R72-13 — Les dates et les nombres s'écrivent partout de la même façon
+
+La conversion « langue → format d'affichage » a **un seul domicile** dans le produit. Cinquante
+et un écrans en avaient recopié la règle ; ils l'appellent désormais.
+
+**Conséquence concrète pour l'utilisateur** : le jour où le produit décide d'écrire les dates
+autrement (par exemple en anglais européen plutôt qu'américain), **un seul endroit change et les
+cinquante et un écrans suivent**. Avant ce lot, il aurait fallu les corriger un par un — et en
+oublier.
+
+### ⚠️ RG-R72-14 — Une question produit restée ouverte : « 18 Dec 2026 » ou « Dec 18, 2026 » ?
+
+Un écran sur cinquante-deux — **le bandeau de maintenance** — écrit les dates en **anglais
+britannique** quand tous les autres les écrivent en **anglais américain** :
+
+| | ce que l'utilisateur anglophone lit |
+|---|---|
+| anglais **britannique** (`en-GB`) | **18 Dec 2026, 23:45** — jour d'abord, horloge 24 h |
+| anglais **américain** (`en-US`) | **Dec 18, 2026, 11:45 PM** — mois d'abord, horloge 12 h |
+
+Les deux avis existent dans le projet, écrits noir sur blanc à deux endroits différents.
+**Ce lot ne tranche pas** : aligner l'écran aurait changé ce que lit un utilisateur, sans que
+personne l'ait demandé. La divergence est **nommée et gardée** en attendant l'arbitrage (R72 ⑥).
+
+> *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un remaniement,
+> c'est une décision prise en passant.*
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Interface **anglaise**, n'importe quel écran portant une date ou un montant | Format anglais cohérent, partout le même |
+| 2 | Interface **française**, les mêmes écrans | « 2,3 kg », « 24,85 € », dates en français |
+| 3 | Bandeau de maintenance en anglais | ⚠️ **écrit en anglais britannique** — écart connu, en attente d'arbitrage |
+| 4 | Recherche de ville, interface anglaise | Les suggestions arrivent dans la langue du lecteur |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.** L'égalité des substitutions est prouvée
+par le typage — *ce qui n'est pas la même chose que d'avoir regardé une date s'afficher.*
+
+## R72 ⑥ — L'anglais de Yamba est britannique
+
+**Le besoin.** Jusqu'ici, l'anglais du produit écrivait ses dates et ses heures **à l'américaine** :
+
+```
+Dec 18, 2026, 11:45 PM
+```
+
+Personne ne l'avait décidé. C'était la valeur par défaut d'une petite fonction, recopiée
+cinquante et une fois, devenue la norme par répétition. La question n'avait jamais été posée —
+et tant qu'elle était écrite à cinquante et un endroits, **elle ne pouvait pas l'être**.
+
+### RG-R72-15 — Les dates et heures anglaises suivent la convention européenne
+
+```
+18 Dec 2026, 23:45
+```
+
+Trois raisons, dans l'ordre d'importance :
+
+1. **L'heure d'une remise est une donnée d'exploitation.** Un Voyageur et un Expéditeur se donnent
+   rendez-vous. « 23:45 » ne se discute pas ; « 11:45 PM » demande un décodage, et un décodage est
+   une occasion de se tromper d'heure sur un quai de gare.
+2. **Les lecteurs anglophones de Yamba sont européens, britanniques et africains** — la société est
+   française et ses corridors vont de l'Europe à l'Afrique.
+3. **Le jour avant le mois suit le français** : les deux langues du même produit restent alignées,
+   et une personne qui bascule d'une langue à l'autre ne change pas de repères.
+
+*Recette* : passer l'interface en anglais et ouvrir n'importe quel écran portant une date ou une
+heure — suivi de livraison, messagerie, finances, bilan. **Sur le site ET sur le téléphone.**
+
+### RG-R72-16 — Une décision sur les mots du produit doit tenir en une ligne
+
+Ce n'est pas une règle d'affichage, c'est une règle de **gouvernance du produit**, et elle est la
+vraie leçon de la série R72 :
+
+> **Tant qu'un choix est écrit à cinquante et un endroits, ce n'est pas un choix : c'est une
+> habitude que personne ne peut remettre en question.**
+
+Après R72 ⑤, le choix vit à **un seul endroit par front**. Il a donc pu être posé, discuté, et
+tranché — et il peut être défait aussi vite s'il se révèle mauvais à l'usage.
+
+*Une décision qu'on ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Suivi de livraison, interface **anglaise**, site | « 18 Dec 2026, 23:45 » — jamais « PM » |
+| 2 | Le même écran sur le **téléphone** | Identique au site, au caractère près |
+| 3 | Interface **française**, les mêmes écrans | Inchangé : « 18 déc. 2026, 23:45 » |
+| 4 | Finances et bilan, en anglais | Montants et dates dans la même convention |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran** — et c'est le seul lot de la série qui
+**change ce que les gens lisent**. Il mérite un regard avant d'être cru.
+
+## R77 — « Où est mon argent, et que dois-je faire pour le recevoir ? »
+
+**Le besoin.** Le Voyageur arrivait sur un écran qui lui disait l'**état de son compte** et rien
+de son **argent**. Pour savoir ce qu'il allait recevoir, il devait ouvrir un second écran.
+
+### RG-R77-01 — La réponse se lit sans ouvrir quoi que ce soit
+
+Quatre chiffres en haut de l'écran : **À recevoir**, **En cours**, **À venir**, **Reçus ce mois**.
+Le reste — suivi, historique, calendrier, compte bancaire — vit dans des accordéons qui
+**montrent déjà l'essentiel fermés** (montant, statut, date).
+
+*Recette* : ouvrir l'écran, ne toucher à rien. Le montant attendu doit être lisible.
+
+### RG-R77-02 — Un montant n'est jamais compté deux fois
+
+« À recevoir » = **en cours + à venir**. Les virements bloqués par un compte incomplet sont
+**déjà** dans « en cours » : les ajouter gonflerait le total d'une somme déjà comptée.
+
+### RG-R77-03 — « Rien » et « on ne sait pas » ne s'affichent pas pareil
+
+« Reçus ce mois » **disparaît** quand une période est filtrée — la question n'a alors pas de sens.
+Il affiche **0 €** quand rien n'a été reçu. *Un tiret n'est pas une information, c'est un aveu.*
+
+### RG-R77-04 — Une étape n'est « faite » que si une donnée le prouve
+
+La progression d'un virement ne marque terminé que ce que le serveur a établi. Une date **future**
+est annoncée comme **prévue**, jamais comme faite.
+
+⛔ **Et un virement envoyé ne dit jamais « arrivé sur ton compte ».** Le prestataire **regroupe**
+les virements vers la banque : un seul versement bancaire couvre plusieurs livraisons. L'écran dit
+donc l'arrivée en banque **une seule fois**, au niveau du compte, et pas sur chaque ligne.
+
+*Recette* : un virement au statut « Envoyé » doit montrer trois étapes, et aucune ne doit parler
+d'arrivée sur le compte bancaire.
+
+### RG-R77-05 — Un blocage se voit comme un blocage, pas comme une attente
+
+Quand le compte de versement est incomplet, la ligne est **arrêtée** et demande un geste — jamais
+« en cours ». *Un blocage présenté comme une attente ne fait agir personne.*
+
+### RG-R77-06 — Yamba ne voit jamais l'IBAN, et l'écran le dit
+
+Le compte bancaire s'affiche par ses **quatre derniers chiffres**, pour que le Voyageur reconnaisse
+le sien. « Modifier » l'emmène **chez le prestataire de paiement**, derrière un code à six chiffres
+envoyé par e-mail.
+
+⚠️ **Ce n'est pas un choix de confort** : le prestataire interdit sa page de modification dans une
+vue intégrée à une application mobile, et ne propose aucun parcours entièrement natif. Un
+formulaire IBAN dessiné par Yamba ferait de Yamba un **collecteur de coordonnées bancaires** — ce
+que l'architecture évite délibérément.
+
+*Recette* : « Modifier » ouvre le navigateur système après demande d'un code. L'accordéon
+« Pourquoi chez Stripe ? » explique, et ne s'ouvre que si on le demande.
+
+### RG-R77-07 — Un changement de compte suspend les virements, et on le dit
+
+La phrase n'apparaît **que** lorsqu'un changement a eu lieu. *Un avertissement permanent n'avertit
+plus.*
+
+### RG-R77-08 — Aucun paragraphe juridique en permanence
+
+L'explication longue (« pourquoi un prestataire doit vérifier ton identité ») vit dans un
+accordéon « Informations ». Les avertissements qui **exigent une action**, eux, restent dehors.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'écran, ne rien toucher | Les quatre montants sont lisibles |
+| 2 | Compte actif **et** virement refusé | Les deux coexistent sans se contredire |
+| 3 | Déplier un virement « Envoyé » | Trois étapes, aucune « arrivée sur ton compte » |
+| 4 | Déplier l'historique | Groupé par mois, du plus récent au plus ancien, avec le total du mois |
+| 5 | Calendrier, naviguer d'un mois à l'autre | Hauteur stable, semaine du lundi, jours porteurs marqués **et nommés** |
+| 6 | Toucher « Modifier » le compte bancaire | Un code est demandé, puis le navigateur système s'ouvre |
+| 7 | Couper le réseau | L'écran dit « indisponible » et propose de réessayer — jamais « compte à créer » |
+| 8 | Aucun virement | « Rien à recevoir pour l'instant » — **pas une erreur** |
+
+🔵 **Aucun de ces huit tests n'a été joué à l'écran.** Et le **site** n'est pas encore refondu :
+ses mots sont en place, son écran suivra.
+
+## R77.4 — Le même écran sur les trois fronts
+
+**Le besoin.** Un membre qui consulte ses versements sur son téléphone, puis sur son ordinateur,
+doit voir **la même chose**. Deux produits qui expliquent le même argent différemment sont pires
+qu'un produit qui ne l'explique pas.
+
+### RG-R77-09 — Les règles de calcul ont une seule écriture
+
+Les quatre montants, le partage entre suivi et historique, les étapes d'un virement et la grille
+du calendrier sont écrits **une fois** et recopiés à l'identique sur les deux fronts, avec un
+contrôle automatique qui compare les copies **caractère par caractère**.
+
+*Recette* : ouvrir le même compte sur le téléphone et sur le site. Les quatre montants, le nombre
+de virements en cours et le contenu de l'historique doivent être identiques.
+
+### RG-R77-10 — iOS et Android montrent le même écran
+
+**Vérifié, pas supposé** : un contrôle automatique balaie les huit fichiers de l'écran et les
+quatre composants partagés qu'ils utilisent. Aucun n'a de version spécifique à une plateforme, et
+le seul réglage qui diffère — l'épaisseur d'une police à chasse fixe sur Android — **n'est pas
+utilisé par cet écran**.
+
+⚠️ Ce contrôle prouve que **le code est le même**. Il ne prouve pas que le rendu soit réussi sur
+les deux : cela se regarde.
+
+### RG-R77-11 — Modifier son compte bancaire : le site peut, le téléphone pas
+
+C'est une **asymétrie assumée et écrite**, pas un oubli :
+
+| | ce qui est possible |
+|---|---|
+| **Site** | Le parcours du prestataire peut s'afficher **dans la page**. Tout est en place ; le branchement attend l'arbitrage (R77.3). |
+| **Téléphone** | **Impossible** : le prestataire interdit sa page dans une vue intégrée et n'offre aucun parcours entièrement natif. Le bouton ouvre le navigateur système, après un code à six chiffres. |
+
+Dans les deux cas, **Yamba ne voit jamais l'IBAN**.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Le même compte, sur téléphone **et** sur site | Montants, suivi et historique identiques |
+| 2 | Le même écran sur **Android** et sur **iOS** | Même structure, mêmes mots |
+| 3 | Site, clavier seul | Chaque accordéon s'ouvre, chaque jour du calendrier s'atteint |
+| 4 | Site, lecteur d'écran | Le calendrier s'annonce comme un tableau ; un jour porteur dit ce qu'il contient |
+| 5 | Site, thème sombre | Aucun texte sous le seuil de contraste AA |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran.**
+
+## R77.3 — Changer son compte bancaire : ce que Yamba fait, et ce qu'elle ne fera pas
+
+### RG-R77-12 — Sur le site, la modification se fait dans la page
+
+« Modifier » ouvre le parcours du prestataire **à l'intérieur de Yamba**, après un code à six
+chiffres envoyé par e-mail. Le membre ne quitte pas le produit.
+
+⚠️ **Le cadre et la saisie appartiennent au prestataire.** *« Dans la page » décrit où le membre
+reste, pas qui détient la donnée.*
+
+### RG-R77-13 — Sur le téléphone, le navigateur système, et c'est définitif
+
+Le prestataire interdit sa page dans une vue intégrée à une application, et n'offre **aucun champ
+de saisie bancaire natif** (il en offre pour les cartes, pas pour les IBAN).
+
+Dessiner ce champ nous-mêmes ferait passer les coordonnées bancaires **par l'application Yamba**.
+Ce n'est pas un obstacle technique : c'est **un changement de ce que Yamba est**. La réponse est
+non.
+
+### RG-R77-14 — Yamba ne collecte aucune coordonnée bancaire, et c'est vérifié automatiquement
+
+Aucun champ nommé `IBAN`, `BIC` ou « numéro de compte » ne peut exister dans le code du site : un
+contrôle le refuse à chaque intégration.
+
+> *Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+> une bonne raison.*
+
+Le **mot** « IBAN », lui, reste dans les textes : c'est ainsi qu'on explique au membre ce que Yamba
+ne voit pas.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Site, « Mes versements », « Modifier » | Un code est demandé, puis le parcours s'affiche **dans la page** |
+| 2 | Site, sans clé du prestataire configurée | Le bouton n'apparaît pas ; le lien vers le tableau de bord reste |
+| 3 | Site, le composant échoue à charger | Repli silencieux sur le tableau de bord, sans message d'alarme |
+| 4 | Téléphone, « Modifier chez Stripe » | Code demandé, puis navigateur système |
+| 5 | Les deux fronts | La phrase « Yamba ne voit jamais… » est présente et exacte |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran** — et c'est le lot qui le mériterait le plus.
+
+## R77.5 — « Mon virement est parti. Est-il arrivé ? »
+
+**Le besoin.** L'écran disait « Virement envoyé le 18 décembre » et s'arrêtait là. Le Voyageur
+restait avec sa question : *et sur mon compte, c'est arrivé ?*
+
+### RG-R77-15 — L'arrivée en banque se dit une fois, au niveau du compte
+
+Le prestataire **regroupe plusieurs virements en un seul versement** vers la banque. Dire
+« arrivé » sur chaque ligne serait répéter N fois le même fait — et le rendre faux dès que deux
+livraisons voyagent dans le même versement.
+
+La date d'arrivée s'affiche donc **dans la carte « Mon compte bancaire »**, une seule fois :
+« Dernier virement le 14 décembre ».
+
+### RG-R77-16 — Et l'écran dit où regarder, plutôt que de laisser la question en l'air
+
+Sous un virement envoyé, une phrase explique **où** l'arrivée se suit **et pourquoi** elle n'est
+pas sur cette ligne.
+
+> *Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse.*
+
+### RG-R77-17 — Un changement de compte affiche sa date
+
+« Compte modifié le 3 décembre », en plus de la phrase qui explique que les virements sont
+suspendus le temps de la vérification. Une attente dont on connaît le point de départ se supporte
+mieux qu'une attente nue.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Déplier un virement « Envoyé » | Trois étapes, puis la phrase qui renvoie au compte bancaire |
+| 2 | Carte « Mon compte bancaire » | La date du dernier virement reçu y figure |
+| 3 | Après un changement de RIB | La date du changement **et** la phrase sur la suspension |
+| 4 | Téléphone **et** site | Les mêmes mots, aux mêmes endroits |
+
+🔵 **Aucun de ces quatre tests n'a été joué à l'écran.**
+
+## R77.8 / R77.9 — « Je veux changer mon RIB, dans Yamba »
+
+**Le besoin, réaffirmé trois fois.** *« L'utilisateur doit pouvoir modifier le rib directement
+dans Yamba et non une redirection stripe. »* Jusqu'ici le Voyageur était renvoyé vers le tableau
+de bord du prestataire : il quittait Yamba, voyait une autre marque, et revenait sans savoir si
+quelque chose avait été enregistré.
+
+### RG-R77-18 — Le RIB se modifie dans l'écran, sans quitter Yamba
+
+« Modifier » ouvre un formulaire **sous la carte du compte**, dans l'écran « Mes versements ».
+La carte du compte reste lisible pendant la modification : *on ne remplace pas ce qu'on compare.*
+
+### RG-R77-19 — Yamba ne reçoit jamais de coordonnées bancaires
+
+L'IBAN est échangé contre un **jeton à usage unique** par le prestataire, **sur l'appareil**. Le
+serveur de Yamba reçoit ce jeton, jamais l'IBAN.
+
+Et il ne se contente pas de ne pas le lire : **il refuse** toute demande qui en porterait un.
+*Une promesse qu'aucune garde ne tient devient fausse le jour où quelqu'un de bien intentionné a
+une bonne raison.*
+
+### RG-R77-20 — Yamba ne conserve que quatre chiffres, et une date
+
+`•••• 2606` et la date du changement. Ni titulaire, ni banque, ni BIC, et **rien n'est
+reconstitué** à partir des quatre chiffres.
+
+### RG-R77-21 — Changer son RIB demande une confirmation par code
+
+Un code à six chiffres part par e-mail (fenêtre de sécurité de 15 minutes). La saisie du code
+apparaît **à l'endroit du geste**, sous la carte du compte — pas en bas de l'écran.
+
+Pendant cette attente, **l'IBAN n'existe plus** : c'est le jeton qui patiente, et le formulaire
+s'est effacé.
+
+### RG-R77-22 — Un IBAN mal saisi est refusé avant d'être envoyé
+
+Longueur attendue pour le pays, puis **clé de contrôle mod-97**. C'est elle qui attrape le cas
+que l'œil ne voit pas : **deux chiffres intervertis**. L'erreur s'affiche **sous le champ**
+concerné — *une erreur loin de sa cause oblige à chercher.*
+
+### RG-R77-23 — Un champ n'est demandé que si quelqu'un le lit
+
+Les maquettes dessinent un champ « BIC (si nécessaire) ». Il n'est jamais nécessaire dans la zone
+IBAN, et rien ne l'enverrait : il n'existe donc pas. *Demander une donnée bancaire pour rien est
+pire que ne pas la demander.*
+
+### RG-R77-24 — L'import d'un RIB en PDF n'est pas proposé tant qu'il n'est pas sûr
+
+Aucun onglet n'apparaît. Les conditions de son activation sont écrites au backlog (R77.10) : le
+document ne devra jamais atteindre les serveurs de Yamba, et l'IBAN extrait devra suivre
+exactement le chemin de l'IBAN tapé.
+
+> ➖ **REMPLACÉE PAR RG-R78-01 le 19/12/2026.** Les trois conditions sont remplies : l'extraction
+> se fait **sur l'appareil**, le document ne quitte jamais le téléphone, et l'IBAN extrait entre
+> dans le même champ que l'IBAN tapé — donc dans le même contrôle de clé et la même tokenisation.
+> La règle reste écrite parce qu'elle dit ce qui était vrai, et parce que sa condition de levée
+> est ce qui a guidé la solution.
+
+### RG-R77-25 — L'état du compte bancaire porte une icône, pas seulement une couleur
+
+Sept états, chacun avec son mot et son icône. « Aucun virement connu » est **neutre**, jamais une
+alerte : c'est l'état normal d'un compte tout neuf.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher « Modifier » sur la carte du compte | Le formulaire s'ouvre **dans l'écran**, sous la carte ; aucune page externe ne s'ouvre |
+| 2 | Saisir un IBAN dont deux chiffres sont intervertis | Refus **sous le champ IBAN**, avant tout envoi |
+| 3 | Laisser le titulaire vide | Refus **sous le champ titulaire** |
+| 4 | Valider un IBAN correct, première fois de la session | Un code à six chiffres arrive par e-mail ; les cases apparaissent **sous la carte du compte** |
+| 5 | Pendant l'attente du code, revenir à la carte | Le formulaire est **vide** : plus aucun IBAN à l'écran |
+| 6 | Saisir le bon code | Le compte est enregistré ; la carte affiche les nouveaux quatre chiffres |
+| 7 | Saisir un code expiré | Un message, et la possibilité d'en **redemander un** |
+| 8 | Toucher la croix du formulaire | Le formulaire se ferme ; **le compte existant est inchangé** |
+| 9 | Regarder la carte sans compte enregistré | « Aucun compte enregistré », et « Modifier » reste offert |
+| 10 | Sur un appareil où la saisie est impossible | Une phrase l'explique, et la porte du prestataire reste offerte — *un geste absent sans explication laisse croire à une panne* |
+| 11 | Chercher un champ « BIC » | Il n'y en a pas |
+| 12 | Chercher un bouton « Importer un PDF » | Il n'y en a pas |
+
+## R78 — Importer son RIB, et confirmer le changement (19/12/2026)
+
+### RG-R78-01 — Un RIB en PDF se lit sur le téléphone, et nulle part ailleurs
+
+Le Voyageur peut choisir un PDF depuis son téléphone. Le fichier **ne quitte jamais l'appareil** :
+il n'est ni envoyé, ni écrit sur disque, ni journalisé. Yamba n'en reçoit rien — ni le document,
+ni l'IBAN qu'il contient.
+
+### RG-R78-02 — Les informations extraites sont proposées, jamais appliquées
+
+Ce que la lecture du PDF trouve remplit les champs sous la mention **« Informations extraites · à
+vérifier »**. Le Voyageur les relit et les corrige. *Une extraction qui se trompe d'IBAN est pire
+qu'une saisie manuelle* : rien n'est envoyé sans que quelqu'un ait regardé.
+
+### RG-R78-03 — Un IBAN n'est rendu par l'extraction que si sa clé est juste
+
+Si le PDF ne contient aucun IBAN dont la clé mod 97 passe, aucun IBAN n'est proposé. Un document
+scanné (une image, sans texte) ne produit rien, et le Voyageur saisit à la main. *Mieux vaut un
+champ vide qu'un champ faux.*
+
+### RG-R78-04 — Un fichier trop gros, d'un autre type, ou illisible est refusé avec son motif
+
+Quatre refus distincts : annulé, mauvais type, trop volumineux (8 Mo), illisible. Chacun porte sa
+phrase. *« Ça n'a pas marché » n'est pas un motif.*
+
+### RG-R78-05 — Le refus d'un IBAN dit LEQUEL des quatre refus il est
+
+Vide, mal formé, mauvaise longueur, clé fausse. Celui de la longueur **cite les nombres** : « Un
+IBAN FR fait 27 caractères ; celui-ci en a 24. » *Un reproche chiffré se corrige ; un reproche
+vague se subit.* Un pays dont la longueur n'est pas connue retombe sur la phrase générale et n'est
+**pas** refusé pour sa longueur : *on ne reproche pas une longueur qu'on ne connaît pas.*
+
+### RG-R78-06 — La saisie se groupe par quatre, et ne corrige rien
+
+Le champ affiche l'IBAN par groupes de quatre, comme un relevé, pour qu'il se relise. Il met en
+capitales et ne touche à rien d'autre : **un caractère interdit reste visible**. *Une mise en
+forme qui corrige la saisie cache la faute au lieu de la montrer.*
+
+### RG-R78-07 — La confirmation à six chiffres remplace le formulaire, à sa place
+
+Une fois l'IBAN validé, la carte affiche **« Confirmer la modification »** : l'explication, les
+six cases, le bouton, et « Renvoyer un code » quand il sert. Elle **remplace** le formulaire, elle
+ne s'ajoute pas plus bas. *Une confirmation qu'il faut aller chercher se lit comme un écran qui ne
+répond pas.*
+
+### RG-R78-08 — Revenir en arrière annule le changement en cours
+
+Le jeton bancaire en attente est abandonné. Il est à usage unique et de courte vie : le garder
+« au cas où » ne rendrait service à personne. *Une sortie qui laisse un geste à moitié fait est
+pire qu'une sortie absente.*
+
+### RG-R78-09 — « Informations et sécurité » reste le dernier bloc, quel que soit l'état de l'écran
+
+Ouvrir « Modifier le RIB » ne le pousse pas au-dessus de la saisie. *Une rubrique de fin de page
+est une rubrique de fin de page* — sa place ne dépend pas de ce qui s'ouvre au-dessus, et c'est ce
+qui la rend trouvable.
+
+### Tests d'acceptation (R78)
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher « Importer un PDF » et choisir un relevé | Les champs se remplissent sous « Informations extraites · à vérifier » ; le nom du fichier s'affiche |
+| 2 | Choisir une photo au lieu d'un PDF | Refus avec le motif « type » ; aucun champ n'est touché |
+| 3 | Choisir un PDF scanné (une image) | Le fichier est accepté, **aucun IBAN n'est proposé** ; la saisie manuelle reste ouverte |
+| 4 | Saisir un IBAN FR de 24 caractères | « Un IBAN FR fait 27 caractères ; celui-ci en a 24. » |
+| 5 | Saisir un IBAN d'un pays absent de la table, clé juste | **Accepté** ; Stripe tranchera |
+| 6 | Valider un IBAN correct | La carte affiche « Confirmer la modification » **à la place** du formulaire |
+| 7 | Toucher le chevron de retour depuis la confirmation | Le formulaire revient **vide de jeton** ; rien n'a été changé chez Stripe |
+| 8 | Ouvrir « Modifier le RIB » et faire défiler | « Informations et sécurité » est **sous** le formulaire, avant le pied de page |
+
+## R72 ⑦ — L'heure que l'on montre (19/12/2026)
+
+### RG-R72-07 — Une heure affichée porte les minutes qui ont été saisies
+
+Le Voyageur choisit son heure de départ à la minute près. Tous les écrans qui la répètent affichent
+**la même** : un vol à 14h35 ne devient pas « 14h00 » parce qu'on change d'écran.
+
+### RG-R72-08 — L'heure s'écrit sur vingt-quatre heures, dans les deux langues
+
+« 14:35 », jamais « 2:35 PM ». Yamba est un produit logistique sur des corridors Europe ↔ Afrique,
+où l'heure d'une remise est une donnée d'exploitation : elle se lit sans décodage. Seul le
+séparateur suit la langue — « 14h35 » en français, « 14:35 » sinon.
+
+### RG-R72-09 — Une date illisible n'affiche rien, jamais « NaN »
+
+Un instant absent ou mal formé rend une chaîne vide. L'écran montre alors « — » ou rien, selon
+l'endroit, mais jamais un reste de calcul.
+
+### Tests d'acceptation (R72 ⑦)
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet à 14h35, ouvrir le suivi du colis | **14h35** sur la bannière **et** sur la frise d'étapes |
+| 2 | Basculer l'interface en anglais sur un écran de litige | « December 15 at **14:35** », jamais « 02:35 PM » |
+| 3 | Ouvrir le tableau de bord Voyageur en anglais | l'heure des rendez-vous est en 24 h, comme le reste du site |
+| 4 | Un message de fil, interface en anglais | « 18:09 », jamais « 06:09 PM » |
+
+## R72 ⑧ → R77.13 — Ce que le membre lit (19/12/2026)
+
+### RG-R72-10 — Aucun texte du site ne vit hors du dictionnaire
+
+Toute phrase montrée à un membre vient de `messages/{fr,en}/`. Le contrôle requis compare les deux
+langues ; une phrase écrite dans un composant lui échappe, et c'est ainsi qu'un « Carrier » anglais a
+survécu à la règle qui impose « Traveler ».
+
+➖ **Exception, et elle est nommée** : les trois vitrines de démonstration (`/dashboard/*/preview`),
+écartées en production par `notFound()`. *Leurs phrases n'ont rien à faire dans un dictionnaire
+livré.*
+
+### RG-R72-11 — Un nombre dans une phrase s'annonce comme un nombre
+
+Un poids, un rayon, une durée, une quantité s'écrivent `{x, number}` dans le dictionnaire — jamais
+`{x}` nu, qui laisse écrire « 1.5 » à un lecteur français.
+
+### RG-R72-12 — Un pluriel est un pluriel ICU
+
+« 1 champ à compléter » / « 2 champs à compléter » se décide dans le dictionnaire, par
+`{count, plural, …}`. Un « s » ajouté par une condition ne vaut que pour le français.
+
+### RG-R77-26 — Deux rubriques indépendantes sont séparées par le même écart, partout
+
+24 points sur tous les écrans poussés. *Un filet dit « ceci continue » ; un vide dit « ceci est autre
+chose »* — et l'écart ne change pas d'un écran à l'autre.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Parcourir l'assistant de création, le tunnel de réservation et le tableau de bord **en anglais** | aucune phrase française, aucun « Carrier » — et **aucun changement** par rapport à avant : c'est un lot de neutralité |
+| 2 | Déclencher un refus de validation citant un poids, en anglais | « 2.5 », jamais « 2,5 » |
+| 3 | Déclencher un refus avec **un seul** champ manquant | « 1 field to complete », au singulier |
+| 4 | Ouvrir « Membres bloqués » et « Suppression de compte » | l'écart entre blocs est le **même** que sur « Mes versements » et « Réglages » |
+
+### RG-R43-05 — Le journal du colis se lit des deux côtés, avec les mêmes mots
+
+Le Voyageur ouvre « Le suivi du colis » depuis la page de son Deal, sur le site comme sur le
+téléphone : les huit actes, chacun avec **son acteur** décliné selon l'état — « qui doit le faire ou
+qui l'a fait ». Les deux fronts servent **les mêmes phrases**.
+
+⚠️ **Le paiement s'affiche « fait, par Yamba » sans date, et c'est correct** : l'instant de la capture
+est une donnée de l'Expéditeur, jamais servie au Voyageur. *Ce qu'on ne sait pas, on ne l'affiche
+pas — et on ne le devine pas non plus.*
+
+⚠️ **Le journal MONTRE, il n'offre rien** : poser un cran de voyage reste sur la page du Deal.
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir un Deal en cours de voyage → « Le suivi du colis », site **et** téléphone | les mêmes huit actes, les mêmes phrases, le même ordre |
+| 2 | Sur un Deal **refusé, expiré ou annulé** | « Ce colis n'a pas voyagé » — **aucune frise** |
+| 3 | Sur un Deal **en litige** | le bandeau « le parcours est suspendu », et **plus aucun acte « en cours »** |
+| 4 | Regarder la ligne « Le paiement » | « fait · par Yamba », **sans date** — ce n'est pas un défaut |
+| 5 | Chercher le lien sur l'écran de **remise** | il n'y est **pas**, et c'est voulu |

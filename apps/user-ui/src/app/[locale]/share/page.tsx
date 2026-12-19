@@ -1,4 +1,5 @@
 import { redirect } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 
 /**
  * R51.1 — `/share` était un bouchon de la migration i18n, exactement comme
@@ -21,7 +22,7 @@ import { redirect } from "@/i18n/navigation";
  * le dépôt : il en a corrigé **une**. *« Grep ton jumeau » contient un singulier
  * tacite : ne cherche pas LE jumeau, COMPTE les copies* (A224 lot 4).
  */
-export default async function SharePage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function SharePage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
   redirect({ href: "/trips/create", locale });
 }

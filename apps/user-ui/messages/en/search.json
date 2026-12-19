@@ -70,7 +70,9 @@
     "totalForMyWeight": "For your {kg, number} kg parcel",
     "remainingKg": "{kg, number} kg left",
     "surcharge": "{family}: +{pct}%",
-    "notEnoughKg": "Not enough room"
+    "notEnoughKg": "Not enough room",
+    "durationHours": "{h, number}h",
+    "durationHoursMinutes": "{h, number}h {m}"
   },
   "pricingSheet": {
     "title": "Prices by category",

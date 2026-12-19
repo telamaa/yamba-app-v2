@@ -10,6 +10,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { montantMontre } from "@/lib/mesures/quantites";
 type Props = {
   netForCarrier: number;
   payoutDelayDays: number;
@@ -35,7 +36,7 @@ export default function DealEarningsHero({
         </div>
         <div className="flex items-baseline gap-0.5">
           <span className="text-titreDePage font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
-            {formatAmount(netForCarrier, locale)}
+            {montantMontre(netForCarrier, locale)}
           </span>
           <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
             {t("earnings.currency")}
@@ -44,11 +45,4 @@ export default function DealEarningsHero({
       </div>
     </div>
   );
-}
-
-function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }

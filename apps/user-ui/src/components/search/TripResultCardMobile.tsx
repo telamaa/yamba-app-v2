@@ -18,6 +18,7 @@ import { formatRating, intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
+import { dureeEnHeuresEtMinutes } from "@/lib/mesures/quantites";
 type Props = {
   item: YambaTripResult;
   highlightedCategories?: ParcelCategory[];
@@ -35,7 +36,7 @@ export default function YambaTripResultCardMobile({
                                                   }: Props) {
   const t = useTranslations("search");
   const locale = useLocale();
-  const localeTag = locale === "fr" ? "fr-FR" : "en-US";
+  const localeTag = intlTagFor(locale);
   const { isOpen, open, close } = useBottomSheet();
 
   /**
@@ -149,7 +150,7 @@ export default function YambaTripResultCardMobile({
             <div className="pt-1 text-center">
               {typeof item.durationMinutes === "number" && (
                 <div className="mb-1 text-xs text-slate-500 dark:text-slate-400">
-                  {formatDuration(item.durationMinutes)}
+                  {dureeEnPhrase(item.durationMinutes, t)}
                 </div>
               )}
               <div className="relative mx-1.5 h-px bg-slate-200 dark:bg-slate-700">
@@ -387,11 +388,23 @@ function CategoryPreview({
 
 // ── Helpers ──
 
-function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (m === 0) return `${h} h`;
-  return `${h} h ${m.toString().padStart(2, "0")}`;
+/**
+ * La durée, mise en phrase par le dictionnaire (R72 ⑦).
+ *
+ * ⛔ **Elle était écrite « 2 h 05 » dans les deux langues** : le « h » est un
+ * **mot**, pas une mise en forme, et un anglophone ne lit pas le « h » détaché
+ * du français. La règle rend des nombres (`lib/mesures/quantites.ts`), et
+ * c'est ici que les mots se posent — *une règle qui porte son libellé force sa
+ * traduction à vivre avec elle* (D274).
+ */
+function dureeEnPhrase(
+  minutesTotal: number,
+  t: ReturnType<typeof useTranslations>
+): string {
+  const { heures, minutes } = dureeEnHeuresEtMinutes(minutesTotal);
+  return minutes === null
+    ? t("card.durationHours", { h: heures })
+    : t("card.durationHoursMinutes", { h: heures, m: minutes });
 }
 
 function getTransportIcon(mode: string) {

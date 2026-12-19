@@ -24,6 +24,7 @@ import SectionHeader from "@/components/dashboard/SectionHeader";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import { ADRESSE_DU_SUPPORT } from "@/lib/aide";
 
+import { useTranslations } from "next-intl";
 type Rangee = {
   titre: string;
   sous: string;
@@ -32,24 +33,27 @@ type Rangee = {
   Icone: typeof Mail;
 };
 
-export default function Help({ copy, isFr }: { copy: DashboardCopy; isFr: boolean }) {
+export default function Help({ copy }: { copy: DashboardCopy }) {
+  // R72 ⑧ — les libellés viennent du dictionnaire. *Un booléen de langue
+  // ne répond qu'à « est-ce du français ? », jamais à « laquelle ».*
+  const t = useTranslations("dashboard");
   const rangees: Rangee[] = [
     {
-      titre: isFr ? "Nous écrire" : "Write to us",
+      titre: t("help.writeToUs"),
       sous: ADRESSE_DU_SUPPORT,
-      href: `mailto:${ADRESSE_DU_SUPPORT}?subject=${encodeURIComponent(isFr ? "Aide Yamba" : "Yamba help")}`,
+      href: `mailto:${ADRESSE_DU_SUPPORT}?subject=${encodeURIComponent(t("help.mailSubject"))}`,
       externe: true,
       Icone: Mail,
     },
     {
-      titre: isFr ? "Conditions générales d'utilisation" : "Terms of Service",
-      sous: isFr ? "Le texte accepté à l'inscription" : "The text accepted when signing up",
+      titre: t("help.termsTitle"),
+      sous: t("help.termsSub"),
       href: "/legal/terms",
       Icone: FileText,
     },
     {
-      titre: isFr ? "Politique de confidentialité" : "Privacy Policy",
-      sous: isFr ? "Ce que Yamba fait de tes données" : "What Yamba does with your data",
+      titre: t("help.privacyTitle"),
+      sous: t("help.privacySub"),
       href: "/legal/privacy",
       Icone: Shield,
     },

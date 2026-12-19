@@ -23,6 +23,7 @@ import SenderTrackingTimeline from "./SenderTrackingTimeline";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 type Props = {
   booking: Booking;
   onCloseAction: () => void;
@@ -74,7 +75,7 @@ export default function BookingInTransitMobile({
               </span>
               <span className="font-medium text-slate-900 dark:text-white">
                 {tBooking("categories." + booking.parcel.category)} ·{" "}
-                {formatNumber(booking.parcel.weightKg, locale)} kg
+                {nombreMontre(booking.parcel.weightKg, locale)} kg
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -103,12 +104,4 @@ export default function BookingInTransitMobile({
       </div>
     </div>
   );
-}
-
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

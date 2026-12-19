@@ -93,6 +93,19 @@ export const MANGUE_SOMBRE = '#CC7A00';
  * 3,31:1) — *quand deux usages partagent une couleur, on la calcule sur le plus
  * strict, jamais sur la moyenne.*
  */
+/**
+ * ⛔ **R77.19 — LE MANGUE ÉCLAIRCI, QUI VIVAIT EN DÉCIMAL.**
+ *
+ * `rgba(255,184,77,0.6)` était écrit à la main dans `search-calendar.tsx` :
+ * c'est #FFB84D, le mangue éclairci pour rester lisible sur un fond sombre —
+ * **le même que `MANGO.surSombre` du site**, et rien ne reliait les deux.
+ *
+ * *Une couleur recopiée sous une autre notation échappe à tous les balayages
+ * qui cherchent la première* — c'est exactement pour cela que le recensement
+ * des teintes ne l'avait jamais vue.
+ */
+export const MANGUE_SUR_SOMBRE = '#FFB84D';
+
 export const MANGUE_SELECTION = '#804D00';
 
 /**

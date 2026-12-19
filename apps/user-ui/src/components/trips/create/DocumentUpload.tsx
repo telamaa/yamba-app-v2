@@ -16,6 +16,7 @@ import apiClient from "@/lib/api-client";
 import type { TripDocumentDraft } from "./create-trip.types";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
+import { tailleDeFichier } from "@/lib/mesures/quantites";
 type Props = {
   documents: TripDocumentDraft[];
   onAddAction: (docs: TripDocumentDraft[]) => void;
@@ -41,13 +42,6 @@ type Props = {
   /** ANO-WEB-25 — message affiché quand `maxDocuments` est atteint. */
   limitHint: string;
 };
-
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function isImage(mimeType: string): boolean {
   return mimeType.startsWith("image/");
@@ -324,7 +318,7 @@ export default function DocumentUpload({
                     )}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatSize(doc.size)}
+                    {tailleDeFichier(doc.size)}
                   </p>
                 </button>
 

@@ -77,6 +77,7 @@ import {
   formatPerKg,
 } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 export default function StepConditions({
   copy,
@@ -91,8 +92,27 @@ export default function StepConditions({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   errors: ValidationErrors;
 }) {
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
   // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
   const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
+  /**
+   * ⛔ **R72 ⑧ — le libellé des familles était recopié une QUATRIÈME fois**
+   * (`isFr ? f.labelFr : f.labelEn`), alors que `search.families.<KEY>` le porte
+   * déjà dans les deux langues. *Une source de vérité qu'on n'importe pas est un
+   * commentaire* (D110).
+   */
+  const tFamilles = useTranslations("search.families");
+  const tAssistant = useTranslations("createTrip");
+  const motsDesFamilles = {
+    libelle: (cle: string) => tFamilles(cle),
+    refuse: tAssistant("refused"),
+  };
   // La suggestion ne dépend que de 3 champs de l'étape 1 → mémo ciblé
   const suggestion = useMemo(
     () => suggestPricePerKg(draft),
@@ -175,7 +195,7 @@ export default function StepConditions({
   const handleDeliveryChange = (next: TripLocationPoint[]) => setField("deliveryLocations", next);
 
   /* ── Résumés des accordéons ── */
-  const tag = intlTagFor(isFr ? "fr" : "en");
+  const tag = intlTagFor(langue);
   /**
    * D228 — le brouillon du site écrit le mode en minuscules (« plane »), le
    * contrat en majuscules (« PLANE »). La traduction se fait ICI, une fois :
@@ -191,7 +211,7 @@ export default function StepConditions({
           ? "CAR"
           : null;
   const familiesSummary =
-    summarizeFamilyConditions(draft.familyConditions, isFr) ??
+    summarizeFamilyConditions(draft.familyConditions, motsDesFamilles) ??
     copy.familiesAllAccepted(PARCEL_FAMILIES.length);
   const bagsCount =
     (isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ? 1 : 0) +
@@ -330,7 +350,7 @@ export default function StepConditions({
               <FamilyConditionRow
                 key={family.key}
                 iconKey={family.icon}
-                label={isFr ? family.labelFr : family.labelEn}
+                label={tFamilles(family.key)}
                 condition={draft.familyConditions[family.key]}
                 surchargeRange={SURCHARGE_PCT_RANGE}
                 labels={familyLabels}

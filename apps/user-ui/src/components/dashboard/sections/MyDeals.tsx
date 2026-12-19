@@ -42,6 +42,7 @@ import {
   type SectionDesDemandes,
 } from "@packages/demandes/sections";
 
+import { useTranslations } from "next-intl";
 /**
  * La projection vers la forme CLASSABLE : trois champs, et c'est tout ce que les
  * règles partagées demandent. Le reste du DTO sert l'affichage, ici.
@@ -59,7 +60,10 @@ const classable = (d: CarrierBookingViewDto): Demande => ({
   actions: d.allowedActions,
 });
 
-export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boolean }) {
+export default function MyDeals({ copy }: { copy: DashboardCopy }) {
+  // R72 ⑧ — les libellés viennent du dictionnaire. *Un booléen de langue
+  // ne répond qu'à « est-ce du français ? », jamais à « laquelle ».*
+  const t = useTranslations("dashboard");
   const { data, isPending, isError } = useMyDeals();
 
   /**
@@ -81,16 +85,10 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
 
   const titreDeSection = (section: SectionDesDemandes): string =>
     section === "aRepondre"
-      ? isFr
-        ? "À répondre"
-        : "To answer"
+      ? t("myDeals.tabToAnswer")
       : section === "enCours"
-        ? isFr
-          ? "En cours"
-          : "In progress"
-        : isFr
-          ? "Passées"
-          : "Past";
+        ? t("myDeals.tabOngoing")
+        : t("myDeals.tabPast");
 
   return (
     <>
@@ -154,12 +152,12 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
                 {urgence === "bientot" ? (
                   <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-badge font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
                     <AlertTriangle size={11} aria-hidden />
-                    {isFr ? "Bientôt" : "Soon"}
+                    {t("myDeals.badgeSoon")}
                   </span>
                 ) : urgence === "aujourdhui" ? (
                   <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-badge font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <Clock size={11} aria-hidden />
-                    {isFr ? "Aujourd'hui" : "Today"}
+                    {t("myDeals.badgeToday")}
                   </span>
                 ) : null}
                 <ChevronRight size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />

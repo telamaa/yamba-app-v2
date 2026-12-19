@@ -17,6 +17,8 @@ import type {
   BookingTrackingEventId,
 } from "@/components/booking/booking-tracker/booking-tracker.types";
 
+import { heureDuJour } from "@/lib/temps/heures-et-dates";
+
 type Props = {
   booking: Booking;
   compact?: boolean;
@@ -89,7 +91,7 @@ export default function SenderTrackingTimeline({
       sub: acceptedAt
         ? t("senderTracking.timeline.yesterday") +
         " · " +
-        formatTime(acceptedAt, locale)
+        heureDuJour(acceptedAt, locale)
         : undefined,
     },
     {
@@ -106,7 +108,7 @@ export default function SenderTrackingTimeline({
       sub: pickedUpAt
         ? t("senderTracking.timeline.today") +
         " · " +
-        formatTime(pickedUpAt, locale) +
+        heureDuJour(pickedUpAt, locale) +
         (booking.pickup?.locationName && !compact
           ? " · " + booking.pickup.locationName
           : "")
@@ -130,10 +132,10 @@ export default function SenderTrackingTimeline({
       sub: atAirport
         ? compact
           ? t("senderTracking.timeline.atAirportSubShort", {
-            time: formatTime(new Date(atAirport.at), locale),
+            time: heureDuJour(new Date(atAirport.at), locale),
           })
           : t("senderTracking.timeline.atAirportSub", {
-            time: formatTime(new Date(atAirport.at), locale),
+            time: heureDuJour(new Date(atAirport.at), locale),
             carrierFirstName,
           })
         : t("senderTracking.timeline.atAirportPending", { carrierFirstName }),
@@ -147,11 +149,11 @@ export default function SenderTrackingTimeline({
         : t("senderTracking.timeline.departed", { destinationCity }),
       sub: departed
         ? t("senderTracking.timeline.departedSub", {
-          time: formatTime(new Date(departed.at), locale),
+          time: heureDuJour(new Date(departed.at), locale),
           duration: durationStr,
         })
         : t("senderTracking.timeline.departedPending", {
-          hour: formatHour(departureDate, locale),
+          hour: heureDuJour(departureDate, locale),
         }),
       inFlightIcon: departedState === "done" || departedState === "active",
     },
@@ -164,12 +166,12 @@ export default function SenderTrackingTimeline({
         : t("senderTracking.timeline.arrived", { destinationCity }),
       sub: arrived
         ? t("senderTracking.timeline.arrivedSub", {
-          time: formatTime(new Date(arrived.at), locale),
+          time: heureDuJour(new Date(arrived.at), locale),
           carrierFirstName,
         })
         : arrivalDate
           ? t("senderTracking.timeline.arrivedPending", {
-            hour: formatHour(arrivalDate, locale),
+            hour: heureDuJour(arrivalDate, locale),
             destinationCity,
           })
           : undefined,
@@ -277,17 +279,4 @@ function shortLocation(booking: Booking): string {
   const name = booking.pickup?.locationName ?? booking.pickupLocation.name;
   const match = name.match(/\b[A-Z]{3}\b/);
   return match ? match[0] : booking.trip.originCity;
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? h + "h" + m : h + ":" + m;
-}
-
-function formatHour(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes();
-  const mm = m > 0 ? m.toString().padStart(2, "0") : "00";
-  return locale === "fr" ? h + "h" + mm : h + ":" + mm;
 }

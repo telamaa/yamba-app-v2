@@ -12,8 +12,9 @@ import {
   type ShipmentTrackingStep,
 } from "./shipments.types";
 import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
+import { intlTagFor } from "@/lib/number-format";
 
-
+import { poidsAvecUnite } from "@/lib/mesures/quantites";
 type Translator = ReturnType<typeof useTranslations>;
 
 type Props = {
@@ -94,15 +95,7 @@ function trackingStepLabel(t: Translator, step: ShipmentTrackingStep): string {
 /* ─────────────────────── Helpers formatage (Intl) ──────────────────── */
 
 function intlLocale(locale: string): string {
-  return locale === "fr" ? "fr-FR" : "en-US";
-}
-
-function formatWeight(locale: string, kg: number): string {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: "unit",
-    unit: "kilogram",
-    maximumFractionDigits: 1,
-  }).format(kg);
+  return intlTagFor(locale);
 }
 
 function formatDateTime(locale: string, iso: string): string {
@@ -147,7 +140,7 @@ function buildLabels(
   nowMs: number
 ): RowLabels {
   const category = categoryLabel(t, item.category);
-  const weight = formatWeight(locale, item.weightKg);
+  const weight = poidsAvecUnite(item.weightKg, locale);
   const firstName = item.carrier.firstName;
 
   switch (item.status) {

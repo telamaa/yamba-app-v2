@@ -23,8 +23,11 @@ import TrackingTimeline from "./TrackingTimeline";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
+import { Link } from "@/i18n/navigation";
 export default function DealTrackingDesktop(props: DealTrackingViewProps) {
   const t = useTranslations("carrierDealTracking");
+  // R43.4 — les mots du journal, les MÊMES que ceux du téléphone.
+  const tParcours = useTranslations("parcours");
   const { deal } = props;
 
   return (
@@ -68,6 +71,18 @@ export default function DealTrackingDesktop(props: DealTrackingViewProps) {
               deal={deal}
               confirmedEvents={props.confirmedEvents}
             />
+
+            {/* R43.4 — **le journal de bout en bout vit sur SA page**, et le lien
+                part d'ici : cette vue est le carrefour du deal. L'écran de
+                REMISE, lui, n'en reçoit aucun — *on ne met pas une porte dans un
+                couloir qu'on demande de terminer* (D242). Le téléphone place le
+                sien exactement de même. */}
+            <Link
+              href={`/carrier/deals/${deal.id}/suivi`}
+              className="inline-flex items-center gap-1 text-corps font-semibold text-mango-on-tint hover:underline dark:text-mango-on-dark"
+            >
+              {tParcours("titre")}
+            </Link>
 
             {deal.recipient && (
               <TrackingRecipientCard recipient={deal.recipient} />

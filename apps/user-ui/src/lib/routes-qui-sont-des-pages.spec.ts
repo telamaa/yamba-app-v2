@@ -81,7 +81,25 @@ describe("R32.7 — chaque fichier de route exporte quelque chose à rendre", ()
     const deal = join(APP, "[locale]", "carrier", "deals", "[dealId]");
     const dossiers = readdirSync(deal).filter((e) => statSync(join(deal, e)).isDirectory());
     expect(dossiers).not.toContain("accepted");
-    expect(dossiers.sort()).toEqual(["deliver", "pickup", "rate"]);
+    /**
+     * ⛔ **CHAQUE ROUTE DIT POURQUOI ELLE N'EST PAS UN ÉTAT.** La liste nue
+     * rougissait dès qu'on ajoutait un voisin légitime — *une garde ancrée sur
+     * une liste épingle un instant, pas une propriété* (R78.2 2C). Elle porte
+     * donc la RAISON de chacune, et un cinquième dossier devra écrire la sienne.
+     */
+    const POURQUOI_UNE_ROUTE: Record<string, string> = {
+      deliver: "un formulaire d'action (code de livraison, photos) : il a sa propre pile de navigation et son propre retour",
+      pickup: "un formulaire d'action (checklist, photos, notes), avec une contrainte de hauteur assumée (D242)",
+      rate: "un parcours de notation en plusieurs écrans, qui ne doit pas pouvoir être quitté par accident",
+      // R43.4 — le journal MONTRE, il n'offre rien (D219) : il n'y a donc aucun
+      // état de deal qui lui corresponde, et la page du Deal garde sa hauteur.
+      suivi: "le journal du colis de bout en bout : il MONTRE et n'offre rien (D219), donc aucun statut ne le choisit — et la page du Deal garde sa contrainte de hauteur (D242)",
+    };
+    expect(dossiers.sort()).toEqual(Object.keys(POURQUOI_UNE_ROUTE).sort());
+    for (const raison of Object.values(POURQUOI_UNE_ROUTE)) {
+      // *Une exception sans raison est une omission déguisée* (A224 lot 5).
+      expect(raison.length).toBeGreaterThan(40);
+    }
     // La vue, elle, existe toujours — c'est le statut qui la choisit.
     const client = readFileSync(
       resolve(__dirname, "..", "components", "carrier", "deal", "DealClient.tsx"),

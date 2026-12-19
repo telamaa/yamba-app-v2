@@ -18,6 +18,7 @@ import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
 import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
+import { nombreMontre } from "@/lib/mesures/quantites";
 // ── TON PAIEMENT ──────────────────────────────────────────
 
 export function TrackingPaymentCard({ deal }: { deal: DealRequest }) {
@@ -69,7 +70,7 @@ export function TrackingParcelCard({ deal }: { deal: DealRequest }) {
       <div className="text-sm font-semibold text-slate-900 dark:text-white">
         {t("parcelCard.summary", {
           category: tBooking(`categories.${deal.parcel.category}`),
-          weight: formatNumber(deal.parcel.weightKg, locale),
+          weight: nombreMontre(deal.parcel.weightKg, locale),
         })}
       </div>
       <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
@@ -131,11 +132,3 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
 }
 
 // ── helpers ───────────────────────────────────────────────
-
-
-function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: value % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(value);
-}

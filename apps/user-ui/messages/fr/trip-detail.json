@@ -147,5 +147,14 @@
         "CAR": "Habitacle (12 kg)"
       }
     }
+  },
+  "locations": {
+    "exactSpot": "Lieu exact",
+    "wholeCity": "Ville entière",
+    "withinRadius": "Rayon {radius, number} km",
+    "title": "Lieux de remise & livraison",
+    "subtitle": "Où retrouver le Voyageur pour la remise et la livraison",
+    "handover": "Remise",
+    "delivery": "Livraison"
   }
 }

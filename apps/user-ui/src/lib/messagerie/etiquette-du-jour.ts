@@ -19,6 +19,7 @@
  * gardé : le libellé ne porte aucune règle.
  */
 import { CHAMPS_DU_PALIER, palierDuJour } from "@/lib/messagerie/paliers-du-jour";
+import { intlTagFor } from "@/lib/number-format";
 
 /**
  * L'étiquette d'une journée de fil, dans la langue du lecteur.
@@ -52,11 +53,17 @@ export function etiquetteDuJour(
  *
  * Le relatif (« il y a 5 min ») survit là où il répond vraiment à la question
  * posée : **la liste des conversations**, où l'on compare des fils entre eux.
+ *
+ * ⛔ **ET SON PROPRE COMMENTAIRE LA DÉMENTAIT** (R72 ⑦) : il annonce « 18:09 »,
+ * et l'appel recevait la locale BRUTE — donc `"en"`, donc « 06:09 PM » pour tout
+ * anglophone, contre la décision de R72 ⑥. *Un commentaire qui dit le résultat
+ * attendu ne le produit pas* : l'étiquette passe par `intlTagFor`, qui rend
+ * `en-GB`.
  */
 export function heureDuMessage(iso: string, locale: string): string {
   const quand = new Date(iso);
   if (!Number.isFinite(quand.getTime())) return "";
-  return quand.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  return quand.toLocaleTimeString(intlTagFor(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /**

@@ -21,6 +21,8 @@ import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
+import { heureDuJour, jourEtMois } from "@/lib/temps/heures-et-dates";
+
 export default function BookingReportDesktop(props: BookingReportViewProps) {
   const t = useTranslations("bookingTracker");
   const locale = useLocale();
@@ -31,10 +33,10 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
     ? new Date(booking.delivery.deliveredAt)
     : null;
   const deliveredDateStr = deliveredDate
-    ? formatShortDate(deliveredDate, locale)
+    ? jourEtMois(deliveredDate, locale)
     : "";
   // La fin de fenêtre est SERVIE (payoutDueAt) — jamais recalculée ici.
-  const windowEndStr = booking.payoutDueAt ? formatShortDate(new Date(booking.payoutDueAt), locale) : "";
+  const windowEndStr = booking.payoutDueAt ? jourEtMois(new Date(booking.payoutDueAt), locale) : "";
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -94,7 +96,7 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
                   <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {t("report.sidebar.deliveredAt", {
                       date: deliveredDateStr,
-                      time: formatTime(deliveredDate, locale),
+                      time: heureDuJour(deliveredDate, locale),
                     })}
                   </div>
                 )}
@@ -190,19 +192,3 @@ function SideRow({
     </div>
   );
 }
-
-
-function formatShortDate(date: Date, locale: string): string {
-  const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    month: "short",
-  }).format(date);
-  return locale === "fr" ? day + " " + month : month + " " + day;
-}
-
-function formatTime(date: Date, locale: string): string {
-  const h = date.getHours();
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return locale === "fr" ? h + "h" + m : h + ":" + m;
-}
-

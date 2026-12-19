@@ -18,8 +18,9 @@ import { getTranslations } from "next-intl/server";
 
 import PageDeContenu, { SectionDeContenu } from "@/components/marketing/PageDeContenu";
 import { ARTICLES_DU_BLOG, cleDArticle } from "@/lib/marketing/articles";
+import type { Locale } from "@/i18n/routing";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 export default async function BlogPage({ params }: Props) {
   const { locale } = await params;

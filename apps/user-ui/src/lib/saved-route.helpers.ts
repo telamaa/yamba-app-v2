@@ -2,6 +2,7 @@ import { type ChoixDePeriode, fenetreDuChoix } from "@packages/alertes/periode";
 import { estExpiree, expireBientot } from "@packages/alertes/cycle-de-vie";
 
 import type { SavedRoute, DateRangePreset } from "./saved-route.types";
+import { intlTagFor } from "@/lib/number-format";
 
 /**
  * Formate l'intitulé d'une route : "Paris → Brazzaville"
@@ -27,7 +28,7 @@ export function formatDateRange(
   }
 
   const formatShort = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-US", {
+    new Date(iso).toLocaleDateString(intlTagFor(locale), {
       day: "numeric",
       month: "long",
       year: "numeric",
