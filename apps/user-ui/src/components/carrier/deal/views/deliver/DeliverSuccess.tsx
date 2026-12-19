@@ -105,7 +105,7 @@ export default function DeliverSuccess({
 
 
 function formatLongDate(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.DateTimeFormat(intlTagFor(locale), {
     weekday: "long",
     day: "numeric",
     month: "long",

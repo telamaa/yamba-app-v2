@@ -7,9 +7,10 @@
  */
 
 import DealPickupClient from "@/components/carrier/deal/views/pickup/DealPickupClient";
+import type { Locale } from "@/i18n/routing";
 
 type Props = {
-  params: Promise<{ locale: string; dealId: string }>;
+  params: Promise<{ locale: Locale; dealId: string }>;
 };
 
 export default async function CarrierDealPickupPage({ params }: Props) {

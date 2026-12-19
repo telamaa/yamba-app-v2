@@ -7,5 +7,7 @@
   "bankRequirements": "Stripe attend un justificatif avant de reprendre les virements",
   "bankRestricted": "Ton compte est restreint — écris-nous, l'argent n'est pas perdu",
   "bankUnknown": "Aucun virement bancaire pour l'instant",
-  "last4": "Compte se terminant par {last4}"
+  "last4": "Compte se terminant par {last4}",
+  "lastPayoutAt": "Dernier virement le {date}",
+  "changedAt": "Compte modifié le {date}"
 }

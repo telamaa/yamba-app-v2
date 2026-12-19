@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { Plane, Train, Building2, PackagePlus, PackageCheck } from "lucide-react";
 import type { PublicTrip, TripLocationPoint } from "@/lib/public-trip.types";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 const TEAL = "#0F766E";
 
@@ -38,8 +39,17 @@ function LocationItem({
   location: TripLocationPoint;
   isFr: boolean;
 }) {
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
   const Icon = KIND_ICONS[location.kind] ?? Building2;
-  const kindLabel = KIND_LABELS[location.kind]?.[isFr ? "fr" : "en"] ?? location.kind;
+  // ⛔ R72 ⑤ — la carte est indexée par la LOCALE, pas par un booléen qui en
+  // dérive : `locale` est déjà le bon index.
+  const kindLabel = KIND_LABELS[location.kind]?.[langue] ?? location.kind;
   const flexLabel = getFlexLabel(location.flexibility, location.radiusKm, isFr);
 
   return (

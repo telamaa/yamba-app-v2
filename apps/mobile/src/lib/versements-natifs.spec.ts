@@ -90,6 +90,121 @@ describe('① la liste des cinq états ne peut pas dériver du serveur', () => {
     );
   });
 
+  /**
+   * ⛔ **R77.4 — LES QUATRE RÈGLES DE « MES VERSEMENTS », SUR LES DEUX FRONTS.**
+   *
+   * Même patron que `etat-de-versement.ts` juste au-dessus, et que
+   * `pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts` : le module est
+   * **dupliqué octet pour octet**, et une fiche compare les copies. Le site ne
+   * peut pas importer celui du téléphone — *un `import` au travers d'une
+   * frontière de projet est une dépendance de BUILD* (D93, 53,6 s mesurées).
+   *
+   * Le COMPORTEMENT, lui, n'est éprouvé qu'une fois (31 fiches côté mobile) :
+   * la copie du site est couverte **par transitivité**, exactement comme D99
+   * l'a établi. *Comparer deux fichiers garde leur ÉGALITÉ ; c'est l'autre
+   * fiche qui garde la RÈGLE.*
+   */
+  it.each([
+    ['synthese-des-versements'],
+    ['lignes-de-versement'],
+    ['etapes-du-virement'],
+    ['mois-du-calendrier'],
+  ])('⛔ versements/%s.ts est le MÊME fichier des deux côtés', (module) => {
+    expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(
+      lire(MOBILE, `src/lib/versements/${module}.ts`)
+    );
+  });
+
+  /**
+   * ⛔ **R77.5 — LES MOTS DE LA BANQUE ONT UN SEUL DOMICILE, SUR LES DEUX FRONTS.**
+   *
+   * Mesuré le 19/12 : `finances.json#bank` (site) portait **neuf clés
+   * identiques mot pour mot** à `banque.json` (téléphone), et R77.4 en avait
+   * créé une **troisième** copie côté site sans le voir. *Deux copies des mêmes
+   * phrases divergent* (D110) — et celle-ci avait déjà commencé : `finances`
+   * avait gagné `lastPayoutAt` et `changedAt` que l'autre n'avait pas, **donc
+   * le téléphone ne pouvait pas afficher la date d'arrivée** alors que le
+   * serveur la sert depuis R41.13 ③.
+   */
+  it('⛔ `banque.json` est le MÊME fichier des deux côtés', () => {
+    expect(lire(WEB, 'messages/fr/banque.json')).toBe(lire(MOBILE, 'messages/fr/banque.json'));
+    expect(lire(WEB, 'messages/en/banque.json')).toBe(lire(MOBILE, 'messages/en/banque.json'));
+  });
+
+  it('⛔ et `finances.json` n’en garde AUCUNE copie', () => {
+    // *Une source de vérité qui a un double n'est pas une source de vérité.*
+    for (const langue of ['fr', 'en']) {
+      const finances = JSON.parse(lire(WEB, `messages/${langue}/finances.json`)) as Record<string, unknown>;
+      expect(finances.bank).toBeUndefined();
+    }
+  });
+
+  it('⛔ et les deux dates servies sont bien DANS le dictionnaire', () => {
+    // *Un fait servi, parsé, et jamais rendu est un fait que personne n'a.*
+    for (const langue of ['fr', 'en']) {
+      const banque = JSON.parse(lire(MOBILE, `messages/${langue}/banque.json`)) as Record<string, string>;
+      expect(banque.lastPayoutAt).toMatch(/\{date\}/);
+      expect(banque.changedAt).toMatch(/\{date\}/);
+    }
+  });
+
+  /**
+   * ⛔ **R77.5 — L'ARBITRAGE DE L'ÉTAPE BANCAIRE, ÉPINGLÉ DES DEUX CÔTÉS.**
+   *
+   * La maquette posait « Arrivée sur ton compte » **par virement**. Le modèle
+   * refuse : *Stripe AGRÈGE, un virement bancaire couvre plusieurs transferts*
+   * (R41.13 ③). La décision est donc : **trois étapes, et l'arrivée dite une
+   * fois** — mais *refuser d'inventer un fait n'autorise pas à laisser la
+   * question sans réponse*, d'où la phrase qui dit OÙ elle se suit.
+   *
+   * Cette fiche existe pour qu'on ne « corrige » pas la décision plus tard en
+   * ajoutant l'étape manquante : elle l'interdit **et** exige son remplaçant.
+   */
+  it('⛔ aucun des deux écrans n’ajoute une étape d’arrivée PAR VIREMENT', () => {
+    const ecrans = [
+      lire(MOBILE, 'src/components/versements/ligne-de-virement.tsx'),
+      lire(WEB, 'src/components/dashboard/versements/LigneDeVirement.tsx'),
+    ].map((code) => sansCommentaires(code));
+    for (const code of ecrans) {
+      // Les clés d'étape sont fermées : aucune ne parle d'arrivée.
+      expect(code).not.toMatch(/etapes\.(arrivee|arrival)/);
+    }
+  });
+
+  it('⛔ …et les deux disent OÙ l’arrivée se suit', () => {
+    for (const code of [
+      lire(MOBILE, 'src/components/versements/ligne-de-virement.tsx'),
+      lire(WEB, 'src/components/dashboard/versements/LigneDeVirement.tsx'),
+    ]) {
+      expect(sansCommentaires(code)).toContain('arriveeEnBanque');
+    }
+    for (const langue of ['fr', 'en']) {
+      const dico = JSON.parse(lire(MOBILE, `messages/${langue}/versements.json`)) as {
+        suivi: { arriveeEnBanque: string };
+      };
+      // La phrase doit dire la RAISON (le regroupement), pas seulement l'endroit.
+      expect(dico.suivi.arriveeEnBanque).toMatch(/regroupe|groups/i);
+    }
+  });
+
+  it('⛔ et aucune des quatre règles n’importe autre chose qu’une sœur', () => {
+    /**
+     * Le harnais du site comme celui du téléphone sont `testEnvironment: node`
+     * (A223/A224) : un import de `react-native`, d'`axios` ou d'un `@packages`
+     * les rendrait inchargeables. Seuls les imports **relatifs entre les quatre
+     * modules** sont tolérés.
+     */
+    const fautifs: string[] = [];
+    for (const module of ['synthese-des-versements', 'lignes-de-versement', 'etapes-du-virement', 'mois-du-calendrier']) {
+      const code = sansCommentaires(lire(MOBILE, `src/lib/versements/${module}.ts`));
+      for (const ligne of code.split('\n')) {
+        const m = /^\s*import .* from '([^']+)'/.exec(ligne);
+        if (m !== null && !m[1].startsWith('./')) fautifs.push(`${module} → ${m[1]}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
   it('et ce module reste SANS AUCUN import', () => {
     // A223 : le harnais `testEnvironment: node` doit pouvoir le charger, et
     // Metro ne doit pas tirer de code serveur dans le bundle.

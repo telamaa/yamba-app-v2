@@ -91,6 +91,7 @@ import {
 import { filtresDeLIntention, readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
 import { BottomSheet, RNHostView } from '@expo/ui';
+import { intlTagFor } from '@/lib/number-format';
 
 const PAGE_SIZE = 20;
 
@@ -168,7 +169,7 @@ export default function SearchScreen() {
   // D101 5A — la mise en forme d'un nombre suit la LANGUE, jamais un pays
   // écrit en dur (le site affichait « 1,5 kg » jusque dans son interface
   // anglaise). Même règle que le prix depuis D99 1A.
-  const localeTag = locale === 'fr' ? 'fr-FR' : 'en-US';
+  const localeTag = intlTagFor(locale);
   /** Le colis SUPPOSÉ, tant que l'Expéditeur n'a rien choisi. */
   const exempleKg = PARAMS_EXEMPLE.exampleWeightKg;
   // Départ, destination et date se choisissent dans des PAGES poussées

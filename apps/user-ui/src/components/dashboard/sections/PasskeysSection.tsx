@@ -14,7 +14,7 @@
  * premier ajout — c'est le défaut que D110 a compté 51 fois sur ce front.
  */
 import { useCallback, useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { KeyRound, ShieldAlert } from "lucide-react";
 
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
@@ -33,11 +33,18 @@ import {
   type Passkey,
 } from "@/services/passkeys.api";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
   const t = useTranslations(NAMESPACE_DES_MESSAGES);
-  // `formatRelativeDate` ne connaît que les deux langues de Yamba.
-  const locale = useLocale() === "en" ? "en" : "fr";
+  /**
+   * ⛔ R72 ⑤ — ce rétrécissement se faisait ICI, à la main, et son commentaire
+   * l'avouait : *« `formatRelativeDate` ne connaît que les deux langues de
+   * Yamba »*. Il est fait **une fois** dans `UiPreferencesProvider`
+   * (`useLocale() as UiLang`) ; le refaire localement, c'est trancher à nouveau
+   * une question que rien n'oblige à trancher deux fois (D110).
+   */
+  const { lang: locale } = useUiPreferences();
   const [clefs, setClefs] = useState<Passkey[] | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [porte, setPorte] = useState(false);

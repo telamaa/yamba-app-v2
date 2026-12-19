@@ -31,6 +31,18 @@ export const Brand = {
    * remarque sur une capture six mois plus tard.*
    */
   encreSurMangue: '#1A1A1A',
+  /**
+   * R77 — **l'encre sur un fond TEAL**, et c'est la même raison, un cran plus
+   * loin : la carte de synthèse de « Mes versements » est un aplat teal profond
+   * dans les DEUX thèmes. Un libellé qui prendrait `theme.text` deviendrait noir
+   * sur teal en thème clair.
+   *
+   * Le jeton naît avant la deuxième copie, cette fois : le commentaire
+   * d'`encreSurMangue` dit qu'il a été créé parce que la valeur était déjà
+   * écrite en dur et qu'une seconde copie arrivait. *On ne refait pas le même
+   * trajet en sachant où il mène.*
+   */
+  encreSurTeal: '#FFFFFF',
 } as const;
 
 export const Colors = {

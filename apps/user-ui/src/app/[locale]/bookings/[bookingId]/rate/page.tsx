@@ -5,9 +5,10 @@
  */
 
 import RatingClient from "@/components/rating/RatingClient";
+import type { Locale } from "@/i18n/routing";
 
 type Props = {
-  params: Promise<{ locale: string; bookingId: string }>;
+  params: Promise<{ locale: Locale; bookingId: string }>;
 };
 
 export default async function BookingRatePage({ params }: Props) {
