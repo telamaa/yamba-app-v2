@@ -12,6 +12,7 @@ import {
   type ShipmentTrackingStep,
 } from "./shipments.types";
 import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
+import { intlTagFor } from "@/lib/number-format";
 
 
 type Translator = ReturnType<typeof useTranslations>;
@@ -94,7 +95,7 @@ function trackingStepLabel(t: Translator, step: ShipmentTrackingStep): string {
 /* ─────────────────────── Helpers formatage (Intl) ──────────────────── */
 
 function intlLocale(locale: string): string {
-  return locale === "fr" ? "fr-FR" : "en-US";
+  return intlTagFor(locale);
 }
 
 function formatWeight(locale: string, kg: number): string {

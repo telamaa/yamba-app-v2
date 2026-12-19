@@ -12,6 +12,7 @@ import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   booking: Booking;
@@ -81,7 +82,7 @@ export default function BookingAcceptedHeader({
 function formatShortDate(iso: string, locale: string): string {
   const date = new Date(iso);
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;

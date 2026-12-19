@@ -34,6 +34,7 @@ import DealEarningsBreakdown from "./DealEarningsBreakdown";
 import DealExpiryBanner from "./DealExpiryBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   deal: DealRequest;
@@ -222,11 +223,11 @@ function formatReceivedAgo(iso: string): string {
 
 function formatDate(iso: string, locale: string): string {
   const date = new Date(iso);
-  const weekday = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const weekday = new Intl.DateTimeFormat(intlTagFor(locale), {
     weekday: "short",
   }).format(date);
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr"

@@ -10,6 +10,7 @@
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import type { TripDates } from '@/lib/api/trip.api';
+import { intlTagFor } from './number-format';
 
 /* ── Prix ────────────────────────────────────────────────────────────────── */
 
@@ -21,7 +22,7 @@ export function formatPrice(
   if (cents == null) return '-';
   const value = cents / 100;
   try {
-    return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Intl.NumberFormat(intlTagFor(locale), {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,
@@ -42,7 +43,7 @@ export function formatPriceShort(
   const value = cents / 100;
   const isInteger = value === Math.floor(value);
   try {
-    return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Intl.NumberFormat(intlTagFor(locale), {
       style: 'currency',
       currency,
       minimumFractionDigits: isInteger ? 0 : 2,

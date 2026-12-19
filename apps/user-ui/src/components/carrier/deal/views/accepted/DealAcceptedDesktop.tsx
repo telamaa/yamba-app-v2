@@ -26,6 +26,7 @@ import DealPaymentBlock from "./DealPaymentBlock";
 import DealTripSidebar from "./DealTripSidebar";
 import DealPickupCta from "@/components/carrier/deal/views/pickup/DealPickupCta";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { intlTagFor } from "@/lib/number-format";
 
 
 type Props = {
@@ -129,7 +130,7 @@ export default function DealAcceptedDesktop({ deal, onCloseAction }: Props) {
 }
 
 function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);

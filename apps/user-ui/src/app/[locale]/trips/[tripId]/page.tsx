@@ -1,8 +1,9 @@
 import { setRequestLocale } from "next-intl/server";
 import TripDetailClient from "./TripDetailClient";
+import type { Locale } from "@/i18n/routing";
 
 type Props = {
-  params: Promise<{ locale: string; tripId: string }>;
+  params: Promise<{ locale: Locale; tripId: string }>;
 };
 
 export default async function TripDetailPage({ params }: Props) {

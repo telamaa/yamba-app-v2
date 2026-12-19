@@ -14,6 +14,7 @@ import { NOTATION } from "@/lib/charte-de-couleurs";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   booking: Booking;
@@ -160,7 +161,7 @@ function formatWhen(
   if (isYesterday)
     return t("delivered.when.yesterday") + " " + t("delivered.when.at") + " " + time;
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   const dateStr = locale === "fr" ? day + " " + month : month + " " + day;
@@ -168,7 +169,7 @@ function formatWhen(
 }
 
 function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: value % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 2,
   }).format(value);

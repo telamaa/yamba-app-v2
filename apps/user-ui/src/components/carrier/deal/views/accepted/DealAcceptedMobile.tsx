@@ -25,6 +25,7 @@ import DealAcceptedRecap from "./DealAcceptedRecap";
 import DealContactShipperCard from "./DealContactShipperCard";
 import DealPaymentBlock from "./DealPaymentBlock";
 import DealPickupCta from "@/components/carrier/deal/views/pickup/DealPickupCta";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   deal: DealRequest;
@@ -105,7 +106,7 @@ export default function DealAcceptedMobile({ deal, onCloseAction }: Props) {
 }
 
 function formatAmount(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.NumberFormat(intlTagFor(locale), {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);

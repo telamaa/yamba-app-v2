@@ -11,10 +11,11 @@ import {
   titreDuDocument,
   versionDuDocument,
 } from "@/lib/legal/documents-legaux";
+import type { Locale } from "@/i18n/routing";
 
 const SLUG = "shipper-charter" as const;
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 export default async function ShipperCharterPage({ params }: Props) {
   const { locale } = await params;
