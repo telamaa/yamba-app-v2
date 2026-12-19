@@ -7037,6 +7037,39 @@ l'ordre proposé ci-dessous.
   R77.16, et la position des six cases, R77.17). *Tant qu'un écran n'a pas été regardé, une garde
   d'interface fige une hypothèse.*
   ⬜ **Non vu après ce tour.**
+- **R77.26 → R77.29** 🔵 **NEUVIÈME TOUR — l'accordéon, l'icône, l'info-bulle, et des données pour voir.**
+  ✅ **R77.26 — « ajoute l'accordéon sur Virement bancaire ».** Je l'avais laissé statique au nom
+  de *« on n'offre pas d'ouvrir ce qui ne contient rien »* : la règle est bonne, la lecture était
+  fausse — **le bloc n'était pas vide, il n'était pas rempli.** À « aucun virement en cours », la
+  question suivante est *« alors quand ? »*, et la réponse est servie (`calendrier`).
+  ⛔ **Elle n'était affichée NULLE PART** depuis que le calendrier est masqué (R77.18) : *un fait
+  servi, parsé et jamais rendu est un fait que personne n'a* — quatrième occurrence sur cet écran.
+  ✅ **Et le rythme n'a qu'UN domicile** : il quitte le calendrier. L'y laisser aussi ne se verrait
+  pas aujourd'hui et se verrait au rallumage — *une duplication qu'un drapeau cache n'est pas
+  évitée, elle est différée.*
+  ✅ **R77.27** — l'icône du portefeuille devant « À recevoir », et l'étape « Mise à disposition »
+  prend le libellé de la maquette : **« Fonds disponibles »**.
+  ✅ **R77.29 — « le texte dans virement bancaire, mets-le dans info-bulle ».** Un paragraphe dans
+  le corps d'une carte se lit **à chaque ouverture** ; derrière un ⓘ, **quand on se pose la
+  question** — et c'est le même geste que la barre « À recevoir », donc **une seule chose à
+  apprendre**. `CarteDeSection` porte désormais l'aide : *deux gestes identiques dessinés deux
+  fois divergent au premier changement* (D110).
+  ⛔ **Et j'ai repayé `TS1003`** — un `/** */` entre deux attributs JSX — **pour la deuxième fois
+  dans la même journée.** Le commentaire vit au-dessus de l'élément.
+- **R77.28** ✅ **DES DONNÉES POUR VOIR L'ÉCRAN** (`seed-versements.ts`).
+  *« le compte que j'utilise n'a pas assez de données pour le tester »* — trois réservations, un
+  seul état : ni virement actif, ni frise, ni historique à deux mois. *On ne juge pas un écran sur
+  l'état le plus pauvre de ses données.*
+  ✅ Cinq lignes couvrant **chaque état que l'écran sait rendre** : à venir 60 € · en cours 125 € ·
+  envoyés 220 € et 120 € (deux mois civils) · repris 45 €.
+  ✅ **Il CLONE une réservation réelle** — aucun instantané inventé : *un jeu d'essai qui invente
+  sa forme teste sa propre forme.* **Idempotent** (marque `seed-versements-`), **réversible**
+  (`--retirer`), et il ne touche à **rien d'autre** — contrairement à `seed-deals.ts`, qui remet à
+  zéro. Aucune référence fournisseur n'est écrite : un rapprochement admin ne doit pas croire
+  qu'un transfert a eu lieu.
+  ⛔ **Et le piège n°1 du dépôt s'est présenté en direct** : `payoutIdempotencyKey: null` n'a
+  trouvé **aucune** réservation sur un compte qui en a trois. *Sur Mongo, `champ: null` ne matche
+  pas un champ ABSENT* — il faut `isSet: false`. Septième occurrence recensée.
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

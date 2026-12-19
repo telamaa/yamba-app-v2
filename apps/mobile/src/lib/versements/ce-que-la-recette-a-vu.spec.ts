@@ -415,14 +415,36 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
      * masqué — *un fait servi, parsé et jamais rendu est un fait que personne
      * n'a*, quatrième occurrence de ce défaut sur cet écran.
      */
-    it('⛔ le bloc vide s’OUVRE, et sur le rythme des virements', () => {
+    it('⛔ le bloc vide porte un ⓘ, et c’est le rythme des virements', () => {
+      /**
+       * ⛔ **DEUX TOURS, DEUX FORMES, ET LA DEUXIÈME EST LA BONNE.** Le bloc
+       * était statique et muet (« on n'offre pas d'ouvrir ce qui ne contient
+       * rien ») ; je l'ai ouvert sur le rythme ; la recette a tranché : *« le
+       * texte dans virement bancaire, mets-le dans info-bulle »*.
+       *
+       * > *Un paragraphe dans le corps d'une carte se lit à chaque ouverture ;
+       * > derrière un ⓘ, il se lit quand on se pose la question.* Et c'est le
+       * > MÊME geste que la barre « À recevoir » — une seule chose à apprendre.
+       */
       const code = ecran();
       const d = code.indexOf('actifs.length === 0 ? (');
       const bloc = code.slice(d, code.indexOf(') : null}', d));
-      // Des enfants, donc un chevron : il n'est plus statique.
-      expect(bloc).not.toContain('statique');
+      expect(bloc).toContain('aide={{');
       expect(bloc).toContain('calendrier.cle');
       expect(bloc).toContain("t('calendrier.battement'");
+      // Son contenu est passé dans la bulle : plus rien à déplier.
+      expect(bloc).toContain('statique');
+    });
+
+    /**
+     * **ET LE ⓘ EST LE MÊME COMPOSANT POUR LES DEUX ENDROITS.** *Deux gestes
+     * identiques dessinés deux fois divergent au premier changement* (D110).
+     */
+    it('l’aide d’une carte est portée par le gabarit, pas recopiée', () => {
+      const code = gabarit();
+      expect(code).toContain('aide?: { libelle: string; texte: React.ReactNode } | null;');
+      expect(code).toContain('accessibilityLabel={aide.libelle}');
+      expect(code).toContain('accessibilityState={{ expanded: aideOuverte }}');
     });
 
     /**

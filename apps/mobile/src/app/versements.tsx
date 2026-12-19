@@ -656,51 +656,55 @@ function Contenu() {
             * qui ne contient rien*, et un « 0,00 € » affirmerait un virement
             * de zéro euro qui n'existe pas.
             */}
+          {/**
+            * ⛔ **R77.29 — LE TEXTE PASSE DERRIÈRE UN ⓘ.**
+            *
+            * *« Le texte dans virement bancaire, mets-le dans info-bulle. »*
+            * Je l'avais mis dans le corps d'un accordéon : un paragraphe qui
+            * s'ouvre à chaque fois qu'on touche la ligne, sur un écran dont la
+            * recette reproche le trop-plein de texte depuis huit tours.
+            *
+            * Derrière le ⓘ, il se lit **quand on se pose la question** — et
+            * c'est le même geste que la barre « À recevoir », donc le même
+            * apprentissage. *Un deuxième geste pour une deuxième aide, ce
+            * serait deux choses à apprendre pour une seule idée.*
+            *
+            * ⚠️ La carte redevient **statique** : son contenu est passé dans la
+            * bulle, et *on n'offre pas d'ouvrir ce qui ne contient plus rien.*
+            *
+            * ⛔ **ET LE COMMENTAIRE EST ICI, PAS ENTRE DEUX ATTRIBUTS** : un
+            * `/** *\/` dans une liste d'attributs JSX donne `TS1003`, et je
+            * viens de le repayer — deuxième fois dans la même journée.
+            */}
           {synthese !== null && actifs.length === 0 ? (
             <CarteDeSection
+              statique
               icone="portefeuille"
               teinte={habillageDuTon('neutre', sombre)}
               titre={t('suivi.virement')}
-              sousTitre={t('suivi.vide')}>
-              {/**
-                * ⛔ **R77.26 — ET IL S'OUVRE, PARCE QU'IL A QUELQUE CHOSE À DIRE.**
-                *
-                * *« ajoute l'accordéon sur Virement bancaire. »* Je l'avais
-                * laissé statique en invoquant *« on n'offre pas d'ouvrir ce qui
-                * ne contient rien »* — la règle est bonne, **mais le bloc
-                * n'était pas vide : il n'était pas rempli.**
-                *
-                * À « aucun virement en cours », la question qui suit est
-                * *« alors quand ? »*. La réponse existe, servie par le serveur
-                * (`calendrier`) : le **rythme** des virements et le **battement**
-                * avant qu'un montant devienne virable.
-                *
-                * ⚠️ **Et elle n'était affichée NULLE PART** depuis que le
-                * calendrier est masqué (R77.18) — *un fait servi, parsé et
-                * jamais rendu est un fait que personne n'a*, quatrième
-                * occurrence de ce défaut sur cet écran. La masquer avait créé
-                * le trou ; cet accordéon le comble.
-                */}
-              {calendrier !== null ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t(calendrier.cle, {
-                      ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
-                      ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
-                    })}
-                  </ThemedText>
-                  {calendrier.battement !== null ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('calendrier.battement', { jours: calendrier.battement })}
-                    </ThemedText>
-                  ) : null}
-                </>
-              ) : (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('calendrier.titre')}
-                </ThemedText>
-              )}
-            </CarteDeSection>
+              sousTitre={t('suivi.vide')}
+              aide={{
+                libelle: t('calendrier.titre'),
+                texte:
+                  calendrier !== null ? (
+                    <>
+                      <ThemedText type="micro" themeColor="textSecondary">
+                        {t(calendrier.cle, {
+                          ...(calendrier.cleDuJour !== null ? { jour: t(calendrier.cleDuJour) } : {}),
+                          ...(calendrier.quantieme !== null ? { quantieme: calendrier.quantieme } : {}),
+                        })}
+                      </ThemedText>
+                      {calendrier.battement !== null ? (
+                        <ThemedText type="micro" themeColor="textSecondary">
+                          {t('calendrier.battement', { jours: calendrier.battement })}
+                        </ThemedText>
+                      ) : null}
+                    </>
+                  ) : (
+                    <ThemedText type="micro" themeColor="textSecondary">{t('calendrier.titre')}</ThemedText>
+                  ),
+              }}
+            />
           ) : null}
 
           {actifs.map((ligne) => (

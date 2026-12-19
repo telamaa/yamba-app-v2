@@ -49,15 +49,30 @@ export type Proprietes = {
   deplieParDefaut?: boolean;
   /** Pas de chevron, pas de pliage : une carte qui ne s'ouvre pas. */
   statique?: boolean;
+  /**
+   * ⛔ **R77.29 — L'INFO-BULLE DE LA CARTE.**
+   *
+   * *« Le texte dans virement bancaire, mets-le dans info-bulle. »* Un
+   * paragraphe posé dans le corps d'une carte se lit **à chaque ouverture** ;
+   * derrière un ⓘ, il se lit **quand on se pose la question** — et c'est le
+   * même geste que la barre « À recevoir », donc le même apprentissage.
+   *
+   * > *Une information rare n'est pas inutile : elle est mal placée.*
+   *
+   * `libelle` nomme le bouton pour les lecteurs d'écran (D105 2A : c'est le
+   * BOUTON qui porte le nom, jamais le glyphe).
+   */
+  aide?: { libelle: string; texte: React.ReactNode } | null;
   children?: React.ReactNode;
 };
 
 export function CarteDeSection({
   icone, teinte, titre, sousTitre = null, valeur = null,
-  pastille = null, deplieParDefaut = false, statique = false, children,
+  pastille = null, deplieParDefaut = false, statique = false, aide = null, children,
 }: Proprietes) {
   const theme = useTheme();
   const [deplie, setDeplie] = useState(deplieParDefaut);
+  const [aideOuverte, setAideOuverte] = useState(false);
   const reduites = useAnimationsReduites();
   const rotation = useRef(new Animated.Value(deplieParDefaut ? 1 : 0)).current;
 
@@ -72,7 +87,19 @@ export function CarteDeSection({
         <Icone nom={icone} taille="petite" couleur={teinte.encre} />
       </View>
       <View style={styles.mots}>
-        <ThemedText type="smallBold">{titre}</ThemedText>
+        <View style={styles.titreEtAide}>
+          <ThemedText type="smallBold">{titre}</ThemedText>
+          {aide !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={aide.libelle}
+              accessibilityState={{ expanded: aideOuverte }}
+              onPress={() => setAideOuverte((v) => !v)}
+              hitSlop={12}>
+              <Icone nom="info" taille="dansLeTexte" couleur={theme.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
         {sousTitre !== null ? (
           <ThemedText type="small" themeColor="textSecondary">{sousTitre}</ThemedText>
         ) : null}
@@ -133,6 +160,10 @@ export function CarteDeSection({
       {/* ⛔ **Le contenu reste MONTÉ quand il est replié** (D173) : on le masque,
           on ne le démonte pas. Le calendrier porte un mois choisi et un jour
           sélectionné — les démonter perdrait la navigation à chaque repli. */}
+      {aide !== null && aideOuverte ? (
+        <View style={[styles.bulle, { backgroundColor: theme.backgroundSelected }]}>{aide.texte}</View>
+      ) : null}
+
       {/**
         * ⛔ **R77.16 — J'AVAIS COLORÉ LE MAUVAIS OBJET, ET LA RECETTE L'A DIT
         * SANS DÉTOUR : *« tout le fond de l'accordéon doit être de la même
@@ -171,6 +202,9 @@ const styles = StyleSheet.create({
   entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
   vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   mots: { flex: 1, gap: 1 },
+  titreEtAide: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  /** La bulle : un encart dans la carte, sous l'en-tête qui l'a ouverte. */
+  bulle: { marginHorizontal: Spacing.three, marginBottom: Spacing.three, borderRadius: 10, padding: Spacing.two, gap: Spacing.half },
   droite: { alignItems: 'flex-end', gap: Spacing.half },
   valeur: { fontVariant: ['tabular-nums'] },
   corps: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.two },
