@@ -700,6 +700,15 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
               </button>
             )}
 
+            {/* ⛔ *Un échec silencieux est une boîte vide.* Le premier jet se
+                contentait de masquer le bouton : le membre voyait une carte
+                sans geste, sans savoir pourquoi. */}
+            {echecDuRib && (
+              <p className="text-corps text-slate-600 dark:text-slate-400">
+                {t("compteBancaire.indisponible")}
+              </p>
+            )}
+
             {montrerLeRib && (
               <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
                 <VirementsIntegres

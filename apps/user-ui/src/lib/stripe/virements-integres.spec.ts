@@ -34,7 +34,21 @@ const RACINE = resolve(__dirname, "../../../../..");
 const lire = (chemin: string) => readFileSync(chemin, "utf-8");
 
 const COMPOSANT = resolve(SRC, "components/dashboard/sections/VirementsIntegres.tsx");
-const ECRAN = resolve(SRC, "components/dashboard/sections/FinancesSection.tsx");
+/**
+ * ⚠️ **R77.6 — L'ÉCRAN VISÉ A CHANGÉ, PARCE QUE LE PARCOURS A DÉMÉNAGÉ.**
+ *
+ * Le composant Connect intégré vivait sur « Finances » depuis R62 lot 2 ; il
+ * vit désormais sur « Mes versements », l'écran **nommé** pour le compte de
+ * versement. *Une fiche qui garde un parcours suit le parcours, elle ne garde
+ * pas un fichier.*
+ *
+ * L'écran d'origine garde un **renvoi** et le **repli hébergé** : deux
+ * assertions ci-dessous le vérifient, parce que *on ne retire une sortie que
+ * lorsque la nouvelle a été VUE fonctionner* — et « Mes versements » n'a
+ * jamais été ouvert.
+ */
+const ECRAN = resolve(SRC, "components/dashboard/sections/VersementsSection.tsx");
+const ANCIEN_ECRAN = resolve(SRC, "components/dashboard/sections/FinancesSection.tsx");
 const REGLE_SERVEUR = resolve(RACINE, "apps/auth-service/src/utils/session-de-compte.rules.ts");
 
 
@@ -164,27 +178,80 @@ describe("④ le câblage : monté, appelé, et le repli n'est pas retiré", () 
     // ⚠️ Mon premier jet écrivait ici `toContain("x" in {} ? "" : "stripeCta")` — un ternaire dont
     // la branche morte aurait rendu `toContain("")`, c'est-à-dire **toujours vrai**. *Une assertion
     // qui ne peut pas échouer n'est pas une assertion, c'est un faux témoin au milieu d'une garde.*
+    // Les mots ont suivi : « Mes versements » a les siens (`compteBancaire.*`).
+    expect(net).toContain("compteBancaire.ouvrirChezStripe");
+    expect(net).toContain("compteBancaire.indisponible");
+  });
+
+  /**
+   * ⛔ **R77.6 — L'ANCIEN ÉCRAN NE MONTE PLUS LE COMPOSANT, MAIS IL RENVOIE.**
+   *
+   * *Deux sessions Stripe et deux demandes de code dans une même visite, pour
+   * un geste rare et sensible* : c'est ce qu'un double montage coûterait. Le
+   * composant a donc **un seul domicile** — et « Finances » garde un renvoi et
+   * sa sortie hébergée, parce qu'on ne ferme pas une porte avant d'avoir vu
+   * l'autre s'ouvrir.
+   */
+  it("⛔ « Finances » ne monte plus le composant intégré", () => {
+    const net = sansCommentaires(lire(ANCIEN_ECRAN));
+    expect(net).not.toContain("VirementsIntegres");
+    expect(net).not.toContain("USAGE_DU_RIB");
+  });
+
+  it("…mais il RENVOIE vers « Mes versements », et garde son repli", () => {
+    const net = sansCommentaires(lire(ANCIEN_ECRAN));
+    expect(net).toContain('href="/dashboard/payouts"');
+    expect(net).toContain("wallet.ribAilleurs");
+    // Le repli hébergé reste : *on ne retire une sortie que lorsque la nouvelle
+    // a été VUE fonctionner.*
     expect(net).toContain("stripeCta");
-    expect(net).toContain("ribIndisponible");
   });
 
   it("le script de Connect est chargé À LA DEMANDE, pas pour l'Expéditeur", () => {
     // *Un Expéditeur n'a pas de RIB* : lui faire télécharger le script de Connect serait gratuit
     // pour lui et coûteux pour tout le monde.
-    expect(ecran).toContain('dynamic(() => import("@/components/dashboard/sections/VirementsIntegres")');
-    expect(ecran).toContain("ssr: false");
+    /**
+     * ⚠️ **ON VISE LES DEUX FAITS, PAS LEUR MISE EN PAGE.** L'assertion
+     * d'origine épinglait l'appel sur UNE ligne ; l'écran de « Mes versements »
+     * l'écrit sur quatre, et elle a rougi sur un retour à la ligne. *Une garde
+     * qui épingle une mise en forme rougit pour un formatage* — on demande donc
+     * que le module soit chargé par `dynamic`, et que le rendu serveur soit
+     * désactivé, sans dire comment c'est écrit.
+     */
+    const net = sansCommentaires(ecran).replace(/\s+/g, " ");
+    expect(net).toMatch(/dynamic\(\s*\(\)\s*=>\s*import\("@\/components\/dashboard\/sections\/VirementsIntegres"\)/);
+    expect(net).toContain("ssr: false");
   });
 
-  it("les deux libellés neufs existent dans les DEUX langues", () => {
+  /**
+   * ⚠️ **LES LIBELLÉS ONT DÉMÉNAGÉ AVEC LE PARCOURS (R77.6).** `ribCta` et
+   * `ribIndisponible` vivaient dans `finances` ; le geste est ailleurs, donc
+   * les mots aussi — *une chaîne morte n'est pas inerte, elle épelle un mot
+   * périmé à qui vient lire ce que le produit dit* (D190). `finances` garde en
+   * échange les deux mots du renvoi.
+   */
+  it("les libellés du parcours vivent là où le parcours vit", () => {
     for (const locale of ["fr", "en"]) {
-      const dico = JSON.parse(lire(resolve(SRC, "..", `messages/${locale}/finances.json`))) as {
+      const versements = JSON.parse(lire(resolve(SRC, "..", `messages/${locale}/versements.json`))) as {
+        compteBancaire: Record<string, unknown>;
+      };
+      for (const cle of ["modifier", "ouvrirChezStripe", "indisponible"]) {
+        expect(typeof versements.compteBancaire[cle]).toBe("string");
+        expect((versements.compteBancaire[cle] as string).length).toBeGreaterThan(5);
+        // Jamais l'identifiant technique sous les yeux du Voyageur (défaut D83).
+        expect(versements.compteBancaire[cle]).not.toContain("_");
+      }
+
+      const finances = JSON.parse(lire(resolve(SRC, "..", `messages/${locale}/finances.json`))) as {
         wallet: Record<string, unknown>;
       };
-      for (const cle of ["ribCta", "ribIndisponible"]) {
-        expect(typeof dico.wallet[cle]).toBe("string");
-        expect((dico.wallet[cle] as string).length).toBeGreaterThan(5);
-        // Jamais l'identifiant technique sous les yeux du Voyageur (défaut D83).
-        expect(dico.wallet[cle]).not.toContain("_");
+      // Les mots du parcours ont quitté `finances`…
+      for (const partie of ["ribCta", "ribIndisponible"]) {
+        expect(finances.wallet[partie]).toBeUndefined();
+      }
+      // …et ceux du renvoi y sont arrivés.
+      for (const cle of ["ribAilleurs", "ribAilleursLien"]) {
+        expect(typeof finances.wallet[cle]).toBe("string");
       }
     }
   });

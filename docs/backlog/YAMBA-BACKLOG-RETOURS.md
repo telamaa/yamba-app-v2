@@ -6693,11 +6693,25 @@ l'ordre proposé ci-dessous.
     une bonne raison.* ⛔ Elle a trouvé au passage une **divergence de vocabulaire que j'avais
     introduite** : « never sees your IBAN » là où le texte voisin dit « never sees your bank
     details ».
-- **R77.6** ⬜ **QUESTION DE PLACEMENT, nommée plutôt que tranchée** : l'écran « Finances » monte
-  le **même** composant depuis R62. Deux accès au même geste sur deux écrans différents n'est pas
-  le défaut que D341 nommait (deux portes affichées ENSEMBLE), et la consigne du lot était de ne
-  pas toucher aux fonctionnalités hors refonte. À arbitrer : garder les deux, ou n'en garder
-  qu'un.
+- **R77.6** ✅ **TRANCHÉ ET LIVRÉ** (D375) — *on déplace la porte neuve ; on ne ferme pas
+  l'ancienne avant de l'avoir vue s'ouvrir.*
+  **Un seul domicile : « Mes versements »**, l'écran *nommé* pour le compte de versement. Deux
+  montages du composant voudraient dire **deux sessions Stripe et deux demandes de code** dans une
+  même visite, pour un geste rare et sensible.
+  ⛔ **Mais la fiche de R62 portait un avertissement adressé à ce lot, écrit dix-sept jours plus
+  tôt** : *« On ne retire une sortie que lorsque la nouvelle a été VUE fonctionner. »* Or « Mes
+  versements » **n'a jamais été ouvert**. L'exécution est donc **partielle et assumée** : le
+  composant intégré déménage, **le repli hébergé reste sur les deux écrans**, et « Finances »
+  gagne un renvoi. *Un lot qui applique sa propre logique sans relire les gardes qu'il traverse
+  refait les erreurs qu'elles ont déjà payées.*
+  ⛔ **Et `ribIndisponible` a révélé un trou dans R77.3** : l'écran se contentait de **masquer le
+  bouton** quand le composant ne pouvait pas se monter. *Un échec silencieux est une boîte vide* —
+  la phrase existait depuis R62, dans l'autre dictionnaire.
+  ✅ La fiche **suit le parcours** et garde le déménagement **dans les deux sens** ; deux de ses
+  assertions épinglaient une **mise en page** (l'import sur une ligne) et visent désormais le fait.
+- **R77.7** ⬜ 🔵 **LA RECETTE** : rien de R77 à R77.6 n'a été vu à l'écran, sur aucun des trois
+  fronts — et c'est ce qui conditionne la fermeture de l'ancienne sortie de « Finances ». Vingt-six
+  tests d'acceptation sont écrits dans `YAMBA-DOC-METIER.md`.
 - **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
   `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
   calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées
@@ -6743,7 +6757,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 · #816 · #817 ouvertes** | ✅ mobile **4 838 / 204** (+48) · user-ui **2 143 / 129** (+5) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.6** (placement du geste RIB entre « Finances » et « Mes versements »). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
+| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 → #818 ouvertes** | ✅ mobile **4 838 / 204** (+48) · user-ui **2 145 / 129** (+7) · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.7** : la RECETTE — c'est elle qui autorisera à fermer l'ancienne sortie de « Finances ». 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

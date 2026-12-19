@@ -11,10 +11,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { CreditCard, ExternalLink, Wallet } from "lucide-react";
+import { CreditCard, ExternalLink, Landmark, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import apiClient from "@/lib/api-client";
 import useUser from "@/hooks/useUser";
 import { useWallet } from "@/hooks/useWallet";
@@ -26,10 +26,6 @@ import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { isSudoRequired } from "@/services/account.api";
 // R62 lot 2 / D341 — le composant Virements de Stripe, DANS Yamba. Chargé à la demande : le script
 // de Connect ne doit pas peser sur le portefeuille de l'Expéditeur, qui n'a pas de RIB.
-import dynamic from "next/dynamic";
-import { USAGE_DU_RIB } from "@/lib/stripe/virements-integres";
-import { peutMonterUnComposantConnect } from "@/lib/stripe/connect-integre";
-const VirementsIntegres = dynamic(() => import("@/components/dashboard/sections/VirementsIntegres"), { ssr: false });
 import { PaymentRow, PayoutRow, formatCents } from "@/components/dashboard/finances/WalletRows";
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
@@ -179,8 +175,6 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
    * Tant qu'il est faux, le bloc du tableau de bord hébergé reste la porte — **le repli n'est pas
    * retiré, il est dépassé.**
    */
-  const [montrerLesVirements, setMontrerLesVirements] = useState(false);
-  const [echecDesVirements, setEchecDesVirements] = useState(false);
 
   /**
    * ⚠️ **Stripe RAPPELLE cette fonction quand la session expire** — elle doit donc rester
@@ -188,32 +182,6 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
    * deux appels, le serveur répond 403 et la porte se rouvre : *un secret qui se renouvelle
    * renouvelle aussi sa condition.*
    */
-  const demanderLeSecret = async (): Promise<string> => {
-    const res = await apiClient.post<{ success: boolean; clientSecret: string }>(
-      "/carrier/account-session",
-      { usage: USAGE_DU_RIB },
-      { requireAuth: true },
-    );
-    return res.data.clientSecret;
-  };
-
-  const ouvrirLesVirements = async () => {
-    if (opening) return;
-    setOpening(true);
-    try {
-      await demanderLeSecret(); // la porte se joue ICI, pas dans le composant tiers
-      setStripeGate(false);
-      setEchecDesVirements(false);
-      setMontrerLesVirements(true);
-    } catch (e) {
-      if (isSudoRequired(e)) setStripeGate(true);
-      else if (lireLeCodeDErreur(e) === "STRIPE_ACCOUNT_MISSING") toast.info(t("stripeMissing"));
-      else setEchecDesVirements(true); // le repli hébergé reste disponible — on ne crie pas
-    } finally {
-      setOpening(false);
-    }
-  };
-
   const openStripe = async () => {
     if (opening) return;
     setOpening(true);
@@ -285,49 +253,42 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction, p
       {/* R62 lot 2 — le composant intégré, une fois le secret obtenu. Il REMPLACE le bloc du
           tableau de bord hébergé plutôt que de s'ajouter à côté : *deux portes vers le même geste,
           affichées ensemble, obligent le Voyageur à choisir sans savoir sur quoi.* */}
-      {isCarrier && montrerLesVirements && (
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
-          <VirementsIntegres
-            fetchClientSecretAction={demanderLeSecret}
-            onLoadErrorAction={() => {
-              // *Un échec silencieux est une boîte vide* : on retombe sur le repli hébergé.
-              setMontrerLesVirements(false);
-              setEchecDesVirements(true);
-            }}
-          />
-        </div>
-      )}
-
-      {isCarrier && !montrerLesVirements && (
+      {/**
+        * ⛔ **R77.6 — LE RIB A UN SEUL DOMICILE, ET CE N'EST PLUS ICI.**
+        *
+        * Le composant Connect intégré vivait sur cet écran depuis R62 lot 2.
+        * « Mes versements » est l'écran **nommé** pour le compte de versement,
+        * et il le porte depuis R77.3 ; le garder aux deux endroits voudrait
+        * dire **deux sessions Stripe et deux demandes de code** dans une même
+        * visite, pour un geste rare et sensible.
+        *
+        * ⚠️ **Et le repli hébergé RESTE, délibérément.** La fiche de R62 écrit :
+        * *« On ne retire une sortie que lorsque la nouvelle a été VUE
+        * fonctionner »* — or « Mes versements » n'a **jamais été ouvert** (🔵).
+        * *On déplace la porte neuve ; on ne ferme pas l'ancienne avant de
+        * l'avoir vue s'ouvrir.*
+        */}
+      {isCarrier && (
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-corps text-slate-600 dark:text-slate-400">
-            {echecDesVirements ? t("ribIndisponible") : t("stripeHint")}
-          </p>
-          {/* Le bouton du RIB intégré n'apparaît que si la clé publiable existe : *un geste qui ne
-              peut pas aboutir ne s'affiche pas* (A209). Sinon seul le repli hébergé reste. */}
-          {peutMonterUnComposantConnect(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && !echecDesVirements && (
+          <p className="text-corps text-slate-600 dark:text-slate-400">{t("wallet.ribAilleurs")}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Link
+              href="/dashboard/payouts"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-mango px-3.5 text-corps font-semibold text-mango-ink hover:bg-mango-hover"
+            >
+              <Landmark size={13} aria-hidden="true" />
+              {t("wallet.ribAilleursLien")}
+            </Link>
             <button
               type="button"
-              onClick={ouvrirLesVirements}
+              onClick={openStripe}
               disabled={opening}
-              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-mango px-3.5 text-corps font-semibold text-mango-ink hover:bg-mango-hover disabled:opacity-60"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-corps font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             >
-              <Wallet size={13} aria-hidden="true" />
-              {t("ribCta")}
+              <ExternalLink size={13} aria-hidden="true" />
+              {t("stripeCta")}
             </button>
-          )}
-          <button
-            type="button"
-            // ANO-WEB-104 (chapitre 7) : le bouton testait `carrierPage.stripeAccountId`, que /auth/me ne sert JAMAIS (liste
-            // blanche) — tous les Voyageurs voyaient « Finalise d'abord ton compte Stripe », le serveur n'était jamais appelé.
-            // Le serveur décide (porte par code, puis STRIPE_ACCOUNT_MISSING) ; le front traduit.
-            onClick={openStripe}
-            disabled={opening}
-            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-corps font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-          >
-            <ExternalLink size={13} aria-hidden="true" />
-            {t("stripeCta")}
-          </button>
+          </div>
         </div>
       )}
 

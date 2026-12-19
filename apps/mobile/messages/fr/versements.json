@@ -134,7 +134,8 @@
     "ouvrirChezStripe": "Modifier chez Stripe",
     "pourquoiStripe": "Pourquoi chez Stripe ?",
     "pourquoiStripeTexte": "Yamba ne voit jamais ton IBAN : c'est notre prestataire de paiement qui le détient et le vérifie. Changer ton compte se fait donc chez lui, en sécurité — et ton nouveau compte apparaît ici une fois enregistré.",
-    "apresChangement": "Un changement de compte suspend les virements le temps de la vérification."
+    "apresChangement": "Un changement de compte suspend les virements le temps de la vérification.",
+    "indisponible": "L'écran de ton compte bancaire n'a pas pu s'ouvrir ici. Passe par ton tableau de bord Stripe."
   },
   "infos": {
     "titre": "Informations",
