@@ -6985,6 +6985,24 @@ l'ordre proposé ci-dessous.
   La spécification §5 décrit `#0D3935 → #0B5149 → #11655B`. `expo-linear-gradient` n'est pas dans
   le paquet, et *on n'ajoute pas une dépendance pour une nuance* : la valeur médiane est prise en
   aplat. Le jour où un second écran veut un dégradé, la dépendance se décide pour les deux.
+- **R77.22** 🔵 **HUITIÈME RECETTE — « les blocs sont collés, sépare-les, tu ne le vois pas ? ».**
+  ⛔ **Et c'était visible.** Mon cadre séparait ses rubriques par un **filet** : trois blocs
+  soudés. J'avais lu la maquette 03, où les rubriques repliées se suivent de près, et j'en avais
+  conclu « une liste à filets ». **La maquette 02 montre l'autre moitié de la réponse** : des
+  blocs arrondis, chacun sur sa surface, séparés par un **vide**.
+  > *Un filet dit « ceci continue » ; un vide dit « ceci est autre chose ».* Entre deux rubriques
+  > indépendantes, c'est le vide qui est juste.
+  ✅ Le cadre ne peint plus rien : il porte une **bordure**, une **gouttière** et l'**écart**.
+  Chaque bloc redevient une carte — *ce qui se lit comme un objet doit se dessiner comme un
+  objet.* La prop `rangee` de R77.17 disparaît avec sa raison d'être, ses six points d'appel
+  compris.
+  ✅ Le filet interne de la carte bancaire **revient** : R77.20 l'avait retiré parce qu'il se
+  confondait avec ceux de la liste ; la liste n'existe plus. *Un remède cesse d'être utile quand
+  sa cause disparaît.*
+  ⛔ **Leçon de méthode, la deuxième fois en deux tours** : j'ai conclu d'**une** maquette ce que
+  **deux** décrivaient. *Deux références montrent deux états du même écran — on lit ce qu'elles
+  ont en commun, pas ce que la première laisse croire.*
+  ⬜ **Non vu après ce tour.**
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

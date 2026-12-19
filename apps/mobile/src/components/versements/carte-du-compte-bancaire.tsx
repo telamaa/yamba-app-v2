@@ -61,7 +61,7 @@ export type MotsDuCompte = {
 };
 
 export function CarteDuCompteBancaire({
-  etat, sombre, occupe, modifiable, mots, onModifierAction, repli = null, rangee = false,
+  etat, sombre, occupe, modifiable, mots, onModifierAction, repli = null,
 }: {
   etat: EtatDuCompte;
   sombre: boolean;
@@ -83,19 +83,13 @@ export function CarteDuCompteBancaire({
    * l'écran entier, et c'est ce qu'on lit.*
    */
   repli?: React.ReactNode;
-  /**
-   * R77.17 — la carte vit dans `ConteneurDeRangees` : elle ne peint ni fond ni
-   * arrondi, c'est le conteneur qui les porte. *Une rangée qui se peint
-   * elle-même redevient une carte, et on retombe sur six objets qui flottent.*
-   */
-  rangee?: boolean;
 }) {
   const theme = useTheme();
   const teinte = habillageDuTon('neutre', sombre);
   const tonDeLEtat = habillageDuTon(TON_DU_COMPTE[etat], sombre);
 
   return (
-    <View style={rangee ? undefined : [styles.carte, { backgroundColor: theme.backgroundElement }]}>
+    <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.entete}>
         <View style={[styles.vignette, { backgroundColor: teinte.fond }]}>
           <Icone nom="banque" taille="petite" couleur={teinte.encre} />
@@ -124,26 +118,15 @@ export function CarteDuCompteBancaire({
       </View>
 
       {/**
-        * ⛔ **R77.20 — CE PIED SE LISAIT COMME UNE RANGÉE DE PLUS.**
+        * Le filet sépare le numéro de son ÉTAT, à l'intérieur du bloc.
         *
-        * Il porte son propre filet depuis R77.8, ce qui était juste quand la
-        * carte flottait seule. Dans le conteneur de R77.17, le filet interne a
-        * **exactement la couleur et l'épaisseur** de ceux qui séparent les
-        * rubriques : « Aucun virement bancaire pour l'instant » apparaissait
-        * donc comme une rubrique à part entière, entre le compte et les
-        * informations.
-        *
-        * > *Un séparateur qui ressemble à celui du niveau au-dessus promeut ce
-        * > qu'il sépare.*
-        *
-        * En rangée, le filet disparaît : l'état devient la troisième ligne du
-        * bloc bancaire, ce qu'il a toujours été.
+        * ⛔ R77.20 l'avait retiré parce qu'il se confondait avec les filets
+        * d'une liste ; R77.22 a supprimé cette liste — les blocs sont
+        * désormais séparés par un **vide**, et plus aucun filet du cadre ne
+        * ressemble à celui-ci. *Un remède cesse d'être utile quand sa cause
+        * disparaît, et le garder coûte une ligne de moins à comprendre.*
         */}
-      <View
-        style={[
-          styles.pied,
-          rangee ? styles.piedEnRangee : { borderTopColor: theme.backgroundSelected },
-        ]}>
+      <View style={[styles.pied, { borderTopColor: theme.backgroundSelected }]}>
         <View style={styles.etat}>
           <Icone nom={ICONE_DU_COMPTE[etat]} taille="petite" couleur={tonDeLEtat.encre} />
           <ThemedText type="small" style={[styles.etatTexte, { color: tonDeLEtat.encre }]}>
@@ -181,8 +164,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     gap: Spacing.half,
   },
-  /** En rangée : pas de filet, et l'état remonte contre le numéro. */
-  piedEnRangee: { borderTopWidth: 0, paddingTop: 0, paddingBottom: Spacing.three },
   etat: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   etatTexte: { flex: 1 },
 });

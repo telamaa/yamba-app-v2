@@ -340,18 +340,40 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
    * une liste, et une liste se parcourt.*
    */
   describe('⛔ R77.17 — un conteneur, des rangées', () => {
-    it('toutes les rubriques vivent dans UN conteneur', () => {
+    it('toutes les rubriques vivent dans UN cadre', () => {
       const code = ecran();
       expect(code).toContain('<ConteneurDeRangees>');
-      // Une seule liste : deux conteneurs recréeraient deux objets.
+      // Un seul cadre : deux en feraient deux objets.
       expect(code.match(/<ConteneurDeRangees>/g) ?? []).toHaveLength(1);
-      // Et chaque rubrique s'y déclare comme rangée, non comme carte.
       const d = code.indexOf('<ConteneurDeRangees>');
       const f = code.indexOf('</ConteneurDeRangees>');
-      const dedans = code.slice(d, f);
-      const sections = dedans.match(/<CarteDeSection\n/g) ?? [];
-      expect(sections.length).toBeGreaterThanOrEqual(2);
-      expect((dedans.match(/\n\s+rangee\n/g) ?? []).length).toBeGreaterThanOrEqual(sections.length);
+      expect((code.slice(d, f).match(/<CarteDeSection\n/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    });
+
+    /**
+     * ⛔ **R77.22 — « les blocs sont collés, sépare-les, tu ne le vois pas ? »**
+     *
+     * Mon premier cadre séparait ses rubriques par un **filet**. J'avais lu la
+     * maquette 03, où les rubriques repliées se suivent de près ; la maquette
+     * 02 montre l'autre moitié — **des blocs arrondis, chacun sur sa surface,
+     * séparés par un vide.**
+     *
+     * > *Un filet dit « ceci continue » ; un vide dit « ceci est autre
+     * > chose ».* Entre deux rubriques indépendantes, c'est le vide qui est
+     * > juste.
+     *
+     * La garde vise donc le FAIT : le cadre écarte ses enfants et ne les
+     * sépare par aucun trait.
+     */
+    it('⛔ le cadre ÉCARTE ses blocs — il ne les soude pas par un filet', () => {
+      const code = gabarit();
+      expect(code).toMatch(/cadre:\s*\{[^}]*gap:/);
+      expect(code).toMatch(/cadre:\s*\{[^}]*padding:/);
+      expect(code).toMatch(/cadre:\s*\{[^}]*borderWidth/);
+      // Plus aucun séparateur entre enfants : c'est l'écart qui sépare.
+      expect(code).not.toContain('filet:');
+      // Et chaque bloc garde sa propre surface, donc se lit comme un objet.
+      expect(code).toMatch(/styles\.carte, \{ backgroundColor: theme\.backgroundElement \}/);
     });
 
     /**

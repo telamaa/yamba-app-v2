@@ -74,7 +74,7 @@ type Mots = {
 };
 
 export function LigneDeVirement({
-  ligne, etiquette, mots, sombre, rang = 'section', rangee = false,
+  ligne, etiquette, mots, sombre, rang = 'section',
 }: {
   ligne: LigneDeVersement;
   etiquette: string;
@@ -82,8 +82,6 @@ export function LigneDeVirement({
   sombre: boolean;
   /** `section` au premier rang de l'écran ; `enfant` DANS un accordéon. */
   rang?: 'section' | 'enfant';
-  /** R77.17 — la section vit dans `ConteneurDeRangees` : elle ne peint rien. */
-  rangee?: boolean;
 }) {
   const theme = useTheme();
   const ton = tonDeLaLigne(ligne.state);
@@ -129,7 +127,6 @@ export function LigneDeVirement({
 
   return (
     <CarteDeSection
-      rangee={rangee}
       icone="portefeuille"
       teinte={habillage}
       titre={montant !== null ? mots.titreSansMontant : mots.etat}

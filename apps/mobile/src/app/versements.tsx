@@ -638,7 +638,10 @@ function Contenu() {
             */}
           <ConteneurDeRangees>
             {synthese !== null && actifs.length === 0 ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
+              <ThemedText
+                type="small"
+                themeColor="textSecondary"
+                style={[styles.vide, { backgroundColor: theme.backgroundElement }]}>
                 {t('suivi.vide')}
               </ThemedText>
             ) : null}
@@ -649,7 +652,6 @@ function Contenu() {
                 ligne={ligne}
                 etiquette={etiquette}
                 sombre={sombre}
-                rangee
                 mots={motsDUneLigne(ligne)}
               />
             ))}
@@ -659,7 +661,6 @@ function Contenu() {
                 somme qui n'existe pas. */}
             {enMediation.length > 0 ? (
               <CarteDeSection
-                rangee
                 statique
                 icone="arbitrage"
                 teinte={habillageDuTon('attention', sombre)}
@@ -671,7 +672,6 @@ function Contenu() {
             {/* ══ HISTORIQUE — groupé par mois civil UTC ═════════════════════ */}
             {synthese !== null ? (
               <CarteDeSection
-                rangee
                 icone="horloge"
                 teinte={habillageDuTon(dernier !== null ? 'fait' : 'neutre', sombre)}
                 titre={t('historique.titre')}
@@ -738,7 +738,6 @@ function Contenu() {
                 arrivée » : le serveur sert `payoutDueAt` (R30.1). */}
             {synthese !== null && !LE_CALENDRIER_ATTEND_UNE_AUTRE_VERSION ? (
               <CarteDeSection
-                rangee
                 icone="calendrier"
                 teinte={habillageDuTon('neutre', sombre)}
                 titre={t('calendrierDesVirements.titre')}
@@ -821,7 +820,6 @@ function Contenu() {
                 « Informations et sécurité », où la spécification les range. */}
             {compte !== null ? (
               <CarteDuCompteBancaire
-                rangee
                 etat={compte.etat}
                 sombre={sombre}
                 occupe={occupe}
@@ -875,7 +873,6 @@ function Contenu() {
                 *Aucun paragraphe juridique permanent* : il répond à une question
                 qu'on se pose une fois, pas à chaque visite. */}
             <CarteDeSection
-                rangee
               icone="bouclier"
               teinte={habillageDuTon('neutre', sombre)}
               titre={t('infos.titre')}
@@ -1097,7 +1094,8 @@ const styles = StyleSheet.create({
    * lisait comme un texte tombé là. *Une rangée qui n'a pas la gouttière des
    * autres n'est pas une rangée, c'est une faute de mise en page.*
    */
-  vide: { padding: Spacing.three },
+  /** R77.22 — le vide est un BLOC du cadre : même surface, même arrondi. */
+  vide: { borderRadius: 14, padding: Spacing.three },
   /** R77.12 — le repli du prestataire, DANS la carte du compte. */
   repli: { gap: Spacing.half, paddingTop: Spacing.one },
   lienDuRepli: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

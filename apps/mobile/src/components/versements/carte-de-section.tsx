@@ -18,7 +18,7 @@
  * (*un accordéon qui démonte son contenu est un accordéon qui oublie*), cible
  * de 44 pt, état annoncé par `accessibilityState`.
  */
-import { Children, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -43,24 +43,12 @@ export type Proprietes = {
   deplieParDefaut?: boolean;
   /** Pas de chevron, pas de pliage : une carte qui ne s'ouvre pas. */
   statique?: boolean;
-  /**
-   * ⛔ **R77.17 — LA SECTION N'EST PLUS UNE CARTE, C'EST UNE RANGÉE.**
-   *
-   * Les maquettes 02 et 03 ne posent pas six cartes flottantes : elles posent
-   * **un conteneur bordé** et, dedans, des rangées séparées par un filet. La
-   * différence n'est pas cosmétique — *six cartes font six objets ; un
-   * conteneur fait une liste*, et une liste se parcourt.
-   *
-   * En mode rangée, le bloc ne peint rien et n'arrondit rien : c'est
-   * `ConteneurDeRangees` qui porte le fond, la bordure et les filets.
-   */
-  rangee?: boolean;
   children?: React.ReactNode;
 };
 
 export function CarteDeSection({
   icone, teinte, titre, sousTitre = null, valeur = null,
-  pastille = null, deplieParDefaut = false, statique = false, rangee = false, children,
+  pastille = null, deplieParDefaut = false, statique = false, children,
 }: Proprietes) {
   const theme = useTheme();
   const [deplie, setDeplie] = useState(deplieParDefaut);
@@ -123,7 +111,7 @@ export function CarteDeSection({
   );
 
   return (
-    <View style={rangee ? styles.rangee : [styles.carte, { backgroundColor: theme.backgroundElement }]}>
+    <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
       {statique ? (
         entete
       ) : (
@@ -172,39 +160,39 @@ export function CarteDeSection({
 }
 
 /**
- * **LE CONTENEUR DES MAQUETTES 02 ET 03.** Un bloc bordé, et dedans des
- * rangées séparées par un filet — jamais six cartes qui flottent.
+ * **LE CADRE DES MAQUETTES 02 ET 03 — ET IL ESPACE, IL NE COLLE PAS.**
  *
- * ⛔ `Children.toArray` **écarte les `null` et les `false`**, et c'est ce qui
- * rend la chose sûre : une section masquée (le calendrier, R77.18) ne laisse
- * pas un filet orphelin derrière elle. *Un séparateur sans voisin est une
- * barre au milieu de rien.*
+ * ⛔ **R77.22 — premier jet : un cadre et des filets. La recette : *« les blocs
+ * sont collés, sépare-les, tu ne le vois pas ? »***
+ *
+ * J'avais lu la maquette 03, où les rubriques repliées se suivent de près, et
+ * j'en avais conclu « une liste à filets ». La maquette 02 montre l'autre
+ * moitié de la réponse : **des blocs arrondis, chacun sur sa surface, séparés
+ * par un vide.** Le cadre les réunit ; il ne les soude pas.
+ *
+ * > *Un filet dit « ceci continue » ; un vide dit « ceci est autre chose ».*
+ * > Entre deux rubriques indépendantes, c'est le vide qui est juste.
+ *
+ * Le cadre ne peint donc rien : il porte une bordure, une gouttière et
+ * l'écart. Chaque enfant reste une carte — *ce qui se lit comme un objet doit
+ * se dessiner comme un objet.*
  */
 export function ConteneurDeRangees({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
-  const rangees = Children.toArray(children);
   return (
-    <View
-      style={[
-        styles.conteneur,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected },
-      ]}>
-      {rangees.map((enfant, position) => (
-        <View
-          key={position}
-          style={position === 0 ? undefined : [styles.filet, { borderTopColor: theme.backgroundSelected }]}>
-          {enfant}
-        </View>
-      ))}
-    </View>
+    <View style={[styles.cadre, { borderColor: theme.backgroundSelected }]}>{children}</View>
   );
 }
 
 const styles = StyleSheet.create({
-  conteneur: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  filet: { borderTopWidth: StyleSheet.hairlineWidth },
-  rangee: {},
-  carte: { borderRadius: 16, overflow: 'hidden' },
+  /** Le cadre : il entoure et il AÈRE. Les blocs gardent leur propre surface. */
+  cadre: {
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.two,
+    gap: Spacing.two,
+  },
+  carte: { borderRadius: 14, overflow: 'hidden' },
   cible: { minHeight: 44 },
   entete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
   vignette: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
