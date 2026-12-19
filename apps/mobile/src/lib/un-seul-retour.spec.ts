@@ -18,6 +18,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 import { BACK_BOX_SIZE, BACK_HIT_SLOP, BACK_ICON_SIZE } from '@/lib/back-affordance';
+import { sansCommentaires } from '@packages/source/sans-commentaires';
 
 const SRC = resolve(__dirname, '..');
 
@@ -40,11 +41,32 @@ const EXCEPTIONS = ['components/back-button.tsx', 'components/auth/auth-screen.t
 
 describe('1A — un seul dessin du retour dans toute l’application', () => {
   it('aucun écran ne dessine son propre chevron', () => {
+    /**
+     * ⛔ **ON DÉPOUILLE LES COMMENTAIRES — défaut trouvé par R77, et c'est la
+     * TROISIÈME garde du dépôt prise au même piège le même jour** (le cliquet
+     * `isFr` et la fiche de la locale, D370 3A).
+     *
+     * Elle lisait le texte BRUT : un fichier qui EXPLIQUE pourquoi il n'utilise
+     * pas `chevron-back` contient forcément la chaîne `chevron-back`, et se
+     * faisait dénoncer par sa propre explication. *Un détecteur qui compte ses
+     * commentaires punit celui qui documente* — et il décourage exactement ce
+     * qu'on veut encourager.
+     */
     const fautifs = sources()
       .map((f) => relative(SRC, f))
       .filter((rel) => !EXCEPTIONS.includes(rel))
-      .filter((rel) => readFileSync(join(SRC, rel), 'utf8').includes('chevron-back'));
+      .filter((rel) => sansCommentaires(readFileSync(join(SRC, rel), 'utf8')).includes('chevron-back'));
     expect(fautifs).toEqual([]);
+  });
+
+  it('⛔ et le dépouillement ne rend pas la garde aveugle', () => {
+    // *Un contre-essai, sinon on a juste désactivé la garde.* Le composant
+    // partagé, lui, dessine bien le chevron — et il est dans les exceptions.
+    const partage = sansCommentaires(readFileSync(join(SRC, 'components/back-button.tsx'), 'utf8'));
+    expect(partage).toContain('chevron-back');
+    // Et un commentaire ne suffit PAS à cacher un vrai usage.
+    expect(sansCommentaires('// chevron-back\nconst x = "chevron-back";')).toContain('chevron-back');
+    expect(sansCommentaires('// on n’utilise pas chevron-back ici\nconst x = 1;')).not.toContain('chevron-back');
   });
 
   it('aucun écran ne refait le lien texte « ‹ Retour »', () => {

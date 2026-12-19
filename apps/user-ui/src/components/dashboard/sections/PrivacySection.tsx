@@ -282,7 +282,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
                     >
                       {attente === null
                         ? p.exportConfirm
-                        : p.exportRateLimitedIn.replace("{delai}", texteDuDelai(attente, locale === "fr"))}
+                        : p.exportRateLimitedIn(texteDuDelai(attente, locale === "fr"))}
                     </button>
                   )}
                   {flow === "erase" && <button type="button" disabled={busy || confirmation !== "SUPPRIMER"} onClick={runErase} className="rounded-lg bg-red-700 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-40">{p.eraseConfirm}</button>}
@@ -326,7 +326,7 @@ function phraseDuPlafond(e: unknown, fr: boolean, p: DashboardCopy["privacy"]): 
   const delai = delaiAvant(detailDuRefus(e, "nextAt"), Date.now());
   return delai === null
     ? p.exportRateLimited
-    : p.exportRateLimitedIn.replace("{delai}", texteDuDelai(delai, fr));
+    : p.exportRateLimitedIn(texteDuDelai(delai, fr));
 }
 
 /**

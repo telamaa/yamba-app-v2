@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import ContactActions from "@/components/carrier/deal/shared/ContactActions";
 import type { DealRequest } from "@/components/carrier/deal/deal.types";
 import { useOpenDealThread } from "@/hooks/useMessaging";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   deal: DealRequest;
@@ -93,7 +94,7 @@ export default function DealContactShipperCard({ deal, compact = false }: Props)
 function formatDateLong(iso: string, locale: string): string {
   const date = new Date(iso);
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "long",
   }).format(date);
   return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;

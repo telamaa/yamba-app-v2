@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Ban } from "lucide-react";
 import BlockedMembersList from "@/components/blocage/BlockedMembersList";
+import type { Locale } from "@/i18n/routing";
 
 /**
  * D245 — « Membres bloqués », la page qui RELIT l'état.
@@ -11,7 +12,7 @@ import BlockedMembersList from "@/components/blocage/BlockedMembersList";
  * `lib/layout/largeur-de-page.spec.ts` comme la trentième colonne étroite du
  * dépôt — *une colonne de plus ne passe pas en silence* (D110).
  */
-type Params = { locale: string };
+type Params = { locale: Locale };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { locale } = await params;

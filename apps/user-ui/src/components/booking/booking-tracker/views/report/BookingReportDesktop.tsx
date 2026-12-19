@@ -194,7 +194,7 @@ function SideRow({
 
 function formatShortDate(date: Date, locale: string): string {
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr" ? day + " " + month : month + " " + day;

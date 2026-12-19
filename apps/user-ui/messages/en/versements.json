@@ -1,5 +1,5 @@
 {
-  "titre": "Payout account",
+  "titre": "My payouts",
   "sousTitre": "The account Yamba sends your delivery earnings to.",
   "retour": "Back",
   "aQuoiCaSert": "Yamba holds the Shipper's payment until delivery, then sends it to you. For that, our payment provider must verify your identity and your bank account: this is a legal requirement, and Yamba never sees your bank details.",
@@ -62,5 +62,81 @@
   },
   "chargement": "Reading your payout account…",
   "erreur": "Your account status could not be read.",
-  "reessayer": "Try again"
+  "reessayer": "Try again",
+  "synthese": {
+    "aRecevoir": "Incoming",
+    "enCours": "In progress",
+    "aVenir": "Scheduled",
+    "recusCeMois": "Received this month",
+    "explication": "What Yamba owes you: payouts in progress and scheduled ones.",
+    "rienARecevoir": "Nothing incoming right now."
+  },
+  "suivi": {
+    "titre": "Payout tracking",
+    "resume": "{nombre, plural, =0 {none in progress} one {# incoming} other {# incoming}}",
+    "vide": "No payout in progress.",
+    "destination": "To •••• {last4}",
+    "mediation": "Under mediation",
+    "mediationTexte": "A cancellation retention is under review. The amount is not decided yet."
+  },
+  "etapes": {
+    "livree": "Delivery completed",
+    "disponibilite": "Funds available",
+    "envoi": "Payout sent",
+    "compteIncomplet": "Payout account to complete",
+    "litige": "Dispute in progress",
+    "repris": "Amount reversed by Stripe",
+    "mediation": "Retention under mediation",
+    "prevue": "Expected on {date}",
+    "le": "On {date}",
+    "sansDate": "No date provided"
+  },
+  "etatsDuVirement": {
+    "UPCOMING": "Scheduled",
+    "PENDING": "In progress",
+    "BLOCKED": "Action required",
+    "FROZEN": "On hold",
+    "SENT": "Sent",
+    "REVERSED": "Reversed",
+    "HELD": "Under mediation"
+  },
+  "historique": {
+    "titre": "Payout history",
+    "resume": "Latest · {date}",
+    "vide": "No payout yet.",
+    "sansDate": "No date",
+    "totalDuMois": "{total} in total"
+  },
+  "calendrierDesVirements": {
+    "titre": "Payout calendar",
+    "resume": "Next funds available · {date}",
+    "resumeSansDate": "No known date",
+    "moisPrecedent": "Previous month",
+    "moisSuivant": "Next month",
+    "jours": {
+      "lun": "Mon",
+      "mar": "Tue",
+      "mer": "Wed",
+      "jeu": "Thu",
+      "ven": "Fri",
+      "sam": "Sat",
+      "dim": "Sun"
+    },
+    "jourVide": "No payout on that day.",
+    "aucunJourChoisi": "Pick a day to see its payouts."
+  },
+  "compteBancaire": {
+    "titre": "My bank account",
+    "aucun": "No account on file",
+    "masque": "IBAN on file •••• {last4}",
+    "modifier": "Change",
+    "ouvrirChezStripe": "Change with Stripe",
+    "pourquoiStripe": "Why with Stripe?",
+    "pourquoiStripeTexte": "Yamba never sees your IBAN: our payment provider holds and verifies it. Changing your account therefore happens with them, securely — and your new account appears here once registered.",
+    "apresChangement": "Changing accounts pauses payouts while the new one is verified."
+  },
+  "infos": {
+    "titre": "Information",
+    "resume": "Delays and checks"
+  }
 }

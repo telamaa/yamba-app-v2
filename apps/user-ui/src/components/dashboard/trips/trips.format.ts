@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ParcelCategory } from "@/components/booking/booking.types";
 import { formatMoney as formatMoneyPartage } from "@/lib/pricing-example";
+import { intlTagFor } from "@/lib/number-format";
 // Réutilisé depuis le module shipments — à remonter dans un lib/ partagé
 // si un 3e module en a besoin.
 export { formatRemaining } from "@/components/dashboard/shipments/shipments.types";
@@ -8,7 +9,7 @@ export { formatRemaining } from "@/components/dashboard/shipments/shipments.type
 export type Translator = ReturnType<typeof useTranslations>;
 
 export function intlLocale(locale: string): string {
-  return locale === "fr" ? "fr-FR" : "en-US";
+  return intlTagFor(locale);
 }
 
 /**

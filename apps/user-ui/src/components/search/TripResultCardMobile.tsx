@@ -35,7 +35,7 @@ export default function YambaTripResultCardMobile({
                                                   }: Props) {
   const t = useTranslations("search");
   const locale = useLocale();
-  const localeTag = locale === "fr" ? "fr-FR" : "en-US";
+  const localeTag = intlTagFor(locale);
   const { isOpen, open, close } = useBottomSheet();
 
   /**
