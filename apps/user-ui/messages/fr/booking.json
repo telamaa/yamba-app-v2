@@ -286,5 +286,26 @@
     "favorite": "Garder ce trajet dans mes favoris",
     "favoriteHint": "Tu le retrouveras d'un clic, sur n'importe quel appareil.",
     "favoriteAlready": "Ce trajet est déjà dans tes favoris."
+  },
+  "validation": {
+    "familyRefused": "Le Voyageur ne prend pas cette famille de colis",
+    "checkedBagNotOffered": "Bagage en soute non proposé sur ce trajet",
+    "cabinBagNotOffered": "Bagage cabine non proposé sur ce trajet",
+    "categoryRefused": "Catégorie non acceptée par le Voyageur",
+    "weightRequired": "Poids requis",
+    "weightMax": "{MAX_PARCEL_KG} kg maximum par colis",
+    "weightOverRemaining": "Il ne reste que {trip_remainingKg} kg disponibles sur ce trajet",
+    "bagOverRemaining": "Il ne reste que {trip_remainingKg} kg : pas assez pour ce bagage",
+    "declaredValueRequired": "Valeur déclarée requise",
+    "descriptionTooShort": "Décris brièvement le contenu (min. 5 caractères)",
+    "photoRequired": "Au moins 1 photo requise avec la Garantie Yamba 500 €",
+    "pickupLocationRequired": "Choisis un lieu de remise",
+    "deliveryLocationRequired": "Choisis un lieu de retrait",
+    "recipientFirstNameRequired": "Prénom requis",
+    "recipientLastNameRequired": "Nom requis",
+    "recipientPhoneInvalid": "Téléphone invalide",
+    "recipientEmailInvalid": "E-mail invalide",
+    "charterRequired": "Tu dois accepter la Charte Expéditeur",
+    "termsRequired": "Tu dois accepter les CGV et le Contrat de transport"
   }
 }

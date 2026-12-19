@@ -101,6 +101,18 @@ export default function StepConditions({
   const { lang: langue } = useUiPreferences();
   // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
   const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
+  /**
+   * ⛔ **R72 ⑧ — le libellé des familles était recopié une QUATRIÈME fois**
+   * (`isFr ? f.labelFr : f.labelEn`), alors que `search.families.<KEY>` le porte
+   * déjà dans les deux langues. *Une source de vérité qu'on n'importe pas est un
+   * commentaire* (D110).
+   */
+  const tFamilles = useTranslations("search.families");
+  const tAssistant = useTranslations("createTrip");
+  const motsDesFamilles = {
+    libelle: (cle: string) => tFamilles(cle),
+    refuse: tAssistant("refused"),
+  };
   // La suggestion ne dépend que de 3 champs de l'étape 1 → mémo ciblé
   const suggestion = useMemo(
     () => suggestPricePerKg(draft),
@@ -199,7 +211,7 @@ export default function StepConditions({
           ? "CAR"
           : null;
   const familiesSummary =
-    summarizeFamilyConditions(draft.familyConditions, isFr) ??
+    summarizeFamilyConditions(draft.familyConditions, motsDesFamilles) ??
     copy.familiesAllAccepted(PARCEL_FAMILIES.length);
   const bagsCount =
     (isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ? 1 : 0) +
@@ -338,7 +350,7 @@ export default function StepConditions({
               <FamilyConditionRow
                 key={family.key}
                 iconKey={family.icon}
-                label={isFr ? family.labelFr : family.labelEn}
+                label={tFamilles(family.key)}
                 condition={draft.familyConditions[family.key]}
                 surchargeRange={SURCHARGE_PCT_RANGE}
                 labels={familyLabels}

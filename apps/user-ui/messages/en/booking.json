@@ -286,5 +286,26 @@
     "favorite": "Keep this trip in my favourites",
     "favoriteHint": "You will find it in one click, on any device.",
     "favoriteAlready": "This trip is already in your favourites."
+  },
+  "validation": {
+    "familyRefused": "The Traveler does not take this parcel family",
+    "checkedBagNotOffered": "Checked bag not offered on this trip",
+    "cabinBagNotOffered": "Cabin bag not offered on this trip",
+    "categoryRefused": "Category not accepted by the Traveler",
+    "weightRequired": "Weight required",
+    "weightMax": "{MAX_PARCEL_KG} kg max per parcel",
+    "weightOverRemaining": "Only {trip_remainingKg} kg left on this trip",
+    "bagOverRemaining": "Only {trip_remainingKg} kg left: not enough for this bag",
+    "declaredValueRequired": "Declared value required",
+    "descriptionTooShort": "Briefly describe the content (min. 5 chars)",
+    "photoRequired": "At least 1 photo required with the Yamba Guarantee €500",
+    "pickupLocationRequired": "Pick a handover location",
+    "deliveryLocationRequired": "Pick a pickup location for the recipient",
+    "recipientFirstNameRequired": "First name required",
+    "recipientLastNameRequired": "Last name required",
+    "recipientPhoneInvalid": "Invalid phone number",
+    "recipientEmailInvalid": "Invalid email",
+    "charterRequired": "You must accept the Shipper Charter",
+    "termsRequired": "You must accept the Terms and the Transport Contract"
   }
 }

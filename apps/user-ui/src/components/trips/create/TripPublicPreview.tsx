@@ -188,6 +188,8 @@ export default function TripPublicPreview({
   const TransportIcon = getTransportIcon(draft.transportMode);
   // R72 ③ — les catégories viennent du dictionnaire, plus d'un ternaire.
   const tCreate = useTranslations("createTrip");
+  // R72 ⑧ — le libellé des familles a un domicile : `search.families`.
+  const tFamilles = useTranslations("search.families");
   const categoryOptions = getCategoryOptions(tCreate);
 
   const displayName =
@@ -289,7 +291,7 @@ export default function TripPublicPreview({
                       : "bg-mango/[0.12] text-slate-900 dark:text-mango-on-dark"
                   }`}
                 >
-                  {isFr ? f.labelFr : f.labelEn}
+                  {tFamilles(f.key)}
                   {refused ? ` · ${copy.refused.toLowerCase()}` : ` · ${copy.surchargeShort(c.surchargePct)}`}
                 </span>
               );

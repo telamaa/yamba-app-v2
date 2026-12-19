@@ -100,8 +100,8 @@ export default function CreateTripWizard() {
   // ── Validation ──
   const errors = useMemo<ValidationErrors>(() => {
     if (!showErrors) return EMPTY_ERRORS;
-    if (step === 1) return validateStep1(draft, isFr);
-    if (step === 2) return validateStep2(draft, isFr);
+    if (step === 1) return validateStep1(draft, t);
+    if (step === 2) return validateStep2(draft, t);
     return EMPTY_ERRORS;
   }, [showErrors, step, draft, isFr]);
 
@@ -116,7 +116,7 @@ export default function CreateTripWizard() {
   };
 
   const nextStep = () => {
-    if (!canContinueStep(step, draft, isFr)) {
+    if (!canContinueStep(step, draft, t)) {
       setShowErrors(true);
       setShakeFields(true);
       setTimeout(() => setShakeFields(false), 600);

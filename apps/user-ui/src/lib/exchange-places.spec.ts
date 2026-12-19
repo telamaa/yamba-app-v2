@@ -25,7 +25,8 @@ import {
 } from "@/lib/exchange-places";
 
 const SITE = resolve(__dirname, "../..");
-const fr = buildCreateTripCopy(traducteurDeFiche("createTrip", "fr") as never);
+const tFr = traducteurDeFiche("createTrip", "fr") as never;
+const fr = buildCreateTripCopy(tFr);
 
 /** Un brouillon minimal qui passe TOUT sauf ce que la fiche veut éprouver. */
 const brouillon = (
@@ -55,7 +56,7 @@ const lieuWeb = (p: Record<string, unknown> = {}) => ({
 
 describe("① la validation d'étape lit la règle partagée", () => {
   it("un bloc vide est reproché, bloc par bloc", () => {
-    const erreurs = validateStep2(brouillon([], [lieuWeb()]), true);
+    const erreurs = validateStep2(brouillon([], [lieuWeb()]), tFr);
     expect(erreurs.pickupLocations).toBeTruthy();
     expect(erreurs.deliveryLocations).toBeUndefined();
   });
@@ -63,14 +64,14 @@ describe("① la validation d'étape lit la règle partagée", () => {
   it("deux lieux IDENTIQUES sont reprochés", () => {
     const a = lieuWeb({ details: "Gare de Lyon" });
     const b = lieuWeb({ details: "  gare de lyon " });
-    const erreurs = validateStep2(brouillon([a, b], [lieuWeb()]), true);
+    const erreurs = validateStep2(brouillon([a, b], [lieuWeb()]), tFr);
     expect(erreurs.pickupLocations).toBe(fr.duplicatePlaces);
   });
 
   it("deux lieux qui DIFFÈRENT ne le sont pas", () => {
     const erreurs = validateStep2(
       brouillon([lieuWeb({ details: "gare" }), lieuWeb({ details: "centre" })], [lieuWeb()]),
-      true
+      tFr
     );
     expect(erreurs.pickupLocations).toBeUndefined();
   });
@@ -93,7 +94,7 @@ describe("② les messages ne nomment plus un contrôle disparu", () => {
   it("« Active au moins 1 lieu » décrivait l'interrupteur, qui n'existe plus", () => {
     // *Un message d'erreur qui nomme un contrôle disparu envoie chercher ce
     // qu'on ne trouvera pas.*
-    const erreurs = validateStep2(brouillon([], []), true);
+    const erreurs = validateStep2(brouillon([], []), tFr);
     for (const message of [erreurs.pickupLocations, erreurs.deliveryLocations]) {
       expect(message).toBeTruthy();
       expect(String(message).toLowerCase()).not.toContain("active");

@@ -14,6 +14,16 @@ import type {
   ValidationErrors,
 } from "./booking.types";
 
+import type { useTranslations } from "next-intl";
+
+/**
+ * Le traducteur d'un espace de noms, tel que `useTranslations` le rend (R72 ⑧).
+ *
+ * ⚠️ **Les validateurs prennent un TRADUCTEUR, pas un booléen de langue.** Un
+ * booléen ne répond qu'à « est-ce du français ? », jamais à « laquelle » — et le
+ * dépôt a écrit « N langues » dans ses décisions de recette (R72 ⑤).
+ */
+type Translator = ReturnType<typeof useTranslations>;
 /** Poids saisi ("2,5") → nombre, ou null. */
 export function parseWeight(s: string): number | null {
   const n = Number(String(s).replace(",", "."));
@@ -238,114 +248,91 @@ function isPositiveNumber(s: string): boolean {
 export function validateStep1(
   draft: Draft,
   trip: TripContext,
-  isFr: boolean
+  t: Translator
 ): ValidationErrors {
   const errors: ValidationErrors = {};
 
   if (isPerKgTrip(trip)) {
     // D14 — famille refusée par le Voyageur
     if (draft.product === "PARCEL" && trip.familyStances[draft.family]?.mode === "REFUSE") {
-      errors.family = isFr
-        ? "Le Voyageur ne prend pas cette famille de colis"
-        : "The Traveler does not take this parcel family";
+      errors.family = t("validation.familyRefused");
     }
     // PRC-04 — bagage entier non proposé
     if (draft.product === "CHECKED_BAG_23KG" && !trip.checkedBag23PriceCents) {
-      errors.product = isFr ? "Bagage en soute non proposé sur ce trajet" : "Checked bag not offered on this trip";
+      errors.product = t("validation.checkedBagNotOffered");
     }
     if (draft.product === "CABIN_BAG_12KG" && !trip.cabinBag12PriceCents) {
-      errors.product = isFr ? "Bagage cabine non proposé sur ce trajet" : "Cabin bag not offered on this trip";
+      errors.product = t("validation.cabinBagNotOffered");
     }
   } else if (!trip.acceptedCategories.includes(draft.category)) {
-    errors.category = isFr
-      ? "Catégorie non acceptée par le Voyageur"
-      : "Category not accepted by the Traveler";
+    errors.category = t("validation.categoryRefused");
   }
   if (draft.product === "PARCEL") {
     const w = parseWeight(draft.weightKg);
     if (w === null) {
-      errors.weightKg = isFr ? "Poids requis" : "Weight required";
+      errors.weightKg = t("validation.weightRequired");
     } else if (w > MAX_PARCEL_KG) {
-      errors.weightKg = isFr
-        ? `${MAX_PARCEL_KG} kg maximum par colis`
-        : `${MAX_PARCEL_KG} kg max per parcel`;
+      errors.weightKg = t("validation.weightMax", { MAX_PARCEL_KG: MAX_PARCEL_KG });
     } else if (typeof trip.remainingKg === "number" && w > trip.remainingKg) {
       // CAP-01 — vérifié aussi côté serveur à la réservation
-      errors.weightKg = isFr
-        ? `Il ne reste que ${trip.remainingKg} kg disponibles sur ce trajet`
-        : `Only ${trip.remainingKg} kg left on this trip`;
+      errors.weightKg = t("validation.weightOverRemaining", { trip_remainingKg: trip.remainingKg });
     }
   } else if (typeof trip.remainingKg === "number") {
     const need = draft.product === "CHECKED_BAG_23KG" ? 23 : 12;
     if (need > trip.remainingKg) {
-      errors.product = isFr ? `Il ne reste que ${trip.remainingKg} kg : pas assez pour ce bagage` : `Only ${trip.remainingKg} kg left: not enough for this bag`;
+      errors.product = t("validation.bagOverRemaining", { trip_remainingKg: trip.remainingKg });
     }
   }
   if (!isPositiveNumber(draft.declaredValueEur)) {
-    errors.declaredValueEur = isFr
-      ? "Valeur déclarée requise"
-      : "Declared value required";
+    errors.declaredValueEur = t("validation.declaredValueRequired");
   }
   if (draft.description.trim().length < 5) {
-    errors.description = isFr
-      ? "Décris brièvement le contenu (min. 5 caractères)"
-      : "Briefly describe the content (min. 5 chars)";
+    errors.description = t("validation.descriptionTooShort");
   }
   if (draft.insurance === "EXTENDED_500" && draft.photos.length === 0) {
-    errors.photos = isFr
-      // ANO-WEB-33 (recette 5.12) — le mot « assurance » ne s'affiche nulle part : c'est une garantie.
-      ? "Au moins 1 photo requise avec la Garantie Yamba 500 €"
-      : "At least 1 photo required with the Yamba Guarantee €500";
+    errors.photos = t("validation.photoRequired");
   }
 
   return errors;
 }
 
-export function validateStep2(draft: Draft, trip: TripContext, isFr: boolean): ValidationErrors {
+export function validateStep2(draft: Draft, trip: TripContext, t: Translator): ValidationErrors {
   const errors: ValidationErrors = {};
 
   // Les lieux de rendez-vous sont passés de l'étape 1 à l'étape 2 avec leur bloc
   // (revue UX 17/10) : la validation suit, sinon on bloque « Continuer » sur une
   // erreur invisible à l'écran.
   if (trip.pickupOptions.length > 1 && !draft.pickupLocationId) {
-    errors.pickupLocationId = isFr
-      ? "Choisis un lieu de remise"
-      : "Pick a handover location";
+    errors.pickupLocationId = t("validation.pickupLocationRequired");
   }
   if (trip.deliveryOptions.length > 1 && !draft.deliveryLocationId) {
-    errors.deliveryLocationId = isFr
-      ? "Choisis un lieu de retrait"
-      : "Pick a pickup location for the recipient";
+    errors.deliveryLocationId = t("validation.deliveryLocationRequired");
   }
 
   if (draft.recipient.firstName.trim() === "") {
-    errors.recipientFirstName = isFr ? "Prénom requis" : "First name required";
+    errors.recipientFirstName = t("validation.recipientFirstNameRequired");
   }
   if (draft.recipient.lastName.trim() === "") {
-    errors.recipientLastName = isFr ? "Nom requis" : "Last name required";
+    errors.recipientLastName = t("validation.recipientLastNameRequired");
   }
   if (!isPhoneValid(draft.recipient.phoneE164, draft.recipient.phonePrefix)) {
-    errors.recipientPhoneE164 = isFr ? "Téléphone invalide" : "Invalid phone number";
+    errors.recipientPhoneE164 = t("validation.recipientPhoneInvalid");
   }
   if (!isEmailValidOrEmpty(draft.recipient.email)) {
-    errors.recipientEmail = isFr ? "E-mail invalide" : "Invalid email";
+    errors.recipientEmail = t("validation.recipientEmailInvalid");
   }
 
   return errors;
 }
 
-export function validateStep3(draft: Draft, isFr: boolean): ValidationErrors {
+export function validateStep3(draft: Draft, t: Translator): ValidationErrors {
   const errors: ValidationErrors = {};
 
   if (!draft.charterAccepted) {
-    errors.charterAccepted = isFr
-      ? "Tu dois accepter la Charte Expéditeur"
-      : "You must accept the Shipper Charter";
+    errors.charterAccepted = t("validation.charterRequired");
   }
   if (!draft.termsAccepted) {
-    errors.termsAccepted = isFr
-      ? "Tu dois accepter les CGV et le Contrat de transport"
-      : "You must accept the Terms and the Transport Contract";
+    errors.termsAccepted = t("validation.termsRequired");
   }
 
   return errors;
@@ -355,15 +342,15 @@ export function validateStep(
   step: Step,
   draft: Draft,
   trip: TripContext,
-  isFr: boolean
+  t: Translator
 ): ValidationErrors {
   switch (step) {
     case 1:
-      return validateStep1(draft, trip, isFr);
+      return validateStep1(draft, trip, t);
     case 2:
-      return validateStep2(draft, trip, isFr);
+      return validateStep2(draft, trip, t);
     case 3:
-      return validateStep3(draft, isFr);
+      return validateStep3(draft, t);
     case 4:
       return {};
   }
@@ -373,9 +360,9 @@ export function canContinueStep(
   step: Step,
   draft: Draft,
   trip: TripContext,
-  isFr: boolean
+  t: Translator
 ): boolean {
-  return Object.keys(validateStep(step, draft, trip, isFr)).length === 0;
+  return Object.keys(validateStep(step, draft, trip, t)).length === 0;
 }
 
 /** Pick a valid default category for the trip (first accepted). */
