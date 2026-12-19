@@ -6,9 +6,10 @@
  */
 
 import BookingTrackerClient from "@/components/booking/booking-tracker/BookingTrackerClient";
+import type { Locale } from "@/i18n/routing";
 
 type Props = {
-  params: Promise<{ locale: string; bookingId: string }>;
+  params: Promise<{ locale: Locale; bookingId: string }>;
 };
 
 export default async function BookingTrackerPage({ params }: Props) {

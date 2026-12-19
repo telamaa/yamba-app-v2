@@ -210,6 +210,37 @@ export const CarrierAccountSessionResponseSchema = z
   .object({ success: z.literal(true), clientSecret: z.string(), expiresAt: z.number().int() })
   .meta({ id: "CarrierAccountSessionResponse", description: "Short-lived AccountSession client secret for an embedded Connect component" });
 /**
+ * **R77.9 — LE RIB SE MODIFIE DANS YAMBA, ET LE CONTRAT DIT COMMENT.**
+ *
+ * Le membre saisit son IBAN **dans l'écran de Yamba**. Ce que Yamba reçoit, lui,
+ * n'est **jamais** cet IBAN : le SDK de Stripe, sur l'appareil, l'échange contre
+ * un jeton à usage unique (`btok_…`) et c'est le jeton qui traverse le réseau
+ * jusqu'ici.
+ *
+ * ```
+ *   l'écran ──IBAN──▶ SDK Stripe ──▶ api.stripe.com ──jeton──▶ serveur Yamba
+ * ```
+ *
+ * > ⛔ **Un champ absent du contrat n'est pas un champ refusé.** Le contrôleur
+ * > REFUSE explicitement tout corps portant `iban`, `accountNumber`, `bic`,
+ * > `swift` ou `routingNumber` (`BANK_DETAILS_NOT_ACCEPTED`) — parce qu'un objet
+ * > `.loose()` ou un client bavard les laisserait passer jusqu'aux journaux.
+ * > *Ce qu'on promet de ne jamais recevoir se refuse, il ne s'omet pas.*
+ */
+export const CarrierBankAccountRequestSchema = z
+  .object({ token: z.string().regex(/^btok_[A-Za-z0-9]+$/) })
+  .meta({ id: "CarrierBankAccountRequest", description: "A single-use Stripe bank-account token created ON THE DEVICE by the Stripe SDK. Bank details (iban, accountNumber, bic, swift, routingNumber) are REFUSED by the controller, never merely ignored" });
+/**
+ * ⚠️ **Les quatre derniers chiffres, et rien d'autre.** Pas le titulaire, pas la
+ * banque, pas l'identifiant Stripe du compte externe — *une réponse qui sert ce
+ * qu'elle a sous la main apprend au client à s'en servir* (voir la session de
+ * compte juste au-dessus).
+ */
+export const CarrierBankAccountResponseSchema = z
+  .object({ success: z.literal(true), last4: z.string().length(4) })
+  .meta({ id: "CarrierBankAccountResponse", description: "The new default external account's last 4 digits — the only part of a bank account Yamba ever stores (CarrierPage.bankAccountLast4)" });
+
+/**
  * **R43.1 / D333 — `banque` ENTRE AU CONTRAT, et le reste du retard est NOMMÉ.**
  *
  * Cette réponse sert déjà `statut`, `exigences`, `calendrier` et

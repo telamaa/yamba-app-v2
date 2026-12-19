@@ -1,5 +1,5 @@
 {
-  "titre": "Payout account",
+  "titre": "My payouts",
   "sousTitre": "The account Yamba sends your delivery earnings to.",
   "retour": "Back",
   "aQuoiCaSert": "Yamba holds the Shipper's payment until delivery, then sends it to you. For that, our payment provider must verify your identity and your bank account: this is a legal requirement, and Yamba never sees your bank details.",
@@ -62,5 +62,132 @@
   },
   "chargement": "Reading your payout account…",
   "erreur": "Your account status could not be read.",
-  "reessayer": "Try again"
+  "reessayer": "Try again",
+  "synthese": {
+    "aRecevoir": "Incoming",
+    "enCours": "In progress",
+    "aVenir": "Scheduled",
+    "recusCeMois": "Received this month",
+    "explication": "What Yamba owes you: payouts in progress and scheduled ones.",
+    "aide": "What does “to receive” cover?"
+  },
+  "suivi": {
+    "titre": "Payout tracking",
+    "resume": "{nombre, plural, =0 {none in progress} one {# incoming} other {# incoming}}",
+    "vide": "No payout in progress.",
+    "destination": "To •••• {last4}",
+    "mediation": "Under mediation",
+    "mediationTexte": "A cancellation retention is under review. The amount is not decided yet.",
+    "arriveeEnBanque": "Stripe groups several transfers into a single payout to your bank: the arrival is tracked in “My bank account”, not line by line.",
+    "virement": "Bank transfer",
+    "virements": "{nombre, plural, =0 {Bank transfer} one {Bank transfer} other {Transfers in progress}}"
+  },
+  "etapes": {
+    "livree": "Delivery completed",
+    "disponibilite": "Funds available",
+    "envoi": "Payout sent",
+    "compteIncomplet": "Payout account to complete",
+    "litige": "Dispute in progress",
+    "repris": "Amount reversed by Stripe",
+    "mediation": "Retention under mediation",
+    "prevue": "Expected on {date}",
+    "le": "On {date}",
+    "sansDate": "No date provided"
+  },
+  "etatsDuVirement": {
+    "UPCOMING": "Scheduled",
+    "PENDING": "In progress",
+    "BLOCKED": "Action required",
+    "FROZEN": "On hold",
+    "SENT": "Sent",
+    "REVERSED": "Reversed",
+    "HELD": "Under mediation"
+  },
+  "historique": {
+    "titre": "Payout history",
+    "resume": "Latest · {date}",
+    "vide": "No payout yet.",
+    "sansDate": "No date"
+  },
+  "calendrierDesVirements": {
+    "titre": "Payout calendar",
+    "resume": "Next funds available · {date}",
+    "resumeSansDate": "No known date",
+    "moisPrecedent": "Previous month",
+    "moisSuivant": "Next month",
+    "jours": {
+      "lun": "Mon",
+      "mar": "Tue",
+      "mer": "Wed",
+      "jeu": "Thu",
+      "ven": "Fri",
+      "sam": "Sat",
+      "dim": "Sun"
+    },
+    "jourVide": "No payout on that day.",
+    "aucunJourChoisi": "Pick a day to see its payouts."
+  },
+  "compteBancaire": {
+    "titre": "My bank account",
+    "aucun": "No account on file",
+    "masque": "•••• {last4}",
+    "modifier": "Change",
+    "ouvrirChezStripe": "Change with Stripe",
+    "pourquoiStripeTexte": "Your bank details never pass through Yamba's servers: they go straight to our payment provider, which holds and verifies them. Yamba only keeps the last four digits, so that you can recognise your account.",
+    "leDocumentReste": "If you import your statement as a PDF, the document stays on your phone: Yamba never receives it, never keeps it and never logs it.",
+    "apresChangement": "Changing accounts pauses payouts while the new one is verified.",
+    "indisponible": "Your bank account screen could not open here. Use your Stripe dashboard instead.",
+    "enregistre": "Bank account on file",
+    "annuler": "Cancel"
+  },
+  "infos": {
+    "titre": "Information and security",
+    "resume": "Delays and data protection"
+  },
+  "badge": {
+    "NON_CONFIGURE": "Set up account",
+    "INCOMPLET": "Setup incomplete",
+    "ACTION_REQUISE": "Action required",
+    "VERIFICATION_EN_COURS": "Under review",
+    "ACTIF": "Verified",
+    "inconnu": "Unavailable"
+  },
+  "legende": {
+    "fait": "Received",
+    "encours": "In progress",
+    "neutre": "Scheduled",
+    "alerte": "Failed",
+    "attention": "To check"
+  },
+  "securise": "Payments secured by Stripe",
+  "rib": {
+    "titre": "Change bank account",
+    "confirmerTitre": "Confirm the change",
+    "revenirAuFormulaire": "Back to the form",
+    "ongletManuel": "Enter manually",
+    "ongletPdf": "Import a PDF",
+    "choisirPdf": "Choose a PDF file",
+    "extraites": "Extracted details · please check",
+    "rienLu": "Nothing could be read from this document — a scanned statement is an image. Enter your bank details.",
+    "bicLu": "BIC read from your document: {bic}",
+    "retirerLeFichier": "Remove the file",
+    "pdfType": "This file is not a PDF.",
+    "pdfTaille": "This file is too large. A statement is a few dozen kilobytes.",
+    "pdfLecture": "This file could not be read. Try again, or enter your bank details.",
+    "pdfIndisponible": "Importing a file is not possible on this device.",
+    "titulaire": "Account holder",
+    "titulairePlaceholder": "First and last name",
+    "iban": "IBAN",
+    "ibanPlaceholder": "FR•• •••• •••• ••••",
+    "continuer": "Continue",
+    "ibanInvalide": "This IBAN does not look valid. Check the digits.",
+    "ibanVide": "Enter your IBAN.",
+    "ibanForme": "An IBAN starts with a two-letter country code and two digits, then letters and digits — no punctuation.",
+    "ibanLongueur": "A {pays} IBAN has {attendue} characters; this one has {saisie}.",
+    "ibanCle": "The check digits don't add up: there is a typo, often two digits swapped.",
+    "titulaireManquant": "Enter the account holder's name.",
+    "indisponible": "Entry is not available on this device. Use your Stripe dashboard instead.",
+    "refus": "This account could not be saved. Check the details and try again.",
+    "enregistre": "Bank account saved. Payouts resume after verification."
+  }
 }

@@ -95,6 +95,24 @@ export function ouvrirLeTableauDeBordDeVersement(): Promise<{ url?: string }> {
   });
 }
 
+/**
+ * `POST /carrier/bank-account` — **le RIB se change dans Yamba** (R77.9).
+ *
+ * ⛔ **Le corps ne porte QU'UN JETON.** L'IBAN a été envoyé à Stripe par son
+ * SDK, depuis l'appareil ; il n'entre pas ici, et le serveur **refuse** un
+ * corps qui en porterait (`BANK_DETAILS_NOT_ACCEPTED`). *Une porte qui tolère
+ * ce qu'elle ne veut pas finit par le recevoir.*
+ *
+ * Le geste exige la **fenêtre sudo** : un 403 `SUDO_REQUIRED` remonte à
+ * l'appelant, qui ouvre la porte — comme pour le tableau de bord.
+ */
+export function enregistrerLeCompteBancaire(jeton: string): Promise<{ last4?: string | null }> {
+  return apiFetch<{ last4?: string | null }>('/carrier/bank-account', {
+    method: 'POST',
+    body: { token: jeton },
+  });
+}
+
 /* ══ D274 — les DEUX appels que ce fichier n'avait pas ════════════════════ */
 
 /**

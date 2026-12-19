@@ -48,6 +48,7 @@ import { Accordeon } from '@/components/ui/accordeon'; // D173
 import { cleDuResume, etatDeLAccordeon } from '@/lib/accordeon-du-rendez-vous'; // D173
 import { useHorloge } from '@/hooks/use-horloge'; // D173
 
+import { avecOpacite, ENCRE_SUR_MANGUE } from '@/lib/couleurs';
 import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
 import { MeetupSheet } from '@/components/meetup-sheet';
@@ -1081,7 +1082,7 @@ const styles = StyleSheet.create({
   heure: { fontSize: 11, textAlign: 'right' },
   // L'heure et l'indicateur sur une rangée : l'icône est À CÔTÉ, pas dessous.
   pied: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing.one, marginTop: 2 },
-  heureMienne: { color: 'rgba(26,26,26,0.7)' },
+  heureMienne: { color: avecOpacite(ENCRE_SUR_MANGUE, 0.7) },
   avertissement: {
     flexDirection: 'row',
     alignItems: 'flex-start',

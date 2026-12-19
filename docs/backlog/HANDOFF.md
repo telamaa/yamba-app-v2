@@ -6,7 +6,83 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
+**Dernière mise à jour : 19/12/2026 (103) — R77.19 / R78.1→R78.9 : LE RIB SE CHANGE DANS YAMBA, PDF COMPRIS, ET DEUX DETTES SONT CLOSES PARCE QU'ELLES SONT DEVENUES FAUSSES.**
+
+⛔ **Le recensement des teintes ne voyait qu'une notation, et ce qu'il cachait n'était pas un
+voile : c'était la marque.** `rgba(255,153,0,α)` est `Brand.mango`, `rgba(15,118,110,0.12)` est
+`Brand.teal` — **sept fichiers**, zéro dièse, donc zéro porteur, donc aucune raison à écrire.
+> *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+> première*, et **un faux négatif est pire qu'un trou, parce qu'il rassure.**
+
+Le remède existait **avec zéro usage** : `avecOpacite(hex, opacite)`, écrite « pour tuer une
+littérale ». *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — troisième fois
+dans ce dépôt. Détecteur élargi à `rgba?(`, **cinq exceptions nommées** : deux voiles sur des
+photos, deux scrims de feuille modale, la bulle du ⓘ. *Une opacité se règle sur le fond qu'elle
+couvre.*
+
+⚠️ **Et la peur du lot n'était pas la bonne mesure.** J'avais écrit « dix exceptions à inventer
+seraient pires que le trou » et retiré l'élargissement. Il y avait **cinq** raisons à écrire et
+**sept littérales à supprimer** : le lot réduisait la dette. *Quand un lot est refusé pour son
+coût, on mesure le coût avant de reconduire le refus.*
+
+✅ **R77.10 et R77.21 sont closes ➖, parce qu'elles sont devenues fausses.** L'import PDF est livré
+(R78.1, extraction **sur l'appareil** — la voie déclarée « non vérifiable sur ce Mac » était
+éprouvable par fiches) ; le dégradé teal n'a plus d'objet depuis que la carte dominante est
+mangue, et ses deux jetons ont été supprimés plutôt que gardés « au cas où ».
+
+⬜ **CE QUI RESTE, ET C'EST LA MÊME CHOSE QUE DEPUIS NEUF LOTS : LA RECETTE.** Les trois derniers
+maillons du parcours RIB (toucher « Modifier », recevoir le code, le saisir) demandent une session
+de membre et le code reçu par e-mail. **Forger un jeton d'accès a été refusé par la machine, et
+c'est la bonne réponse.** Ils se jouent **depuis l'iPhone de l'utilisateur**.
+
+Batteries : mobile **4 930 / 209** · user-ui **2 146 / 129** · auth-service **1 085 / 91** ·
+typecheck **12/12**. PR **#819**.
+
+---
+
+**Mise à jour précédente : 19/12/2026 (102) — R77.8 / R77.9 : L'ÉCRAN REBÂTI AUX MAQUETTES, ET LE RIB QUI SE CHANGE DANS YAMBA.**
+**Deuxième refus de recette sur le même écran** (*« ne correspond pas aux pages de refontes
+attendues »*, huit maquettes). Les sections étaient des **lignes grises** là où les maquettes
+posent des **cartes** — vignette teintée, titre, valeur, pastille d'état. Rebâti.
+Et le RIB se modifie **dans l'écran**, après trois réaffirmations : l'IBAN est tokenisé **sur
+l'appareil**, le serveur reçoit un `btok_` et **refuse** tout corps portant des coordonnées.
+
+> ⛔ **CE QUI ATTEND DERRIÈRE LA PORTE SUDO EST LE JETON, JAMAIS LA SAISIE.** Garder l'IBAN pour le
+> renvoyer après le code e-mail le laisserait vivre dans l'état de l'app pendant la lecture d'un
+> e-mail. *Ce qu'on n'a pas besoin de garder, on ne le garde pas.*
+>
+> 🔵 **ET JE N'AI PAS PU VOIR CET ÉCRAN.** Le simulateur démarre, Expo Go répond *« Project is
+> incompatible with this version of Expo Go »* — macOS 13.7 plafonne Xcode à 15.2 / iOS 17.2, SDK 58
+> veut plus récent. **La recette ne peut se jouer que sur l'iPhone de l'utilisateur**, et c'est la
+> neuvième fois d'affilée que cet écran est livré sans avoir été vu.
+>
+> ⬜ **Nommé, pas fait** : l'import PDF d'un RIB (R77.10, bloqué — les deux voies défont la
+> propriété de sécurité du lot) et le `routingNumber` hors SEPA (R77.11).
+
+**TROISIÈME RECETTE, 05:07 — et c'est le PREMIER REGARD RÉEL en neuf lots** (captures d'un iPhone
+de l'utilisateur). L'écran ressemble enfin aux maquettes. Quatre défauts corrigés dans la même PR :
+le **chevron était deux flèches ⇅** (`echanger` = *permuter* ; la réponse était dans `Accordeon`),
+« aucun en cours » écrit **deux fois**, zéro dit **trois fois** dans la carte dominante, le repli
+du prestataire **hors de toute carte** — plus le rythme entre blocs (*« tout est trop serré »* :
+onze blocs, zéro `gap`).
+
+> ⛔ **ET LE RIB ÉTAIT INVISIBLE POUR UNE RAISON QUI N'ÉTAIT PAS LA BONNE.** L'écran disait
+> « la saisie n'est pas possible sur cet appareil » — **juste pour le membre, faux pour le
+> développeur**. Mesuré sur le **paquet servi** : `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait
+> `undefined`, parce que Metro avait été lancé par `cd apps/mobile && npm start` et qu'**Expo ne
+> lit les `.env` que du dossier du projet**. `npx nx start @yamba-app/mobile` l'injecte — vérifié
+> dans les deux sens. *Une commande documentée n'est pas une commande suivie.*
+>
+> ⬜ **Reste à voir** : avec la clé, `@stripe/stripe-react-native` doit encore être chargeable —
+> **Expo Go ne contient pas ce module natif**. Si le repli persiste, il faut un build dev-client /
+> EAS. Le message de développement le dira maintenant.
+>
+> ℹ️ **La roue dentée flottante n'est pas à nous** : aucun composant du dépôt ne la dessine, c'est
+> la bulle du menu développeur d'Expo. R77.7 l'avait inscrite comme un défaut — elle sort.
+
+---
+
+**Mise à jour précédente : 18/12/2026 (101) — R74 : L'HEURE D'UN MESSAGE, VUE À L'ÉCRAN.**
 Retour de recette sur **iPhone physique et web**. ⛔ **Ce n'était pas une régression** : l'heure exacte
 n'a jamais été permanente sous une bulle — c'est **D173**, et **R07.6** le demandait. Le propriétaire a
 regardé l'écran et tranché autrement. **D354 renverse D173**, et le renversement est **écrit**.

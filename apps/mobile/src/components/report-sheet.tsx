@@ -47,6 +47,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
+import { avecOpacite, MANGUE } from '@/lib/couleurs';
 import { ThemedText } from '@/components/themed-text';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedView } from '@/components/themed-view';
@@ -219,7 +220,7 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction, onB
                           {
                             borderColor: active ? Brand.mango : theme.backgroundElement,
                             backgroundColor: active
-                              ? 'rgba(255,153,0,0.08)'
+                              ? avecOpacite(MANGUE, 0.08)
                               : theme.backgroundElement,
                           },
                           pressed && styles.pressed,

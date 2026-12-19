@@ -25,6 +25,7 @@
  */
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { avecOpacite, MANGUE } from '@/lib/couleurs';
 import { Icone } from '@/components/ui/icone';
 import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
@@ -75,7 +76,7 @@ export function RangeeDeReglage({
 
   const contenu = (
     <>
-      <View style={[styles.carre, { backgroundColor: attire ? 'rgba(255,153,0,0.15)' : theme.backgroundElement }]}>
+      <View style={[styles.carre, { backgroundColor: attire ? avecOpacite(MANGUE, 0.15) : theme.backgroundElement }]}>
         <Icone nom={icone} taille="petite" couleur={attire ? Brand.mango : theme.textSecondary} />
       </View>
       <ThemedText style={styles.libelle} numberOfLines={1}>

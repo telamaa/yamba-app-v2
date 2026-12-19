@@ -188,11 +188,35 @@ describe('③ l’écran ne dit plus une seule phrase pour tout', () => {
      * Il disait « Actualiser » — et le titre du bloc annonçait « Voir mon
      * compte et mes virements », la destination. *Un formulaire qui nomme sa
      * destination à la place de son geste laisse croire qu'il n'a rien fait.*
+     *
+     * ⚠️ **R78.2 a dédoublé la porte, et la fiche s'ancrait sur un `if`.**
+     * Elle découpait à partir de `'{codeAttendu ? ('`, devenu
+     * `'{codeAttendu && jetonEnAttente === null ? ('` quand le geste du RIB a
+     * reçu sa propre confirmation. *Une garde ancrée sur une CONDITION rougit
+     * dès qu'on ajoute un cas ; ce qu'il faut viser, c'est le mot affiché.*
      */
-    const bloc = code.slice(code.indexOf('{codeAttendu ? ('));
+    const bloc = code.slice(code.indexOf('{codeAttendu'));
     expect(bloc).toContain("ta('sudo.titre')");
     expect(bloc).not.toContain("t('actualiser')");
     expect(bloc).not.toContain("t('gestes.tableauDeBord')");
+  });
+
+  /**
+   * ⛔ **ET LA CONFIRMATION DU RIB NOMME CE QU'ELLE CONFIRME.**
+   *
+   * « Confirme que c'est bien toi » dit qu'on vérifie une identité ;
+   * « Confirmer la modification » dit **ce qu'on est en train de faire**. Le
+   * reste des mots — l'explication, « Renvoyer un code », les refus — vient
+   * d'`auth`, où les cinq parcours les prennent (D97) : *une seconde copie
+   * divergerait au premier changement.*
+   */
+  it('⛔ la confirmation du RIB a son propre titre, et emprunte le reste', () => {
+    const carte = lire('apps/mobile/src/components/versements/confirmation-du-rib.tsx');
+    expect(code).toContain("titre: t('rib.confirmerTitre')");
+    expect(code).toContain("aide: ta('sudo.aide')");
+    expect(code).toContain("valider: ta('otp.verify')");
+    // Le composant ne réécrit aucun mot : il les reçoit.
+    expect(carte).not.toContain('useTranslations');
   });
 
   it('le bloc DIT qu’un code est parti par e-mail', () => {

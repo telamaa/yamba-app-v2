@@ -5,7 +5,7 @@ import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'micro' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
   themeColor?: ThemeColor;
 };
 
@@ -18,6 +18,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         { color: theme[themeColor ?? (type === 'linkPrimary' ? 'tint' : 'text')] },
         type === 'default' && styles.default,
         type === 'title' && styles.title,
+        type === 'micro' && styles.micro,
         type === 'small' && styles.small,
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
@@ -35,6 +36,20 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 // (title 48, subtitle 32) criait sur un écran de téléphone — la référence
 // tient ses gros titres vers 24-30 pt. Le gras compense la taille.
 const styles = StyleSheet.create({
+  /**
+   * **R77.15 — LE CRAN SOUS `small`, né d'une recette.** *« Les éléments en
+   * dessous de livraison […] baisser la police car actuellement même taille
+   * que les éléments parents. »* Dans la frise d'un virement, l'étape et sa
+   * date étaient toutes deux en `small` : *deux textes de même taille se lisent
+   * comme deux informations de même rang*, et la date n'en est pas une.
+   *
+   * 11/16 = **1,45**, au-dessus du plancher d'interligne du dépôt (1,35).
+   */
+  micro: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: Font.medium,
+  },
   small: {
     fontSize: 13,
     lineHeight: 18,

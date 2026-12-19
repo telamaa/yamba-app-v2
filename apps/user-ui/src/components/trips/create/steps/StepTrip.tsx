@@ -10,6 +10,7 @@ import {
   SegmentedControl,
   SwapButton,
 } from "../TripFormUi";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 function toDateInputValue(date?: Date) {
   if (!date) return "";
@@ -57,6 +58,13 @@ function CityField({
   isFr: boolean;
   error?: string;
 }) {
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
   const [editing, setEditing] = useState(false);
   const hasFilled = value.length > 0 && !editing;
 
@@ -111,7 +119,7 @@ function CityField({
           onPlaceSelectAction(details);
         }}
         placeholder={placeholder}
-        language={isFr ? "fr" : "en"}
+        language={langue}
         autoFocus={editing}
         inputClassName="text-corps"
       />

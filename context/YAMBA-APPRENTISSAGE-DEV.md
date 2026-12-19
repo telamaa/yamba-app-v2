@@ -57760,3 +57760,1606 @@ douteuse — ouvrirait la barrière exactement quand on ne comprend plus ce qui 
 - `scripts/vues-decisionnelles.mjs` — les quatre vues, leurs raisons, et ce que le script refuse de faire seul ;
 - `scripts/vues-decisionnelles.test.mjs` — 30 fiches, dont la confrontation croisée au schéma Prisma ;
 - D360 — la décision ; D356 et D357 — le refus d'écriture et le verdict « garder et consolider » qu'elle précise.
+
+## Chapitre — ICU : pourquoi `{kg}` n'est pas un nombre, et `{kg, number}` oui (R72 ③, D367)
+
+### Le défaut, tel qu'il se voit
+
+Interface en français, un prix et son poids l'un sous l'autre :
+
+```
+29,62 €
+estimation pour 2.3 kg
+```
+
+Une virgule et un point, deux lignes dans le même bloc. Le prix passait par une mise en forme ; le
+poids passait par **rien**.
+
+### La théorie : un argument ICU « simple » n'est pas mis en forme
+
+next-intl rend ses messages avec **ICU MessageFormat**. Dans ce langage, `{nom}` est un *argument
+simple* : sa valeur est **interpolée telle quelle**, convertie en chaîne par le moteur hôte. Aucune
+locale n'intervient.
+
+```js
+new IntlMessageFormat('pour {kg} kg', 'fr').format({ kg: 2.3 })
+// → « pour 2.3 kg »      ← identique en 'en'
+```
+
+C'est contre-intuitif, parce qu'on *attend* d'une bibliothèque d'internationalisation qu'elle
+internationalise. Elle le fait — **quand on le lui demande**, par un *argument typé* :
+
+```js
+new IntlMessageFormat('pour {kg, number} kg', 'fr').format({ kg: 2.3 })
+// → « pour 2,3 kg »
+new IntlMessageFormat('pour {kg, number} kg', 'en').format({ kg: 2.3 })
+// → « pour 2.3 kg »
+```
+
+`{kg, number}` délègue à **`Intl.NumberFormat`**, qui est dans la plateforme (Node compris — ce
+détail compte, on y revient). Les autres types utiles : `{d, date, medium}`, `{p, number, percent}`,
+et la forme à branches `{n, plural, one {…} other {…}}` où `#` est **lui aussi** mis en forme.
+
+### La pratique : quatre façons de se tromper, et elles ne se ressemblent pas
+
+**① Le nombre laissé nu.** C'est le défaut ci-dessus. Il est **invisible sur un exemple rond** :
+`Intl.NumberFormat('fr').format(2)` et `…('en').format(2)` rendent tous deux « 2 ». Le défaut ne se
+manifeste que sur un décimal — ici le plancher de facturation, **2,3 kg**, c'est-à-dire le cas par
+défaut de presque toutes les phrases.
+
+**② Le nombre mis en forme à la main.** `` `${kg} kg` ``, `kg.toFixed(1)`, `String(kg)` : un point,
+toujours, dans toutes les langues.
+
+**③ ⛔ Le remède au mauvais endroit — et c'est celui que ce lot a commis.** Le code appelait une
+fonction de mise en forme correcte, puis posait le résultat dans un gabarit nu :
+
+```ts
+// Juste à l'écran, faux en structure
+minParcelPrice: (kg: number) => t("minParcelPrice", { kg: formatParcelKg(kg, langue) }),
+//                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ "2,3"
+// "minParcelPrice": "… moins de {kg} kg × ton tarif …"   ← nu
+```
+
+Le rendu est bon. Mais la règle n'est écrite **nulle part où la clé suivante la rencontrera** : le
+prochain message repartira nu, et il faudra se souvenir d'appeler la fonction. La bonne forme met la
+règle **dans le gabarit**, c'est-à-dire là où vit le texte :
+
+```ts
+minParcelPrice: (kg: number) => t("minParcelPrice", { kg }),
+// "minParcelPrice": "… moins de {kg, number} kg × ton tarif …"
+```
+
+*On déplace la règle vers le texte, pas le texte vers la règle.* Même leçon que D110 : une source de
+vérité qu'on n'est pas obligé d'emprunter est un commentaire.
+
+**④ ⚠️ L'erreur symétrique, pire parce que silencieuse.** Annoncer comme un nombre une valeur qui
+arrive **déjà écrite** :
+
+```ts
+// Le montant arrive à « 24,85 € », placé par Intl en amont
+priceAnchor: (median: string) => t("priceAnchor", { median }),
+// "priceAnchor": "… partent à {median, number} en médiane …"   ⛔ → « NaN »
+```
+
+ICU appelle `Intl.NumberFormat` sur « 24,85 € » : `Number("24,85 €")` vaut `NaN`. Le membre lit
+« NaN ».
+
+### La conséquence de conception : un paramètre qui ne décide plus rien
+
+Une fois la mise en forme passée dans le gabarit, `formatParcelKg` n'avait plus d'appelant dans ce
+fichier — donc le second paramètre de la fonction non plus :
+
+```ts
+export function buildCreateTripCopy(t: Traducteur, langue: string): CreateTripCopy   // avant
+export function buildCreateTripCopy(t: Traducteur): CreateTripCopy                   // après
+```
+
+**Le garder aurait coûté plus que le retirer.** `noUnusedParameters` n'est pas activé dans ce dépôt,
+donc rien ne l'aurait signalé ; il serait resté comme une promesse — *« cette fonction tient compte
+de la langue »* — que la fonction ne tient plus. Même famille que le `weightKg ?? 2` de D99 3C : un
+contrôle qui affiche une valeur qu'il n'applique pas. Huit appels mis à jour, dont quatre fiches.
+
+### Comment on épingle ça sans se tromper de garde
+
+Une fiche qui exigerait `{x, number}` **partout** serait fausse : elle casserait les montants. Une
+fiche qui l'exigerait **nulle part** laisserait revenir le défaut. La bonne forme déclare, paramètre
+par paramètre, **ce qu'il transporte** :
+
+```ts
+const PARAMETRES: Record<string, Array<[string, boolean]>> = {
+  shipperPays:      [["kg", true],      ["total", false]],
+  surchargeInMoney: [["amount", false], ["kg", true]],
+  applyAdvised:     [["value", false]],
+};
+// true  → l'appelant passe un nombre brut   → le gabarit DOIT annoncer `, number`
+// false → la valeur arrive déjà mise en forme → le gabarit NE DOIT PAS l'annoncer
+```
+
+Et **les deux sens sont contre-testés** : on mute le dictionnaire, on rejoue la fiche, on vérifie
+qu'elle rougit **en nommant la clé**, on restaure. Une garde dont on n'a pas vu le rouge n'a rien
+prouvé.
+
+### Le piège d'outillage, et il vaut pour les six fiches de parité du dépôt
+
+Les fiches qui comparent les deux fronts lisent l'autre front par **`readFileSync`**, jamais par un
+`import` : dans ce dépôt, `targetDefaults.test.dependsOn = ["^build"]`, donc importer du code du site
+depuis le harnais du mobile **ferait construire le site avant les tests du téléphone** (53,6 s
+mesurées) et coupler deux contrôles d'intégration.
+
+⛔ **Mais `readFileSync` est invisible au graphe Nx.** Les fichiers du site ne sont pas des *entrées*
+du projet mobile : modifier `apps/user-ui/messages/` **ne réinvalide pas le cache du mobile**.
+
+```sh
+npx nx test @yamba-app/mobile                 # rejoue un VERT enregistré
+cd apps/mobile && npx jest                    # compte DEUX échecs, au même instant
+npx nx test @yamba-app/mobile --skip-nx-cache # la bonne commande
+```
+
+C'est le même genre de trompe-l'œil que le tube : `npm run attendre-ci -- 809 | tail` rend toujours
+`0`, parce que le code d'un tube est celui de `tail`. **Dans les deux cas, on lit la sortie, pas le
+code.**
+
+### Pour aller plus loin
+
+- Les types ICU : `number`, `date`, `time`, `plural`, `selectordinal`, `select`, et les *skeletons*
+  (`{v, number, ::percent}`) pour une mise en forme fine sans sortir du message.
+- `Intl.NumberFormat.prototype.formatToParts` : utile quand on veut *séparer* le nombre de son
+  symbole sans réinventer les règles de chaque locale.
+- Pourquoi ces fiches n'importent pas `intl-messageformat` : le harnais est `testEnvironment: node`,
+  zéro dépendance nouvelle, et la bibliothèque est publiée en ESM — l'importer reviendrait à faire
+  grossir le harnais pour tester une bibliothèque tierce. On épingle **le moteur réellement
+  responsable du séparateur** (`Intl.NumberFormat`, dans Node) et la règle écrite dans le gabarit.
+
+## Chapitre — Migrer sans réécrire : l'analyseur, la preuve, et les outils qui effacent (R72 ④, D368)
+
+### Le problème, et pourquoi il n'est pas cosmétique
+
+141 phrases vivaient dans un ternaire :
+
+```ts
+export function getDashboardCopy(isFr: boolean) {
+  return {
+    profilePage: {
+      country: isFr ? "Pays" : "Country",
+      locationHint: isFr
+        ? "Sert à situer ton profil pour l'autre partie d'un deal…"
+        : "Used to situate your profile for the other party in a deal…",
+    },
+  };
+}
+```
+
+Cela **fonctionne**. Le problème n'est pas le rendu, c'est que **rien ne confronte les deux
+branches** : le contrôle d'intégration du dépôt compare `messages/fr/*.json` à `messages/en/*.json`,
+clé par clé. Un ternaire n'est dans aucun des deux.
+
+### ① Extraire avec l'analyseur, jamais avec une expression régulière
+
+Une regex sur `isFr \? "(.*)" : "(.*)"` échoue dès le premier ternaire multiligne — et ce fichier en
+porte onze. Pire, elle ne connaît pas la **structure** : elle ne peut pas dire que
+`country` est sous `profilePage`.
+
+L'API `ts.createSourceFile` donne l'arbre :
+
+```js
+import ts from "typescript";
+
+const sf = ts.createSourceFile(SRC, readFileSync(SRC, "utf8"), ts.ScriptTarget.Latest, true);
+
+function parcourirObjet(obj, chemin) {
+  for (const prop of obj.properties) {
+    if (!ts.isPropertyAssignment(prop)) { autres.push(…); continue; }
+    const nom = prop.name.text;
+    const ici = [...chemin, nom];
+
+    let init = prop.initializer;
+    // `{ … } as Record<string, string>` : on traverse l'assertion de type.
+    while (ts.isAsExpression(init) || ts.isParenthesizedExpression(init)) init = init.expression;
+
+    if (ts.isObjectLiteralExpression(init)) { parcourirObjet(init, ici); continue; }
+
+    if (ts.isConditionalExpression(init) && init.condition.getText() === "isFr") {
+      trouvailles.push({ chemin: ici.join("."), fr: init.whenTrue.text, en: init.whenFalse.text });
+      continue;
+    }
+    autres.push({ chemin: ici.join("."), quoi: ts.SyntaxKind[init.kind] });
+  }
+}
+```
+
+Trois détails portent tout le reste :
+
+1. **`setParentNodes: true`** (le 4ᵉ argument) : sans lui, `getText()` échoue sur un nœud détaché.
+2. **La boucle `while` sur `isAsExpression`** : `{ … } as Record<string, string>` n'est pas un objet
+   littéral, c'est une *assertion* qui en contient un. Sans ce déballage, deux blocs entiers
+   (`profilePage.errors`, `privacy.blockers`) auraient été silencieusement sautés.
+3. ⛔ **Le tableau `autres`** : il accumule **tout ce qui n'est pas un ternaire**. Un extracteur qui
+   ne liste que ce qu'il a pris ne dit pas ce qu'il a **laissé** — et c'est exactement ce compteur
+   qui, au lot précédent, a trouvé une seconde fonction exportée oubliée.
+
+```
+ternaires isFr extraits : 141
+CE QUI N'EST PAS UN TERNAIRE isFr (0) :
+```
+
+### ② Prouver la fidélité : reparser les DEUX versions
+
+Comparer l'extraction à elle-même ne prouve rien (elle vient de l'original). La preuve consiste à
+**reparser les deux fichiers** et confronter leurs chemins :
+
+```js
+const avant = cheminsDe(`${S}/original.ts`, true);   // lu depuis `git show HEAD:…`
+const apres = cheminsDe("…/dashboard.copy.ts", false);
+
+for (const c of avant.keys()) if (!apres.has(c)) ecarts.push(`PERDU : ${c}`);
+for (const c of apres.keys()) if (!avant.has(c)) ecarts.push(`INVENTÉ : ${c}`);
+```
+
+Les deux sens comptent : un chemin **perdu** est une phrase disparue de l'écran, un chemin
+**inventé** est une clé que personne ne lira. Puis chaque chemin est suivi jusqu'au texte réellement
+servi :
+
+```js
+const servi = dico[langue][neuf.cle];
+if (servi === undefined) { ecarts.push(`CLÉ ABSENTE ${langue} : ${neuf.cle}`); continue; }
+if (normalise(servi) !== normalise(vieux[langue])) ecarts.push(`TEXTE ${langue} ${c}…`);
+```
+
+⚠️ **Et `normalise` doit s'appliquer aux DEUX côtés.** Le premier jet ne normalisait que le nouveau
+texte et a rendu trois faux écarts affichant deux chaînes *visuellement identiques* — le symptôme
+classique d'une comparaison asymétrique.
+
+### ③ ICU : un gabarit n'est pas un `String.replace`
+
+Six messages portaient `{n}`, `{email}`, `{delai}`, substitués **par les consommateurs** :
+
+```tsx
+s.passwordDoneRevoked.replace("{n}", String(r.revokedSessions))
+```
+
+Avec next-intl, laisser le gabarit intact n'est pas neutre : ICU **attend** une valeur pour chaque
+argument déclaré. Les six deviennent donc des fonctions, et le compte s'annonce comme un nombre
+(`{n, number}`, chapitre précédent) :
+
+```ts
+passwordDoneRevoked: (n: number) => t("securityPage.passwordDoneRevoked", { n }),
+emailDoneRevoked: (email: string, n: number) => t("securityPage.emailDoneRevoked", { email, n }),
+```
+
+### ④ ⛔ Un JSON n'est pas un fichier texte
+
+La correction « email » → « e-mail » a d'abord été faite au `sed` sur le fichier. Résultat :
+
+```
+- [en/dashboard.json] clé manquante : securityPage.e-mail
+- [en/dashboard.json] clé orpheline : securityPage.email (absente de fr)
+```
+
+**Le remplacement a touché une CLÉ.** La bonne forme passe par l'arbre analysé, ne touche que les
+**valeurs**, et préserve l'**ordre** :
+
+```python
+d = json.loads(p.read_text(), object_pairs_hook=collections.OrderedDict)
+#                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# Sans cela, une clé réinsérée atterrit en fin de fichier : le diff devient
+# illisible et la vraie modification s'y cache.
+```
+
+*Le bruit dans un diff n'est pas inoffensif : c'est là qu'un vrai changement va se cacher.*
+
+### ⑤ ⛔ Le piège qui a coûté le plus : `slice` sans borne de fin
+
+Pour réécrire un `describe` dans une fiche de 683 lignes :
+
+```js
+s = s.slice(0, debut) + nouveau;          // ⛔ 480 lignes emportées
+```
+
+Ce `describe` n'était **pas le dernier du fichier**. Tout ce qui le suivait a disparu, et la fiche
+est passée de 683 à 63 lignes — **verte**, parce que ce qui ne s'exécute plus n'échoue plus.
+
+C'est le défaut de D98 (*« `slice(indexOf(x), indexOf(y))` sans l'offset rend une chaîne VIDE, qui
+passe tous les `not.toContain` »*), commis cette fois dans l'**outil d'édition** plutôt que dans la
+fiche. Le remède tient en trois lignes, et la dernière est la plus importante :
+
+```js
+const apres = s.indexOf('describe("', debut + 10);
+if (apres < 0) { console.error("⛔ describe suivant introuvable — refus d'écrire"); process.exit(1); }
+s = s.slice(0, debut) + nouveau + s.slice(apres);
+console.log(`  lignes ${avantLignes} → ${apresLignes}`);   // → lignes 684 → 705
+```
+
+*Un outil d'édition qui ne dit pas combien il a retiré est un outil qui efface.* Et l'habitude qui
+l'a rattrapé est antérieure : `git diff --numstat` **avant chaque commit**, en lisant la colonne des
+suppressions.
+
+### ⑥ Une clé lue par une clé CALCULÉE ne se déclare pas morte à la légère
+
+```tsx
+{t(`sections.${section}`)}            // SectionHeader
+{t(`sections.${item.labelKey}`)}      // barre latérale ET barre mobile
+```
+
+Aucun `grep` ne peut dire si `sections.becomeYamber` est lue : **le nom n'existe nulle part dans le
+code**. La seule preuve est l'**énumération des producteurs** :
+
+```python
+section_keys = set(re.findall(r'\|\s*"([^"]+)"', union))   # le type SectionKey
+item_labels  = set(re.findall(r'labelKey:\s*"([^"]+)"', cfg))
+mortes = presentes - section_keys - item_labels
+```
+
+⚠️ **Et la première mesure s'est trompée.** Elle ne connaissait que deux navigations et déclarait
+`sections.activity` morte ; une **troisième** liste — la barre du mobile — la produit. *Une clé lue
+par une clé calculée ne se déclare morte qu'après avoir énuméré TOUS ses producteurs*, et la mesure
+large a contredit la mesure étroite.
+
+Il n'en restait **qu'une** : `sections.becomeYamber`. D190 avait supprimé 146 clés mortes ; celle-ci
+avait survécu au nettoyage.
+
+### ⑦ La forme d'une garde quand la refonte est hors de portée
+
+Neuf phrases du dictionnaire sont écrites deux fois. Dédupliquer voudrait dire réécrire les chemins
+lus par vingt écrans — et la mesure dit que le motif dépasse le domaine (« Annuler » : **quatorze**
+dictionnaires). *Un balayage qui réclame une refonte n'est pas une garde, c'est une pétition.*
+
+La forme qui marche est celle du **recensement** (A224 lot 5), avec **trois** assertions :
+
+```ts
+it("⛔ aucun doublon INCONNU", …)                       // un de plus rougit, en étant nommé
+it("⛔ et aucun doublon DÉCLARÉ n'a disparu", …)        // sinon la liste survit à son objet
+it("⛔ les deux langues portent les MÊMES doublons", …) // ← celle qui vaut le lot
+```
+
+La troisième attrape ce que **le miroir FR/EN ne peut pas voir** : il compare les **clés**, jamais
+les valeurs. Deux clés identiques en français et divergentes en anglais sont un miroir parfait.
+
+### Pour aller plus loin
+
+- `ts.forEachChild` contre une visite manuelle : la première suit les nœuds *syntaxiques*, y compris
+  ceux qu'on n'a pas prévus — c'est ce qu'on veut pour un extracteur.
+- `ts.SyntaxKind[init.kind]` rend le nom lisible d'un nœud : indispensable pour que le tableau
+  `autres` dise *quoi* il n'a pas pris, et pas seulement *qu'il* n'a pas pris.
+- `object_pairs_hook` en Python, `JSON.stringify(o, null, 2)` en JS : les deux préservent l'ordre
+  d'insertion, mais seul le premier le préserve **à la lecture**.
+
+## Chapitre — Classer avant de totaliser, et pourquoi un compteur mesure un mot (R72 ⑤, D369)
+
+### Le point de départ : un chiffre dans lequel on avait confiance
+
+Un cliquet suivait **176 ternaires `isFr`** et les appelait « la dette de migration ». Le lot
+devait en migrer une partie. La première chose faite n'a pas été de migrer : **c'est de classer**.
+
+```js
+if (fr === null || en === null)                         familles.nonLitteral.push(e);
+else if (/^[a-z]{2}(-[A-Z]{2})?$/.test(fr) && …)        familles.locale.push(e);
+else                                                     familles.texte.push(e);
+```
+
+```
+TEXTE : 146 · NON LITTÉRAL : 19 · LOCALE : 11
+```
+
+**Trois problèmes, pas un.** *Un compte qui additionne trois choses différentes ne mesure rien.*
+Et le troisième groupe n'était pas de la dette : c'était un **défaut**.
+
+### ① La notion qui porte tout le lot : une projection avec perte
+
+```ts
+const locale = useLocale();          // "fr" | "en" | … — l'information
+const isFr = locale === "fr";        // booléen        — la projection
+const tag = isFr ? "fr-FR" : "en-US" // ⛔ on réinvente l'information perdue
+```
+
+Un booléen a **deux états** ; une locale en a autant que de langues servies. Le passage
+`locale → isFr` est **surjectif et non injectif** : il n'est pas inversible. Toute ligne qui
+« revient » du booléen vers la locale ne restaure pas l'information — **elle en invente une**, et
+l'invention est juste tant qu'il n'y a que deux langues.
+
+C'est le même raisonnement que `null` contre « absent » (payé six fois sur Prisma dans ce dépôt),
+ou que le `weightKg ?? 2` de D99 : **une valeur de repli qui a l'air juste aujourd'hui est une
+hypothèse non écrite.**
+
+### ② Demander à l'analyseur, parce qu'un défaut a plusieurs orthographes
+
+Une garde en expression régulière aurait cherché `isFr ? "fr" : "en"`. Elle aurait raté
+`estFr ? …`, les retours à la ligne, et surtout **la forme majoritaire**. L'analyseur cherche la
+**structure**, quel que soit le nom de la condition :
+
+```ts
+const sf = ts.createSourceFile(chemin, texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const visiter = (n: ts.Node): void => {
+  if (ts.isConditionalExpression(n)) {
+    const a = litteral(n.whenTrue);
+    const b = litteral(n.whenFalse);
+    if (a !== null && b !== null && a !== b &&
+        EN_FORME_DE_LOCALE.test(a) && EN_FORME_DE_LOCALE.test(b)) { … }
+  }
+  ts.forEachChild(n, visiter);
+};
+```
+
+Résultat : **52 trouvailles au lieu de 11**. Les 41 autres s'écrivent
+`locale === "fr" ? "fr-FR" : "en-US"`.
+
+> **La leçon la plus chère du lot : le cliquet compte l'orthographe `isFr`.** Il mesurait
+> fidèlement un **mot**, pas un **défaut** — et la seconde orthographe était quatre fois plus
+> répandue. *Un compteur dit toujours la vérité sur ce qu'il compte ; la question est de savoir si
+> c'est ce que vous croyez.*
+
+### ③ Le détecteur trop large, et comment on le resserre
+
+Premier jet : `/^[a-z]{2}([-_][A-Za-z]{2,4})?$/`. Il a accusé :
+
+```ts
+const Tag = ordered ? "ol" : "ul";   // ⛔ deux balises HTML, pas deux langues
+```
+
+La correction n'est pas d'ajouter une exception, c'est de **changer ce que le détecteur vise** :
+
+```ts
+const LANGUES_DU_PRODUIT = ["fr", "en"] as const;
+const EN_FORME_DE_LOCALE = new RegExp(`^(${LANGUES_DU_PRODUIT.join("|")})([-_][A-Za-z]{2,4})?$`);
+```
+
+*Un détecteur appartient à son application, pas à la norme.* Et le contre-essai pose les deux
+sens, y compris une tournure à ne **pas** accuser :
+
+```ts
+expect(analyser(`const t = lang === "fr" ? "fr-FR" : "en-GB";`)).toBe(1); // une autre écriture
+expect(analyser(`const Tag = ordered ? "ol" : "ul";`)).toBe(0);           // le faux positif
+expect(analyser(`const dir = rtl ? "ar" : "he";`)).toBe(0);               // pas NOS langues
+```
+
+### ④ Substituer 48 fois sans rien casser : laisser `tsc` être la preuve
+
+Les 48 copies strictement identiques ont été remplacées par `intlTagFor(locale)`, et
+**`tsc` est passé du premier coup**. Ce n'est pas de la chance, c'est la **preuve** que la
+substitution était une égalité : si une seule des 48 avait eu une variable nommée autrement, un
+type différent, ou un import manquant, le typage l'aurait dit.
+
+Le script, lui, porte deux garde-fous qui valent pour tout outil d'édition de masse :
+
+```js
+const k = s.split(copie).length - 1;
+if (k === 0) continue;                 // ne jamais écrire un fichier qu'on n'a pas changé
+…
+if (s === a) { console.error(`⛔ ${rel} : rien écrit alors que ${n} copies trouvées`); process.exit(1); }
+```
+
+Et l'insertion de l'import vise **la fin d'une instruction**, jamais le début d'une ligne :
+
+```js
+if (/^import\b/.test(l)) bloc = !/;\s*$/.test(l);        // on est dans un import multiligne ?
+if (bloc && /^\}.*from .*;\s*$/.test(l)) { bloc = false; dernier = i; continue; }
+if (!bloc && /^import\b.*;\s*$/.test(l)) dernier = i;
+```
+
+⛔ **Parce qu'une heure plus tôt, la version naïve (`lastIndexOf("\nimport ")`) avait inséré au
+milieu d'un `import {` multiligne** et cassé le fichier. *Un repère choisi par sa forme se
+trompe ; on vise la structure.*
+
+### ⑤ Savoir refuser le bon remède — avec son chiffre
+
+Le remède structurel existe. next-intl permet de typer la locale globalement :
+
+```ts
+declare module "use-intl" {
+  interface AppConfig { Locale: (typeof routing.locales)[number] }
+}
+```
+
+`useLocale()` rendrait `"fr" | "en"` partout et **le défaut deviendrait impossible à écrire** —
+infiniment mieux qu'une fiche qui l'interdit. Essayé, mesuré : **21 fichiers supplémentaires
+rougissent**, parce que `params.locale` d'une route Next est typé `string`.
+
+**Le refus est donc chiffré, pas ressenti.** La dette est écrite dans la fiche, qui **échouera le
+jour où l'augmentation sera posée** — c'est la forme d'une dette qui ne s'oublie pas :
+
+```ts
+const declarants = fichiersDuSite().filter((f) =>
+  /declare module ["'](use-intl|next-intl)["']/.test(readFileSync(f, "utf8"))
+);
+expect(declarants).toEqual([]);
+```
+
+### ⑥ Reconnaître un arbitrage produit déguisé en refactor
+
+Une des 52 lignes rend `en-GB` au lieu de `en-US`. La remplacer « pour uniformiser » aurait
+changé ce qu'un utilisateur lit (`18 Dec 2026, 23:45` → `Dec 18, 2026, 11:45 PM`), sans demande.
+Et le dépôt porte **deux avis écrits** sur la question.
+
+Elle devient une **exception nommée avec sa raison**, et la fiche rougit si elle devient inutile.
+
+> *Remplacer un affichage par un autre sans que personne l'ait demandé n'est pas un remaniement,
+> c'est une décision prise en passant.*
+
+### Pour aller plus loin
+
+- `ts.ScriptKind.TSX` est **obligatoire** pour parser un `.tsx` : sans lui, `<Composant />` est lu
+  comme une assertion de type et l'arbre est faux **sans erreur**.
+- `n.getStart(sf)` plutôt que `n.pos` pour un numéro de ligne : `pos` inclut les trivia (espaces
+  et commentaires qui précèdent), donc pointe la ligne d'avant.
+- Les types « marqués » (*branded types*) sont l'autre réponse au problème de ce chapitre :
+  `type Locale = string & { readonly __locale: unique symbol }` rend une locale inconstructible
+  depuis une chaîne quelconque, au prix d'un constructeur explicite.
+
+## Chapitre — Faire porter un invariant par le type (R72 ⑥, D370)
+
+### La situation, et pourquoi elle est si banale
+
+Une application Next + next-intl. Le middleware garantit que l'URL porte toujours une locale
+valide. `request.ts` revalide. **À l'exécution, l'invariant tient.**
+
+Et pourtant `useLocale()` rend `string`, et `params.locale` aussi. Résultat mesuré dans ce dépôt :
+**59 endroits** reconstruisaient ou rétrécissaient la locale localement.
+
+> **Un invariant absent du type doit être redémontré à chaque usage — et chaque démonstration
+> locale est une occasion de diverger.**
+
+### ① L'augmentation de module, et comment une bibliothèque la prévoit
+
+`use-intl` (le cœur de next-intl) publie une interface **vide, exprès** :
+
+```ts
+export default interface AppConfig {}
+
+export type Locale = AppConfig extends { Locale: infer AppLocale } ? AppLocale : string;
+```
+
+C'est le patron du **type conditionnel avec repli** : tant que l'application ne déclare rien,
+`Locale` vaut `string`. Dès qu'elle augmente l'interface, le type se resserre **partout**, sans
+changer une ligne d'appel :
+
+```ts
+// apps/user-ui/src/i18n/next-intl.d.ts
+import type { routing } from "@/i18n/routing";
+
+declare module "use-intl" {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+  }
+}
+```
+
+Deux détails qui comptent :
+
+- **`declare module` augmente, il ne redéfinit pas.** Les `interface` fusionnent (*declaration
+  merging*) ; un `type` ne le pourrait pas, et c'est pourquoi la bibliothèque expose une interface.
+- Le fichier **importe** `routing`, donc c'est un module : l'augmentation est portée, pas globale.
+
+### ② Mesurer le prix AVANT de décider
+
+L'augmentation a été essayée **au lot précédent**, uniquement pour en connaître le coût :
+
+```
+21 fichiers rouges — tous des pages dont les `params.locale` sont typés `string`
+```
+
+Le chiffre a été écrit dans la fiche, et le lot a été refusé. **Posé ici : 21, exactement.**
+
+*Un obstacle mesuré est un obstacle qu'on franchit quand on décide ; un obstacle supposé est un
+obstacle qu'on invente.*
+
+### ③ La frontière : un garde de type, pas une assertion
+
+Il existe toujours **un** endroit où une chaîne devient une valeur typée. C'est la frontière, et
+elle doit le dire au compilateur :
+
+```ts
+// ⛔ valide à l'exécution, jette la preuve au typage
+if (!routing.locales.includes(locale as any)) locale = routing.defaultLocale;
+
+// ✅ la même validation, qui RÉTRÉCIT
+const locale = hasLocale(routing.locales, demandee) ? demandee : routing.defaultLocale;
+```
+
+`hasLocale` est déclaré `(locales, candidate) => candidate is Locale` — un **prédicat de type**.
+La différence avec `as` est totale : l'assertion dit « crois-moi », le prédicat dit « voici
+pourquoi ».
+
+*Un `as any` ne contourne pas un type, il efface une preuve.*
+
+### ④ Appliquer la règle là où elle ne se plaint pas
+
+`tsc` nommait 21 fichiers. Le dépôt en portait **33** avec le même `locale: string` — les douze
+autres ne se plaignaient pas **par hasard** (aucune de leurs lignes ne traversait une API typée).
+
+```python
+est_route = rel.startswith("app/") and ("params" in l.lower() or re.match(r'\s*locale: string;?\s*$', l))
+```
+
+*Une règle appliquée seulement là où elle se plaint n'est pas une règle* : les douze silencieux
+auraient rougi au premier changement voisin, sans qu'on sache pourquoi.
+
+### ⑤ ⛔ Le piège du jour : un compteur qui lit le texte brut
+
+Le registre de dette comptait `/isFr\s*\?/` dans le **source brut**. Deux défauts, opposés :
+
+```ts
+// ① il comptait sa propre documentation
+// « R72 ⑤ a retiré 59 reconstructions (`isFr ? "fr" : "en"`…) »   ← +1 à la dette
+
+// ② et il ratait un ternaire RÉEL
+errors.photos = isFr
+  // ANO-WEB-33 — le mot « assurance » ne s'affiche nulle part…
+  ? "Au moins 1 photo requise…"
+  : "…"
+```
+
+Le second est le plus grave : `isFr\s*\?` ne traverse pas un commentaire, donc **une vraie ligne
+de dette était invisible**. Le dépouillement l'a révélée en faisant **monter** le compte de 18 à 19.
+
+> *Un compteur qui se trompe vers le bas est pire que celui qui se trompe vers le haut : il
+> rassure.*
+
+Le remède existait depuis R64 : `sansCommentaires(source)` avant toute recherche. **Et la fiche de
+ce même lot avait commis l'erreur dix minutes plus tôt**, en cherchant `as any` dans un fichier
+dont le commentaire explique pourquoi `as any` est mauvais. Sixième occurrence du motif.
+
+### ⑥ Épingler un rendu, pas un code
+
+Après avoir changé `intlTagFor("en")` de `"en-US"` à `"en-GB"`, la fiche la plus naturelle est :
+
+```ts
+expect(intlTagFor("en")).toBe("en-GB");   // garde un CODE
+```
+
+Elle ne prouve rien de ce que voit un lecteur. Celle qui compte est :
+
+```ts
+const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+}).format(new Date(Date.UTC(2026, 11, 18, 23, 45)));
+
+expect(rendu).toContain("23:45");
+expect(rendu).not.toMatch(/AM|PM/);
+expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec"));
+```
+
+⚠️ Et `timeZone: "UTC"` n'est pas un détail : sans lui, la fiche dépend du fuseau de la machine et
+passera à Paris pour échouer sur la CI.
+
+### Pour aller plus loin
+
+- **Declaration merging** : la seule façon pour une bibliothèque d'offrir un point d'extension de
+  types sans générateur. On la retrouve dans `Express.Request`, `styled-components`, `vitest`…
+- **Types marqués** (*branded types*) : `type Locale = string & { readonly __l: unique symbol }`
+  rend la valeur inconstructible hors d'un constructeur explicite — plus fort, mais plus intrusif.
+- `satisfies` (TS 4.9+) : vérifie une valeur contre un type **sans élargir** son type inféré —
+  utile pour des tables de locales dont on veut garder les clés littérales.
+
+## Chapitre — Refondre un écran contre une maquette, sans trahir son modèle (R77, D371)
+
+### ① Commencer par la donnée, jamais par le dessin
+
+Devant une maquette, la tentation est de coder ce qu'on voit. La première heure de ce lot n'a
+produit aucune ligne d'écran : elle a répondu à **« la donnée existe-t-elle, et sous quelle
+forme ? »**.
+
+Réponse mesurée : `GET /me/wallet` servait déjà **tout** — quatre totaux, une liste de virements
+avec état/montant/date, et l'étape bancaire. **Zéro ligne de serveur** a été nécessaire.
+
+> *Un écran qu'on refond sans mesurer sa donnée se refond deux fois* — une fois sur des données
+> inventées, une fois quand les vraies arrivent.
+
+### ② Lire un contrat, c'est lire ses sous-ensembles
+
+```
+upcomingCents = Σ UPCOMING
+pendingCents  = Σ PENDING + BLOCKED + FROZEN
+blockedCents  = Σ BLOCKED                      ← déjà DANS pending
+```
+
+Trois nombres qui ressemblent à trois catégories, et dont l'un est **inclus** dans l'autre.
+Additionner les trois double une partie de la somme. Le piège n'est pas dans le code : il est dans
+la **lecture** du contrat, et c'est pour cela que la fiche épingle le total plutôt que la fonction.
+
+### ③ Quand la maquette contredit le modèle, c'est une décision, pas un bug
+
+La maquette pose « Arrivée sur ton compte » **par virement**. Le modèle refuse :
+
+> Stripe **agrège** les virements bancaires. *« Le transfert appartient à la réservation. Le
+> virement bancaire appartient au Voyageur. »*
+
+Trois réponses possibles, et une seule est honnête :
+
+1. ❌ dessiner l'étape quand même, avec une date approchée → **inventer un fait** ;
+2. ❌ changer le modèle pour coller au dessin → **écrire N fois le même fait** ;
+3. ✅ rendre les étapes **justifiées**, dire l'étape bancaire une fois, **et nommer l'écart**.
+
+Le code porte la décision dans son type :
+
+```ts
+export type EtatDEtape = 'FAITE' | 'EN_COURS' | 'ATTENDUE' | 'ARRETEE';
+export type Etape = { cle: string; etat: EtatDEtape; dateIso: string | null; estUnePrevision: boolean };
+```
+
+`estUnePrevision` existe **parce qu'une date future n'est pas un fait**. Sans ce drapeau, l'écran
+afficherait « 23 décembre » de la même façon qu'un envoi réalisé.
+
+### ④ Les dates : UTC, et c'est écrit
+
+Le groupement par mois et la grille du calendrier sont en **UTC**, pas en heure locale :
+
+```ts
+expect(moisDe('2026-12-01T00:30:00.000Z')).toBe('2026-12');
+expect(moisDe('2026-11-30T23:30:00.000Z')).toBe('2026-11');
+```
+
+Sinon un virement du 1ᵉʳ à 00h30 tombe en novembre pour un lecteur à UTC−2 : **deux appareils du
+même membre montreraient deux historiques**. *Une frontière de jour non écrite se décide trois fois
+différemment.*
+
+Et la grille fait **toujours six semaines** : une hauteur variable fait sauter le contenu sous le
+calendrier à chaque navigation.
+
+### ⑤ La leçon de méthode : la maquette dit parfois elle-même qu'elle ment
+
+Les quatre maquettes du parcours RIB portent, **dans leur propre texte** :
+
+```
+« Utiliser des données fictives »
+« Simulation : n'utilise pas de données bancaires réelles. »
+« Aucun code ni document réellement transmis. »
+```
+
+Et la spécification qui les accompagne écrit : *« Si aucune voie compatible n'existe, faire
+arbitrer le produit et la sécurité au lieu de créer une fausse implémentation. »*
+
+**Il fallait les lire avant de coder** — pas seulement les regarder.
+
+### ⑥ Vérifier une faisabilité : trois sources, pas une intuition
+
+Pour « un formulaire IBAN dans la page, sur mobile » :
+
+1. **la documentation du prestataire** — page hébergée interdite en WebView ; composants intégrés
+   sans liaison React Native, affichant une vue web « qu'on ne peut pas éliminer » ;
+2. **le dépôt lui-même** — ces faits étaient **déjà consignés** en tête de l'écran, vérifiés deux
+   semaines plus tôt. *Avant de chercher dehors, on cherche ce que le dépôt sait déjà* ;
+3. **les paquets installés** — `@stripe/connect-js` côté racine (donc le **site** peut), et
+   `@stripe/stripe-react-native` côté mobile, **déjà utilisé pour les numéros de carte**.
+
+Le troisième point donne la voie native : `createToken({ type: 'BankAccount' })`, où le SDK envoie
+l'IBAN **directement** au prestataire et le serveur ne reçoit qu'un jeton. *Le précédent de
+sécurité était déjà dans le dépôt, pour une donnée plus sensible encore.*
+
+### ⑦ Les gardes du dépôt sont des relecteurs
+
+Quatre ont rougi, les quatre à raison. La plus instructive :
+
+> **Renommer l'écran « Mes versements » sur le mobile seul a été refusé** — le concept vit à trois
+> endroits (mobile, site, barre du site). *Un recensement n'empêche pas de changer d'avis : il
+> empêche de changer d'avis à moitié.*
+
+Et la raison du **vieux** titre était écrite dans la fiche : *« L'écran ne porte que l'ÉTAT du
+compte. »* R77 change exactement cela — donc le renommage est justifié, et la justification
+remplace l'ancienne dans la fiche.
+
+### Pour aller plus loin
+
+- `Promise.allSettled` plutôt que `Promise.all` quand deux lectures sont **indépendantes** : ici,
+  un échec du portefeuille ne doit pas effacer l'état du compte. *Un écran d'argent qui disparaît
+  en entier parce qu'un appel a échoué en dit moins que celui qui montre ce qu'il sait.*
+- `fontVariant: ['tabular-nums']` sur les montants : des chiffres de largeur fixe ne « dansent »
+  pas quand la valeur change.
+- Ne pas mettre `adjustsFontSizeToFit` sur un montant : rétrécir le texte pour le faire tenir
+  **annule** le réglage d'accessibilité du lecteur. C'est la carte qui grandit, pas le chiffre qui
+  rapetisse.
+
+## Chapitre — Prouver une parité de plateforme au lieu de l'affirmer (R77.4, D372)
+
+### La réponse facile, et pourquoi elle est fausse
+
+« L'application est en React Native, donc iOS et Android affichent la même chose. »
+
+C'est vrai **du cadre**, et faux **de ce projet** : Metro résout `fichier.android.tsx` avant
+`fichier.tsx`, et ce dépôt s'en sert pour cinq composants. *Une généralité vraie du cadre est
+fausse du projet dès qu'il a commencé à s'en écarter.*
+
+La seule réponse honnête est un balayage :
+
+```ts
+function jumeauxDePlateforme(rel: string): string[] {
+  const base = rel.replace(/\.(tsx?|jsx?)$/, '');
+  const ext = rel.endsWith('.tsx') ? 'tsx' : 'ts';
+  return ['ios', 'android', 'native', 'web'].map((p) => `${base}.${p}.${ext}`).filter(existe);
+}
+```
+
+Et il porte sur **deux listes** : les fichiers écrits par le lot, **et les composants partagés
+qu'ils appellent**. *Une divergence peut venir d'un composant qu'on appelle, pas seulement de
+celui qu'on écrit.*
+
+### ① Nommer une exception ne suffit pas : il faut prouver sa portée
+
+Le balayage a trouvé un `Platform.select` — sur l'épaisseur d'une police mono, avec sa raison
+écrite. La tentation est de l'ajouter à une liste d'exceptions et de passer. La fiche fait un pas
+de plus :
+
+```ts
+it('⛔ et ce branchement est HORS DE PORTÉE de la refonte', () => {
+  const fautifs = DE_LA_REFONTE.filter((f) => f.endsWith('.tsx'))
+    .filter((rel) => /type="code"/.test(sansCommentaires(lire(rel))));
+  expect(fautifs).toEqual([]);
+});
+```
+
+> *Une exception qu'on nomme sans vérifier sa portée est une permission, pas une analyse.*
+
+### ② Une liste écrite à la main vieillit — alors on la confronte au disque
+
+```ts
+const surDisque = readdirSync(join(SRC, 'components/versements'))
+  .filter((f) => /\.tsx?$/.test(f) && !f.includes('.spec.'))
+  .map((f) => `components/versements/${f}`);
+expect(surDisque.filter((f) => !DE_LA_REFONTE.includes(f))).toEqual([]);
+```
+
+Sans cela, le fichier ajouté demain serait **hors du balayage** sans que personne le sache — le
+défaut classique d'une liste statique.
+
+### ③ Dupliquer un module entre deux projets : quand, et comment le garder
+
+Pourquoi ne pas simplement importer le module du mobile depuis le site ? Parce que
+`targetDefaults.test.dependsOn = ["^build"]` : **un `import` au travers d'une frontière de projet
+est une dépendance de BUILD** (53,6 s mesurées, D93), et il couple deux contrôles d'intégration.
+
+Le patron du dépôt est donc : **copie octet pour octet + fiche de comparaison**.
+
+```ts
+expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(lire(MOBILE, `src/lib/versements/${module}.ts`));
+```
+
+Et — c'est la subtilité — **le comportement n'est éprouvé qu'une fois**. La copie est couverte
+*par transitivité* : si les fichiers sont identiques et que l'un est testé, l'autre l'est. Écrire
+un second jeu d'assertions serait pire que rien : *deux jeux d'assertions sur un même fichier
+finissent par ne plus dire la même chose.*
+
+### ④ Sur le web, la plateforme fournit déjà l'accordéon et le tableau
+
+```tsx
+<details className="group">
+  <summary className="flex min-h-[44px] … marker:content-none [&::-webkit-details-marker]:hidden">
+```
+
+État ouvert/fermé, clavier, rôle ARIA, annonce aux lecteurs d'écran : tout vient du navigateur. Le
+`group-open:rotate-180` de Tailwind suit l'état natif sans une ligne de JavaScript.
+
+Même chose pour le calendrier : un `<table>` avec `<th scope="col">` s'annonce « colonne lundi,
+ligne 3 » tout seul, là où une grille de `<div>` est une bouillie. *On n'imite pas une sémantique
+que le langage fournit.*
+
+### ⑤ Le défaut que seul `tsc` pouvait trouver
+
+```
+error TS2339: Property 'bank' does not exist on type 'CarrierWallet'.
+```
+
+Le serveur servait `bank` depuis des mois. Le miroir de types du front, **écrit à la main**, ne le
+déclarait pas — donc le site **ne pouvait pas le voir**, et rien ne le signalait : un champ non
+déclaré n'est pas une erreur, c'est une absence.
+
+Il n'a été trouvé que parce qu'un code a **essayé de le lire**. C'est l'argument pour confronter
+périodiquement les miroirs au contrat (D362) : *un type faux est un type qui a cessé de
+correspondre*, et celui-ci était faux **par omission**.
+
+### Pour aller plus loin
+
+- `marker:content-none` + `[&::-webkit-details-marker]:hidden` : les deux sont nécessaires pour
+  retirer le triangle de `<summary>` sur tous les navigateurs.
+- `aria-pressed` sur un bouton de jour de calendrier dit « sélectionné » sans rôle exotique ; un
+  `role="gridcell"` demanderait de gérer la navigation au clavier soi-même.
+- `tabular-nums` est une fonctionnalité **OpenType** : elle ne change rien sur une police qui ne la
+  porte pas — à vérifier sur la police du projet avant de compter dessus.
+
+## Chapitre — Comparer deux API par ce qu'elles DÉTIENNENT, pas par leur nom (R77.3, D373)
+
+### L'erreur que ce chapitre corrige, et elle est la mienne
+
+La veille, j'avais écrit qu'un formulaire IBAN natif était sûr *« parce que le dépôt fait déjà
+pareil pour les cartes »* :
+
+```tsx
+import { CardForm } from '@stripe/stripe-react-native';   // existant, pour les cartes
+Stripe.createToken({ type: 'BankAccount', accountNumber }) // proposé, pour l'IBAN
+```
+
+Les deux « envoient la donnée directement à Stripe ». Les deux sont dans le même SDK. **Et
+pourtant ils n'ont pas du tout les mêmes propriétés de sécurité.**
+
+| | `CardForm` | `createToken({type:'BankAccount'})` |
+|---|---|---|
+| Le champ de saisie | **vue native de Stripe** | un `TextInput` **à nous** |
+| Où vit la donnée | dans le processus natif de Stripe | dans **l'état React de notre bundle** |
+| Ce que notre JS voit | rien | **le numéro en clair** |
+
+> **Comparer deux API par leur nom, c'est comparer deux coffres par la couleur de leur porte.** La
+> question utile est : *qui détient le secret, et à quel moment ?*
+
+### ① La vérification qui tranche : lister ce que la bibliothèque publie
+
+Pas de documentation à citer, pas de souvenir à mobiliser — un `ls` :
+
+```sh
+ls node_modules/@stripe/stripe-react-native/lib/typescript/src/components/
+# CardField  CardForm  AuBECSDebitForm  AddressSheet  CustomerSheet  …
+```
+
+`AuBECSDebitForm` existe (prélèvement australien), **pas d'équivalent IBAN**. Le fait est là, en
+trois secondes, et il décide seul : *s'il n'y a pas de vue native, il n'y a pas de patron à
+reprendre.*
+
+### ② Quand le travail consiste à PLACER, pas à construire
+
+Côté web, tout existait : l'endpoint d'`AccountSession` avec un **usage fermé**, le composant
+Connect, la fenêtre sudo. Le lot n'a ajouté qu'un bouton et la reprise du geste :
+
+```tsx
+const [gesteApresSudo, setGesteApresSudo] = useState<"tableauDeBord" | "rib">("tableauDeBord");
+…
+onVerifiedAction={gesteApresSudo === "rib" ? ouvrirLeRib : ouvrirLeTableauDeBord}
+```
+
+⚠️ Ce détail n'est pas cosmétique : la porte ne servait **qu'un** geste, et en brancher un second
+sans mémoriser l'intention enverrait le membre ailleurs qu'où il a demandé. *Une porte qui oublie
+ce qu'on lui demandait ouvre au hasard.*
+
+### ③ Transformer une promesse en propriété
+
+L'écran promet « Yamba ne voit jamais ton IBAN ». Tant que c'est une phrase, c'est une intention.
+
+```ts
+const CHAMPS_BANCAIRES = ["iban", "bic", "accountNumber", "routingNumber", "swift"];
+const MOTIFS = CHAMPS_BANCAIRES.flatMap((champ) => [
+  new RegExp(`(name|id|htmlFor|placeholder)\\s*=\\s*["'\`]${champ}["'\`]`, "i"),
+  new RegExp(`\\b${champ}\\s*:\\s*(string|z\\.string)`, "i"),
+]);
+```
+
+Deux décisions dans ces quatre lignes :
+
+- **on vise le NOM D'UN CHAMP, pas le mot.** `IBAN` doit rester dans les textes — c'est ainsi
+  qu'on explique au membre ce que Yamba ne voit pas. Une garde qui interdirait le mot
+  interdirait la phrase qui rassure ;
+- **on dépouille les commentaires**, sans quoi ce fichier-ci — qui nomme les champs interdits pour
+  les interdire — se dénoncerait lui-même. Quatrième occurrence du motif en deux jours.
+
+**Et le moment compte** : la garde est posée *le jour où le parcours entre dans la page*, parce que
+c'est ce jour-là que naît la pente — *« puisque c'est déjà dans la page, autant dessiner le champ
+nous-mêmes »*.
+
+### ④ Une garde qui trouve autre chose que ce qu'elle cherchait
+
+Elle vérifiait aussi que la promesse **existe** dans les deux langues. Elle a rougi — non pas sur
+une collecte, mais sur mon propre texte :
+
+```
+Reçu : « Yamba holds the Shipper's payment … and Yamba never sees your bank details. »
+Mon nouveau texte : « Yamba never sees your IBAN: … »
+```
+
+Deux mots pour une même chose, à trois lignes d'écart, **dans la langue où « IBAN » est le moins
+naturel**. La fiche vise désormais la promesse avec le mot attendu **par langue** :
+
+```ts
+const PROMESSE: Record<string, RegExp> = { fr: /IBAN/, en: /bank details/i };
+```
+
+*On vise un usage, jamais une orthographe* — et ici l'orthographe diffère légitimement d'une langue
+à l'autre, ce qui est précisément pourquoi la viser directement était une erreur.
+
+### ⑤ Savoir ne pas toucher
+
+L'écran « Finances » monte le même composant depuis des mois. La tentation du lot était de l'en
+retirer « pour n'avoir qu'une porte ». Trois raisons de s'abstenir :
+
+1. le défaut que le dépôt avait nommé portait sur **deux portes affichées ensemble**, pas sur deux
+   écrans différents ;
+2. la consigne du lot disait de ne pas modifier ce qui est hors refonte ;
+3. l'écran marche et il est testé.
+
+La question est **nommée au backlog** plutôt que tranchée en passant. *Un écran qui marche ne se
+remanie pas parce qu'on passe à côté.*
+
+### Pour aller plus loin
+
+- `AccountSession` de Stripe : le `client_secret` est une **autorisation par composant**. Exposer
+  un paramètre « liste de composants » au client reviendrait à signer ce qu'on vous demande — d'où
+  l'usage fermé (`rib`, `activation`) côté serveur.
+- `fetchClientSecret` est **rappelée** à l'expiration : la condition d'accès (ici, la fenêtre sudo)
+  se rejoue avec elle. *Un secret qui se renouvelle renouvelle aussi sa condition* — à annoncer au
+  membre, sinon le second code surprend.
+- Pour les cartes, le vocabulaire à connaître est **« champ hébergé »** (*hosted field*) : un
+  élément rendu par le prestataire dans son propre contexte. L'absence d'un champ hébergé pour un
+  type de donnée est, à elle seule, la réponse à « peut-on le collecter soi-même sans changer de
+  périmètre ? ».
+
+## Chapitre — Quand le modèle a raison contre la maquette, et ce qu'il reste à faire (R77.5, D374)
+
+### Le piège : croire que « refuser » suffit
+
+Une maquette demande une étape que le modèle de données refuse de porter. On vérifie, le modèle a
+raison, on ne l'ajoute pas. **Et on s'arrête là.**
+
+C'est une demi-décision. L'écran affiche « Virement envoyé le 18 décembre » et… plus rien. La
+question du lecteur — *« et sur mon compte ? »* — reste entière, sauf qu'elle n'est même plus
+posée nulle part.
+
+> **Refuser d'inventer un fait n'autorise pas à laisser la question sans réponse.** Un modèle juste
+> peut produire un écran muet.
+
+La décision complète a **trois** parties :
+1. ce qu'on refuse, et pourquoi ;
+2. **ce qu'on met à la place** ;
+3. une garde qui tient les deux.
+
+### ① Avant d'inventer, chercher où la donnée vit déjà
+
+La question « où est l'arrivée en banque ? » avait une réponse dans le dépôt :
+
+```ts
+// compte-bancaire-servi.ts, depuis R43.1
+dernierVirementLe: texteOuNull(brut.lastPayoutAt),
+```
+
+**Servie par le serveur. Parsée par le client. Affichée nulle part.** Troisième fois en deux jours
+qu'un champ existe et ne se voit pas (`skipped`, `bank`, `lastPayoutAt`).
+
+La recherche qui le trouve tient en une ligne :
+
+```sh
+grep -rn "lastPayoutAt" apps/mobile/src apps/user-ui/src --include='*.ts*' | grep -v '\.spec\.'
+```
+
+Lire les occurrences, et séparer celles qui **déclarent**, celles qui **parsent**, et celles qui
+**rendent**. S'il n'y a rien dans la troisième colonne, le champ est mort-né.
+
+### ② La cause d'une absence est souvent une duplication
+
+Pourquoi le mobile n'affichait-il pas la date ? Parce que **le mot n'existait pas dans son
+dictionnaire** — il vivait dans une deuxième copie, côté site :
+
+```
+finances.json#bank : 11 clés
+banque.json        :  9 clés
+communes           :  9  ·  textes différents : aucun
+en trop            : lastPayoutAt, changedAt
+```
+
+Neuf phrases identiques **mot pour mot** dans deux fichiers, et **deux clés en plus d'un seul
+côté**. C'est la signature d'une duplication qui a commencé à diverger : *on ne voit pas une copie
+quand elle est fidèle ; on la voit le jour où elle ne l'est plus.*
+
+Le comptage se fait en quatre lignes, et il tranche :
+
+```python
+communes = set(a) & set(b)
+differentes = [k for k in communes if a[k] != b[k]]   # → []  : vraiment la même chose
+en_trop = sorted(set(a) - set(b))                     # → ce qui manque à l'autre
+```
+
+### ③ Un titre de fiche n'est pas une garde
+
+`compte-bancaire-servi.spec.ts` ouvrait sur :
+
+```ts
+describe('④ les mots de la banque n’ont qu’un domicile', () => {
+```
+
+…et vérifiait une liste de **neuf** clés pendant qu'un second domicile en portait onze. Le titre
+affirmait la propriété ; la fiche en vérifiait une autre.
+
+> *Un titre qui affirme une propriété que la fiche ne vérifie pas est une garde qui se croit
+> posée.*
+
+Quand on lit un `describe`, la question utile est : **est-ce que les `it` en dessous démontrent
+vraiment cette phrase ?**
+
+### ④ Épingler une décision dans les DEUX sens
+
+Interdire l'étape fautive ne suffit pas : le prochain développeur aura raison de vouloir répondre
+à la question, et il ajoutera quelque chose.
+
+```ts
+it('⛔ aucun des deux écrans n’ajoute une étape d’arrivée PAR VIREMENT', …);
+it('⛔ …et les deux disent OÙ l’arrivée se suit', …);
+```
+
+La seconde va plus loin que la présence d'une clé : elle vérifie que la phrase dit la **raison**.
+
+```ts
+expect(dico.suivi.arriveeEnBanque).toMatch(/regroupe|groups/i);
+```
+
+Sans quoi un « voir plus bas » laconique passerait la garde en vidant la décision de son contenu.
+
+> *Une garde qui interdit sans exiger de remplaçant se fait contourner par le premier qui a raison
+> de vouloir mieux.*
+
+### Pour aller plus loin
+
+- **Dénormalisation** : la tentation de copier un fait agrégé sur chaque ligne a un nom, et elle a
+  une contrepartie connue — N copies à maintenir cohérentes. Le contrat de ce dépôt l'a refusée
+  avec le bon argument (*un virement bancaire couvre plusieurs transferts*).
+- Stripe peut **relier** un transfert à son versement bancaire (`balance_transactions?payout=…`).
+  C'est la porte de sortie si la décision change un jour : un champ serveur, pas une inférence
+  côté écran.
+- La différence entre **inférence** et **fait** : « le virement bancaire du 18 est postérieur à mon
+  transfert du 16, donc il le contient » est plausible et faux une fois sur deux. Une plausibilité
+  affichée comme un fait est un mensonge à retardement.
+
+## Chapitre — Tokeniser une donnée sensible : ce que « ne jamais la recevoir » veut dire en code (R77.9, D377)
+
+### Le problème
+
+Un membre doit pouvoir changer son RIB **dans** l'application. Dans le même temps, l'architecture
+promet que Yamba ne détient aucune coordonnée bancaire : elle ne connaît que les quatre derniers
+chiffres servis par le prestataire.
+
+Ces deux phrases semblent se contredire. Elles ne se contredisent pas, et comprendre pourquoi est
+tout l'objet de ce chapitre.
+
+### La notion : la tokenisation côté client
+
+Un **jeton** (ici `btok_…`) est une référence opaque, à usage unique et de courte vie, qui
+désigne une donnée détenue par un tiers. Le principe est ancien — c'est celui des cartes
+bancaires sur le web depuis quinze ans — et il tient en un déplacement de la frontière :
+
+```
+  SANS tokenisation                          AVEC tokenisation côté client
+  ─────────────────                          ─────────────────────────────
+  appareil ──IBAN──▶ MON serveur             appareil ──IBAN──▶ serveur du PRESTATAIRE
+                      │                                           │
+                      └──IBAN──▶ prestataire                      └──jeton──▶ appareil
+                                                                                 │
+  mon serveur a VU l'IBAN,                   mon serveur ──jeton──▶ prestataire
+  l'a peut-être journalisé,                  mon serveur n'a JAMAIS vu l'IBAN
+  et doit prouver qu'il ne l'a pas gardé
+```
+
+La différence n'est pas théorique : dans le second cas, aucune ligne de journal, aucun dump de
+base, aucune capture réseau côté serveur ne peut contenir l'IBAN. **La propriété se prouve par
+l'absence de chemin, pas par une politique.**
+
+### Dans le code
+
+`apps/mobile/src/lib/rib-tokenise.ts` :
+
+```ts
+const { token, error } = await stripe.createToken({
+  type: 'BankAccount',
+  accountNumber: saisi.iban,       // ← part vers api.stripe.com, pas vers Yamba
+  country: saisi.pays,
+  currency: devise.toLowerCase(),
+  accountHolderName: saisi.titulaire,
+  accountHolderType: 'Individual',
+});
+```
+
+Le SDK est chargé **paresseusement** (`require` au moment de l'appel), comme `stripe-sheet.ts` le
+fait déjà : un module natif absent d'Expo Go ne doit pas faire planter l'écran au montage, il
+doit faire répondre « la saisie n'est pas possible ici ».
+
+### Le piège n°1 : un champ absent du contrat n'est pas un champ refusé
+
+Le contrôleur aurait pu se contenter de lire `req.body.token` et d'ignorer le reste. C'est
+insuffisant. Un client mal écrit, un futur SDK plus bavard, un objet Zod `loose` — et l'IBAN
+arrive dans le corps de la requête, donc dans les journaux d'accès, donc dans la sauvegarde.
+
+```ts
+for (const interdit of ["iban","accountNumber","account_number","bic","swift","routingNumber"]) {
+  if (interdit in corps)
+    return next(new ValidationError("Bank details must never reach Yamba",
+      { code: "BANK_DETAILS_NOT_ACCEPTED" }));
+}
+```
+
+Refuser **bruyamment** transforme une promesse en propriété observable : si un client se met un
+jour à envoyer un IBAN, on l'apprend par un refus, pas par un audit.
+
+### Le piège n°2 : que garde-t-on pendant une confirmation asynchrone ?
+
+Le serveur exige une fenêtre de sécurité (un code à six chiffres par e-mail). Le premier appel
+échoue donc en `SUDO_REQUIRED`, et il faut pouvoir **rejouer** le geste une fois le code validé.
+
+Le réflexe est de garder la saisie :
+
+```ts
+// ⛔ CE QU'IL NE FAUT PAS FAIRE
+const [saisieEnAttente, setSaisieEnAttente] = useState<SaisieDuRib | null>(null);
+```
+
+Cela laisse un IBAN vivant dans l'état de l'application pendant les minutes que dure la lecture
+d'un e-mail — exactement le risque que toute l'architecture cherche à éviter.
+
+```ts
+// ✅ CE QU'IL FAUT FAIRE : la tokenisation a DÉJÀ eu lieu
+const [jetonEnAttente, setJetonEnAttente] = useState<string | null>(null);
+```
+
+Le jeton ne contient aucune coordonnée. Le formulaire s'efface à l'instant. Et le jeton est
+**vidé avant** d'être rejoué, parce qu'un `btok_` envoyé deux fois est un refus du prestataire :
+
+```ts
+const jeton = jetonEnAttente;
+setJetonEnAttente(null);
+await enregistrerLeCompteBancaire(jeton);
+```
+
+### Le piège n°3 : la clé mod-97 ne se calcule pas avec un `Number`
+
+Un IBAN fait jusqu'à 34 caractères ; une fois les lettres converties en deux chiffres chacune, le
+nombre à réduire dépasse largement les 2⁵³ que tient un flottant IEEE 754. Un `Number(...)` donne
+un résultat **silencieusement faux**, et `BigInt` n'est pas garanti partout.
+
+On réduit donc chiffre par chiffre, ce qui est exact et tient en trois lignes :
+
+```ts
+let reste = 0;
+for (const c of chiffres) reste = (reste * 10 + Number(c)) % 97;
+return reste === 1;
+```
+
+`reste` ne dépasse jamais 969 : aucune perte de précision possible.
+
+Le test qui compte n'est pas « un IBAN valide passe » — c'est **deux chiffres intervertis**. Un
+contrôle de longueur ne le voit pas, un œil humain non plus, et c'est précisément la faute de
+frappe la plus fréquente.
+
+### Le piège n°4 : un champ dessiné d'après une maquette, et que personne ne lit
+
+Les maquettes montrent un champ « BIC (si nécessaire) ». Mon premier jet l'a déclaré dans le type
+`Mots`… **et ne l'a jamais rendu**. Variante du défaut que ce dépôt a rencontré quatre fois en
+trois jours : une donnée servie, analysée, et affichée nulle part.
+
+La bonne question n'est pas « la maquette le montre-t-elle ? » mais **« qui le lit ? »**. Ici :
+personne. `createToken` n'envoie pas de BIC, et le pays se déduit de l'IBAN. Le champ n'existe
+donc pas, et la raison est écrite dans l'en-tête du fichier pour que personne ne le « rajoute »
+dans six mois en regardant la même maquette.
+
+### Pour aller plus loin
+
+- Chercher les autres endroits du dépôt où une donnée sensible traverse un serveur sans raison :
+  la question « qui a besoin de VOIR cette valeur ? » est souvent « personne ».
+- Lire `apps/mobile/src/lib/versements/liban-ne-sattarde-pas.spec.ts` : une garde qui balaie les
+  `useState` d'un écran pour refuser qu'un seul d'entre eux nomme une donnée bancaire. Elle vise
+  un **usage**, pas une orthographe, et porte son contre-essai.
+
+## Chapitre — Diagnostiquer avec le paquet SERVI, pas avec le code source (R77.14, D377 9A)
+
+### Le symptôme
+
+Une capture d'écran d'un iPhone réel : à l'endroit où devait s'ouvrir le formulaire de RIB,
+l'application affichait *« La saisie n'est pas possible sur cet appareil. Passe par ton tableau
+de bord Stripe. »*
+
+Le code disait pourtant :
+
+```ts
+export function laSaisieDuRibEstPossible(): boolean {
+  return stripePublishableKey() !== null && charger() !== null;
+}
+```
+
+Deux conditions. Laquelle a échoué ? Le code source ne le dit pas, et **la phrase affichée non
+plus** : elle est écrite pour le membre, à qui la cause technique n'apporte rien.
+
+### Le réflexe coûteux
+
+Le réflexe est de raisonner : *« `@stripe/stripe-react-native` est un module natif, Expo Go ne
+contient pas les modules natifs, donc c'est ça »*. C'est plausible, c'est même souvent vrai — et
+ici c'était **faux**.
+
+> *Une cause plausible n'est pas une cause* (D107). Ce dépôt a payé cette leçon sur un en-tête
+> mal positionné ; elle vaut mot pour mot pour un module absent.
+
+### Le contrôle qui tranche : le bundle servi
+
+Metro expose le paquet que l'appareil reçoit vraiment. On le récupère, et on lit ce qu'il
+contient :
+
+```sh
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp" -o bundle.js
+```
+
+`babel-preset-expo` ne remplace pas `process.env.EXPO_PUBLIC_X` par une valeur littérale : il
+pose en tête du paquet un **module d'environnement virtuel** qui définit les variables une fois.
+C'est lui qu'il faut lire :
+
+```js
+process.env = Object.defineProperties(process.env, {
+  "EXPO_PUBLIC_PROJECT_ROOT": { enumerable: true, value: "/…/apps/mobile" }
+});
+```
+
+**Une seule variable.** `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` valait `undefined` sur l'appareil, et
+le module natif n'y était pour rien.
+
+### La cause réelle, et pourquoi elle est contre-intuitive
+
+Expo charge les fichiers `.env` **du dossier du projet Expo** — ici `apps/mobile`, qui n'en a
+aucun. La clé vit dans le `.env` de la **racine** du dépôt.
+
+- `npx nx start @yamba-app/mobile` → Nx fusionne le `.env` de la racine dans l'environnement du
+  processus, et Expo ne l'écrase pas. **La clé est injectée.**
+- `cd apps/mobile && npm start` → personne ne charge le `.env` de la racine. **La clé est absente.**
+
+Contre-mesure jouée, et c'est ce qui transforme l'hypothèse en fait : le même paquet, redemandé
+après un redémarrage par Nx, portait la clé.
+
+### Le piège dans le piège : un `grep` qui compte
+
+Le premier balayage disait « 3 occurrences de `pk_test_` dans le paquet » — donc la clé y était,
+donc le problème venait d'ailleurs. **Faux.** Les trois occurrences étaient des exemples dans les
+**commentaires de documentation du SDK Stripe Connect** :
+
+```
+* connectInstance = loadConnectAndInitialize({ publishableKey: 'pk_test_…',
+```
+
+> *Un `grep` qui compte n'a rien prouvé tant qu'on n'a pas lu le contexte.* Compter des
+> occurrences répond à « combien », jamais à « lesquelles ».
+
+### Le remède durable : faire parler le repli au développeur
+
+Le vrai défaut n'est pas la variable manquante — c'est qu'**une heure a été perdue** parce que le
+produit disait poliment autre chose.
+
+```ts
+if (__DEV__ && (cle === null || module === null)) pourquoiPasEnDev(cle === null, module === null);
+```
+
+Deux messages distincts, parce que les deux causes n'ont pas le même remède : l'une se répare en
+changeant de commande de démarrage, l'autre en construisant un dev-client.
+
+### Pour aller plus loin
+
+- La même famille de pièges existe côté webpack (`CLAUDE.md` : un alias ajouté à
+  `tsconfig.base.json` doit aussi aller dans le `webpack.config.js` de chaque service).
+- Chercher dans le produit les autres replis « polis » : *un geste qui se retire tout seul sans
+  dire pourquoi est indiscernable d'une panne* — pour le membre comme pour celui qui développe.
+
+## Chapitre — Lire un PDF sans bibliothèque, et pourquoi c'était possible (R78.1, D377 20A)
+
+### Le problème, et le refus qui l'a précédé
+
+Trois jours plus tôt, R77.10 avait **déclaré le lot bloqué** :
+
+> « ① **Extraire sur l'appareil** : aucune bibliothèque d'analyse PDF dans le paquet, et en écrire
+> une (flux `FlateDecode`, polices, opérateurs `Tj`/`TJ`) serait du code non vérifiable sur ce
+> Mac, sur un chemin bancaire. »
+
+Le refus était honnête et il était **faux**, pour une raison qui vaut d'être comprise : « non
+vérifiable sur ce Mac » confond *ne pas pouvoir ouvrir l'application* et *ne pas pouvoir éprouver
+la règle*. Un module pur se joue dans Jest, et Jest tourne très bien sur un Mac de 2017.
+
+> *Un obstacle écrit sans être mesuré est un obstacle qu'on invente.*
+
+### Ce qu'est un PDF, en trois paragraphes
+
+Un PDF est un fichier **texte** qui contient des **objets** numérotés, dont certains portent un
+**flux binaire** entre les mots-clés `stream` et `endstream`. Le dictionnaire qui précède le flux
+dit comment il est encodé : `/FlateDecode` (zlib), `/DCTDecode` (JPEG), `/CCITTFaxDecode` (fax).
+
+Une fois décompressé, un flux de **contenu de page** est une suite d'opérateurs PostScript-isants.
+Celui qui nous intéresse écrit du texte :
+
+```
+BT /F1 12 Tf 72 720 Td (Titulaire du compte : Marven MABIALA) Tj ET
+```
+
+Les chaînes sont entre **parenthèses**, et c'est là tout le sujet : on n'a pas besoin de comprendre
+les polices, les matrices de transformation ou l'ordre d'affichage pour **récolter les chaînes**.
+Un RIB est un document de quinze lignes ; l'IBAN y est écrit en clair.
+
+### Le code, et ses trois pièges
+
+```ts
+// apps/mobile/src/lib/versements/extraction-du-rib.ts
+function fluxDuPdf(octets: Uint8Array): string[] {
+  const brut = texteDe(octets);
+  const flux: string[] = [];
+  let depuis = 0;
+  for (;;) {
+    const debut = brut.indexOf('stream', depuis);
+    if (debut === -1) break;
+    const fin = brut.indexOf('endstream', debut);
+    if (fin === -1) break;
+    // L'en-tête du flux : le dictionnaire qui le précède dit s'il est compressé.
+    const entete = brut.slice(Math.max(0, debut - 400), debut);
+    // `stream` est suivi de CRLF ou LF, jamais d'autre chose.
+    let d = debut + 'stream'.length;
+    if (brut.charCodeAt(d) === 13) d += 1;
+    if (brut.charCodeAt(d) === 10) d += 1;
+    const corps = octets.subarray(d, fin);
+    if (/\/Fl(ate)?Decode/.test(entete)) {
+      try {
+        flux.push(texteDe(unzlibSync(corps)));
+      } catch {
+        // Un flux illisible n'arrête rien : les autres peuvent porter le texte.
+      }
+    } else if (!/\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode/.test(entete)) {
+      // Les flux d'IMAGE sont écartés : les décoder ne rendrait aucun texte.
+      flux.push(texteDe(corps));
+    }
+    depuis = fin + 'endstream'.length;
+  }
+  return flux;
+}
+```
+
+⚠️ **On ne « parse » pas un PDF, et c'est délibéré.** Un analyseur complet — table des objets,
+références croisées, filtres en cascade — serait des milliers de lignes pour un gain nul : *ce
+qu'on cherche est du texte, et le texte d'un PDF vit dans ses flux de contenu.* On les prend tous,
+on décompresse ce qui l'est, et on laisse tomber le reste **sans bruit** : le `catch` vide est ici
+la bonne réponse, parce qu'un flux illisible n'empêche pas les autres de porter l'IBAN.
+
+**Piège ①, l'imbrication des parenthèses.** `(Il a dit (bonjour))` est **une** chaîne, pas deux.
+Un `indexOf(')')` naïf la coupe au mauvais endroit. Le collecteur tient donc un compteur de
+profondeur et honore `\(`, `\)`, `\\` :
+
+```ts
+let profondeur = 1;
+let mot = '';
+i += 1;
+while (i < flux.length && profondeur > 0) {
+  const c = flux.charCodeAt(i);
+  if (c === ANTISLASH) {
+    // Une séquence d'échappement : on prend le caractère suivant tel quel.
+    mot += flux[i + 1] ?? '';
+    i += 2;
+    continue;
+  }
+  if (c === PARENTHESE_OUVRANTE) profondeur += 1;
+  if (c === PARENTHESE_FERMANTE) {
+    profondeur -= 1;
+    if (profondeur === 0) { i += 1; break; }
+  }
+  mot += flux[i];
+  i += 1;
+}
+```
+
+⚠️ **Et les morceaux se joignent par une ESPACE, jamais par rien** : l'opérateur `TJ` découpe un
+mot en morceaux pour régler l'approche — `[(Bon) -20 (jour)] TJ` — et recoller sans séparateur
+fabriquerait des mots qui n'existent pas. L'espace en trop est sans conséquence : *on cherche des
+motifs, pas une mise en page.*
+
+**Piège ②, un flux qui ne s'inflate pas n'est pas une panne.** Un PDF mal formé, un flux chiffré,
+un encodage inconnu : on **saute** et on continue. L'extraction rend « rien » ; la saisie manuelle
+est toujours là.
+
+**Piège ③, et c'est une fiche qui l'a trouvé.** `AVANT_LE_TITULAIRE` liste les libellés du plus
+précis au plus court — « titulaire du compte », « titulaire », « nom » — et ma première version
+**cherchait une meilleure réponse** au lieu de s'arrêter au premier libellé trouvé :
+
+```ts
+for (const libelle of AVANT_LE_TITULAIRE) {
+  const i = abaisse.indexOf(libelle);
+  if (i === -1) continue;
+  const suite = texte
+    .slice(i + libelle.length, i + libelle.length + 80)
+    .replace(/^[\s:·.\-–—]+/, '');
+  const nom = suite.split(/[\n\r]|\s{3,}/)[0]?.trim() ?? '';
+  return nom.length >= 2 && nom.length <= 60 && !/\d/.test(nom) ? nom : null;
+}
+return null;
+```
+
+Sur « Titulaire du compte : A », le libellé long correspondait, rendait « A » — trop court, donc
+rejeté — et la boucle **continuait** vers « titulaire », qui re-correspondait **à la même
+occurrence** et découpait après lui : « du compte : A ». Un mot de liaison promu en nom de
+personne.
+
+Le correctif tient dans la place du `return` : il est **dans** la boucle. La liste devient une
+liste de **priorité** et non une liste de tentatives.
+
+> *Le premier libellé qui correspond décide, et sa réponse peut être « rien ».* Une cascade qui
+> cherche « une meilleure réponse » finit par se répondre à elle-même.
+
+### Ce que la fiche vérifie, et ce qu'elle ne peut pas vérifier
+
+Elle vérifie la **règle** : un IBAN n'est rendu que si la clé mod 97 passe, un BIC n'est lu
+qu'après le mot `BIC`, une imbrication de parenthèses survit, un flux image est sauté. Elle
+construit ses PDF à la main, avec `zlibSync`.
+
+Elle ne vérifie **pas** que les RIB de la Société Générale ou de la BNP se lisent : cela demande
+de vrais documents, et la condition est écrite au backlog. *Une fiche dit jusqu'où elle garde.*
+
+### Pour aller plus loin
+
+- `fflate` était **déjà dans l'arbre** à la version 0.4.9, tirée par `posthog-js` (une dépendance
+  du **site**). La copie du mobile est donc **nichée à dessein** — et c'est l'exception à la règle
+  « une copie nichée masque la racine » : ici les deux apps ont des cibles différentes, et `npm ci
+  --dry-run` le confirme.
+- Le module est **pur** (zéro import React Native) parce que le harnais A223 tourne en
+  `testEnvironment: node`. *Quand un test ne peut pas charger ton code, il te dit où est la
+  frontière : déplace le code, pas la frontière.*
+
+## Chapitre — Un détecteur qui ne connaît qu'une orthographe (R77.19, D377 29A→29C)
+
+### Le trou, et la phrase qui l'a laissé ouvert
+
+`apps/mobile/src/lib/couleurs.spec.ts` recense les fichiers qui écrivent une couleur **en dur** et
+exige de chacun soit une couverture, soit une **exception avec sa raison**. Son détecteur était :
+
+```ts
+return /#[0-9A-Fa-f]{6}\b/.test(sansCommentaires(source));
+```
+
+Trois jours plus tôt, j'avais essayé `|\brgba?\(`, vu **dix fichiers** apparaître, et **retiré
+l'élargissement**, en écrivant au backlog :
+
+> « Leur écrire une raison est un lot à soi — *une exception sans raison est une omission
+> déguisée*, et en inventer dix d'un coup serait pire que le trou. »
+
+La phrase est juste. **La décision ne l'était pas**, parce qu'elle supposait dix raisons à écrire
+sans être allée voir.
+
+### Ce que la mesure a dit
+
+```sh
+grep -rn 'rgba\?(' apps/mobile/src --include='*.tsx' | grep -v '^\s*\*'
+```
+
+Sur les littérales trouvées, **sept n'étaient pas des voiles** :
+
+| littérale | ce que c'était |
+|---|---|
+| `rgba(255,153,0,0.15)` et dix sœurs | `Brand.mango`, le mangue de la marque |
+| `rgba(15,118,110,0.12)` | `Brand.teal` |
+| `rgba(26,26,26,0.7)` | `Brand.encreSurMangue` |
+| `rgba(255,184,77,0.6)` | le mangue éclairci servi en apparence sombre |
+
+Sans dièse, **aucune n'était un porteur**, donc aucune n'avait de raison à écrire — pour des
+couleurs de marque recopiées à la main dans sept fichiers.
+
+> *Une couleur recopiée sous une autre notation échappe à tous les balayages qui cherchent la
+> première.* Et **un faux négatif est pire qu'un trou, parce qu'il rassure** : le recensement
+> disait « tout est couvert » en regardant à côté.
+
+C'est le défaut d'A224 lot 5 — son détecteur ne connaissait que les guillemets **doubles** et
+déclarait « oubliés » sept modules parfaitement couverts — rejoué sur une autre orthographe, dans
+l'autre sens.
+
+### Le remède existait, et personne ne l'importait
+
+```ts
+// apps/mobile/src/lib/couleurs.ts — écrite en son temps « pour tuer une littérale »
+export const avecOpacite = (hex: string, opacite: number): string => { … };
+```
+
+Zéro usage. *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — troisième fois
+dans ce dépôt, après `AppContainer.tsx` qui se déclarait « source de vérité […] change-les ici UNE
+SEULE FOIS » avec un seul importateur, et `max-w-7xl` recopié 51 fois dans 37 fichiers.
+
+### Ce qui reste, et pourquoi ce ne sont pas des couleurs
+
+Cinq littérales survivent, chacune nommée :
+
+- deux **voiles d'assombrissement** posés sur des **photos** (`rgba(2,6,23,0.55)` sur l'en-tête de
+  l'accueil, le même dans l'éditeur de recherche) : on ne connaît pas les couleurs d'une photo, et
+  un jeton de thème ne garantirait rien ;
+- deux **scrims** de feuille modale (`rgba(0,0,0,0.35)`, `rgba(0,0,0,0.45)`) : un scrim est
+  délibérément **le même** en clair et en sombre, et c'est ce qui le rend lisible des deux côtés ;
+- la bulle du ⓘ sur l'aplat mangue (`rgba(255,255,255,0.35)`) : une opacité sur un fond **connu**,
+  qui ne porte aucune information seule — le texte est écrit dessus.
+
+> *Une opacité se règle sur le fond qu'elle couvre.* Une couleur se nomme ; une opacité se mesure.
+
+### La leçon de méthode, qui dépasse les couleurs
+
+**Quand un lot est refusé pour son coût, on mesure le coût avant de reconduire le refus.** Ici le
+coût annoncé était « dix raisons à inventer » ; le coût réel était « cinq raisons à écrire et sept
+littérales à **supprimer** » — c'est-à-dire que le lot **réduisait** la dette au lieu de
+l'étendre.
+
+### Pour aller plus loin
+
+- Un balayage se vise sur un **usage**, jamais sur une orthographe. Ce dépôt l'a payé six fois en
+  un mois, dans les deux sens : faux positifs (le mot cherché dans un commentaire qui l'explique)
+  et faux négatifs (les guillemets simples, les `rgba`). D'où `sansCommentaires(source)`, présent
+  dans les deux détecteurs.
+- Une fiche qui compte doit **prouver qu'elle a compté** (`modules().length >= 20`). Un balayage
+  qui ne balaie rien est vert pour la pire des raisons.

@@ -27,8 +27,178 @@
     "help": "Help",
     "activity": "Tracking",
     "finances": "Finances",
-    "payouts": "Payout account",
-    "more": "More",
-    "becomeYamber": "Become a Traveler"
-  }
+    "payouts": "My payouts",
+    "more": "More"
+  },
+  "create": {
+    "sub": "Publish a new trip and receive requests"
+  },
+  "messages": {
+    "sub": "Your conversations"
+  },
+  "notifications": {
+    "sub": "Alerts and updates"
+  },
+  "profile": {
+    "sub": "Personal info and verifications"
+  },
+  "yamber": {
+    "sub": "Join the Yamba Travelers community"
+  },
+  "security": {
+    "sub": "Password, sessions and privacy"
+  },
+  "settings": {
+    "sub": "Language, theme and preferences"
+  },
+  "deals": {
+    "sub": "What Shippers are asking you, across all your trips.",
+    "emptyTitle": "No request",
+    "emptyBody": "Publish a trip to receive requests from Shippers.",
+    "error": "Could not load your requests, try again."
+  },
+  "help": {
+    "sub": "FAQ, guides and contact"
+  },
+  "profilePage": {
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Date of birth",
+    "birthDateHint": "Never shown; pre-fills Stripe for Travelers.",
+    "country": "Country",
+    "countryPlaceholder": "Choose your country",
+    "city": "City",
+    "cityPlaceholder": "Your city",
+    "cityNeedsCountry": "Choose your country first.",
+    "locationHint": "Used to situate your profile for the other party in a deal. Only the city is visible, and only if you allow it below.",
+    "locationClearHint": "Clear the country to remove your location.",
+    "displayName": "Name shown on your Traveler page",
+    "bio": "About you",
+    "save": "Save",
+    "saved": "Profile saved.",
+    "nothingToSave": "Nothing to save.",
+    "fixFields": "Fix the highlighted fields.",
+    "error": "Not possible right now, try again.",
+    "avatarAdd": "Add a photo",
+    "avatarChange": "Change the photo",
+    "avatarRemove": "Remove",
+    "avatarHint": "JPEG, PNG or WebP, up to 2 MB. Shown on your public page and in deals.",
+    "avatarSaved": "Photo saved.",
+    "avatarRemoved": "Photo removed.",
+    "avatarTooLarge": "Photo too large (2 MB max).",
+    "avatarBadType": "Format not accepted (JPEG, PNG or WebP).",
+    "viewPublic": "View my public profile",
+    "publicProfileHint": "Off: your page is no longer visible to other members. Your published trips stay visible with your first name.",
+    "errors": {
+      "INVALID_DATE": "Invalid date.",
+      "IN_THE_FUTURE": "The date is in the future.",
+      "TOO_YOUNG": "You must be at least 16.",
+      "NO_CARRIER_PAGE": "Travelers only."
+    }
+  },
+  "securityPage": {
+    "change": "Change",
+    "cancel": "Cancel",
+    "error": "Not possible right now, try again.",
+    "passwordSub": "At least eight characters; other devices will be signed out",
+    "passwordTitle": "New password",
+    "passwordExplain": "After the change, all your other sessions are closed and a confirmation email is sent to you.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm the password",
+    "passwordMismatch": "The two passwords do not match.",
+    "passwordConfirm": "Change the password",
+    "passwordDone": "Password changed.",
+    "passwordDoneRevoked": "Password changed, {n, number} other session(s) closed.",
+    "email": "Email address",
+    "emailTitle": "New email address",
+    "emailExplain": "A code is sent to the new address to confirm it; the old one is notified and your other sessions are closed.",
+    "newEmail": "New address",
+    "emailSendCode": "Send the code to this address",
+    "emailCodeSent": "Code sent to {email}.",
+    "emailCodeLabel": "Code received on the new address",
+    "emailConfirm": "Confirm the new address",
+    "emailDone": "Address changed: {email}.",
+    "emailDoneRevoked": "Address changed: {email} — {n, number} other session(s) closed.",
+    "sessionsSub": "The devices signed in to your account; sign out the ones you don't recognise.",
+    "revokeOthers": "Sign out other devices",
+    "revokeAll": "Sign out all devices",
+    "revokeAllHint": "Closes every session, including this one; you will need to sign back in.",
+    "sessionsRevoked": "{n, number} device(s) signed out.",
+    "sessionRevoked": "Device signed out.",
+    "thisDevice": "this device",
+    "lastActivity": "Last activity",
+    "remembered": "remembered sign-in",
+    "revoke": "Sign out",
+    "logoutHere": "Sign me out here",
+    "logoutHereConfirm": "Sign out of this device? You will need to sign back in."
+  },
+  "privacy": {
+    "title": "My data",
+    "sub": "What Yamba keeps, what you can download or delete",
+    "reminders": "Email reminders for unread messages",
+    "remindersSub": "An email if a message stays unread for 15 minutes, at most one per hour",
+    "analytics": "Audience measurement",
+    "analyticsSub": "Page views, searches, booking steps — to improve Yamba, never for advertising",
+    "export": "Download my data",
+    "exportSub": "A JSON file with your profile, trips, bookings, messages… Once per 24 hours.",
+    "exportAction": "Download",
+    "exportConfirm": "Download the file",
+    "exportDone": "Your file has been downloaded.",
+    "erase": "Delete my account",
+    "eraseSub": "Immediate and irreversible. Your bookings and disputes remain, without your name.",
+    "eraseAction": "Delete",
+    "eraseConfirm": "Permanently delete my account",
+    "eraseExplain": "Your identity, contact details, addresses, alerts, favourites and documents will be erased. Your booking and dispute history remains (accounting obligations), as do reviews and messages already exchanged, without your name. Your Stripe account is not deleted by Yamba.",
+    "blocked": "Not possible yet: finish what is in progress first.",
+    "blockers": {
+      "ACTIVE_DEAL": "A deal is in progress (accepted, in transit, delivered or disputed).",
+      "PENDING_REQUEST": "A booking request is awaiting an answer.",
+      "PAYOUT_PENDING": "A payout is still owed to you or has failed.",
+      "RETENTION_HELD": "A cancellation retention is under mediation.",
+      "PUBLISHED_TRIP": "A trip is still published or paused: cancel it first.",
+      "ADMIN_ACCOUNT": "This account holds an admin profile: ask for it to be revoked."
+    },
+    "codeExplain": "For security, we send you a six-digit code by email.",
+    "codeSend": "Send me the code",
+    "codeResend": "Resend the code",
+    "codeSent": "Code sent: check your inbox (and spam).",
+    "codeLabel": "Code received by email",
+    "confirmLabel": "Type SUPPRIMER to confirm",
+    "exportRateLimited": "One export per 24 hours: try again a little later.",
+    "exportRateLimitedIn": "One export per 24 hours: you can request another one in {delai}.",
+    "cancel": "Cancel",
+    "error": "Not possible right now, try again."
+  },
+  "sudo": {
+    "title": "Confirm it's you",
+    "explain": "For this sensitive action, we send you a six-digit code by email. It opens a 15-minute window on this device.",
+    "send": "Send me the code",
+    "resend": "Resend the code",
+    "sent": "Code sent: check your inbox (and spam).",
+    "codeLabel": "Code received by email",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "error": "Code refused or expired, try again."
+  },
+  "active": "Active",
+  "edit": "Edit",
+  "createTrip": "Create a trip",
+  "newTrip": "New trip",
+  "newTripDesc": "Publish your next trip and earn money carrying parcels",
+  "password": "Password",
+  "activeSessions": "Active sessions",
+  "publicProfile": "Public profile",
+  "showCity": "Show my city",
+  "showCitySub": "Your city appears on your profile",
+  "language": "Language",
+  "theme": "Theme",
+  "themeAuto": "Automatic",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeAutoSub": "Automatic — follows your device setting",
+  "emailNotif": "Email notifications",
+  "emailNotifSub": "Unread message reminders. Emails about an ongoing deal (request, payment, delivery) can't be turned off.",
+  "emailNotifError": "Setting not saved, try again.",
+  "pushNotif": "Push notifications",
+  "pushNotifSub": "Not available yet: alerts arrive in the bell and by email."
 }

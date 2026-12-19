@@ -42,6 +42,7 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
+import { avecOpacite, MANGUE } from '@/lib/couleurs';
 import { ThemedText } from '@/components/themed-text';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedView } from '@/components/themed-view';
@@ -338,7 +339,7 @@ function FieldRow({
             backgroundColor:
               tint === 'mango'
                 ? dark
-                  ? 'rgba(255,153,0,0.2)'
+                  ? avecOpacite(MANGUE, 0.2)
                   : MANGO.fondClair
                 : theme.backgroundElement,
           },

@@ -31,6 +31,23 @@ export const Brand = {
    * remarque sur une capture six mois plus tard.*
    */
   encreSurMangue: '#1A1A1A',
+  /**
+   * ⛔ **R77.37 — `tealProfond` ET `encreSurTeal` ONT ÉTÉ RETIRÉS D'ICI.**
+   *
+   * Ils portaient l'aplat de « Mes versements », mesuré au pixel sur les
+   * maquettes (#10383C). La recette a tranché autrement : *« le cadre À
+   * recevoir est noir, il devrait être couleur mangue »* — et la mangue est la
+   * couleur PRIMAIRE de Yamba, celle de ses actions.
+   *
+   * > *Un jeton de marque sans appelant n'est pas une réserve, c'est une
+   * > invitation à repeindre quelque chose en silence.* Les deux sont donc
+   * > supprimés plutôt que gardés « au cas où », et `encreSurMangue` — qui
+   * > existait déjà — reprend son travail.
+   *
+   * La mesure, elle, n'est pas perdue : elle est écrite au registre (R77.36),
+   * avec la contradiction qu'elle a révélée entre la spécification et ses
+   * propres maquettes.
+   */
 } as const;
 
 export const Colors = {

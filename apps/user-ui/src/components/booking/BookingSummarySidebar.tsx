@@ -284,7 +284,7 @@ function formatPrice(amount: number, locale: string): string {
 }
 
 function formatDateShort(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.DateTimeFormat(intlTagFor(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -292,7 +292,7 @@ function formatDateShort(iso: string, locale: string): string {
 }
 
 function formatTimeShort(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  return new Intl.DateTimeFormat(intlTagFor(locale), {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
