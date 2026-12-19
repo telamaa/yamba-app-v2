@@ -58546,3 +58546,109 @@ remplace l'ancienne dans la fiche.
 - Ne pas mettre `adjustsFontSizeToFit` sur un montant : rétrécir le texte pour le faire tenir
   **annule** le réglage d'accessibilité du lecteur. C'est la carte qui grandit, pas le chiffre qui
   rapetisse.
+
+## Chapitre — Prouver une parité de plateforme au lieu de l'affirmer (R77.4, D372)
+
+### La réponse facile, et pourquoi elle est fausse
+
+« L'application est en React Native, donc iOS et Android affichent la même chose. »
+
+C'est vrai **du cadre**, et faux **de ce projet** : Metro résout `fichier.android.tsx` avant
+`fichier.tsx`, et ce dépôt s'en sert pour cinq composants. *Une généralité vraie du cadre est
+fausse du projet dès qu'il a commencé à s'en écarter.*
+
+La seule réponse honnête est un balayage :
+
+```ts
+function jumeauxDePlateforme(rel: string): string[] {
+  const base = rel.replace(/\.(tsx?|jsx?)$/, '');
+  const ext = rel.endsWith('.tsx') ? 'tsx' : 'ts';
+  return ['ios', 'android', 'native', 'web'].map((p) => `${base}.${p}.${ext}`).filter(existe);
+}
+```
+
+Et il porte sur **deux listes** : les fichiers écrits par le lot, **et les composants partagés
+qu'ils appellent**. *Une divergence peut venir d'un composant qu'on appelle, pas seulement de
+celui qu'on écrit.*
+
+### ① Nommer une exception ne suffit pas : il faut prouver sa portée
+
+Le balayage a trouvé un `Platform.select` — sur l'épaisseur d'une police mono, avec sa raison
+écrite. La tentation est de l'ajouter à une liste d'exceptions et de passer. La fiche fait un pas
+de plus :
+
+```ts
+it('⛔ et ce branchement est HORS DE PORTÉE de la refonte', () => {
+  const fautifs = DE_LA_REFONTE.filter((f) => f.endsWith('.tsx'))
+    .filter((rel) => /type="code"/.test(sansCommentaires(lire(rel))));
+  expect(fautifs).toEqual([]);
+});
+```
+
+> *Une exception qu'on nomme sans vérifier sa portée est une permission, pas une analyse.*
+
+### ② Une liste écrite à la main vieillit — alors on la confronte au disque
+
+```ts
+const surDisque = readdirSync(join(SRC, 'components/versements'))
+  .filter((f) => /\.tsx?$/.test(f) && !f.includes('.spec.'))
+  .map((f) => `components/versements/${f}`);
+expect(surDisque.filter((f) => !DE_LA_REFONTE.includes(f))).toEqual([]);
+```
+
+Sans cela, le fichier ajouté demain serait **hors du balayage** sans que personne le sache — le
+défaut classique d'une liste statique.
+
+### ③ Dupliquer un module entre deux projets : quand, et comment le garder
+
+Pourquoi ne pas simplement importer le module du mobile depuis le site ? Parce que
+`targetDefaults.test.dependsOn = ["^build"]` : **un `import` au travers d'une frontière de projet
+est une dépendance de BUILD** (53,6 s mesurées, D93), et il couple deux contrôles d'intégration.
+
+Le patron du dépôt est donc : **copie octet pour octet + fiche de comparaison**.
+
+```ts
+expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(lire(MOBILE, `src/lib/versements/${module}.ts`));
+```
+
+Et — c'est la subtilité — **le comportement n'est éprouvé qu'une fois**. La copie est couverte
+*par transitivité* : si les fichiers sont identiques et que l'un est testé, l'autre l'est. Écrire
+un second jeu d'assertions serait pire que rien : *deux jeux d'assertions sur un même fichier
+finissent par ne plus dire la même chose.*
+
+### ④ Sur le web, la plateforme fournit déjà l'accordéon et le tableau
+
+```tsx
+<details className="group">
+  <summary className="flex min-h-[44px] … marker:content-none [&::-webkit-details-marker]:hidden">
+```
+
+État ouvert/fermé, clavier, rôle ARIA, annonce aux lecteurs d'écran : tout vient du navigateur. Le
+`group-open:rotate-180` de Tailwind suit l'état natif sans une ligne de JavaScript.
+
+Même chose pour le calendrier : un `<table>` avec `<th scope="col">` s'annonce « colonne lundi,
+ligne 3 » tout seul, là où une grille de `<div>` est une bouillie. *On n'imite pas une sémantique
+que le langage fournit.*
+
+### ⑤ Le défaut que seul `tsc` pouvait trouver
+
+```
+error TS2339: Property 'bank' does not exist on type 'CarrierWallet'.
+```
+
+Le serveur servait `bank` depuis des mois. Le miroir de types du front, **écrit à la main**, ne le
+déclarait pas — donc le site **ne pouvait pas le voir**, et rien ne le signalait : un champ non
+déclaré n'est pas une erreur, c'est une absence.
+
+Il n'a été trouvé que parce qu'un code a **essayé de le lire**. C'est l'argument pour confronter
+périodiquement les miroirs au contrat (D362) : *un type faux est un type qui a cessé de
+correspondre*, et celui-ci était faux **par omission**.
+
+### Pour aller plus loin
+
+- `marker:content-none` + `[&::-webkit-details-marker]:hidden` : les deux sont nécessaires pour
+  retirer le triangle de `<summary>` sur tous les navigateurs.
+- `aria-pressed` sur un bouton de jour de calendrier dit « sélectionné » sans rôle exotique ; un
+  `role="gridcell"` demanderait de gérer la navigation au clavier soi-même.
+- `tabular-nums` est une fonctionnalité **OpenType** : elle ne change rien sur une police qui ne la
+  porte pas — à vérifier sur la police du projet avant de compter dessus.

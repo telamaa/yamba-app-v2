@@ -24064,3 +24064,51 @@ accordéon « Informations ». Les avertissements qui **exigent une action**, eu
 
 🔵 **Aucun de ces huit tests n'a été joué à l'écran.** Et le **site** n'est pas encore refondu :
 ses mots sont en place, son écran suivra.
+
+## R77.4 — Le même écran sur les trois fronts
+
+**Le besoin.** Un membre qui consulte ses versements sur son téléphone, puis sur son ordinateur,
+doit voir **la même chose**. Deux produits qui expliquent le même argent différemment sont pires
+qu'un produit qui ne l'explique pas.
+
+### RG-R77-09 — Les règles de calcul ont une seule écriture
+
+Les quatre montants, le partage entre suivi et historique, les étapes d'un virement et la grille
+du calendrier sont écrits **une fois** et recopiés à l'identique sur les deux fronts, avec un
+contrôle automatique qui compare les copies **caractère par caractère**.
+
+*Recette* : ouvrir le même compte sur le téléphone et sur le site. Les quatre montants, le nombre
+de virements en cours et le contenu de l'historique doivent être identiques.
+
+### RG-R77-10 — iOS et Android montrent le même écran
+
+**Vérifié, pas supposé** : un contrôle automatique balaie les huit fichiers de l'écran et les
+quatre composants partagés qu'ils utilisent. Aucun n'a de version spécifique à une plateforme, et
+le seul réglage qui diffère — l'épaisseur d'une police à chasse fixe sur Android — **n'est pas
+utilisé par cet écran**.
+
+⚠️ Ce contrôle prouve que **le code est le même**. Il ne prouve pas que le rendu soit réussi sur
+les deux : cela se regarde.
+
+### RG-R77-11 — Modifier son compte bancaire : le site peut, le téléphone pas
+
+C'est une **asymétrie assumée et écrite**, pas un oubli :
+
+| | ce qui est possible |
+|---|---|
+| **Site** | Le parcours du prestataire peut s'afficher **dans la page**. Tout est en place ; le branchement attend l'arbitrage (R77.3). |
+| **Téléphone** | **Impossible** : le prestataire interdit sa page dans une vue intégrée et n'offre aucun parcours entièrement natif. Le bouton ouvre le navigateur système, après un code à six chiffres. |
+
+Dans les deux cas, **Yamba ne voit jamais l'IBAN**.
+
+### Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Le même compte, sur téléphone **et** sur site | Montants, suivi et historique identiques |
+| 2 | Le même écran sur **Android** et sur **iOS** | Même structure, mêmes mots |
+| 3 | Site, clavier seul | Chaque accordéon s'ouvre, chaque jour du calendrier s'atteint |
+| 4 | Site, lecteur d'écran | Le calendrier s'annonce comme un tableau ; un jour porteur dit ce qu'il contient |
+| 5 | Site, thème sombre | Aucun texte sous le seuil de contraste AA |
+
+🔵 **Aucun de ces cinq tests n'a été joué à l'écran.**

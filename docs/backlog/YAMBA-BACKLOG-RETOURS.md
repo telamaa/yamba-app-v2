@@ -6682,9 +6682,27 @@ l'ordre proposé ci-dessous.
   patron déjà en place pour les cartes. Il faut : ① un endpoint serveur qui attache le jeton
   (`accounts.createExternalAccount`), sous sudo ; ② une **build de développement** (le SDK est
   un module natif, hors Expo Go) ; ③ un arbitrage sécurité/conformité écrit.
-- **R77.4** ⬜ **LE JUMEAU WEB** : `VersementsSection.tsx` n'est pas refondu. Les **99 messages**
-  sont déjà miroités côté site (une garde compare les deux dictionnaires **octet pour octet**) :
-  *les deux fronts ne peuvent pas diverger, mais le site ne les lit pas encore.*
+- **R77.4** 🔵 **LIVRÉ — le jumeau web, et la preuve pour Android** (D372).
+  `VersementsSection.tsx` porte les mêmes sections : synthèse, suivi, historique par mois,
+  calendrier, carte bancaire, accordéon d'informations. Les **quatre règles** sont dupliquées
+  **octet pour octet** avec le téléphone, et une fiche compare les copies (D93).
+  ✅ **ANDROID ÉTAIT DÉJÀ COUVERT PAR R77 — et c'est PROUVÉ, pas affirmé.** Expo rend un seul
+  code, mais *ce dépôt a de vraies variantes par plateforme* (`icone.android.tsx`,
+  `selecteur-de-periode.android.tsx`…) : « c'est React Native donc c'est pareil » n'est pas une
+  réponse ici. Une fiche balaie les **huit fichiers de la refonte et les quatre composants
+  partagés qu'ils appellent** : aucun jumeau `.ios`/`.android`, et **UN SEUL** branchement
+  `Platform.select` dans tout l'ensemble — le gras de la police **mono** sur Android, documenté
+  — dont la fiche prouve en plus qu'il est **hors de portée** de cet écran.
+  ⛔ **Trois défauts trouvés en chemin, tous par les gardes du site** : ① le site **ne déclarait
+  pas `bank`** dans son miroir de `/me/wallet` alors que le serveur le sert depuis R41.13 ③ —
+  c'est D362 (`skipped`) rejoué, *un type faux par omission* ; ② le site n'avait **pas de
+  dictionnaire `banque.json`** (ajouté, et déclaré aux **trois rangs** de `request.ts`, le piège
+  positionnel de D367 4A) ; ③ `text-slate-400` **échoue AA** sur fond clair — les jours hors mois
+  portent un chiffre réel, ils sont remontés à `slate-500` plutôt qu'exemptés.
+  ⚠️ **Et le site PEUT faire ce que le téléphone ne peut pas** : `@stripe/connect-js` +
+  `POST /carrier/account-session` usage `rib` sous sudo + `VirementsIntegres.tsx` existent.
+  Brancher « Modifier » sur le composant intégré reste **R77.3**, après arbitrage : *on ne
+  branche pas un parcours bancaire au milieu d'un lot d'interface.*
 - **R77.5** ⬜ **ÉCART ASSUMÉ AVEC LA MAQUETTE, à trancher** : les maquettes posent l'étape
   « Arrivée sur ton compte » **par virement**. Le contrat refuse de l'y attacher — *Stripe AGRÈGE,
   un virement bancaire couvre plusieurs transferts, et l'écrire par réservation serait écrire N
@@ -6693,7 +6711,7 @@ l'ordre proposé ci-dessous.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| 🔵 **refondu, jamais vu** | 🔵 **idem** | ⬜ **R77.4** | ➖ *(zéro ligne)* | 🟡 **#814 ouverte** | ✅ mobile **4 821 / 203** (+31) · user-ui **2 138 / 128** · typecheck **12/12** · i18n miroir parfait | ⬜ R77.3 (arbitrage RIB natif), R77.4 (jumeau web), R77.5 (écart de maquette). 🔵 **Rien n'a été vu à l'écran** |
+| 🔵 **refondu, jamais vu** | 🔵 **refondu — parité PROUVÉE** | 🔵 **refondu, jamais vu** | ➖ *(zéro ligne)* | 🟡 **#814 · #815 ouvertes** | ✅ mobile **4 833 / 204** (+43) · user-ui **2 138 / 128** · typecheck **12/12** · build du site ✓ · i18n miroir parfait | ⬜ **R77.3** (arbitrage du RIB : natif sur mobile, composant intégré sur le site) et **R77.5** (écart de maquette sur l'étape bancaire). 🔵 **Rien n'a été vu à l'écran, sur aucun des trois** |
 
 ## R76 — Refaire le design de l'écran « Compte de versement » (18/12/2026, demandé)
 

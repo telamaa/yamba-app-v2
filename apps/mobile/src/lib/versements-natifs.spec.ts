@@ -90,6 +90,49 @@ describe('① la liste des cinq états ne peut pas dériver du serveur', () => {
     );
   });
 
+  /**
+   * ⛔ **R77.4 — LES QUATRE RÈGLES DE « MES VERSEMENTS », SUR LES DEUX FRONTS.**
+   *
+   * Même patron que `etat-de-versement.ts` juste au-dessus, et que
+   * `pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts` : le module est
+   * **dupliqué octet pour octet**, et une fiche compare les copies. Le site ne
+   * peut pas importer celui du téléphone — *un `import` au travers d'une
+   * frontière de projet est une dépendance de BUILD* (D93, 53,6 s mesurées).
+   *
+   * Le COMPORTEMENT, lui, n'est éprouvé qu'une fois (31 fiches côté mobile) :
+   * la copie du site est couverte **par transitivité**, exactement comme D99
+   * l'a établi. *Comparer deux fichiers garde leur ÉGALITÉ ; c'est l'autre
+   * fiche qui garde la RÈGLE.*
+   */
+  it.each([
+    ['synthese-des-versements'],
+    ['lignes-de-versement'],
+    ['etapes-du-virement'],
+    ['mois-du-calendrier'],
+  ])('⛔ versements/%s.ts est le MÊME fichier des deux côtés', (module) => {
+    expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(
+      lire(MOBILE, `src/lib/versements/${module}.ts`)
+    );
+  });
+
+  it('⛔ et aucune des quatre règles n’importe autre chose qu’une sœur', () => {
+    /**
+     * Le harnais du site comme celui du téléphone sont `testEnvironment: node`
+     * (A223/A224) : un import de `react-native`, d'`axios` ou d'un `@packages`
+     * les rendrait inchargeables. Seuls les imports **relatifs entre les quatre
+     * modules** sont tolérés.
+     */
+    const fautifs: string[] = [];
+    for (const module of ['synthese-des-versements', 'lignes-de-versement', 'etapes-du-virement', 'mois-du-calendrier']) {
+      const code = sansCommentaires(lire(MOBILE, `src/lib/versements/${module}.ts`));
+      for (const ligne of code.split('\n')) {
+        const m = /^\s*import .* from '([^']+)'/.exec(ligne);
+        if (m !== null && !m[1].startsWith('./')) fautifs.push(`${module} → ${m[1]}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
   it('et ce module reste SANS AUCUN import', () => {
     // A223 : le harnais `testEnvironment: node` doit pouvoir le charger, et
     // Metro ne doit pas tirer de code serveur dans le bundle.

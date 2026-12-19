@@ -59800,3 +59800,130 @@ chaque frontière.*
 
 ⛔ **Non vu en recette** : l'écran n'a pas été ouvert. Et le jumeau web (`VersementsSection.tsx`)
 n'est pas refondu — ses messages sont là, son écran suivra (R77.4).
+
+## R77.4 — Le jumeau web, et la preuve pour Android (D372, 19/12/2026)
+
+### « C'est React Native, donc c'est pareil » n'est pas une réponse dans ce dépôt
+
+La question Android avait une réponse facile et fausse. Expo rend un seul code — **sauf que ce
+dépôt a de vraies variantes par plateforme** :
+
+```
+components/ui/icone.android.tsx          components/ui/icone.ios.tsx
+components/ui/selecteur-de-periode.android.tsx
+components/reglages/interrupteur-de-reglage.android.tsx
+components/ui/logo-apple.ios.tsx
+```
+
+*Une généralité vraie du cadre est fausse du projet dès qu'il a commencé à s'en écarter.* La seule
+réponse honnête est un **balayage**, et il est désormais une fiche
+(`lib/versements/les-deux-plateformes.spec.ts`) qui couvre les **huit** fichiers de la refonte
+**et les quatre composants partagés qu'ils appellent** — *une divergence peut venir d'un composant
+qu'on appelle, pas seulement de celui qu'on écrit.*
+
+### Et le balayage a trouvé un branchement, un seul, qui est sain
+
+```ts
+// themed-text.tsx, sur le seul style `code`
+fontWeight: Platform.select({ android: 700 }) ?? 500,
+// « la mono d'Android est trop maigre d'un cran »
+```
+
+Une correction **typographique voulue** — exactement ce qui doit différer (D143). ⛔ **Et la fiche
+ne se contente pas de l'excuser : elle prouve que la refonte n'atteint pas ce style.**
+
+```ts
+it('⛔ et ce branchement est HORS DE PORTÉE de la refonte', () => { … });
+```
+
+*Une exception qu'on nomme sans vérifier sa portée est une permission, pas une analyse.*
+
+> ⚠️ Ce que la fiche **ne prouve pas** est écrit aussi : que l'écran soit **beau** sur les deux.
+> *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98).
+
+### Le jumeau web réutilise la règle, pas le code d'écran
+
+Les quatre modules purs sont **dupliqués octet pour octet**, et une fiche compare les copies —
+même patron que `etat-de-versement.ts`, `pricing-example.ts`, `search-facets.ts`,
+`parcel-weight.ts` :
+
+```ts
+it.each([…])('⛔ versements/%s.ts est le MÊME fichier des deux côtés', (module) => {
+  expect(lire(WEB, `src/lib/versements/${module}.ts`)).toBe(lire(MOBILE, `src/lib/versements/${module}.ts`));
+});
+```
+
+Le **comportement** n'est éprouvé qu'une fois (31 fiches côté mobile) ; la copie du site est
+couverte **par transitivité** (D99). C'est écrit dans la raison de son exception au recensement :
+*doubler les fiches les ferait diverger — deux jeux d'assertions sur un même fichier finissent par
+ne plus dire la même chose.*
+
+### L'accordéon du site n'est pas un composant : c'est `<details>`
+
+Le commentaire de l'accordéon du téléphone le disait déjà, en justifiant d'avoir dû le redessiner
+là-bas : *« Le web a `<details>/<summary>`, natif et accessible pour rien. iOS et Android n'ont
+aucun équivalent. »*
+
+Même raisonnement pour la grille du calendrier, rendue en `<table>` avec ses en-têtes de colonnes :
+un lecteur d'écran y annonce « colonne lundi » tout seul. *On n'imite pas une sémantique que le
+langage fournit.*
+
+### ⛔ Le site ne déclarait pas `bank` — D362 rejoué sur un autre contrat
+
+`GET /me/wallet` sert l'étape bancaire depuis R41.13 ③. `wallet.types.ts` — miroir **écrit et
+maintenu à la main** — ne la déclarait pas :
+
+```
+error TS2339: Property 'bank' does not exist on type 'CarrierWallet'.
+```
+
+**Le site ne pouvait donc pas la voir.** C'est exactement le défaut de `skipped` (D362) : *un type
+faux est un type qui a cessé de correspondre*, et celui-ci était faux **par omission**. Trouvé par
+`tsc` en une ligne, parce que le code a essayé de la lire.
+
+### Et il n'avait pas non plus `banque.json`
+
+Copié octet pour octet depuis le téléphone (les mots sont partagés avec le Bilan — *deux copies des
+mêmes phrases divergent*, D110), puis déclaré aux **trois rangs** de `request.ts` :
+
+```ts
+    banque, // R77.4 — destructuration
+    import(`../../messages/${locale}/banque.json`), // R77.4 — import, MÊME rang
+      banque: banque.default, // R77.4 — retour, MÊME rang
+```
+
+⚠️ C'est le **piège positionnel de D367 4A** : trente-cinq imports liés à leurs noms **par le seul
+rang**. La garde posée ce jour-là l'a vérifié.
+
+### Quatre gardes du site ont jugé ce lot, les quatre à raison
+
+| garde | ce qu'elle a refusé | la correction |
+|---|---|---|
+| **recensement des modules purs** | 4 fichiers ni couverts ni nommés | exception écrite, avec sa raison |
+| **noms accessibles littéraux** | `aria-label="•"` | le point devient `aria-hidden` |
+| **contraste AA** | `text-slate-400` sur fond clair | remonté à `slate-500` |
+| **`SectionHeader`** | un `subtitle` obligatoire | rendu facultatif, avec sa raison |
+
+La deuxième est instructive : *un nom accessible littéral est un mot qui échappe aux
+dictionnaires* — et « • » n'est de toute façon pas une information. Le résumé de l'accordéon dit
+déjà combien de virements attendent.
+
+La troisième aussi : les jours hors mois portent un **chiffre réel**, parfois même un virement du
+mois voisin. *Un jour hors mois s'efface, il ne disparaît pas.*
+
+### Et le site peut faire ce que le téléphone ne peut pas
+
+`@stripe/connect-js`, `POST /carrier/account-session` usage `rib` **sous fenêtre sudo** et
+`VirementsIntegres.tsx` existent déjà (R62/D341) : la modification du RIB **en page, sans
+redirection**, est faisable côté web.
+
+Elle n'est **pas branchée ici** — *on ne branche pas un parcours bancaire au milieu d'un lot
+d'interface* — et reste **R77.3**, après arbitrage. L'asymétrie entre les deux fronts est donc
+**écrite** plutôt que subie : sur le téléphone c'est une impossibilité du prestataire, sur le site
+un choix de séquencement.
+
+**Batterie** : mobile **4 833 / 204** (+43 depuis R77) · user-ui **2 138 / 128** · typecheck
+**12/12** · build du site ✓ · `i18n messages` **37 domaines**, miroir parfait · **zéro dépendance
+nouvelle, zéro ligne de serveur**.
+
+🔵 **Rien n'a été vu à l'écran, sur aucun des trois fronts.**
