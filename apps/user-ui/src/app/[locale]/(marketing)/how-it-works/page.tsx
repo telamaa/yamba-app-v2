@@ -26,8 +26,9 @@ import {
   cleDuTitre,
 } from "@/lib/marketing/parcours";
 import { adresseDuDocument } from "@/lib/legal/documents-legaux";
+import type { Locale } from "@/i18n/routing";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 /** Les jalons de l'argent, dans l'ordre où ils arrivent. */
 const JALONS_DE_L_ARGENT = ["authorize", "capture", "escrow", "window", "payout"] as const;

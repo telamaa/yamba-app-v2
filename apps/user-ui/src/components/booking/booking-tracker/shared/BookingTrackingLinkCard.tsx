@@ -14,6 +14,7 @@ import { track } from "@/lib/analytics";
 import { issueTrackingLink, revokeTrackingLink } from "../booking-tracker.api";
 import type { Booking } from "../booking-tracker.types";
 import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
+import { intlTagFor } from "@/lib/number-format";
 
 export default function BookingTrackingLinkCard({
   booking,
@@ -147,5 +148,5 @@ export default function BookingTrackingLinkCard({
 
 /** Le jour, dans la langue du lecteur (D108 : un nombre affiché s'écrit dans la langue de celui qui le lit). */
 function formatDay(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", { day: "numeric", month: "long" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(intlTagFor(locale), { day: "numeric", month: "long" }).format(new Date(iso));
 }

@@ -108,7 +108,7 @@ export default function DealShipperCard({
 function formatMemberSince(iso: string, locale: string): string | null {
   try {
     const date = new Date(iso);
-    const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    const month = new Intl.DateTimeFormat(intlTagFor(locale), {
       month: "short",
     }).format(date);
     const year = date.getFullYear();

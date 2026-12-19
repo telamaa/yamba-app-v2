@@ -82,7 +82,7 @@ export default function FollowedTripperCard({ item }: Props) {
 
   const formatTripDate = (iso: string) => {
     return new Date(iso).toLocaleDateString(
-      locale === "fr" ? "fr-FR" : "en-US",
+      intlTagFor(locale),
       { day: "numeric", month: "long", year: "numeric" }
     );
   };

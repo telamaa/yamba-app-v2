@@ -61,7 +61,28 @@ export function roundToTenth(value: number): number {
  * `'fr'` fonctionne seul, mais les deux fronts écrivaient déjà
  * `locale === 'fr' ? 'fr-FR' : 'en-US'` à la main en six endroits : le
  * ternaire vit ici une fois, au lieu d'être recopié une septième.
+ *
+ * ── ⚖️ R72 ⑥ — L'ANGLAIS DU PRODUIT EST BRITANNIQUE, ET C'EST UN ARBITRAGE ──
+ * `en-US` n'avait jamais été décidé : c'était la valeur d'un ternaire recopié,
+ * devenue la norme par répétition (**51 copies côté site**, mesurées par R72 ⑤).
+ * Mis en question, il ne tient pas :
+ *
+ *   · Yamba est une société **française** sur des corridors **Europe ↔ Afrique** ;
+ *     ses lecteurs anglophones sont européens, britanniques et africains.
+ *   · Pour un produit **logistique**, « 23:45 » est sans ambiguïté là où
+ *     « 11:45 PM » demande un décodage — et l'heure d'une remise est une donnée
+ *     d'exploitation, pas un ornement.
+ *   · Le jour-d'abord (« 18 Dec 2026 ») **suit le français**, donc les deux
+ *     langues du même produit restent alignées mentalement.
+ *   · Le dépôt portait **déjà** cet avis, écrit ailleurs : *« les deux locales du
+ *     produit (fr, **en-GB** côté UE) »* (`paliers-du-jour.ts`).
+ *
+ * ⛔ **Ce changement est VISIBLE** : « Dec 18, 2026, 11:45 PM » devient
+ * « 18 Dec 2026, 23:45 », partout en anglais, sur les deux fronts. Il tient en
+ * **une ligne par front** — et c'est précisément ce que R72 ⑤ a rendu possible
+ * en supprimant les 51 copies. *Une décision qu'on ne peut pas défaire en une
+ * ligne n'est pas une décision, c'est un engagement.*
  */
 export function intlTagFor(locale: string): string {
-  return locale === 'fr' ? 'fr-FR' : 'en-US';
+  return locale === 'fr' ? 'fr-FR' : 'en-GB';
 }

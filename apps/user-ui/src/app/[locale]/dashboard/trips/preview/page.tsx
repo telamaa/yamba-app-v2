@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { FlaskConical } from "lucide-react";
 import TripsClient from "@/components/dashboard/trips/TripsClient";
+import type { Locale } from "@/i18n/routing";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 /**
  * PAGE PREVIEW — mock, non liée dans la navigation.

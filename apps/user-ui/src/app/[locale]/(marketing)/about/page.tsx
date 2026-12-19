@@ -22,8 +22,9 @@ import PageDeContenu, {
   SectionDeContenu,
 } from "@/components/marketing/PageDeContenu";
 import { ANCRE_DU_PARCOURS } from "@/lib/marketing/parcours";
+import type { Locale } from "@/i18n/routing";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 /** Les trois engagements du produit, dans l'ordre où ils protègent. */
 const ENGAGEMENTS = ["escrow", "code", "mediation"] as const;

@@ -65,17 +65,41 @@ describe("roundToTenth — arrondir n'est pas mettre en forme", () => {
   });
 });
 
-describe("intlTagFor — le ternaire qui existait en six exemplaires", () => {
+describe("intlTagFor — le ternaire qui existait en cinquante et un exemplaires", () => {
+  /**
+   * ⚖️ **R72 ⑥ — L'ANGLAIS DU PRODUIT EST BRITANNIQUE.** `en-US` n'avait jamais
+   * été décidé : c'était la valeur d'un ternaire recopié, devenue la norme par
+   * répétition. R72 ⑤ a mesuré **51 copies** et les a supprimées ; la question
+   * est alors devenue arbitrable en **une ligne**, et elle a été tranchée :
+   *
+   *   en-US → « Dec 18, 2026, 11:45 PM »      en-GB → « 18 Dec 2026, 23:45 »
+   *
+   * Yamba est française, sur des corridors Europe ↔ Afrique ; pour un produit
+   * **logistique**, une heure de remise se lit sans décodage. *Une décision qu'on
+   * ne peut pas défaire en une ligne n'est pas une décision, c'est un engagement.*
+   */
   it("rend les étiquettes BCP 47 attendues", () => {
     expect(intlTagFor("fr")).toBe("fr-FR");
-    expect(intlTagFor("en")).toBe("en-US");
+    expect(intlTagFor("en")).toBe("en-GB");
+  });
+
+  it("⛔ et l'anglais est bien BRITANNIQUE à l'écran, pas seulement dans l'étiquette", () => {
+    // *Une étiquette n'est pas un rendu* : on épingle ce que le lecteur voit,
+    // sinon la fiche garde un code et non une décision.
+    const quand = new Date(Date.UTC(2026, 11, 18, 23, 45));
+    const rendu = new Intl.DateTimeFormat(intlTagFor("en"), {
+      dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+    }).format(quand);
+    expect(rendu).toContain("23:45"); // horloge 24 h
+    expect(rendu).not.toMatch(/AM|PM/);
+    expect(rendu.indexOf("18")).toBeLessThan(rendu.indexOf("Dec")); // le jour d'abord
   });
 
   it("toute autre langue retombe sur l'anglais, jamais sur du vide", () => {
     // Une étiquette vide ferait jeter `Intl.NumberFormat` ; une langue
     // inconnue doit DÉGRADER, pas casser l'écran.
-    expect(intlTagFor("es")).toBe("en-US");
-    expect(intlTagFor("")).toBe("en-US");
+    expect(intlTagFor("es")).toBe("en-GB");
+    expect(intlTagFor("")).toBe("en-GB");
     expect(() => new Intl.NumberFormat(intlTagFor("es"))).not.toThrow();
   });
 

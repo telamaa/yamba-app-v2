@@ -12,6 +12,7 @@ import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
+import { intlTagFor } from "@/lib/number-format";
 
 type Props = {
   booking: Booking;
@@ -82,7 +83,7 @@ export default function BookingPickupPhotos({ booking, compact = false }: Props)
 
 function formatShortDate(date: Date, locale: string): string {
   const day = date.getDate();
-  const month = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+  const month = new Intl.DateTimeFormat(intlTagFor(locale), {
     month: "short",
   }).format(date);
   return locale === "fr" ? `${day} ${month}` : `${month} ${day}`;

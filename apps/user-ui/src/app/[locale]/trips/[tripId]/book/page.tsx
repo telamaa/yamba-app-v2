@@ -5,9 +5,10 @@
  */
 
 import BookingClient from "./BookingClient";
+import type { Locale } from "@/i18n/routing";
 
 type Params = Promise<{
-  locale: string;
+  locale: Locale;
   tripId: string;
 }>;
 

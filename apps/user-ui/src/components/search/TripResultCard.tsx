@@ -105,7 +105,7 @@ export default function TripResultCard({
   const tCategories = useTranslations("search.categories");
   const tTransport = useTranslations("search.transportTabs");
   const locale = useLocale();
-  const localeTag = locale === "fr" ? "fr-FR" : "en-US";
+  const localeTag = intlTagFor(locale);
 
   const [avatarError, setAvatarError] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
