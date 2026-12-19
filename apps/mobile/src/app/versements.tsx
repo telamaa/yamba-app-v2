@@ -56,7 +56,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
@@ -86,6 +86,20 @@ import {
   nombreDExigences,
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
+import { Accordeon } from '@/components/ui/accordeon';
+import { CarteDeSynthese } from '@/components/versements/carte-de-synthese';
+import { GrilleDuCalendrier } from '@/components/versements/grille-du-calendrier';
+import { LigneDeVirement } from '@/components/versements/ligne-de-virement';
+import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
+import { intlTagFor } from '@/lib/number-format';
+import { formatMoneyFromCents } from '@/lib/pricing-example';
+import { synthetiser } from '@/lib/versements/synthese-des-versements';
+import {
+  dernierVirementJoue, historiqueParMois, versementsActifs, versementsEnMediation,
+  type LigneDeVersement as LigneServie,
+} from '@/lib/versements/lignes-de-versement';
+import { prochaineMiseADisposition } from '@/lib/versements/etapes-du-virement';
+import { construireLeMois, moisCourant, moisVoisin } from '@/lib/versements/mois-du-calendrier';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { lireLeCalendrier } from '@/lib/calendrier-de-versement'; // R41.14 ③ / D326
@@ -113,6 +127,7 @@ function Contenu() {
    * dans `auth`, servis aux cinq parcours d'auth depuis D97 : les recopier ici
    * en ferait une seconde version à garder en phase (D110).
    */
+  const locale = useLocale();
   const ta = useTranslations('auth');
   /** R43.1 / D333 — les mots de la banque, partagés avec le Bilan. */
   const tb = useTranslations('banque');
@@ -127,6 +142,10 @@ function Contenu() {
    * formulaire d'inscription quelqu'un dont le compte est peut-être déjà actif.
    */
   const [echec, setEchec] = useState(false);
+  const [bilan, setBilan] = useState<Bilan | null>(null);
+  /** Le mois affiché par le calendrier, en UTC. Le membre en est maître ensuite. */
+  const [moisAffiche, setMoisAffiche] = useState<string>(() => moisCourant());
+  const [jourChoisi, setJourChoisi] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   /** Le tableau de bord attend un code : la fenêtre sudo s'est refermée (D65). */
@@ -135,13 +154,27 @@ function Contenu() {
   /** Le dernier refus du serveur — il décide du message ET des gestes offerts. */
   const [refus, setRefus] = useState<string | null>(null);
 
+  /**
+   * **R77 — LE PORTEFEUILLE, À CÔTÉ DU STATUT, ET JAMAIS À SA PLACE.**
+   *
+   * Deux lectures indépendantes, et c'est délibéré : `GET /me/wallet` (A83)
+   * sert l'ARGENT, `.../stripe/status` sert l'ÉTAT DU COMPTE. *Un compte actif
+   * et un virement refusé peuvent coexister* — critère d'acceptation de la
+   * refonte —, donc un échec sur l'un ne doit pas effacer l'autre.
+   *
+   * ⛔ Chacune a donc son propre `catch` : une erreur de portefeuille laisse
+   * `bilan` à `null` et l'écran montre l'état du compte quand même. *Un écran
+   * d'argent qui disparaît en entier parce qu'un seul appel a échoué en dit
+   * moins que celui qui montre ce qu'il sait.*
+   */
   const relire = useCallback(async () => {
-    try {
-      setEtat(await lireLEtatDeVersement());
-      setEchec(false);
-    } catch {
-      setEchec(true);
-    }
+    const [statut, portefeuille] = await Promise.allSettled([
+      lireLEtatDeVersement(),
+      lireMonBilan(),
+    ]);
+    if (statut.status === 'fulfilled') { setEtat(statut.value); setEchec(false); }
+    else setEchec(true);
+    setBilan(portefeuille.status === 'fulfilled' ? portefeuille.value : null);
   }, []);
 
   useEffect(() => {
@@ -319,6 +352,48 @@ function Contenu() {
    * disparaît, l'écran ne ment pas.
    */
   const compte = lireLeCompteBancaire(etat?.banque);
+
+  /* ══ R77 — ce que l'écran tire du portefeuille ═══════════════════════════
+   * Toutes les règles vivent dans `lib/versements/` (pures, sous fiche) : ici
+   * on les APPELLE, on ne les refait pas. *Une règle qu'on veut tester sort de
+   * l'écran* (A223) — et celle de la synthèse porte un piège (ne pas compter
+   * `blocked` deux fois) qu'une fiche épingle.
+   */
+  const etiquette = intlTagFor(locale);
+  const lignes: LigneServie[] = (bilan?.carrier.items ?? []) as LigneServie[];
+  const synthese = bilan === null ? null : synthetiser(bilan.carrier);
+  const actifs = versementsActifs(lignes);
+  const enMediation = versementsEnMediation(lignes);
+  const groupes = historiqueParMois(lignes);
+  const dernier = dernierVirementJoue(lignes);
+  const prochaine = prochaineMiseADisposition(lignes);
+  const grille = construireLeMois(moisAffiche, lignes);
+  const lignesDuJour = jourChoisi === null
+    ? []
+    : grille.semaines.flat().find((j) => j.cle === jourChoisi)?.lignes ?? [];
+
+  /** Une date ISO, écrite dans la langue du lecteur. `null` reste `null`. */
+  const enDate = (iso: string | null): string | null => {
+    if (iso === null) return null;
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return null;
+    return d.toLocaleDateString(etiquette, { day: 'numeric', month: 'long' });
+  };
+
+  /** Les mots d'une étape : date prévue, date faite, ou rien d'inventé. */
+  const quandDeLEtape = (iso: string | null, estUnePrevision: boolean): string => {
+    const texte = enDate(iso);
+    if (texte === null) return t('etapes.sansDate');
+    return estUnePrevision ? t('etapes.prevue', { date: texte }) : t('etapes.le', { date: texte });
+  };
+
+  const motsDUneLigne = (ligne: LigneServie) => ({
+    etat: t(`etatsDuVirement.${ligne.state}`),
+    etape: (cleDeLEtape: string) => t(`etapes.${cleDeLEtape}`),
+    quand: quandDeLEtape,
+    destination: compte?.last4 != null ? t('suivi.destination', { last4: compte.last4 }) : null,
+    arriveeEnBanque: t('suivi.arriveeEnBanque'),
+  });
   // `attention` pour `MANUEL` — un arrêt, pas un rythme ; `neutre` sinon.
   const habillageDuCalendrier = habillageDuTon(
     calendrier?.avertissement === true ? 'attention' : 'neutre',
@@ -330,9 +405,13 @@ function Contenu() {
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
           <EnTeteDePage retour={t('retour')} titre={t('titre')} />
-          <ThemedText type="small" style={styles.intro}>
-            {t('sousTitre')}
-          </ThemedText>
+          {/* ⛔ **LE SOUS-TITRE A QUITTÉ LE HAUT DE L'ÉCRAN.** Il disait « le
+              compte sur lequel Yamba t'envoie l'argent » juste au-dessus d'une
+              carte qui dit « À recevoir — ce que Yamba te doit ». *Deux lignes
+              qui disent la même chose n'en disent pas plus : elles repoussent
+              le chiffre vers le bas.* Il vit dans l'accordéon d'informations,
+              avec la réponse longue. (Spécification §2 : limiter les textes
+              visibles au strict nécessaire.) */}
 
           {/* La carte d'état. **Le ton ACCÉLÈRE la lecture, il ne la porte pas**
               (WCAG 1.4.1, la règle de `ton-du-statut.ts`) : le titre dit tout,
@@ -384,19 +463,251 @@ function Contenu() {
             </View>
           ) : null}
 
+          {/* ══ R77 — LA SYNTHÈSE, LUE SANS OUVRIR UN SEUL ACCORDÉON ══════
+              *Le Voyageur comprend où est son argent sans ouvrir un accordéon*
+              — c'est le premier critère d'acceptation de la refonte. */}
+          {synthese !== null ? (
+            <CarteDeSynthese
+              synthese={synthese}
+              etiquette={etiquette}
+              vide={t('synthese.rienARecevoir')}
+              mots={{
+                aRecevoir: t('synthese.aRecevoir'),
+                enCours: t('synthese.enCours'),
+                aVenir: t('synthese.aVenir'),
+                recusCeMois: t('synthese.recusCeMois'),
+                explication: t('synthese.explication'),
+              }}
+            />
+          ) : null}
+
+          {/* ══ SUIVI — un accordéon par virement, résumé visible fermé ════ */}
+          {synthese !== null ? (
+            <Accordeon
+              titre={t('suivi.titre')}
+              resume={t('suivi.resume', { nombre: actifs.length })}
+              signale={synthese.demandeUnGeste}
+              deplieParDefaut={actifs.length > 0}>
+              {actifs.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary">{t('suivi.vide')}</ThemedText>
+              ) : (
+                actifs.map((ligne) => (
+                  <LigneDeVirement
+                    key={ligne.bookingId}
+                    ligne={ligne}
+                    etiquette={etiquette}
+                    sombre={sombre}
+                    mots={motsDUneLigne(ligne)}
+                  />
+                ))
+              )}
+
+              {/* ⛔ `HELD` a sa propre place : son montant est `null` par
+                  contrat, *rien n'est encore décidé*. Le ranger ailleurs
+                  promettrait une somme qui n'existe pas. */}
+              {enMediation.length > 0 ? (
+                <View style={styles.bloc}>
+                  <ThemedText type="smallBold">{t('suivi.mediation')}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('suivi.mediationTexte')}
+                  </ThemedText>
+                </View>
+              ) : null}
+            </Accordeon>
+          ) : null}
+
+          {/* ══ HISTORIQUE — groupé par mois civil UTC ═════════════════════ */}
+          {synthese !== null ? (
+            <Accordeon
+              titre={t('historique.titre')}
+              resume={dernier !== null && enDate(dernier.date) !== null
+                ? t('historique.resume', { date: enDate(dernier.date) as string })
+                : null}>
+              {groupes.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary">{t('historique.vide')}</ThemedText>
+              ) : (
+                groupes.map((groupe) => (
+                  <View key={groupe.mois === '' ? 'sans-date' : groupe.mois} style={styles.bloc}>
+                    <View style={styles.enTeteDuMois}>
+                      <ThemedText type="smallBold">
+                        {groupe.mois === ''
+                          ? t('historique.sansDate')
+                          : new Date(`${groupe.mois}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
+                              month: 'long', year: 'numeric', timeZone: 'UTC',
+                            })}
+                      </ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {t('historique.totalDuMois', {
+                          total: formatMoneyFromCents(groupe.totalCents, etiquette, bilan?.carrier.currencyCode ?? 'EUR'),
+                        })}
+                      </ThemedText>
+                    </View>
+                    {groupe.lignes.map((ligne) => (
+                      <LigneDeVirement
+                        key={ligne.bookingId}
+                        ligne={ligne}
+                        etiquette={etiquette}
+                        sombre={sombre}
+                        mots={motsDUneLigne(ligne)}
+                      />
+                    ))}
+                  </View>
+                ))
+              )}
+            </Accordeon>
+          ) : null}
+
+          {/* ══ CALENDRIER — navigable, et il n'invente aucune date ════════
+              Le résumé dit « prochaine MISE À DISPOSITION », pas « prochaine
+              arrivée » : le serveur sert `payoutDueAt`, pas une date d'arrivée
+              bancaire. *Un délai inventé reste inventé même quand il est
+              plausible* (R30.1). */}
+          {synthese !== null ? (
+            <Accordeon
+              titre={t('calendrierDesVirements.titre')}
+              resume={prochaine !== null && enDate(prochaine) !== null
+                ? t('calendrierDesVirements.resume', { date: enDate(prochaine) as string })
+                : t('calendrierDesVirements.resumeSansDate')}>
+              <GrilleDuCalendrier
+                mois={grille}
+                jourChoisi={jourChoisi}
+                onJour={setJourChoisi}
+                onMois={(pas) => { setMoisAffiche((m) => moisVoisin(m, pas)); setJourChoisi(null); }}
+                mots={{
+                  titreDuMois: new Date(`${grille.cle}-01T00:00:00.000Z`).toLocaleDateString(etiquette, {
+                    month: 'long', year: 'numeric', timeZone: 'UTC',
+                  }),
+                  jour: (c) => t(`calendrierDesVirements.jours.${c}`),
+                  moisPrecedent: t('calendrierDesVirements.moisPrecedent'),
+                  moisSuivant: t('calendrierDesVirements.moisSuivant'),
+                  nomDuJour: (quantieme, nombre) => `${quantieme} — ${t('suivi.resume', { nombre })}`,
+                }}
+              />
+              {jourChoisi === null ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('calendrierDesVirements.aucunJourChoisi')}
+                </ThemedText>
+              ) : lignesDuJour.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('calendrierDesVirements.jourVide')}
+                </ThemedText>
+              ) : (
+                lignesDuJour.map((ligne) => (
+                  <LigneDeVirement
+                    key={ligne.bookingId}
+                    ligne={ligne}
+                    etiquette={etiquette}
+                    sombre={sombre}
+                    mots={motsDUneLigne(ligne)}
+                  />
+                ))
+              )}
+            </Accordeon>
+          ) : null}
+
           {/* **LE COMPTE, NOMMÉ.** Une clé à traduire et quatre chiffres : *le
               front traduit, il ne recompose rien* (A83). Les mots vivent dans le
               domaine `banque`, partagé avec le Bilan — *deux copies des mêmes
               phrases divergent* (D110). */}
           {compte !== null ? (
-            <BlocDeReglages titre={tb('title')}>
+            <BlocDeReglages titre={t('compteBancaire.titre')}>
+              {/* L'IBAN MASQUÉ — quatre chiffres, pas un de plus. *Yamba n'a
+                  jamais eu l'IBAN* : le serveur ne sert que `last4`, et on ne
+                  reconstitue rien à partir de lui (spécification §2). */}
               <RangeeDeReglage
                 icone="banque"
-                libelle={tb(compte.etat)}
-                valeur={compte.last4 !== null ? tb('last4', { last4: compte.last4 }) : undefined}
+                libelle={
+                  compte.last4 !== null
+                    ? t('compteBancaire.masque', { last4: compte.last4 })
+                    : t('compteBancaire.aucun')
+                }
+                valeur={tb(compte.etat)}
               />
+
+              {/**
+                * ⛔ **R77.5 — L'ARRIVÉE EN BANQUE, ENFIN AFFICHÉE.**
+                *
+                * `lastPayoutAt` est servi depuis R41.13 ③ et **lu** par
+                * `compte-bancaire-servi.ts` depuis R43.1 — il n'était affiché
+                * **nulle part sur le téléphone**, alors que le site le montrait
+                * sur son écran « Finances ». *Un fait servi, parsé, et jamais
+                * rendu est un fait que personne n'a.*
+                *
+                * C'est **l'étape que la maquette réclamait par virement**, posée
+                * là où la donnée la met : au niveau du Voyageur, une fois.
+                */}
+              {compte.dernierVirementLe !== null && enDate(compte.dernierVirementLe) !== null ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {tb('lastPayoutAt', { date: enDate(compte.dernierVirementLe) as string })}
+                </ThemedText>
+              ) : null}
+
+              {/**
+                * ⛔ **« MODIFIER » OUVRE CHEZ STRIPE, ET CE N'EST PAS UN RENVOI
+                * AU SITE.**
+                *
+                * La maquette 08 dessine un formulaire IBAN dans la page. Trois
+                * faits, vérifiés dans la documentation Stripe le 04/12/2026 et
+                * déjà consignés en tête de ce fichier, l'interdisent sur le
+                * téléphone :
+                *
+                *  ① la page hébergée de Stripe est **interdite en WebView** ;
+                *  ② les composants intégrés Connect **n'ont pas de liaison
+                *     React Native**, et affichent eux-mêmes une vue web
+                *     authentifiée qu'on « ne peut pas éliminer » ;
+                *  ③ dessiner le champ nous-mêmes ferait de Yamba un
+                *     **collecteur d'IBAN** — exactement ce que l'architecture
+                *     évite, et ce que la spécification interdit sans arbitrage.
+                *
+                * Reste donc le geste que Stripe prescrit : le navigateur
+                * système, derrière la fenêtre sudo (D65). *Un parcours qu'on ne
+                * peut pas rendre natif se dit, il ne se simule pas.*
+                */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: occupe }}
+                disabled={occupe}
+                onPress={() => void ouvrirLeTableauDeBord()}
+                style={styles.lien}>
+                <ThemedText type="linkPrimary">{t('compteBancaire.ouvrirChezStripe')}</ThemedText>
+              </Pressable>
+
+              <Accordeon titre={t('compteBancaire.pourquoiStripe')}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('compteBancaire.pourquoiStripeTexte')}
+                </ThemedText>
+              </Accordeon>
+
+              {/* Un changement de RIB suspend les virements : la date explique
+                  l'attente, donc la phrase n'apparaît QUE quand elle a lieu
+                  d'être. *Un avertissement permanent n'avertit plus.* */}
+              {compte.compteChangeLe !== null ? (
+                <>
+                  {enDate(compte.compteChangeLe) !== null ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {tb('changedAt', { date: enDate(compte.compteChangeLe) as string })}
+                    </ThemedText>
+                  ) : null}
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('compteBancaire.apresChangement')}
+                  </ThemedText>
+                </>
+              ) : null}
             </BlocDeReglages>
           ) : null}
+
+          {/* ══ INFORMATIONS — le paragraphe juridique QUITTE le fil ═══════
+              *Aucun paragraphe juridique permanent* (spécification §2) : il
+              répond à une question qu'on se pose une fois, pas à chaque visite.
+              Les avertissements qui exigent une action, eux, restent dehors. */}
+          <Accordeon titre={t('infos.titre')} resume={t('infos.resume')}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('sousTitre')}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('aQuoiCaSert')}
+            </ThemedText>
+          </Accordeon>
 
           {message !== null ? (
             <ThemedText type="small" style={styles.message} accessibilityRole="alert">
@@ -518,6 +829,7 @@ export default function EcranDesVersements() {
 }
 
 const styles = StyleSheet.create({
+  enTeteDuMois: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   ecran: { flex: 1 },
   zone: { flex: 1 },
   // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).

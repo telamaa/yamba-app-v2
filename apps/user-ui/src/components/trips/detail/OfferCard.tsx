@@ -30,6 +30,7 @@ import {
 import type { PublicTrip } from "@/lib/public-trip.types";
 import { formatPrice, getPricePerKgCents } from "@/lib/public-trip.helpers";
 import { BILLING_FLOOR_KG, estimateShipperTotalCents } from "@/lib/pricing-example";
+import { intlTagFor } from "@/lib/number-format";
 
 const FAMILIES: Array<{ key: string; icon: LucideIcon }> = [
   { key: "DOCUMENTS_PAPERS", icon: FileText },
@@ -87,7 +88,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
                 {t("offer.available")}
               </div>
               <div className={`mt-1.5 text-2xl font-black tabular-nums leading-none ${notEnough ? "text-slate-500 dark:text-slate-400" : "text-teal-700 dark:text-teal-400"}`}>
-                {remaining.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}
+                {remaining.toLocaleString(intlTagFor(locale))}
                 <span className="ml-0.5 text-sm font-semibold text-slate-500 dark:text-slate-400">kg</span>
               </div>
             </div>

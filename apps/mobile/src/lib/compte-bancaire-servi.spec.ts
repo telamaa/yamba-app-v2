@@ -121,7 +121,23 @@ describe('④ les mots de la banque n’ont qu’un domicile', () => {
     ['en', 'messages/en/banque.json'],
   ] as const;
 
-  it.each(dicos)('%s nomme les sept états, le titre et les quatre chiffres', (_l, chemin) => {
+  /**
+   * ⚠️ **ÉTENDUE PAR R77.5 — DEUX CLÉS DE PLUS, ET LE DOMICILE DEVIENT VRAI.**
+   *
+   * `lastPayoutAt` et `changedAt` vivaient dans `finances.json#bank` côté site,
+   * **pas ici** — alors que le serveur sert les deux dates depuis R41.13 ③.
+   * Conséquence mesurée : *le téléphone ne pouvait pas afficher la date
+   * d'arrivée en banque*, et le site ne la montrait que sur « Finances ».
+   *
+   * Les trois copies des phrases bancaires sont fondues dans ce fichier
+   * (9 clés identiques mot pour mot, mesurées), et `finances.json#bank` a
+   * disparu. *Une source de vérité qui a un double n'est pas une source de
+   * vérité* (D110) — le titre de ce `describe` ne décrivait pas encore la
+   * réalité qu'il affirmait.
+   */
+  const CLES_DE_DATE = ['lastPayoutAt', 'changedAt'] as const;
+
+  it.each(dicos)('%s nomme les sept états, le titre, les quatre chiffres et les deux dates', (_l, chemin) => {
     const d = JSON.parse(lire(MOBILE, chemin)) as Record<string, string>;
     for (const etat of ETATS_DU_COMPTE) {
       expect(typeof d[etat]).toBe('string');
@@ -129,8 +145,10 @@ describe('④ les mots de la banque n’ont qu’un domicile', () => {
     }
     expect(typeof d.title).toBe('string');
     expect(d.last4).toContain('{last4}');
+    // Une date se PORTE : un libellé sans son gabarit ne dit rien.
+    for (const cle of CLES_DE_DATE) expect(d[cle]).toContain('{date}');
     // Pas une clé de plus : un état retiré du contrat laisserait sa phrase orpheline.
-    expect(Object.keys(d).sort()).toEqual([...ETATS_DU_COMPTE, 'last4', 'title'].sort());
+    expect(Object.keys(d).sort()).toEqual([...ETATS_DU_COMPTE, ...CLES_DE_DATE, 'last4', 'title'].sort());
   });
 
   /**

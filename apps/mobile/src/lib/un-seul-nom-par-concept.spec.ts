@@ -220,16 +220,31 @@ const NOMS: readonly NomDeConcept[] = [
     ],
   },
   {
-    concept: 'compte de versement',
-    mot: { fr: 'compte de versement', en: 'payout account' },
+    concept: 'mes versements',
+    mot: { fr: 'mes versements', en: 'my payouts' },
     attendus: [
-      // L'écran ne porte que l'ÉTAT DU COMPTE bancaire — vérification, exigences,
-      // gestes, ouverture. Son sous-titre le disait déjà : « LE COMPTE sur lequel
-      // Yamba t'envoie l'argent ». Quand le sous-titre corrige le titre, c'est le
-      // titre qui a tort.
-      { racine: MOBILE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Compte de versement', en: 'Payout account' },
-      { racine: SITE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Compte de versement', en: 'Payout account' },
-      { racine: SITE, fichier: 'messages/@/dashboard.json', cle: 'sections.payouts', fr: 'Compte de versement', en: 'Payout account' },
+      /**
+       * ⚠️ **RENOMMÉ PAR R77, ET C'EST CE RECENSEMENT QUI L'A IMPOSÉ.**
+       *
+       * Sa raison d'avant disait : *« L'écran ne porte que l'ÉTAT DU COMPTE
+       * bancaire — vérification, exigences, gestes, ouverture. Son sous-titre
+       * le disait déjà : “LE COMPTE sur lequel Yamba t'envoie l'argent”. Quand
+       * le sous-titre corrige le titre, c'est le titre qui a tort. »*
+       *
+       * **R77 change exactement cela** : l'écran porte désormais l'argent — la
+       * synthèse, le suivi, l'historique et le calendrier. La raison du vieux
+       * titre a donc disparu, et *un titre qui survit à sa raison devient faux
+       * en silence.*
+       *
+       * ⛔ **Et le renommer sur le mobile SEUL aurait recréé le défaut de
+       * D190** : deux mots pour un même lieu, cette fois à deux fronts
+       * d'écart au lieu de 400 px. C'est cette fiche qui l'a refusé, en
+       * nommant les trois endroits. *Un recensement n'empêche pas de changer
+       * d'avis : il empêche de changer d'avis à moitié.*
+       */
+      { racine: MOBILE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Mes versements', en: 'My payouts' },
+      { racine: SITE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Mes versements', en: 'My payouts' },
+      { racine: SITE, fichier: 'messages/@/dashboard.json', cle: 'sections.payouts', fr: 'Mes versements', en: 'My payouts' },
     ],
   },
 ];

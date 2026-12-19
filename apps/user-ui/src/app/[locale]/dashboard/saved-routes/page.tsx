@@ -2,9 +2,10 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Bell } from "lucide-react";
 import SavedRoutesList from "@/components/saved-routes/SavedRoutesList";
+import type { Locale } from "@/i18n/routing";
 
 type Params = {
-  locale: string;
+  locale: Locale;
 };
 
 export async function generateMetadata({

@@ -1494,7 +1494,7 @@ function toneColor(tone: 'wait' | 'good' | 'done' | 'alert', refus: string): str
  *  langue, jamais une concaténation (le défaut corrigé le 18/10 sur le web). */
 function formatKg(value: number, locale: SupportedLocale): string {
   try {
-    return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Intl.NumberFormat(intlTagFor(locale), {
       maximumFractionDigits: 2,
     }).format(value);
   } catch {

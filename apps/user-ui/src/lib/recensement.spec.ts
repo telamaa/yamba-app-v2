@@ -30,6 +30,15 @@ const FRAMEWORK = /^import .*(react|next|axios|posthog|@tanstack)/m;
  * ici est une DÉCISION — c'est tout l'intérêt de la liste.
  */
 const EXCEPTIONS: Record<string, string> = {
+  "versements/synthese-des-versements.ts":
+    "Règle de « Mes versements » (R77.4), DUPLIQUÉE OCTET POUR OCTET avec le téléphone — un `import` au travers d'une frontière de projet est une dépendance de BUILD (D93). Son COMPORTEMENT est éprouvé une fois, par les 31 fiches de `apps/mobile/src/lib/versements/versements.spec.ts`, et l'ÉGALITÉ des deux copies par `versements-natifs.spec.ts`. Doubler les fiches ici les ferait diverger : deux jeux d'assertions sur un même fichier finissent par ne plus dire la même chose.",
+  "versements/lignes-de-versement.ts":
+    "Règle de « Mes versements » (R77.4), DUPLIQUÉE OCTET POUR OCTET avec le téléphone — un `import` au travers d'une frontière de projet est une dépendance de BUILD (D93). Son COMPORTEMENT est éprouvé une fois, par les 31 fiches de `apps/mobile/src/lib/versements/versements.spec.ts`, et l'ÉGALITÉ des deux copies par `versements-natifs.spec.ts`. Doubler les fiches ici les ferait diverger : deux jeux d'assertions sur un même fichier finissent par ne plus dire la même chose.",
+  "versements/etapes-du-virement.ts":
+    "Règle de « Mes versements » (R77.4), DUPLIQUÉE OCTET POUR OCTET avec le téléphone — un `import` au travers d'une frontière de projet est une dépendance de BUILD (D93). Son COMPORTEMENT est éprouvé une fois, par les 31 fiches de `apps/mobile/src/lib/versements/versements.spec.ts`, et l'ÉGALITÉ des deux copies par `versements-natifs.spec.ts`. Doubler les fiches ici les ferait diverger : deux jeux d'assertions sur un même fichier finissent par ne plus dire la même chose.",
+  "versements/mois-du-calendrier.ts":
+    "Règle de « Mes versements » (R77.4), DUPLIQUÉE OCTET POUR OCTET avec le téléphone — un `import` au travers d'une frontière de projet est une dépendance de BUILD (D93). Son COMPORTEMENT est éprouvé une fois, par les 31 fiches de `apps/mobile/src/lib/versements/versements.spec.ts`, et l'ÉGALITÉ des deux copies par `versements-natifs.spec.ts`. Doubler les fiches ici les ferait diverger : deux jeux d'assertions sur un même fichier finissent par ne plus dire la même chose.",
+
   // Chargeurs de scripts externes : ils n'ont pas de règle, ils ont un effet
   // de bord sur le DOM. Les tester reviendrait à tester Google.
   // Appels réseau : la règle testable est dans les modules qu'ils appellent.

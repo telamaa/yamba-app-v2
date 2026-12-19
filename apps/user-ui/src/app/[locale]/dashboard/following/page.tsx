@@ -2,9 +2,10 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { UserPlus } from "lucide-react";
 import FollowedTrippersList from "@/components/following/FollowedTrippersList";
+import type { Locale } from "@/i18n/routing";
 
 type Params = {
-  locale: string;
+  locale: Locale;
 };
 
 export async function generateMetadata({

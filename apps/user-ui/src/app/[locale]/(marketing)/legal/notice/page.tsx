@@ -16,8 +16,9 @@
  * (R55.1), *automatiquement*, parce que le registre consulte `mentionsCompletes`.
  */
 import { MENTIONS_LEGALES, champsRenseignes, mentionsCompletes } from "@packages/legal/mentions";
+import type { Locale } from "@/i18n/routing";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: Locale }> };
 
 /** Le libellé de chaque champ, dans les deux langues. */
 const LIBELLES: Record<string, { fr: string; en: string }> = {

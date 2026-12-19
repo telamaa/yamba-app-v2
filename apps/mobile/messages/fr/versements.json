@@ -1,5 +1,5 @@
 {
-  "titre": "Compte de versement",
+  "titre": "Mes versements",
   "sousTitre": "Le compte sur lequel Yamba t'envoie l'argent de tes livraisons.",
   "retour": "Retour",
   "aQuoiCaSert": "Yamba garde le paiement de l'Expéditeur jusqu'à la livraison, puis te le verse. Pour cela, notre prestataire de paiement doit vérifier ton identité et ton compte bancaire : c'est une obligation légale, et Yamba ne voit jamais ton IBAN.",
@@ -62,5 +62,82 @@
   },
   "chargement": "Lecture de ton compte de versement…",
   "erreur": "Impossible de lire l'état de ton compte.",
-  "reessayer": "Réessayer"
+  "reessayer": "Réessayer",
+  "synthese": {
+    "aRecevoir": "À recevoir",
+    "enCours": "En cours",
+    "aVenir": "À venir",
+    "recusCeMois": "Reçus ce mois",
+    "explication": "Ce que Yamba te doit : les virements en cours et ceux à venir.",
+    "rienARecevoir": "Rien à recevoir pour l'instant."
+  },
+  "suivi": {
+    "titre": "Suivi des virements",
+    "resume": "{nombre, plural, =0 {aucun en cours} one {# à recevoir} other {# à recevoir}}",
+    "vide": "Aucun virement en cours.",
+    "destination": "Destination •••• {last4}",
+    "mediation": "En médiation",
+    "mediationTexte": "Une retenue d'annulation est examinée. Le montant n'est pas encore décidé.",
+    "arriveeEnBanque": "Stripe regroupe plusieurs virements en un seul versement vers ta banque : l'arrivée se suit dans « Mon compte bancaire », pas ligne par ligne."
+  },
+  "etapes": {
+    "livree": "Livraison effectuée",
+    "disponibilite": "Mise à disposition",
+    "envoi": "Virement envoyé",
+    "compteIncomplet": "Compte de versement à compléter",
+    "litige": "Litige en cours",
+    "repris": "Montant repris par Stripe",
+    "mediation": "Retenue en médiation",
+    "prevue": "Prévue le {date}",
+    "le": "Le {date}",
+    "sansDate": "Date non communiquée"
+  },
+  "etatsDuVirement": {
+    "UPCOMING": "À venir",
+    "PENDING": "En cours",
+    "BLOCKED": "Action requise",
+    "FROZEN": "Suspendu",
+    "SENT": "Envoyé",
+    "REVERSED": "Repris",
+    "HELD": "En médiation"
+  },
+  "historique": {
+    "titre": "Historique des virements",
+    "resume": "Dernier · {date}",
+    "vide": "Aucun virement pour l'instant.",
+    "sansDate": "Sans date",
+    "totalDuMois": "{total} au total"
+  },
+  "calendrierDesVirements": {
+    "titre": "Calendrier des virements",
+    "resume": "Prochaine mise à disposition · {date}",
+    "resumeSansDate": "Aucune date connue",
+    "moisPrecedent": "Mois précédent",
+    "moisSuivant": "Mois suivant",
+    "jours": {
+      "lun": "Lun",
+      "mar": "Mar",
+      "mer": "Mer",
+      "jeu": "Jeu",
+      "ven": "Ven",
+      "sam": "Sam",
+      "dim": "Dim"
+    },
+    "jourVide": "Aucun virement ce jour-là.",
+    "aucunJourChoisi": "Choisis un jour pour voir ses virements."
+  },
+  "compteBancaire": {
+    "titre": "Mon compte bancaire",
+    "aucun": "Aucun compte enregistré",
+    "masque": "IBAN enregistré •••• {last4}",
+    "modifier": "Modifier",
+    "ouvrirChezStripe": "Modifier chez Stripe",
+    "pourquoiStripe": "Pourquoi chez Stripe ?",
+    "pourquoiStripeTexte": "Yamba ne voit jamais ton IBAN : c'est notre prestataire de paiement qui le détient et le vérifie. Changer ton compte se fait donc chez lui, en sécurité — et ton nouveau compte apparaît ici une fois enregistré.",
+    "apresChangement": "Un changement de compte suspend les virements le temps de la vérification."
+  },
+  "infos": {
+    "titre": "Informations",
+    "resume": "Délais et vérifications"
+  }
 }

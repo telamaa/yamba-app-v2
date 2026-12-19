@@ -149,57 +149,45 @@ describe("③ l’écran dit à quoi sert le lieu, et ce qui est public", () => 
     expect(code(PROFIL)).toContain("c.locationClearHint");
   });
 
+  /**
+   * ⛔ **R72 ④ — CETTE FICHE A CHANGÉ DE SOURCE, ET ELLE Y GAGNE.**
+   *
+   * Son commentaire disait : *« Les textes du tableau de bord ne vivent pas dans
+   * les dictionnaires JSON mais dans `dashboard.copy.ts` »*. C'était vrai, et la
+   * migration l'a rendu faux — les 141 ternaires sont devenus 141 messages.
+   *
+   * Elle lisait donc la SYNTAXE d'un fichier (`isFr`, un `?`, un `:`), et son
+   * propre en-tête raconte **deux faux départs** payés pour cela : un repère
+   * choisi par sa FORME, deux fois de suite. Lire les dictionnaires supprime la
+   * classe entière — *on vérifie ce que le lecteur REÇOIT, pas ce qu'un fichier
+   * contient* (même transformation que R68 et que R72 ③ 3B).
+   */
+  const dico = (langue: "fr" | "en") =>
+    JSON.parse(readFileSync(resolve(SITE, `messages/${langue}/dashboard.json`), "utf8")) as
+      Record<string, Record<string, string>>;
+
   it("les deux libellés existent dans les DEUX langues", () => {
-    /**
-     * Les textes du tableau de bord ne vivent pas dans les dictionnaires JSON
-     * mais dans `dashboard.copy.ts` (`isFr ? … : …`). La fiche vérifie donc que
-     * chaque clé porte bien ses deux branches.
-     */
-    const copie = brut("src/app/[locale]/dashboard/dashboard.copy.ts");
-    /**
-     * **CETTE FICHE A VISÉ UNE FORME AVANT DE VISER UN USAGE, et elle a rougi
-     * pour rien.** Le premier jet cherchait `isFr ?` sur la LIGNE de la clé —
-     * vrai pour une entrée courte, faux pour les deux longues, dont le `?` est
-     * sur la ligne suivante. *Sixième fois ce mois-ci qu'un repère choisi par sa
-     * forme se trompe.* On lit donc l'ENTRÉE, jusqu'à la clé suivante.
-     */
-    const entree = (cle: string): string => {
-      const debut = copie.indexOf(`      ${cle}: `);
-      // `expect(valeur, message)` est une API de VITEST : jest refuse le second
-      // argument (« Expect takes at most one argument »). Le nom de la clé est
-      // donc porté par le `it` et par cette ligne, pas par l'assertion.
-      expect(debut).toBeGreaterThan(0);
-      /**
-       * **DEUXIÈME FOIS DANS LA MÊME FICHE, et c'est la même erreur.** La borne
-       * de fin était `\n` + six espaces — or la branche anglaise d'une entrée
-       * longue commence par HUIT espaces, dont les six premiers correspondaient.
-       * La tranche s'arrêtait donc avant le `?`. La borne est maintenant la
-       * CLÉ SUIVANTE (six espaces puis un identifiant puis `:`), c'est-à-dire la
-       * structure, et non un nombre d'espaces.
-       */
-      const suite = copie.slice(debut + 10).search(/\n {6}[a-zA-Z]+:/);
-      return suite === -1 ? copie.slice(debut) : copie.slice(debut, debut + 10 + suite);
-    };
-    for (const cle of [
-      "country",
-      "countryPlaceholder",
-      "city",
-      "cityPlaceholder",
-      "cityNeedsCountry",
-      "locationHint",
-      "locationClearHint",
-    ]) {
-      const bloc = entree(cle);
-      expect(bloc).toContain("isFr");
-      // Les deux branches : « ? » pour le français, « : » pour l'anglais.
-      expect(bloc).toMatch(/\?[\s\S]*:/);
+    const manquants: string[] = [];
+    for (const langue of ["fr", "en"] as const) {
+      const page = dico(langue).profilePage;
+      // Le balayage doit avoir quelque chose à balayer : une clé déplacée
+      // rendrait `page` indéfini et la boucle verte pour rien.
+      expect(typeof page).toBe("object");
+      for (const cle of [
+        "country", "countryPlaceholder", "city", "cityPlaceholder",
+        "cityNeedsCountry", "locationHint", "locationClearHint",
+      ]) {
+        if (typeof page[cle] !== "string" || page[cle].trim() === "") {
+          manquants.push(`${langue}/profilePage.${cle}`);
+        }
+      }
     }
+    expect(manquants).toEqual([]);
   });
 
   it("et l’aide NOMME ce qui est visible, plutôt que de rassurer dans le vide", () => {
-    const copie = brut("src/app/[locale]/dashboard/dashboard.copy.ts");
-    const fr = copie.slice(copie.indexOf("locationHint:"), copie.indexOf("locationClearHint:"));
-    expect(fr).toMatch(/ville est visible/i);
+    expect(dico("fr").profilePage.locationHint).toMatch(/ville est visible/i);
+    expect(dico("en").profilePage.locationHint).toMatch(/city is visible/i);
   });
 });
 

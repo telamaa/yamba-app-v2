@@ -77,6 +77,7 @@ import {
   formatPerKg,
 } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
 
 export default function StepConditions({
   copy,
@@ -91,6 +92,13 @@ export default function StepConditions({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   errors: ValidationErrors;
 }) {
+  /**
+   * ⛔ R72 ⑤ — la locale TYPÉE du site a UN domicile : `useUiPreferences()`, qui
+   * la rétrécit une seule fois (`useLocale() as UiLang`). On la lit ; on ne la
+   * reconstruit pas depuis le booléen qui en dérive. *Une source de vérité que
+   * l'on n'importe pas est un commentaire* (D110).
+   */
+  const { lang: langue } = useUiPreferences();
   // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
   const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   // La suggestion ne dépend que de 3 champs de l'étape 1 → mémo ciblé
@@ -175,7 +183,7 @@ export default function StepConditions({
   const handleDeliveryChange = (next: TripLocationPoint[]) => setField("deliveryLocations", next);
 
   /* ── Résumés des accordéons ── */
-  const tag = intlTagFor(isFr ? "fr" : "en");
+  const tag = intlTagFor(langue);
   /**
    * D228 — le brouillon du site écrit le mode en minuscules (« plane »), le
    * contrat en majuscules (« PLANE »). La traduction se fait ICI, une fois :
