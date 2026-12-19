@@ -695,4 +695,56 @@ describe('⛔ ce que la recette du 19/12 a vu, et qui ne doit pas revenir', () =
       expect(total).toBeGreaterThanOrEqual(6);
     });
   });
+
+  /**
+   * ══ R77.36 — L'APLAT TEAL, MESURÉ ET PARTAGÉ ═════════════════════════════
+   *
+   * *« la couleur du bloc À recevoir ne correspond pas. »* Relevé de pixels sur
+   * les trois maquettes, ligne du milieu de la barre : `#102F33` → `#104144`,
+   * **milieu `#10383C`**. La spécification §5 écrit `#0D3935 → #0B5149 →
+   * #11655B` — plus clair et plus vert que ce qu'elle a livré.
+   *
+   * > **Entre un document et l'image qu'il décrit, c'est l'image qui a été
+   * > regardée.** Le texte d'une spécification est une intention ; le pixel
+   * > d'une maquette est la décision.
+   */
+  describe('⛔ R77.36 — un seul aplat teal, pour les deux fronts', () => {
+    it('le téléphone porte la valeur MESURÉE, pas celle du document', () => {
+      const theme = lire('constants/theme.ts');
+      expect(theme).toContain("tealProfond: '#10383C'");
+      // L'ancienne valeur, reprise du texte de la spécification, ne doit pas
+      // revenir par recopie.
+      expect(theme).not.toContain("'#0B5149'");
+    });
+
+    /**
+     * ⛔ **ET LE SITE PEINT LE MÊME APLAT.** Il portait `bg-teal-800` /
+     * `dark:bg-teal-900` (#115E59 / #134E4A), nettement plus clair : *deux
+     * fronts qui peignent le même aplat avec deux couleurs ne le peignent pas.*
+     *
+     * Lu avec `readFileSync`, **jamais par un `import`** : un import à travers
+     * une frontière de projet est une dépendance de BUILD (D93).
+     */
+    it('⛔ et le site lit la MÊME valeur, depuis sa propre charte', () => {
+      const charte = sansCommentaires(
+        readFileSync(resolve(SRC, '../../user-ui/src/lib/charte-de-couleurs.ts'), 'utf8')
+      );
+      expect(charte).toContain("export const TEAL_PROFOND = '#10383C';");
+      const carte = sansCommentaires(
+        readFileSync(
+          resolve(SRC, '../../user-ui/src/components/dashboard/versements/CarteDeSynthese.tsx'),
+          'utf8'
+        )
+      );
+      // La classe vient du jeton, et plus aucune teinte Tailwind en dur.
+      expect(carte).toContain('bg-tealProfond');
+      expect(carte).not.toContain('bg-teal-800');
+      expect(carte).not.toContain('dark:bg-teal-900');
+      // Et le jeton est branché sur Tailwind, sinon la classe ne produit RIEN.
+      const config = sansCommentaires(
+        readFileSync(resolve(SRC, '../../user-ui/tailwind.config.ts'), 'utf8')
+      );
+      expect(config).toContain('tealProfond: TEAL_PROFOND');
+    });
+  });
 });

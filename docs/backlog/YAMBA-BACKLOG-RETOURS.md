@@ -7200,6 +7200,26 @@ l'ordre proposé ci-dessous.
   titre de section en capitales n'est ajouté au-dessus des blocs : la charte en pose, mais la
   recette reproche le trop-plein de texte depuis douze tours — **dette nommée, pas glissée.**
   ⬜ **Non vu après ce tour.**
+- **R77.36** 🔵 **« la couleur du bloc À recevoir ne correspond pas » — ET LA SPÉCIFICATION
+  CONTREDIT SES PROPRES MAQUETTES.**
+  ⛔ §5 chiffre *« dégradé teal profond (#0D3935 → #0B5149 → #11655B) »*, et j'avais pris la
+  valeur médiane de confiance (R77.20). **Relevé de pixels sur les trois captures**, ligne du
+  milieu de la barre : `#102F33` à gauche → `#104144` à droite, **milieu `#10383C`**. Les valeurs
+  écrites sont plus **claires** et plus **vertes** que celles livrées.
+  > **Entre un document et l'image qu'il décrit, c'est l'image qui a été regardée.** Le texte
+  > d'une spécification est une intention ; le pixel d'une maquette est la décision.
+  ⛔ **Et les deux fronts peignaient deux couleurs** : le site portait `bg-teal-800` /
+  `dark:bg-teal-900` (#115E59 / #134E4A), nettement plus clair. *Deux fronts qui peignent le même
+  aplat avec deux couleurs ne le peignent pas.*
+  ✅ Un jeton par front, **la même valeur** : `Brand.tealProfond` sur le téléphone,
+  `TEAL_PROFOND` dans `charte-de-couleurs.ts` côté site — la charte du site est **importée**, pas
+  réécrite (D185), et branchée sur Tailwind. Une fiche compare les deux avec `readFileSync`
+  (jamais un `import` : D93).
+  ⛔ **Et j'ai vérifié que la classe est ÉMISE**, pas seulement écrite : `.bg-tealProfond{…
+  rgb(16 56 60)}` dans le CSS produit. *Une classe Tailwind inconnue ne produit rien, en
+  silence* — c'est le défaut de R77.31 (`borderStyle: 'dashed'`) transposé au site.
+  ℹ️ Le dégradé reste une dette nommée (R77.21), mais **ses bornes réelles sont désormais
+  écrites** : `#102F33 → #104144`.
 - **R77.13** ⬜ **Dette nommée : les neuf écrans poussés n'ont aucun rythme entre leurs blocs.**
   `ContenuDePagePoussee` (D201) pose la gouttière, la coiffe et le pied — **pas le `gap`**. Chaque
   écran empile donc ses blocs bord à bord, ou recopie une marge. Le `gap` de « Mes versements » est

@@ -33,7 +33,12 @@ export default function CarteDeSynthese({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="rounded-2xl bg-teal-800 p-4 text-white dark:bg-teal-900">
+      {/* R77.36 — l'aplat MESURÉ sur les maquettes (#10383C), pas la valeur
+          écrite dans la spécification : *entre un document et l'image qu'il
+          décrit, c'est l'image qui a été regardée.* Même jeton que le
+          téléphone — *deux fronts qui peignent le même aplat avec deux
+          couleurs ne le peignent pas.* */}
+      <div className="rounded-2xl bg-tealProfond p-4 text-white">
         {/* ⛔ **R77.15 — L'ÉTIQUETTE À GAUCHE, LE MONTANT À DROITE**, et
             l'explication derrière un ⓘ. Elle répond à une question qu'on se
             pose UNE fois, et elle la répondait à chaque visite, sous le chiffre

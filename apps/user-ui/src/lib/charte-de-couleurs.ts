@@ -127,6 +127,31 @@ export const DEGRADE_DE_L_AVATAR = 'linear-gradient(135deg, #534AB7, #7F77DD)';
  * aurait rendu `profond` ambigu — deux rôles sous un nom, exactement ce que
  * D185 s'interdit.
  */
+/**
+ * ⛔ **R77.36 — L'APLAT TEAL PROFOND, MESURÉ SUR LES MAQUETTES.**
+ *
+ * La carte financière dominante de « Mes versements » est un aplat **profond**,
+ * dans les DEUX thèmes : c'est une surface de MARQUE, pas une surface de thème
+ * — un libellé qui prendrait la couleur du thème deviendrait noir sur teal en
+ * clair.
+ *
+ * ⚠️ **La spécification §5 chiffre `#0D3935 → #0B5149 → #11655B`, et ses
+ * propres maquettes disent autre chose.** Relevé de pixels sur les trois
+ * captures, ligne du milieu de la barre : `#102F33` à gauche → `#104144` à
+ * droite, milieu **`#10383C`**. Les valeurs écrites sont plus claires et plus
+ * vertes que celles livrées.
+ *
+ * > **Entre un document et l'image qu'il décrit, c'est l'image qui a été
+ * > regardée.** Le texte d'une spécification est une intention ; le pixel
+ * > d'une maquette est la décision.
+ *
+ * Le site portait `bg-teal-800` / `dark:bg-teal-900` (#115E59 / #134E4A) —
+ * nettement plus clair. *Deux fronts qui peignent le même aplat avec deux
+ * couleurs ne le peignent pas.* Le jumeau mobile lit la même valeur dans
+ * `Brand.tealProfond`.
+ */
+export const TEAL_PROFOND = '#10383C';
+
 export const NOTATION = {
   /** L'étoile pleine, et le fond de l'icône de charte qui l'accompagne. */
   etoile: '#BA7517',
